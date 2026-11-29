@@ -923,5 +923,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O contrato vale para os headers públicos de libllama e libggml. A matéria diz que ele não cobre o llama-server, as flags de CLI, o GGUF nem uma janela de suporte para a 1.x. Quem fala com o llama-server por HTTP continua precisando fixar versão e testar.",
   "url": "diario/edicoes/2026/2026-11-28.html"
+ },
+ {
+  "id": "2026-11-29#1",
+  "data": "2026-11-29",
+  "pergunta": "Nos modelos GGUF maliciosos da conta Mir2k, segundo os relatos de 27 e 28/11, o que de fato dispara o executável escondido?",
+  "opcoes": [
+   {
+    "texto": "O chat template faz o modelo começar a resposta com um comando PowerShell, que alguém (pessoa ou agente com shell) precisa executar",
+    "correta": true
+   },
+   {
+    "texto": "O llama.cpp lê os bytes depois do último tensor e os executa ao carregar o arquivo",
+    "correta": false
+   },
+   {
+    "texto": "O Ollama executa o template Jinja como script do sistema operacional",
+    "correta": false
+   }
+  ],
+  "porque": "Os relatos dizem que llama.cpp e LM Studio leem só as faixas indicadas no cabeçalho; os bytes extras ficam inertes. O template, renderizado antes de cada resposta, injeta o comando que lê esses bytes e os executa. Sem alguém rodando a linha, nada acontece. Por isso template fixado e nunca executar comando sugerido pelo modelo são as defesas.",
+  "url": "diario/edicoes/2026/2026-11-29.html"
+ },
+ {
+  "id": "2026-11-29#2",
+  "data": "2026-11-29",
+  "pergunta": "Você usa @modelcontextprotocol/server-memory fixado numa versão por data (2026.x). Segundo as notas da v2.6.0, por que `npm update` pode não trazer a correção?",
+  "opcoes": [
+   {
+    "texto": "Porque o pacote passou a semver (2.2.2) e o npm ordena 2.2.2 abaixo de qualquer versão por data",
+    "correta": true
+   },
+   {
+    "texto": "Porque a correção só existe no PyPI",
+    "correta": false
+   },
+   {
+    "texto": "Porque a v2.6.0 só corrige servidores Python e não mexe no memory",
+    "correta": false
+   }
+  ],
+  "porque": "As notas do GitHub mandam instalar explicitamente @modelcontextprotocol/server-memory@2.2.2 (e server-filesystem@2.4.1). Uma faixa ^2026 ou uma versão por data fixada não sobe sozinha para a semver.",
+  "url": "diario/edicoes/2026/2026-11-29.html"
  }
 ];

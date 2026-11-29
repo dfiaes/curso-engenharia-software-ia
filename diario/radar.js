@@ -1,6 +1,16 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-11-29",
+  "texto_html": "<strong>gguf-radar:</strong> CLI MIT (<a href=\"https://github.com/Root0ne/gguf-radar\" rel=\"noopener noreferrer\">Root0ne/gguf-radar</a>) que lê o chat template de um GGUF sem executá-lo, aponta bytes depois do último tensor e gera cópia limpa (<code>gguf-radar sanitize</code>). Citado pela lavx; não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-11-29.html"
+ },
+ {
+  "data": "2026-11-29",
+  "texto_html": "<strong>Mellum2.1 Instruct (JetBrains):</strong> modelo de código aberto sem raciocínio explícito, candidato a autocompletar local. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-11-29.html"
+ },
+ {
   "data": "2026-11-28",
   "texto_html": "<strong>Lip Dictation:</strong> plugin protótipo para Claude Code em Macs Apple Silicon que lê lábios com modelo local e coloca o texto no prompt sem enviar; o autor avisa que a precisão com boca em silêncio é menor que no benchmark (repositório criado em 26/11, não aberto aqui; via AI Impact Hub). Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-11-28.html"

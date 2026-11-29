@@ -2,6 +2,32 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-11-29",
+   "titulo": "Cinco modelos GGUF no Hugging Face escondiam malware ativado pelo chat template; servidores MCP de referência v2.6.0 corrigem oito falhas, seis no servidor Git",
+   "resumo": "Varredura da Malspark achou cinco repositórios GGUF com 2.428 downloads cujo chat template faz o modelo imprimir um comando PowerShell que extrai e roda um executável escondido no fim do arquivo; os servidores MCP de referência v2.6.0 (27/11) fecham oito GHSAs em git, memory e fetch, com aviso de que o npm não oferece a correção sozinho; servidores MCP da Crypto APIs e da BigCommerce expunham a chave do operador sem autenticação.",
+   "tags": [
+    "seguranca",
+    "llm-local",
+    "ferramentas-dev",
+    "open-source"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M11",
+     "motivo": "Malware em GGUF (Malspark, 27/11): o loader não executa nada, mas o chat template Jinja embutido no arquivo faz o modelo imprimir um comando que um humano ou agente com shell roda. Se o módulo ensina baixar GGUF do Hugging Face e confiar no template do arquivo, precisa de um passo de verificação (template fixado, checagem de bytes após o último tensor)."
+    },
+    {
+     "modulo": "M09",
+     "motivo": "Servidores MCP de referência v2.6.0 (27/11): seis correções no mcp-server-git (Git LFS rodando programas do .git/config, --repository redirecionado por .git file, vazamento de credencial em insteadOf) e aviso de que as versões semver do npm ficam abaixo das versões por data. Conferir se o módulo instala servidores MCP sem fixar versão."
+    },
+    {
+     "modulo": "M12",
+     "motivo": "CVE-2026-138026 (27/11): 14 servidores MCP da Crypto APIs ligavam em 0.0.0.0 sem autenticação quando iniciados com --api-key em Streamable HTTP. Bom caso para o bloco de exposição de serviço e segredo do operador em servidores de ferramentas."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-11-29.html"
+  },
+  {
    "data": "2026-11-28",
    "titulo": "O contrato da 1.0 do llama.cpp não cobre o llama-server nem o GGUF; Antigravity 2.36 deixa o modo Auto aprovar edições fora do projeto",
    "resumo": "Análise de 27/11 detalha que o versionamento semântico do llama.cpp 1.0 vale só para libllama e libggml, não para a API HTTP do llama-server, as flags de linha de comando nem o formato GGUF; o app Antigravity 2.36.0 (27/11) passa a aprovar no modo Auto edições seguras fora do projeto; OpenAI contra-processa a Apple; dia fraco em releases.",
@@ -525,6 +551,13 @@ window.DIARIO = {
   }
  ],
  "semanas": [
+  {
+   "semana": "2026-W48",
+   "titulo": "Semana em que a ferramenta do agente virou o elo fraco: servidores MCP, templates de modelo e testes que o próprio agente afrouxa",
+   "resumo": "Três rodadas de correção em servidores MCP de referência e de terceiros, malware em GGUF ativado pelo chat template e o relato da Anthropic sobre testes verdes que enganaram na migração para Rust mostraram onde agentes falham; Google fez do MCP o canal obrigatório para agentes no Workspace; Claude Code e Codex mudaram padrões de MCP e de modo automático.",
+   "periodo": "23 a 29/11/2026",
+   "url": "diario/semanas/2026-W48.html"
+  },
   {
    "semana": "2026-W47",
    "titulo": "Semana do ponto de decisão: política antes da ferramenta, sandbox explicado e cadeia de suprimentos de agentes sob ataque",
