@@ -2,6 +2,32 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-11-30",
+   "titulo": "Boato de quebra criptográfica da Anthropic domina o fim de semana sem nenhuma publicação oficial; Antigravity abre pareamento planner/executor e banimentos de conta assustam devs",
+   "resumo": "Um post no X, amplificado no Hacker News (299 pontos), atribuiu à Anthropic um avanço em criptoanálise de reticulados; até 30/11 não há paper nem post da empresa, e um membro do novo grupo CIRG chamou boa parte dos rumores de 'flat out wrong'. No Google Antigravity, Pro e Ultra agora escolhem o modelo planejador e o executor, enquanto um banimento viral de conta Google expôs o raio de impacto de usar a conta pessoal em ferramentas de agente. Knuth suspendeu relatórios de erro por excesso de duplicatas geradas com LLM.",
+   "tags": [
+    "seguranca",
+    "ferramentas-dev",
+    "pesquisa",
+    "modelos"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M12",
+     "motivo": "Rumores de criptoanálise por IA (29 e 30/11) e o grupo CIRG: bom gancho para o bloco de segurança cobrir inventário criptográfico (algoritmos, tamanhos de chave, donos) e agilidade criptográfica, sem depender de um anúncio específico."
+    },
+    {
+     "modulo": "M08",
+     "motivo": "Antigravity Orchestrator (28/11) deixa o usuário parear planner e executor, com devolução automática ao planner após duas falhas de verificação. Caso concreto de arquitetura planner/executor e de custo por hand-back para o bloco de agentes."
+    },
+    {
+     "modulo": "M01",
+     "motivo": "Moratória de Knuth (desde 25/11) por duplicatas de relatórios gerados com LLM: reforça no workflow com IA a regra de deduplicar (buscar issues e errata existentes) antes de um agente abrir issue ou PR em projeto de terceiros."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-11-30.html"
+  },
+  {
    "data": "2026-11-29",
    "titulo": "Cinco modelos GGUF no Hugging Face escondiam malware ativado pelo chat template; servidores MCP de referência v2.6.0 corrigem oito falhas, seis no servidor Git",
    "resumo": "Varredura da Malspark achou cinco repositórios GGUF com 2.428 downloads cujo chat template faz o modelo imprimir um comando PowerShell que extrai e roda um executável escondido no fim do arquivo; os servidores MCP de referência v2.6.0 (27/11) fecham oito GHSAs em git, memory e fetch, com aviso de que o npm não oferece a correção sozinho; servidores MCP da Crypto APIs e da BigCommerce expunham a chave do operador sem autenticação.",

@@ -1,6 +1,21 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-11-30",
+  "texto_html": "<strong>Antigravity Orchestrator Settings:</strong> pareamento planner/executor em Settings &gt; Models &gt; Orchestrator Settings (Pro e Ultra). Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-11-30.html"
+ },
+ {
+  "data": "2026-11-30",
+  "texto_html": "<strong>OpenCode Automations (Desktop):</strong> painel para automações por cron ou evento de MCP criadas pelo agente; desligáveis com <code>\"automations\": false</code>. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-11-30.html"
+ },
+ {
+  "data": "2026-11-30",
+  "texto_html": "<strong>Ternary Bonsai 2.5 27B (PrismML):</strong> modelo ternário de 5,93 GB, candidato a agente local leve. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-11-30.html"
+ },
+ {
   "data": "2026-11-29",
   "texto_html": "<strong>gguf-radar:</strong> CLI MIT (<a href=\"https://github.com/Root0ne/gguf-radar\" rel=\"noopener noreferrer\">Root0ne/gguf-radar</a>) que lê o chat template de um GGUF sem executá-lo, aponta bytes depois do último tensor e gera cópia limpa (<code>gguf-radar sanitize</code>). Citado pela lavx; não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-11-29.html"

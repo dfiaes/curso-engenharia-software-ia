@@ -965,5 +965,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "As notas do GitHub mandam instalar explicitamente @modelcontextprotocol/server-memory@2.2.2 (e server-filesystem@2.4.1). Uma faixa ^2026 ou uma versão por data fixada não sobe sozinha para a semver.",
   "url": "diario/edicoes/2026/2026-11-29.html"
+ },
+ {
+  "id": "2026-11-30#1",
+  "data": "2026-11-30",
+  "pergunta": "Até 30/11/2026, qual é o resultado de criptoanálise da Anthropic que tem publicação oficial?",
+  "opcoes": [
+   {
+    "texto": "O post de 28/07/2026 com ataques ao HAWK (candidato pós-quântico) e ao AES-128 reduzido a 7 rodadas, sem impacto prático segundo a própria empresa",
+    "correta": true
+   },
+   {
+    "texto": "Uma quebra de RSA-2048 apresentada num workshop do MIT em novembro",
+    "correta": false
+   },
+   {
+    "texto": "Um ataque prático ao ML-KEM publicado em 29/11",
+    "correta": false
+   }
+  ],
+  "porque": "O post viral de 29/11 é de um comentarista no X, sem link para anthropic.com. O engenheiro Steve Weis disse que seu link para o CIRG não era anúncio. A única publicação oficial é a de julho, que a Anthropic descreveu como sem impacto prático nos sistemas atuais.",
+  "url": "diario/edicoes/2026/2026-11-30.html"
+ },
+ {
+  "id": "2026-11-30#2",
+  "data": "2026-11-30",
+  "pergunta": "No Antigravity Orchestrator, quando o controle volta do executor para o planejador, segundo a documentação lida pela i10x?",
+  "opcoes": [
+   {
+    "texto": "Quando uma etapa de verificação falha duas vezes, a interface se comporta de forma inesperada ou surge uma decisão de design que o plano não resolveu",
+    "correta": true
+   },
+   {
+    "texto": "Só quando o usuário digita /plan",
+    "correta": false
+   },
+   {
+    "texto": "Nunca; o executor termina a tarefa sozinho depois do plano",
+    "correta": false
+   }
+  ],
+  "porque": "Cada devolução é um novo turno de planejamento no modelo mais caro. Por isso um executor fraco demais pode anular a economia de quota que o pareamento promete.",
+  "url": "diario/edicoes/2026/2026-11-30.html"
  }
 ];
