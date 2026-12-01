@@ -1,4 +1,4 @@
-/* M03 · Bloco 7: CI, imagem imutável e contrato de release. Fonte: M03.html#b07. Fontes consultadas em 21/08/2026 (revalidar em até 90 dias). Nada aqui exige conta externa; o SHA da esteira é exemplo. */
+/* M03 · Bloco 7: CI, imagem imutável e contrato de release. Fonte: M03.html#b07. Fontes revalidadas em 01/12/2026 (revalidar em até 90 dias). Nada aqui exige conta externa; o SHA da esteira é exemplo. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -180,8 +180,8 @@
           '  quality:',
           '    runs-on: ubuntu-latest',
           '    steps:',
-          '      - uses: actions/checkout@v4',
-          '      - uses: astral-sh/setup-uv@v4',
+          '      - uses: actions/checkout@v7',
+          '      - uses: astral-sh/setup-uv@v7',
           '      - run: uv sync --frozen',
           '        working-directory: modulos/M03-fastapi-postgres-docker-ci/lab',
           '      - run: uv run ruff check .',
@@ -196,8 +196,8 @@
           '    permissions:',
           '      packages: write',
           '    steps:',
-          '      - uses: actions/checkout@v4',
-          '      - uses: docker/build-push-action@v6',
+          '      - uses: actions/checkout@v7',
+          '      - uses: docker/build-push-action@v7',
           '        with:',
           '          context: modulos/M03-fastapi-postgres-docker-ci/lab',
           '          push: true',
@@ -273,7 +273,7 @@
             '  build-image:\n    ', { lacuna: 'needs', opcoes: ['needs: quality', 'needs: []', 'if: always()'], correta: 'needs: quality' },
             '\n    runs-on: ubuntu-latest\n    ', { lacuna: 'cond', opcoes: ['if: github.ref == \'refs/heads/main\'', 'if: github.event_name == \'pull_request\'', 'if: true'], correta: 'if: github.ref == \'refs/heads/main\'' },
             '\n    steps:\n      - run: ', { lacuna: 'lock', opcoes: ['uv sync --frozen', 'uv sync', 'pip install -r requirements.txt'], correta: 'uv sync --frozen' },
-            '\n      - uses: docker/build-push-action@v6\n        with:\n          tags: |\n            ghcr.io/${{ github.repository }}:latest\n            ghcr.io/${{ github.repository }}:', { lacuna: 'sha', opcoes: ['${{ github.sha }}', 'latest', '${{ github.run_number }}'], correta: '${{ github.sha }}' },
+            '\n      - uses: docker/build-push-action@v7\n        with:\n          tags: |\n            ghcr.io/${{ github.repository }}:latest\n            ghcr.io/${{ github.repository }}:', { lacuna: 'sha', opcoes: ['${{ github.sha }}', 'latest', '${{ github.run_number }}'], correta: '${{ github.sha }}' },
             '\n'
           ],
           explicacao: '<code>needs: quality</code> garante que a imagem só existe se a qualidade passou; a condição mantém o PR só verificando; <code>--frozen</code> falha se o lock divergir; a SHA liga a imagem ao commit verificado, o que torna o rollback um redeploy preciso.',
@@ -294,7 +294,7 @@
             { id: 'c', texto: 'No startup da aplicação via <code>create_all</code>.', correta: false, porque: '<code>create_all</code> em produção não tem histórico nem volta.' },
             { id: 'd', texto: 'Manualmente, quando alguém notar o erro.', correta: false, porque: 'não é um passo de release, é um incidente.' }
           ], tutorDepois: 'O banco deixa de ser o ponto sem volta.' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do GitHub Actions (workflow syntax) e Security hardening for GitHub Actions. Consultadas em 21/08/2026; documentação de plataforma deve ser revalidada em até 90 dias. O SHA mostrado na esteira é só um exemplo.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do GitHub Actions (workflow syntax) e Security hardening for GitHub Actions. Revalidadas em 01/12/2026; documentação de plataforma deve ser revalidada em até 90 dias. O SHA mostrado na esteira é só um exemplo.</p>' },
         { tipo: 'takeaway', html: 'Mesma <mark>imagem</mark>, configuração no <mark>ambiente</mark>, falha <mark>cedo</mark> sem vazar segredo, e publicação externa como <mark>trilha opcional</mark>.' }
       ] }
     ]

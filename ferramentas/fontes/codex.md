@@ -1,6 +1,6 @@
 # Fontes · OpenAI Codex CLI
 
-Verificado em 09/11/2026 na documentação oficial (learn.chatgpt.com/docs, páginas `.md`; índice em `llms.txt`) e no repositório https://github.com/openai/codex. Prazos: 30 dias para preço, modelo e recurso beta; 90 dias para comandos e arquivos de configuração. Próxima revalidação: 09/12/2026 (volátil) e 09/02/2027 (comandos e config).
+Verificado em 09/11/2026 na documentação oficial (learn.chatgpt.com/docs, páginas `.md`; índice em `llms.txt`) e no repositório https://github.com/openai/codex. Prazos: 30 dias para preço, modelo e recurso beta; 90 dias para comandos e arquivos de configuração. Linhas de 30 dias revalidadas em 01/12/2026 (modelos mudaram). Próxima revalidação: 31/12/2026 (volátil) e 09/02/2027 (comandos e config).
 
 | Afirmação | Aula | Fonte | Revalidar |
 |---|---|---|---|
@@ -18,7 +18,7 @@ Verificado em 09/11/2026 na documentação oficial (learn.chatgpt.com/docs, pág
 | Plugins (`codex plugin`, `/plugins`) | fer-codex-2 | https://learn.chatgpt.com/docs/build-plugins.md e https://learn.chatgpt.com/docs/plugins.md | 90 dias |
 | `codex exec`: read-only por padrão, `--json`, `-o`, `--output-schema`, `--skip-git-repo-check`, `CODEX_API_KEY` | fer-codex-2 | https://learn.chatgpt.com/docs/non-interactive-mode.md | 90 dias |
 | `openai/codex-action@v1` e avisos sobre chave no ambiente do job | fer-codex-2 | https://learn.chatgpt.com/docs/github-action.md | 90 dias |
-| Modelos (gpt-6.1-sol, gpt-6-luna, Astra) e níveis de esforço | fer-codex-2 | https://learn.chatgpt.com/docs/models.md e https://learn.chatgpt.com/docs/model-selection.md | 30 dias |
+| Modelos: GPT-6.2 Sol (`gpt-6.2-sol`, padrão do catálogo da CLI desde a 0.171.0) e GPT-6.2 Astra (`gpt-6.2-astra`), lançados em 17/11/2026; continuam listados gpt-6.1-sol, gpt-6.1-terra, gpt-6-astra e gpt-6-luna; níveis de esforço conforme o modelo (revalidado em 01/12/2026) | fer-codex-2 | https://learn.chatgpt.com/docs/models.md e https://learn.chatgpt.com/docs/model-selection.md | 30 dias |
 | Planos e preços (Go US$ 8, Plus US$ 20, Pro a partir de US$ 100) | fer-codex-2 | https://learn.chatgpt.com/docs/pricing.md | 30 dias |
 
 ## Não confirmado
@@ -26,4 +26,4 @@ Verificado em 09/11/2026 na documentação oficial (learn.chatgpt.com/docs, pág
 - Equivalente do `/rewind` de arquivos no Codex: a documentação não descreve um; as aulas dizem isso e recomendam Git como ponto de retorno.
 - Lista completa de flags da CLI: as tabelas interativas da página de referência não renderizaram na extração; as aulas usam apenas flags confirmadas em texto.
 - Colunas Cursor e OpenCode das tabelas "equivalente nas outras ferramentas": não reverificadas nesta rodada.
-- Correção a sinalizar na aula A01 · Build (b03): a tabela diz que o agente do Codex pode ter `sandbox_mode` próprio; a documentação diz que ele é ignorado.
+- (Resolvido em 01/12/2026: a tabela da A01 já diz que `sandbox_mode` no arquivo do subagente é ignorado.)

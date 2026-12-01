@@ -8,7 +8,7 @@
       '</tbody></table>';
   }
 
-  var nota = '<p class="ta-nota">Verificado em 12/10/2026 contra a documentação oficial de cada ferramenta; a coluna OpenCode foi revalidada na V2 em 09/11/2026. † marca o que não foi lido em página oficial nessa verificação: confirme na versão em uso. Produtos mudam rápido; trate a tabela como mapa e a documentação como território.</p>';
+  var nota = '<p class="ta-nota">Verificado em 12/10/2026 contra a documentação oficial de cada ferramenta; a coluna OpenCode foi revalidada na V2 em 09/11/2026 (fallback para <code>CLAUDE.md</code> em 01/12/2026). † marca o que não foi lido em página oficial nessa verificação: confirme na versão em uso. Produtos mudam rápido; trate a tabela como mapa e a documentação como território.</p>';
 
   TrilhaAula.registrar({
     id: 'onde-fica-cada-coisa',
@@ -54,7 +54,7 @@
             "id": "b",
             "texto": "Só o AGENTS.md, diretamente",
             "correta": false,
-            "porque": "Codex e OpenCode leem o AGENTS.md direto (o OpenCode V2 não cai mais para o CLAUDE.md); o Claude Code lê o CLAUDE.md."
+            "porque": "Codex e OpenCode leem o AGENTS.md direto (o OpenCode V2 só cai para o CLAUDE.md onde não há AGENTS.md); o Claude Code lê o CLAUDE.md quando ele existe."
           },
           {
             "id": "c",
@@ -120,7 +120,7 @@
             ['Rodar em CI ou sem tela', 'Execução não interativa †']
           ]) }] },
           { rotulo: 'OpenCode', blocos: [{ tipo: 'texto', largo: true, html: tabela([
-            ['Instruções do projeto', '<code>AGENTS.md</code> na raiz, escrito à mão (na V2 só esse nome vale, sem fallback para <code>CLAUDE.md</code>; <code>/init</code> não aparece na documentação da V2 †)'],
+            ['Instruções do projeto', '<code>AGENTS.md</code> na raiz, escrito à mão (onde falta, a V2 lê o <code>CLAUDE.md</code>; <code>/init</code> não aparece na documentação da V2 †)'],
             ['Regras por área e skills', 'Skills (documentação "skills")'],
             ['Comandos reutilizáveis', 'Commands (documentação "commands")'],
             ['Hooks', 'Plugins (documentação "plugins")'],

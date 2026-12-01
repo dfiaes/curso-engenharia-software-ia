@@ -1,4 +1,4 @@
-/* M01 · Bloco 1: da intenção ao contrato (SDD e drift bidirecional). Fonte: M01.html#b01. Saídas do rode: execução real do lab (validate). Fontes técnicas verificadas em 14/08/2026; panorama industrial (Octoverse 2025) a revalidar até 18/11/2026. */
+/* M01 · Bloco 1: da intenção ao contrato (SDD e drift bidirecional). Fonte: M01.html#b01. Saídas do rode: execução real do lab (validate). Fontes técnicas verificadas em 14/08/2026; panorama industrial (Octoverse 2026) revalidado em 01/12/2026, próxima revalidação até 01/03/2027. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -224,13 +224,13 @@ def test_classificar_nunca_autoriza_mutacao():
           '<p>O Spec Kit é uma implementação open source do GitHub, <em>não a norma</em> de SDD. A documentação consultada em julho e agosto de 2026 apresenta Spec, Plan, Tasks, Implement, dezenas de integrações e um fallback genérico. A forma de chamar os recursos varia por adapter. O lab inspeciona snapshots e descobre essas formas sem executá-los; confirme sempre a documentação Agentic SDD da versão usada.</p>' +
           '<p>Vale conhecer o Spec Kit para comparar decisões concretas. Neste curso você constrói um kit pequeno porque isso expõe contratos, políticas e gates que as ferramentas prontas escondem. O kit usa Agent Skills, contrato canônico e adapters mínimos: a regra de domínio vive uma vez no núcleo e cada produto só traduz entrada e apresentação.</p>' },
         { tipo: 'abas', rotulo: 'Como cada adapter invoca', itens: [
-          { rotulo: 'Comandos de barra', blocos: [{ tipo: 'texto', html: '<p>Em alguns adapters os recursos do Spec Kit aparecem como comandos <code>/speckit.*</code>. O fluxo apresentado é Spec, Plan, Tasks, Implement.</p>' }] },
+          { rotulo: 'Comandos de barra', blocos: [{ tipo: 'texto', html: '<p>Em alguns adapters os recursos do Spec Kit aparecem como comandos <code>/speckit.*</code>. O fluxo apresentado é Spec, Plan, Tasks, Implement, seguido de Converge.</p>' }] },
           { rotulo: 'Menção de skill', blocos: [{ tipo: 'texto', html: '<p>Em outros adapters a invocação é por menção de skill, <code>$speckit-*</code>. Mesmas fases, outra superfície: o curso não decora a sintaxe, descobre-a na versão instalada.</p>' }] },
           { rotulo: 'Kit do curso', blocos: [{ tipo: 'texto', html: '<p>Contrato canônico, Agent Skills e adapters mínimos. A regra de domínio vive uma vez no núcleo; cada produto traduz só entrada e apresentação. O aluno aprende o contrato primeiro para poder adotar, substituir ou remover a ferramenta sem reaprender a raciocinar sobre mudança.</p>' }] }
         ] },
         { tipo: 'texto', largo: true, html:
           '<h3>Panorama de prática vigente</h3>' +
-          '<p>O Octoverse 2025 do GitHub identificou mais de 1,1 milhão de repositórios públicos que importam SDKs de LLM, com crescimento anual de 178% na medição deles. O número não mede vagas, empresas privadas, qualidade de código nem adoção no Brasil. Ele mostra por que contratos revisáveis, gates e handoffs não podem ficar restritos a projetos experimentais. <em>(Panorama industrial: revalidar até 18/11/2026.)</em></p>' +
+          '<p>O Octoverse 2026 do GitHub (28/10/2026) registra que, em setembro de 2026, mais de 40% dos pull requests começavam com um agente, e que o repositório novo médio com arquivo de configuração de agente teve oito vezes mais commits que o médio sem ele. Os números não medem vagas, empresas privadas, qualidade de código nem adoção no Brasil. Ele mostra por que contratos revisáveis, gates e handoffs não podem ficar restritos a projetos experimentais. <em>(Panorama industrial revalidado em 01/12/2026; próxima revalidação até 01/03/2027.)</em></p>' +
           '<table><thead><tr><th>Prática atual</th><th>Exemplos</th><th>Invariante ensinado no M01</th></tr></thead><tbody>' +
           '<tr><td>Intenção e tarefas persistidas fora do chat</td><td>Markdown versionado, Spec Kit, ADRs, Agent Skills</td><td>requisito, decisão, tarefa, teste</td></tr>' +
           '<tr><td>Feedback mecânico antes da integração</td><td>Ruff, mypy, unittest/pytest, CI, code review</td><td>gate com oráculo, caso negativo e evidência</td></tr>' +
@@ -296,7 +296,7 @@ def test_classificar_nunca_autoriza_mutacao():
             { id: 'c', texto: '"A interface deve ser agradável."', correta: false, porque: 'adjetivo sem teste ou comando com saída esperada é desejo.' },
             { id: 'd', texto: '"p95 < 100 ms medido com k6 em 100 VUs."', correta: true, porque: 'vira comando com saída esperada: se não dá para virar teste ou comando, é desejo.' }
           ], tutorDepois: 'Critério verificável tem limiar, instrumento e carga definidos.' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes técnicas verificadas em 14/08/2026; o panorama industrial (Octoverse 2025) deve ser revalidado até 18/11/2026. Documentação de produto, comandos e versões: reconfirmar no máximo a cada 90 dias.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes técnicas verificadas em 14/08/2026; o panorama industrial (Octoverse 2026) foi revalidado em 01/12/2026; próxima revalidação até 01/03/2027. Documentação de produto, comandos e versões: reconfirmar no máximo a cada 90 dias.</p>' },
         { tipo: 'takeaway', html: 'Classifique <mark>antes de mutar</mark>; sem evidência suficiente, a resposta é <mark>decision_required</mark>.' }
       ] }
     ]

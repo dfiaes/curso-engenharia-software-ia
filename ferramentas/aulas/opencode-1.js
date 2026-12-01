@@ -1,4 +1,4 @@
-/* Ferramentas · OpenCode 1. Fatos verificados em 09/11/2026 (docs V2 em opencode.ai/docs, npm @opencode/cli 2.2.6). Fontes: ferramentas/fontes/opencode.md */
+/* Ferramentas · OpenCode 1. Fatos verificados em 09/11/2026 (docs V2 em opencode.ai/docs); fallback para CLAUDE.md e versão npm @opencode/cli 2.4.3 revalidados em 01/12/2026. Fontes: ferramentas/fontes/opencode.md */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -16,8 +16,8 @@
     revisao: [
       { id: 'oc1-agents', pergunta: 'Um repositório só tem <code>CLAUDE.md</code>. O que o OpenCode V2 carrega como instruções do projeto?',
         opcoes: [
-          opc('a', 'Nada do projeto: a V2 reconhece só <code>AGENTS.md</code>', true, 'a V1 caía para o <code>CLAUDE.md</code>; a V2 não tem esse fallback. Crie um <code>AGENTS.md</code> (pode apontar para o outro conteúdo).'),
-          opc('b', 'O <code>CLAUDE.md</code>, como fallback', false, 'esse era o comportamento da V1.'),
+          opc('a', 'Nada do projeto: a V2 reconhece só <code>AGENTS.md</code>', false, 'a V2 manteve o fallback da V1: em diretório sem <code>AGENTS.md</code>, lê o <code>CLAUDE.md</code>.'),
+          opc('b', 'O <code>CLAUDE.md</code>, como fallback', true, 'a V2 lê o <code>CLAUDE.md</code> onde não há <code>AGENTS.md</code>; <code>OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1</code> desliga. Prefira o <code>AGENTS.md</code> como fonte única.'),
           opc('c', 'O <code>CLAUDE.md</code>, mas só no modo plan', false, 'o modo não muda a lista de arquivos de instruções.')] },
       { id: 'oc1-allow', pergunta: 'Sem nenhuma configuração sua, o agente <code>build</code> pede aprovação antes de rodar um comando de shell?',
         opcoes: [
@@ -43,13 +43,13 @@
     abas: [
       { rotulo: 'Entender e instalar', blocos: [
         { tipo: 'texto', html:
-          '<p>Você já conhece os conceitos (AGENTS.md, permissão, subagente, MCP). Aqui está o que é próprio do OpenCode: um <strong>cliente</strong> (TUI, app desktop, web) conversa com um <strong>serviço</strong> em segundo plano que guarda as sessões, de modo que você pode abrir a mesma sessão em outra tela. O código é MIT, o repositório fica em <code>github.com/anomalyco/opencode</code> e o site é <code>opencode.ai</code>. Versão estável verificada em 09/11/2026: <strong>2.2.6</strong> (npm <code>@opencode/cli</code>).</p>' +
+          '<p>Você já conhece os conceitos (AGENTS.md, permissão, subagente, MCP). Aqui está o que é próprio do OpenCode: um <strong>cliente</strong> (TUI, app desktop, web) conversa com um <strong>serviço</strong> em segundo plano que guarda as sessões, de modo que você pode abrir a mesma sessão em outra tela. O código é MIT, o repositório fica em <code>github.com/anomalyco/opencode</code> e o site é <code>opencode.ai</code>. Versão estável verificada em 01/12/2026: <strong>2.4.3</strong> (npm <code>@opencode/cli</code>, 29/11/2026).</p>' +
           '<p>Superfícies: <code>opencode [dir]</code> (TUI), <code>opencode mini</code>, app desktop, <code>opencode pair</code> (web) e <code>opencode serve</code>. Para ver o serviço: <code>opencode service status|start|stop|restart</code>. <code>--standalone</code> sobe um servidor privado só para aquela execução; <code>--server &lt;url&gt;</code> aponta para um servidor específico. Logs em <code>~/.local/share/opencode/log/opencode.log</code>.</p>' },
         { tipo: 'callout', tom: 'danger', titulo: 'V1 e V2: não misture documentação', html:
           '<p>A documentação em <code>opencode.ai/docs</code> é a <strong>V2</strong>; a da V1 vive em <code>opencode.ai/v1/docs</code>. Tutoriais, vídeos e partes deste próprio curso escritos antes de novembro de 2026 podem descrever a V1. O que mudou e quebra configuração antiga:</p>' +
           '<ul><li><code>permission</code> virou <code>permissions</code> e é uma <strong>lista ordenada</strong> de regras, não um objeto por ferramenta.</li>' +
           '<li>Ações renomeadas: <code>bash</code> para <code>shell</code>, <code>task</code> para <code>subagent</code>, <code>write</code> e <code>patch</code> para <code>edit</code>.</li>' +
-          '<li>Instruções: só <code>AGENTS.md</code>, sem fallback para <code>CLAUDE.md</code>.</li>' +
+          '<li>Instruções: <code>AGENTS.md</code>; onde ele falta, <code>CLAUDE.md</code> como fallback.</li>' +
           '<li>Plugins da V1 não rodam na V2 (API nova, aula 2).</li>' +
           '<li>Troca de agente: <kbd>Shift</kbd>+<kbd>Tab</kbd>.</li></ul>' },
         { tipo: 'texto', html: '<h3>Instalar</h3><p>Uma forma só; remova antes qualquer instalação da V1 feita por gerenciador de pacotes. Verificado em 09/11/2026.</p>' },
@@ -170,10 +170,10 @@
           explicacao: { 4: 'o log mostra só o <code>pytest</code>. Nenhum <code>ruff</code> nem <code>mypy</code> foi executado, então "tudo verde" é uma afirmação sem evidência. Peça o comando completo do AGENTS.md e confira a saída.' },
           tutorDepois: 'Relato do agente não é verificação: o que vale é o comando que aparece no log da sessão.' },
         { tipo: 'escolha', id: 'oc1-esc-claude', titulo: 'Confira: repositório com CLAUDE.md',
-          pergunta: 'Seu time migrou de Claude Code para OpenCode V2 e o repositório só tem <code>CLAUDE.md</code>. O agente ignora as convenções. Qual a correção mais simples e durável?',
+          pergunta: 'Seu time migrou de Claude Code para OpenCode V2 e o repositório só tem <code>CLAUDE.md</code>. Funciona, mas o time quer evitar dois arquivos divergentes. Qual a correção mais simples e durável?',
           opcoes: [
-            { id: 'a', texto: 'Criar um <code>AGENTS.md</code> como fonte e, se o Claude Code continuar em uso, fazer o <code>CLAUDE.md</code> apontar para ele.', correta: true, porque: 'a V2 só reconhece <code>AGENTS.md</code>; uma fonte única evita divergência.' },
-            { id: 'b', texto: 'Renomear a ferramenta para forçar o fallback para <code>CLAUDE.md</code>.', correta: false, porque: 'o fallback foi removido na V2.' },
+            { id: 'a', texto: 'Criar um <code>AGENTS.md</code> como fonte e, se o Claude Code continuar em uso, fazer o <code>CLAUDE.md</code> apontar para ele.', correta: true, porque: 'a V2 lê o <code>CLAUDE.md</code> como fallback, mas uma fonte única em <code>AGENTS.md</code> evita divergência entre ferramentas.' },
+            { id: 'b', texto: 'Renomear a ferramenta para forçar o fallback para <code>CLAUDE.md</code>.', correta: false, porque: 'não há o que forçar: o fallback já existe na V2 e é desligado por <code>OPENCODE_DISABLE_CLAUDE_CODE_PROMPT</code>.' },
             { id: 'c', texto: 'Colar as convenções em todo prompt.', correta: false, porque: 'é o que o arquivo de instruções existe para evitar.' },
             { id: 'd', texto: 'Voltar para a V1 e manter tudo como estava.', correta: false, porque: 'funciona, mas troca um arquivo por uma versão sem a documentação atual.' }
           ], tutorDepois: 'Um arquivo, vários ponteiros.' },
@@ -187,7 +187,7 @@
           ], tutorDepois: 'Genérico primeiro, específico depois.' },
         { tipo: 'texto', html: '<h3>Equivalente nas outras ferramentas</h3>' },
         tabela(['Recurso', 'OpenCode V2', 'Claude Code', 'Codex', 'Cursor'], [
-          ['Instruções', '<code>AGENTS.md</code> (sem fallback)', '<code>CLAUDE.md</code> (pode importar <code>@AGENTS.md</code>)', '<code>AGENTS.md</code>', '<code>AGENTS.md</code> e <code>.cursor/rules</code>'],
+          ['Instruções', '<code>AGENTS.md</code> (fallback <code>CLAUDE.md</code>)', '<code>CLAUDE.md</code> (pode importar <code>@AGENTS.md</code>)', '<code>AGENTS.md</code>', '<code>AGENTS.md</code> e <code>.cursor/rules</code>'],
           ['Contenção', 'lista <code>permissions</code>, padrão permissivo', 'regras allow/ask/deny', 'sandbox e aprovação', 'aprovação do editor'],
           ['Modo de plano', 'agente <code>plan</code>, <kbd>Shift</kbd>+<kbd>Tab</kbd>', 'plan mode', '<code>/plan</code>', 'Plan Mode'],
           ['Não interativo', '<code>opencode run</code>', '<code>claude -p</code>', '<code>codex exec</code>', '<code>agent -p</code>']]),

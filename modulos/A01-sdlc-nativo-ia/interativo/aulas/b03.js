@@ -1,4 +1,4 @@
-/* A01 · Bloco 3: Build. Fonte: A01.html#b03. Fatos de ferramenta verificados em 12/10/2026 (Cursor, OpenAI Codex; OpenCode V2 e a herança de sandbox dos subagentes do Codex revalidados em 09/11/2026); Claude Code conforme o próprio playbook. */
+/* A01 · Bloco 3: Build. Fonte: A01.html#b03. Fatos de ferramenta verificados em 12/10/2026 (Cursor, OpenAI Codex; OpenCode V2 e a herança de sandbox dos subagentes do Codex revalidados em 09/11/2026; leitura de AGENTS.md por Claude Code e OpenCode e subagentes do Cursor revalidados em 01/12/2026); Claude Code conforme o próprio playbook. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -13,8 +13,8 @@
     ['Skills / políticas', '<code>.cursor/skills/</code> ou <code>.agents/skills/</code> (<code>SKILL.md</code>; <code>paths</code>, <code>disable-model-invocation</code>); lê também <code>.claude/skills</code> e <code>.codex/skills</code>', 'Invocação automática pela descrição ou por <code>/</code>'],
     ['Hooks de bloqueio', '<code>.cursor/hooks.json</code> (<code>version: 1</code>); eventos como <code>preToolUse</code>, <code>beforeShellExecution</code>, <code>afterFileEdit</code>, <code>stop</code>; exit 2 = negar', '<code>failClosed: true</code> bloqueia em falha do próprio hook; sem isso, outros códigos de saída deixam passar'],
     ['Modo de plano / leitura', 'Plan Mode (<kbd>Shift</kbd> + <kbd>Tab</kbd>): perguntas, pesquisa, plano em markdown editável', 'O plano fica no diretório home; "Save to workspace" para versionar. A página não afirma que bloqueia edições: use também permissão'],
-    ['Autonomia reduzida', 'CLI em modo <code>-p</code> só propõe alterações; <code>--force</code> permite edição direta', 'Controles de aprovação do editor: não verificados nesta rodada'],
-    ['Subagentes', '<code>.cursor/agents/*.md</code> (aceita <code>.claude/agents</code> e <code>.codex/agents</code>); <code>readonly: true</code>; foreground ou background', 'Aninhamento de um nível; isolamento opcional por worktree'],
+    ['Autonomia reduzida', 'CLI em modo <code>-p</code> só propõe alterações; <code>--force</code> permite edição direta', 'Controles de aprovação do editor: não verificados nesta rodada. No <code>grok -p</code> (01/12/2026), a aprovação automática exige <code>--always-approve</code>; o <code>agent -p --force</code> legado não tem mais documentação'],
+    ['Subagentes', '<code>.cursor/agents/*.md</code> (aceita <code>.claude/agents</code> e <code>.codex/agents</code>); <code>readonly: true</code>; foreground ou background', 'Aninhamento de um nível; isolamento opcional por worktree. No Grok Build (01/12/2026): aceita <code>.claude/agents</code> e <code>.grok/agents</code>, e subagentes diretos podem lançar subagentes (dois níveis)'],
     ['Sessões isoladas', 'Subagentes em modo de isolamento recebem worktree própria; agentes inteiros podem rodar em worktree', 'Detalhes na página de worktrees do Cursor'],
     ['MCP', '<code>.cursor/mcp.json</code> (projeto) ou <code>~/.cursor/mcp.json</code>; stdio, SSE, HTTP', 'Admin define allowlist de servidores'],
     ['Modo não interativo', '<code>agent -p "..."</code>, saídas <code>text</code>, <code>json</code>, <code>stream-json</code>; <code>CURSOR_API_KEY</code>', 'Sem <code>--force</code> não escreve arquivos']];
@@ -29,7 +29,7 @@
     ['MCP', 'Servidores em <code>config.toml</code>; <code>/mcp</code> lista as ferramentas', 'Política corporativa pode restringir por allowlist (bloco 5)'],
     ['Modo não interativo', '<code>codex exec</code>; no GitHub, <code>openai/codex-action@v1</code>', '<code>--output-schema</code> para saída estruturada']];
   var opencode = [
-    ['Instruções do projeto', '<code>AGENTS.md</code> (global em <code>~/.config/opencode/</code>); escrito à mão (<code>/init</code> não aparece na documentação da V2); campo <code>instructions</code> do <code>opencode.jsonc</code> aceita caminhos, globs e URLs (ex.: <code>.cursor/rules/*.md</code>)', 'a V2 reconhece só <code>AGENTS.md</code>, sem fallback para <code>CLAUDE.md</code> (migre o conteúdo); <code>@</code> dentro do arquivo não é expandido automaticamente'],
+    ['Instruções do projeto', '<code>AGENTS.md</code> (global em <code>~/.config/opencode/</code>); escrito à mão (<code>/init</code> não aparece na documentação da V2); campo <code>instructions</code> do <code>opencode.jsonc</code> aceita caminhos, globs e URLs (ex.: <code>.cursor/rules/*.md</code>)', 'a V2 lê <code>AGENTS.md</code> e, no diretório que não o tem, o <code>CLAUDE.md</code> (o <code>AGENTS.md</code> do mesmo diretório sempre vence); <code>@</code> dentro do arquivo não é expandido automaticamente'],
     ['Skills / políticas', '<code>.opencode/skills/</code>, <code>.claude/skills/</code> ou <code>.agents/skills/</code>; ferramenta <code>skill</code> carrega sob demanda', 'ação <code>skill</code> em <code>permissions</code> (<code>allow</code> / <code>ask</code> / <code>deny</code> por padrão de nome); o ID vem do caminho'],
     ['Hooks de bloqueio', 'Plugin JS/TS em <code>.opencode/plugins/</code> com <code>tool.execute.before</code>: lançar erro bloqueia a chamada; além disso, <code>permission</code> declarativo com padrões', 'Mais código que nas outras; em compensação a regra pode ser tão sofisticada quanto um programa'],
     ['Modo de plano / leitura', 'Agente primário <code>plan</code> (nega edição, exceto arquivos de plano; o shell segue as permissões); alterna com <kbd>Shift</kbd> + <kbd>Tab</kbd> (<code>agent.cycle</code>)', 'Agente <code>build</code> é o padrão e a V2 é permissiva por padrão'],
@@ -111,8 +111,8 @@
           '<p>O problema prático das equipes com mais de uma ferramenta é a duplicação e a divergência dos arquivos. A solução do curso: <strong><code>AGENTS.md</code> é a fonte única</strong> e cada ferramenta que prefere outro nome recebe um ponteiro. Verificado em 12/10/2026:</p>' +
           '<ul><li><strong>Cursor</strong> lê <code>AGENTS.md</code> na raiz e em subpastas (o mais específico prevalece).</li>' +
           '<li><strong>Codex</strong> concatena <code>AGENTS.md</code> da raiz até o diretório atual (limite padrão de 32 KiB combinados).</li>' +
-          '<li><strong>OpenCode</strong> V2 lê só <code>AGENTS.md</code> (a V1 recorria ao <code>CLAUDE.md</code>; verificado em 09/11/2026), então um repositório que só tem <code>CLAUDE.md</code> precisa de um <code>AGENTS.md</code>.</li>' +
-          '<li><strong>Claude Code</strong> lê <code>CLAUDE.md</code>; o ponteiro é um arquivo de uma linha que importa o outro (<code>@AGENTS.md</code>, sintaxe de importação do Claude Code; confira na sua versão).</li></ul>' },
+          '<li><strong>OpenCode</strong> V2 lê <code>AGENTS.md</code> e, onde ele falta, o <code>CLAUDE.md</code> (<code>OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1</code> desliga; verificado em 01/12/2026); mesmo assim, mantenha o <code>AGENTS.md</code> como fonte única.</li>' +
+          '<li><strong>Claude Code</strong> lê <code>AGENTS.md</code> só quando não há <code>CLAUDE.md</code> (desde a 2.1.277; verificado em 01/12/2026); o ponteiro é um arquivo de uma linha que importa o outro (<code>@AGENTS.md</code>, sintaxe de importação do Claude Code; confira na sua versão).</li></ul>' },
         { tipo: 'codigo', linguagem: 'markdown', texto: [
           'AGENTS.md          # fonte única, escrita para qualquer agente', 'CLAUDE.md          # ponteiro: @AGENTS.md',
           '.cursor/rules/     # só o que for específico do Cursor (globs)', '',
@@ -173,7 +173,7 @@
         { tipo: 'texto', html:
           '<p>Estado verificado em <strong>12/10/2026</strong> nas documentações oficiais (Cursor, OpenAI Codex; OpenCode V2 e a herança de sandbox dos subagentes do Codex revalidados em 09/11/2026) e, para o Claude Code, no próprio playbook. Células "não verificado" significam que a documentação consultada não confirmou o recurso: use o substituto indicado. Escolha a ferramenta que você usa.</p>' },
         { tipo: 'abas', rotulo: 'Ferramenta', itens: [
-          { rotulo: 'Cursor', blocos: [tab(CAB, cursor)] },
+          { rotulo: 'Cursor', blocos: [{ tipo: 'texto', html: '<p class="ta-nota"><strong>Atualização de 01/12/2026: o Cursor agora se chama Grok Build</strong> (aquisição pela SpaceX anunciada em 14/08/2026). O CLI novo é o <code>grok</code> (o <code>agent</code> virou legado), o editor virou "Agents Window" e os endereços <code>cursor.com/docs/*</code> redirecionam para <code>docs.grok.com/build</code>. No editor, os caminhos <code>.cursor/</code> (rules <code>.mdc</code>, hooks, MCP, <code>BUGBOT.md</code>) continuam valendo; o Terminal UI (<code>grok</code>) não lê regras <code>.mdc</code>. A tabela descreve o produto até a mudança e será reescrita.</p>' }, tab(CAB, cursor)] },
           { rotulo: 'Codex', blocos: [tab(CAB, codex)] },
           { rotulo: 'OpenCode', blocos: [tab(CAB, opencode)] },
           { rotulo: 'Claude Code', blocos: [tab(['Conceito', 'Como fazer', 'Observação (fonte: playbook)'], claude)] },
@@ -254,7 +254,7 @@
           opcoes: [
             { id: 'a', texto: 'Manter os três arquivos e sincronizá-los manualmente a cada release.', correta: false, porque: 'sincronização manual diverge de novo.' },
             { id: 'b', texto: 'Escolher uma única ferramenta para toda a equipe.', correta: false, porque: 'é decisão de compra, não de arquitetura.' },
-            { id: 'c', texto: '<code>AGENTS.md</code> como fonte única; o arquivo da ferramenta que não o lê nativamente vira um ponteiro (por exemplo, <code>CLAUDE.md</code> importando <code>@AGENTS.md</code>).', correta: true, porque: 'Cursor, Codex e OpenCode leem <code>AGENTS.md</code> nativamente (verificado em 12/10/2026); o ponteiro cobre o Claude Code.' },
+            { id: 'c', texto: '<code>AGENTS.md</code> como fonte única; o arquivo da ferramenta que não o lê nativamente vira um ponteiro (por exemplo, <code>CLAUDE.md</code> importando <code>@AGENTS.md</code>).', correta: true, porque: 'Cursor, Codex e OpenCode leem <code>AGENTS.md</code> nativamente (verificado em 12/10/2026); o Claude Code também lê, mas só quando não há <code>CLAUDE.md</code> (01/12/2026), e o ponteiro garante a leitura quando há.' },
             { id: 'd', texto: 'Colocar tudo em <code>.cursor/rules</code>, porque as outras ferramentas leem essa pasta.', correta: false, porque: 'as regras do Cursor são específicas dele, embora o OpenCode consiga apontar para elas pelo campo <code>instructions</code>.' }
           ], tutorDepois: 'Uma fonte, vários ponteiros.' },
         { tipo: 'takeaway', html: 'Skills <mark>ensinam</mark>, hooks <mark>garantem</mark>, e o que não pode falhar fica em <mark>camadas que olham o diff</mark>.' }

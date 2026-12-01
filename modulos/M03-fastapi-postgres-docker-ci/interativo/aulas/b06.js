@@ -1,4 +1,4 @@
-/* M03 · Bloco 6: integração honesta com PostgreSQL descartável. Fonte: M03.html#b06. Fontes consultadas em 13/09/2026 (Testcontainers) e 21/08/2026 (demais); revalidar em até 90 dias. Execução real exige Docker Engine; o python usa sqlite3 só para modelar o isolamento por transação-envelope. */
+/* M03 · Bloco 6: integração honesta com PostgreSQL descartável. Fonte: M03.html#b06. Fontes revalidadas em 01/12/2026 (revalidar em até 90 dias). Execução real exige Docker Engine; o python usa sqlite3 só para modelar o isolamento por transação-envelope. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -323,7 +323,7 @@
             { id: 'b', texto: 'Que o slug duplicado vira 409 por causa da constraint UNIQUE.', correta: true, porque: 'constraint, transação, migration e JSON só existem no banco; simular o ORM aprova o mock.' },
             { id: 'c', texto: 'Que o mapa de situações para status HTTP devolve 422 para schema inválido.', correta: false, porque: 'também é lógica pura, sem fronteira de banco.' }
           ], tutorDepois: 'A pergunta que decide: isto atravessa a fronteira do banco?' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: Testcontainers for Python (consultado em 13/09/2026), documentação do SQLAlchemy asyncio e Alembic cookbook (21/08/2026). Documentação de ferramenta deve ser revalidada em até 90 dias.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: Testcontainers for Python, documentação do SQLAlchemy asyncio e Alembic cookbook (revalidadas em 01/12/2026). Documentação de ferramenta deve ser revalidada em até 90 dias.</p>' },
         { tipo: 'takeaway', html: 'Concorrência se testa com <mark>sessões próprias</mark> e <mark>total exato</mark>; determinismo por construção: <mark>entradas explícitas</mark>, sem relógio nem aleatoriedade.' }
       ] }
     ]

@@ -1,6 +1,6 @@
 # Atualização de afirmações voláteis
 
-Registro das afirmações do curso que mudam com o tempo: recursos de ferramentas de IA, preços, versões, leis, normas e estatísticas de mercado. Atualizado em 07/11/2026, com base numa varredura dos `modulos/*/*.html`.
+Registro das afirmações do curso que mudam com o tempo: recursos de ferramentas de IA, preços, versões, leis, normas e estatísticas de mercado. Criado em 07/11/2026 a partir de uma varredura dos `modulos/*/*.html`; última revisão mensal em 01/12/2026.
 
 ## Objetivo e regra
 
@@ -32,7 +32,7 @@ Depois dos passos 4 e 5, rodar `uv run --with markdown python tools/build_course
 
 - Claude Code: documentação e changelog oficiais.
 - OpenAI Codex: documentação oficial (learn.chatgpt.com/docs; developers.openai.com/codex redireciona para lá) e changelog.
-- Cursor: documentação oficial, incluindo Bugbot e hooks.
+- Cursor (agora Grok Build): documentação oficial em docs.grok.com/build (cursor.com/docs redireciona para lá), incluindo Bugbot e hooks.
 - OpenCode: documentação oficial (V2 em opencode.ai/docs; V1 em opencode.ai/v1/docs) e changelog.
 - Gemini CLI e Antigravity CLI: blog do Google Developers e documentação oficial.
 - Model Context Protocol: especificação oficial (modelcontextprotocol.io).
@@ -49,48 +49,47 @@ Fonte primária vem primeiro (especificação, documentação oficial, texto da 
 
 ## Afirmações a revalidar
 
-Ordenadas por módulo. "Vencido" significa que o prazo passou em 07/11/2026.
+Ordenadas por módulo. "Vencido" significa que o prazo passou em 01/12/2026.
 
 | Módulo | Assunto | Verificado em | Revalidar até | Fonte/observação |
 |---|---|---|---|---|
-| A01 | Recursos de Cursor, Codex, OpenCode e Claude Code (rules, skills, hooks, subagents, MCP) | 12/10/2026 | 11/11/2026 | Docs oficiais; recurso de ferramenta (30 dias) |
-| A01 | Caminhos de instrução e precedência (AGENTS.md, .cursor/rules, CLAUDE.md) | 12/10/2026 | 11/11/2026 | Docs oficiais |
-| A01 | Políticas gerenciadas e allowlist de MCP (MDM, requirements.toml, managed config) | 12/10/2026 | 11/11/2026 | Docs oficiais |
-| A01 | Cursor Bugbot (BUGBOT.md, bugbot.yaml, neutral por padrão) | 12/10/2026 | 11/11/2026 | Docs do Cursor |
-| A01, Trilha rápida | OpenCode V2: só `AGENTS.md` (sem fallback para `CLAUDE.md`); `/init` não confirmado na V2 | 09/11/2026 | 09/12/2026 | opencode.ai/docs/instructions e /migrate-v1; recurso de ferramenta (30 dias) |
-| A01, Trilha rápida | OpenCode V2: `permissions` como lista, base permissiva (`* * allow`), `plan` nega edição e alterna com Shift+Tab, sem agente `scout` | 09/11/2026 | 09/12/2026 | opencode.ai/docs/permissions, /agents, /cli/keybinds |
-| A01 | OpenCode V2: plugins (`ctx.permission.hook("evaluate")`; `tool.execute.before` só na V1), `policies` (inclui `mcp.use` e `plugin.use`), ação GitHub não confirmada na V2 | 09/11/2026 | 09/12/2026 | opencode.ai/docs/plugins, /build/plugins/server, /policies, /cli/commands |
-| Trilha rápida | OpenCode V2: `mcp.servers` com `disabled` e `mcp.timeout.startup` (30 s); `commands` e `subagent` (alias `subtask`); kit/template/opencode.json atualizado | 09/11/2026 | 09/12/2026 | opencode.ai/docs/mcp-servers, /commands, /migrate-v1 |
-| A01 | Codex: `sandbox_mode` no arquivo do subagente é ignorado (herda o do agente pai) | 09/11/2026 | 09/12/2026 | learn.chatgpt.com/docs/agent-configuration/subagents |
-| Trilha rápida, A01, M00 | URLs de docs migradas: `developers.openai.com/codex/*` para `learn.chatgpt.com/docs/*`; Claude Code já em `code.claude.com` (nenhuma URL antiga de `docs.anthropic.com`/`docs.claude.com` restava) | 09/11/2026 | 09/02/2027 | Redirecionamentos conferidos; URL de documentação (90 dias) |
-| Núcleo (nenhuma menção) | Gemini CLI: desde 18/06/2026 contas pessoais (gratuitas, Google AI Pro/Ultra) migram para o Antigravity CLI (`agy`); Gemini CLI segue em licenças pagas/empresariais. O texto do núcleo só cita "Gemini" como adaptador de terceiros (Trilha rápida, aula 8) | 09/11/2026 | 09/12/2026 | developers.googleblog.com, "An important update: transitioning Gemini CLI to Antigravity CLI" |
-| M00 | Claude Code: CLAUDE.md não lê AGENTS.md; skills e .claude/commands | 15/08/2026 | 14/09/2026 (vencido) | Docs do Claude Code; texto cita 14/08 e 15/08 |
-| M00 | Codex: slash commands e custom prompts (deprecated); Copilot | 15/08/2026 | 14/09/2026 (vencido) | Docs do Codex e do Copilot |
-| M01 | Panorama industrial de ferramentas | 14/08/2026 | 18/11/2026 | Data já declarada no módulo |
-| M02A | DORA como sistema; métricas de entrega; relatório 2025 | 15/08/2026 | 13/11/2026 | Texto do módulo pede 90 dias |
-| M02A | Normas citadas (OWASP, NIST) | 15/08/2026 | 10/02/2027 | Norma: 180 dias |
-| M03 | PostgreSQL MVCC e transações; RFC 9110 e 9457; GitHub Actions hardening | 21/08/2026 | 19/11/2026 | Documentação de banco e plataforma (90 dias) |
-| M03 | SQLAlchemy asyncio, Alembic, Testcontainers, FastAPI dependencies | 13/09/2026 | 12/12/2026 | Documentação de framework (90 dias) |
-| M05 | Preços de referência: Opus 5, Sonnet 5, Haiku 4.5 (retrato ago/2026) | 14/09/2026 | 13/12/2026 | Preço: 90 dias; tabela oficial antes de decidir |
-| M05 | Versões pinadas (`claude-sonnet-5`) e mínimo de tokens para cache (512, 1.024, 4.096) | 14/09/2026 | 13/12/2026 | Documentação de API |
-| M05 | Multiplicadores de cache (escrita 1,25x, leitura 0,1x) | 14/09/2026 | 13/12/2026 | Documentação de prompt caching |
-| M07 | Modelos de embedding: dimensões, preços e versões | 14/09/2026 | 13/12/2026 | Documentação do provedor |
-| M08 | Frameworks de agentes: SDK unificado, suporte a MCP e A2A | 14/09/2026 | 14/10/2026 (vencido) | Recurso de ferramenta (30 dias) |
-| M09 | MCP specification: estado e recursos | 14/09/2026 | 13/03/2027 | Especificação oficial (180 dias) |
+| A01 | Recursos de Cursor/Grok Build, Codex, OpenCode e Claude Code (rules, skills, hooks, subagents, MCP) | 01/12/2026 | 31/12/2026 | Docs oficiais; recurso de ferramenta (30 dias). Subagentes do Cursor em dois níveis; sandbox do Cursor descrito em run-modes |
+| A01 | Caminhos de instrução e precedência (AGENTS.md, .cursor/rules, CLAUDE.md) | 01/12/2026 | 31/12/2026 | Claude Code lê AGENTS.md só sem nenhum CLAUDE.md (desde 2.1.277); code.claude.com/docs/en/memory |
+| A01 | Políticas gerenciadas e allowlist de MCP (MDM, requirements.toml, managed config) | 01/12/2026 | 31/12/2026 | Docs oficiais; `managed_config.toml` do Codex agora é "legacy managed defaults" |
+| A01 | Cursor Bugbot (BUGBOT.md, bugbot.yaml, neutral por padrão) | 01/12/2026 | 31/12/2026 | docs.grok.com/build (antigo cursor.com/docs) |
+| A01, Ferramentas | Cursor virou Grok Build (CLI `grok`, docs em docs.grok.com/build, caminhos `.cursor/` mantidos no editor); aulas cursor-1/2 com nota datada, reescrita pendente | 01/12/2026 | 31/12/2026 | cursor.com ("Cursor is now Grok Build"); grok.com/news/cursor-is-now-grok-build |
+| A01, Trilha rápida | OpenCode V2: `AGENTS.md` com fallback para `CLAUDE.md` onde ele falta (`OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1` desliga); `/init` não confirmado na V2 | 01/12/2026 | 31/12/2026 | opencode.ai/docs/instructions e /migrate-v1. O registro de 09/11 dizia "sem fallback": corrigido |
+| A01, Trilha rápida | OpenCode V2: `permissions` como lista, base permissiva (`* * allow`), `plan` nega edição e alterna com Shift+Tab, sem agente `scout` | 01/12/2026 | 31/12/2026 | opencode.ai/docs/permissions, /agents, /cli/keybinds |
+| A01 | OpenCode V2: plugins (`ctx.permission.hook("evaluate")`; `tool.execute.before` só na V1), `policies` (inclui `mcp.use` e `plugin.use`), ação GitHub não confirmada na V2 | 01/12/2026 | 31/12/2026 | opencode.ai/docs/plugins, /build/plugins/server, /policies, /cli/commands |
+| Trilha rápida | OpenCode V2: `mcp.servers` com `disabled` e `mcp.timeout.startup` (30 s); `commands` e `subagent` (alias `subtask`); kit/template/opencode.json válido | 01/12/2026 | 31/12/2026 | opencode.ai/docs/mcp-servers, /commands, /migrate-v1 |
+| A01 | Codex: `sandbox_mode` no arquivo do subagente é ignorado (herda o do agente pai) | 01/12/2026 | 31/12/2026 | learn.chatgpt.com/docs/agent-configuration/subagents |
+| Trilha rápida, A01, M00 | URLs de docs migradas: `developers.openai.com/codex/*` para `learn.chatgpt.com/docs/*`; Claude Code em `code.claude.com`; Cursor em `docs.grok.com/build` | 01/12/2026 | 01/03/2027 | Redirecionamentos conferidos; URL de documentação (90 dias) |
+| Núcleo (nenhuma menção) | Gemini CLI: desde 18/06/2026 contas pessoais migram para o Antigravity CLI (`agy`); Gemini CLI segue em licenças pagas/empresariais (0.71.1 em 24/11/2026) | 01/12/2026 | 31/12/2026 | developers.googleblog.com; README do gemini-cli |
+| M00 | Claude Code: lê AGENTS.md só sem CLAUDE.md; comandos fundidos em skills (`.claude/commands/` segue funcionando) | 01/12/2026 | 31/12/2026 | code.claude.com/docs/en/memory e /skills; texto corrigido |
+| M00 | Codex: `/prompts:nome` deprecated e `$nome` para skills; Copilot (comparação de customizações) | 01/12/2026 | 31/12/2026 | Docs do Codex; docs.github.com/.../comparing-customizations |
+| M01 | Panorama industrial de ferramentas (Octoverse 2026, Spec Kit com `converge`) | 01/12/2026 | 01/03/2027 | github.blog (Octoverse 2026, 28/10/2026); github.github.com/spec-kit |
+| M02A | DORA: cinco métricas (throughput × instabilidade); relatório 2025 segue o mais recente | 01/12/2026 | 01/03/2027 | dora.dev/guides/dora-metrics/; não há relatório 2026 |
+| M02A | Normas citadas (OWASP, NIST) | 15/08/2026 | 10/02/2027 | Norma: 180 dias; link do OWASP LLM Top 10 trocado para genai.owasp.org |
+| M03 | PostgreSQL MVCC e transações; RFC 9110 e 9457; GitHub Actions hardening (actions v7, Node 24) | 01/12/2026 | 01/03/2027 | Documentação de banco e plataforma (90 dias) |
+| M03 | SQLAlchemy asyncio, Alembic, Testcontainers, FastAPI dependencies | 01/12/2026 | 01/03/2027 | SQLAlchemy 2.1 estável; texto sem versão; lock do lab atrás (proposta) |
+| M05 | Preços de referência: Opus 5, Sonnet 5, Haiku 4.5 (retrato ago/2026) + nota dos modelos 5.5 e Fable/Mythos 5.2 | 01/12/2026 | 01/03/2027 | platform.claude.com/docs/en/about-claude/pricing |
+| M05 | Versões pinadas (`claude-sonnet-5`) e mínimo de tokens para cache (512, 1.024, 4.096) | 01/12/2026 | 01/03/2027 | Documentação de API |
+| M05 | Multiplicadores de cache (escrita 1,25x; leitura 0,1x na maioria, 0,05x/0,025x nos modelos novos) | 01/12/2026 | 01/03/2027 | Documentação de prompt caching |
+| M07 | Faixa de dimensões de embedding (o módulo não nomeia modelo, preço nem versão) | 01/12/2026 | 01/06/2027 | Afirmação genérica; link de contextual retrieval corrigido |
+| M08 | Frameworks de agentes: SDK unificado, suporte a MCP e A2A (Microsoft Agent Framework com SDK Python estável) | 01/12/2026 | 31/12/2026 | Recurso de ferramenta (30 dias); PyPI e learn.microsoft.com |
+| M09 | MCP specification 2026-07-28: estado e recursos | 14/09/2026 | 13/03/2027 | Especificação oficial (180 dias); conferida em 01/12/2026 |
 | M09 | A2A specification: Task, INPUT_REQUIRED, cards | 14/09/2026 | 13/03/2027 | Especificação oficial (180 dias) |
-| M10 | Bibliotecas de grafos e checkpointing (interrupt, retomada) | 14/09/2026 | 14/10/2026 (vencido) | Recurso de ferramenta (30 dias) |
-| M11 | URLs e benchmarks de modelos locais (spec §6) | 14/09/2026 | 13/12/2026 | Risco alto no módulo; 90 dias |
-| M12 | Baseline de produção: OWASP ASVS, PostgreSQL, OpenTelemetry, RFCs | 14/08/2026 | 12/11/2026 | Módulo pede revisão a cada turma |
-| M12 | Preços de entrada e saída usados no billing | 14/08/2026 | 12/11/2026 | Preço: 90 dias; manter hipotético se não houver tabela real |
-| LT01 | Especificações e URLs (spec §7) | 14/08/2026 | 12/11/2026 | URLs na especificação; 90 dias |
-| LT02 | Especificações e URLs (spec §8); demo externa, risco alto | 14/08/2026 | 12/11/2026 | URLs na especificação; 90 dias |
-| LT03 | NIST SP 800-145 e normativas de cloud | 14/08/2026 | 12/11/2026 | Norma, mas o módulo marca 90 dias |
+| M10 | Bibliotecas de grafos e checkpointing (interrupt, retomada; langgraph 1.2.24) | 01/12/2026 | 31/12/2026 | Recurso de ferramenta (30 dias) |
+| M11 | URLs e benchmarks de modelos locais (spec §6); paralelismo e truncamento do Ollama | 01/12/2026 | 01/03/2027 | docs.ollama.com/faq; releases do Ollama e do llama.cpp |
+| M12 | Baseline de produção: OWASP ASVS 5.0.0, PostgreSQL, OpenTelemetry semconv 1.45.0, RateLimit draft-12 | 01/12/2026 | 01/03/2027 | Módulo pede revisão a cada turma |
+| M12 | Preços de entrada e saída usados no billing | 01/12/2026 | — | Hipotéticos e rotulados ("ilustrativos"); não precisam de revalidação |
+| LT01 | Especificações e URLs (spec §7); TLS 1.3 = RFC 9846 | 01/12/2026 | 01/03/2027 | URLs na especificação; 90 dias |
+| LT02 | Especificações e URLs (spec §8); demo externa, risco alto | 01/12/2026 | 01/03/2027 | URLs na especificação; 90 dias |
+| LT03 | NIST SP 800-145 e versões de plataforma (data-base mantida, versões atuais anotadas) | 01/12/2026 | 01/03/2027 | Norma, mas o módulo marca 90 dias |
 | LT04 | NIST AI RMF, AI 600-1, SSDF SP 800-218, TEVV | 14/08/2026 | 10/02/2027 | Norma: 180 dias |
-| E01 | Preços de provedor, cota, batch e prompt caching usados como referência | 11/10/2026 | 09/01/2027 | Preço: 90 dias; exemplos hipotéticos não precisam |
-| E02 | Ofertas de fine-tuning por API e preço de inferência do modelo ajustado | 11/10/2026 | 10/11/2026 | Recurso de produto (30 dias); vence em 3 dias |
-| E02 | Computer use e documentação da Anthropic (estado de 11/10/2026) | 11/10/2026 | 10/11/2026 | Recurso de produto (30 dias) |
-| E02 | Levantamento de fine-tuning por fornecedor (AI Prompts Hub, 21/06/2026) | 21/06/2026 | 19/09/2026 (vencido) | Fonte de terceiros; revalidar ou remover |
-| E02 | Modelos de raciocínio: preço e acerto (Classmethod, 13/07/2026) | 13/07/2026 | 11/10/2026 (vencido) | Fonte de terceiros; rotulada no módulo |
+| E01 | Preços de provedor, cota, batch e prompt caching usados como referência | 11/10/2026 | 09/01/2027 | Preço: 90 dias; nada errado em 01/12/2026 |
+| E02 | Ofertas de fine-tuning por API e preço de inferência do modelo ajustado | 01/12/2026 | 31/12/2026 | OpenAI encerra novos jobs em 15/12/2026; Bedrock (Claude 3 Haiku); Google (preço do base na região global) |
+| E02 | Computer use e parâmetros de raciocínio da Anthropic (`budget_tokens` descontinuado; adaptive + effort) | 01/12/2026 | 31/12/2026 | platform.claude.com/docs (computer use, effort, extended thinking) |
 | E03 | PL 2338/2023: Senado em 10/12/2024; Câmara (status de 24/08/2026) | 24/08/2026 | 20/02/2027 | Projeto de lei: 180 dias; acompanhar a tramitação |
 | E03 | EU AI Act: cronograma, Digital Omnibus, art. 50 desde 2/8/2026 | 11/10/2026 | 10/04/2027 | Regulação: 180 dias; fonte secundária marcada com (*) |
 | E03 | ANPD: Nota Técnica 12/2025 e resoluções CD/ANPD 19/2024 e 15/2024 | 11/10/2026 | 10/04/2027 | Autoridade: 180 dias |
@@ -109,9 +108,21 @@ Ordenadas por módulo. "Vencido" significa que o prazo passou em 07/11/2026.
 |---|---|---|
 | Elephant-Goldfish Model (blog de engenharia do Google, out/2026) | Entra primeiro na Trilha rápida e depois na A01 | A fazer |
 | Mapa de conceitos: agente, bot, subagente, regra, comando, skill, hook, MCP, plugin | Trilha rápida | A fazer |
-| Revisar ofertas de fine-tuning | E02, junto da linha de ofertas (vence em 10/11/2026) | A fazer |
+| Reescrever aulas cursor-1/cursor-2 e tabelas do Cursor na A01 para o Grok Build (CLI `grok`, `XAI_API_KEY`, `.grok/rules`, X Subscription) | Ferramentas, A01 | Proposta (revisão 2026-12) |
+| Lab do M11: mensagem "system sera truncado" e teste AT-024 contradizem o texto corrigido (o Ollama preserva o system e descarta histórico antigo) | M11 lab | Proposta (exige rodar o lab) |
+| Trocar Haiku 4.5 por Haiku 5.5 como referência de preço | M05 | Proposta |
+| M03: `postgres:16` → 18 (alinhar com M12/LT02); atualizar lock (SQLAlchemy 2.1, FastAPI 0.165) após executar o lab; citar bloqueio de `pull_request_target` em repositórios públicos | M03 | Proposta |
+| Segurança de MCP: colisão de nomes entre servidores (arXiv 2611.21577), skills vindas de servidores MCP (Claude Code 2.1.332), histórico de correções do mcp-server-git (v2.6.0) | M09 | Proposta |
+| Casos de segredos e cadeia de suprimentos de agentes (settings.local.json vazados, Railway, agent-framework malicioso no PyPI, Talos/egress, Dragos/canários, sandbox do Codex) | M12 | Proposta |
+| Aprovação delegada de PR (Claude Ship: Code Review, PR Steward, Claude Approvals) e modo Auto que escreve fora do projeto (Antigravity 2.36) | A01, M01 | Proposta |
+| Modelo efetivo da resposta no gateway (redirecionamento gemini-2.5 → 3.x desde 01/12/2026), router e ZDR | M05 | Proposta |
+| Avaliação por tráfego espelhado (migração da Messages API para Rust) e backtest de agentes SRE | M06 | Proposta |
+| Topologia e contexto de agentes: "Worse Together" (11/11), tool retrieval com `defer_loading`, Managed Agents auto-hospedados | M08 | Proposta |
+| Responsabilidade por ação de agente (processo da Califórnia contra a OpenAI; termos de bancos) | E03 | Proposta |
+| Agilidade criptográfica e inventário de algoritmos (papers de reticulados da Anthropic, CIRG) | M12 | Proposta |
 
 ## Histórico
 
 - 07/11/2026: registro criado a partir da varredura dos módulos. Nenhuma afirmação foi revalidada nesta rodada; as datas são as que os módulos declaram.
 - 09/11/2026: OpenCode V2, subagentes do Codex, URLs de docs e transição Gemini CLI para Antigravity revalidados contra as páginas oficiais; texto de A01 e da Trilha rápida corrigido (linhas acima). Registro de M00 inalterado: nenhuma afirmação dessas ferramentas no módulo.
+- 01/12/2026: revisão mensal 2026-12. Revalidadas todas as linhas vencidas ou a vencer até 31/12/2026 e os registros `ferramentas/fontes/*.md`. Corrigidos: leitura de AGENTS.md pelo Claude Code (M00, A01), fallback para CLAUDE.md no OpenCode V2 (A01, Trilha rápida, Ferramentas), Cursor → Grok Build (nota datada), modelos GPT-6.2 no Codex, versões de Gemini CLI/Antigravity/OpenCode, DORA com cinco métricas (M02A), Octoverse 2026 e Spec Kit (M01), actions v7 (M03), semconv e RateLimit (M12), RFC 9846 (LT01), versões atuais anotadas (LT03), fine-tuning e raciocínio (E02), Ollama e template GGUF (M11), cache dos modelos novos (M05), Microsoft Agent Framework em Python (M08), versão fixada no `uvx` (M09), link de contextual retrieval (M07). Edições do diário de 07/11 a 01/12 marcadas em `diario/revisao-tratadas.txt`.

@@ -96,7 +96,7 @@
           '<h3>Empacotar</h3>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Forma</th><th>Como o usuário instala</th><th>Bom para</th><th>Cuidados</th></tr></thead><tbody>' +
-          '<tr><td><code>uvx</code> / script Python</td><td><code>uvx cartografo-mcp</code>: o <code>uv</code> baixa e roda sem instalar nada permanentemente</td><td>ferramenta de dev distribuída por PyPI; a via mais leve</td><td>exige Python/uv na máquina; dependências nativas podem pesar</td></tr>' +
+          '<tr><td><code>uvx</code> / script Python</td><td><code>uvx cartografo-mcp@1.0.0</code>: o <code>uv</code> baixa e roda sem instalar nada permanentemente</td><td>ferramenta de dev distribuída por PyPI; a via mais leve</td><td>exige Python/uv na máquina; dependências nativas podem pesar; fixe a versão: sem pin, cada cliente roda a última publicada</td></tr>' +
           '<tr><td>Docker</td><td><code>docker run -i --rm cartografo/mcp</code></td><td>isolamento, dependências complexas, distribuição corporativa</td><td>montar volumes para o servidor enxergar o código; overhead de inicialização em stdio</td></tr>' +
           '<tr><td>Binário</td><td>baixar e executar</td><td>usuário não técnico</td><td>build por plataforma; em Python, empacotamento é trabalhoso</td></tr>' +
           '<tr><td>Serviço HTTP</td><td>o usuário só configura a URL e o token</td><td>SaaS multi-tenant; atualização centralizada</td><td>autenticação obrigatória; o código do cliente sai da máquina dele (barreira comercial)</td></tr>' +

@@ -130,7 +130,7 @@ oráculo e registra `BLOCKED`, nunca `skip` verde.
 | SRC-M11-12 | [LoRA](https://arxiv.org/abs/2106.09685) — adaptador de baixo posto | científica | baixo |
 | SRC-M11-13 | [tokenizers (HF)](https://huggingface.co/docs/tokenizers) — BPE/WordPiece no produto | documentação oficial | baixo |
 | SRC-M11-14 | [PEFT (HF)](https://huggingface.co/docs/peft) — LoRA/QLoRA no produto | documentação oficial | médio |
-| SRC-M11-15 | [llama.cpp](https://github.com/ggerganov/llama.cpp) — GGUF, quants, servidor local | projeto aberto | alto |
+| SRC-M11-15 | [llama.cpp](https://github.com/ggml-org/llama.cpp) — GGUF, quants, servidor local | projeto aberto | alto |
 | SRC-M11-16 | [Ollama](https://github.com/ollama/ollama) — `num_ctx`, `parallel`, `keep_alive` | fornecedor | alto |
 | SRC-M11-17 | [vLLM](https://github.com/vllm-project/vllm) — batching contínuo em produção GPU | projeto aberto | alto |
 | SRC-M11-18 | [BFCL/gorilla](https://github.com/ShishirPatil/gorilla) — tool-calling e sensibilidade a formato | industrial | alto |

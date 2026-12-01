@@ -236,7 +236,7 @@
             opc('b', 'Aumentar o limit de memória.', false, 'não há OOMKill descrito; o reinício vem da liveness.'),
             opc('c', 'Remover a readiness.', false, 'a readiness só drena tráfego; remover não corrige o reinício.')] },
         { tipo: 'callout', tom: 'info', titulo: 'Fontes e validade', html:
-          '<p>Kubernetes 1.36.2 na data-base (risco alto, revalidar em até 90 dias): releases, workload controllers, NetworkPolicy, RBAC good practices, probes, resource management e HPA. Os contratos dos dois scripts e as timelines são construção da trilha, medidos na folha B02-L e na trilha externa; qualquer número aqui é exemplo variável, não evidência. Apply real, convergência e testes de rede ficam na trilha externa com cluster.</p>' },
+          '<p>Kubernetes 1.36.2 na data-base (1.37.3 em 01/12/2026; risco alto, revalidar em até 90 dias): releases, workload controllers, NetworkPolicy, RBAC good practices, probes, resource management e HPA. Os contratos dos dois scripts e as timelines são construção da trilha, medidos na folha B02-L e na trilha externa; qualquer número aqui é exemplo variável, não evidência. Apply real, convergência e testes de rede ficam na trilha externa com cluster.</p>' },
         { tipo: 'takeaway', html: 'Manifesto incompleto é <mark>contrato em branco</mark>: o validador recusa o que falta antes que o <mark>padrão silencioso</mark> vire incidente.' }
       ] }
     ]

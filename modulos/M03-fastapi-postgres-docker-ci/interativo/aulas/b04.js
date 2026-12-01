@@ -1,4 +1,4 @@
-/* M03 · Bloco 4: fronteiras internas, camadas e guardrails. Fonte: M03.html#b04. Fontes consultadas em 13/09/2026 (revalidar em até 90 dias). Esboço do Protocol/fake é ilustrativo; o código real está no lab. */
+/* M03 · Bloco 4: fronteiras internas, camadas e guardrails. Fonte: M03.html#b04. Fontes revalidadas em 01/12/2026 (revalidar em até 90 dias). Esboço do Protocol/fake é ilustrativo; o código real está no lab. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -264,7 +264,7 @@
             { id: 'b', texto: 'A camada <code>api</code>, que traduz erro de domínio em status.', correta: true, porque: 'o service decide e levanta o erro de domínio (por exemplo, conflito); a tradução para HTTP é transporte.' },
             { id: 'c', texto: 'O <code>domain</code>, que conhece os códigos HTTP.', correta: false, porque: 'domain não importa framework nenhum.' }
           ], tutorDepois: 'Decisão no service, transporte na api.' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do Python (the import system, typing Protocol) e do FastAPI (dependencies). Consultadas em 13/09/2026; documentação de framework deve ser revalidada em até 90 dias.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do Python (the import system, typing Protocol) e do FastAPI (dependencies). Revalidadas em 01/12/2026; documentação de framework deve ser revalidada em até 90 dias.</p>' },
         { tipo: 'takeaway', html: 'Registre a fronteira num <mark>ADR</mark>, com <mark>custo</mark> e <mark>condição de revisão</mark>, e proteja-a com um teste que <mark>sabe falhar</mark>.' }
       ] }
     ]

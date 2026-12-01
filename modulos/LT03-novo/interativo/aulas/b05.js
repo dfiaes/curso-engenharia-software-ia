@@ -205,7 +205,7 @@
             opc('b', 'O controlador está lento; aumentar o intervalo.', false, 'lentidão não muda o conteúdo.'),
             opc('c', 'Faltam overlays por ambiente.', false, 'overlays aplicam diferença de config, não trocam o artefato.')] },
         { tipo: 'callout', tom: 'info', titulo: 'Fontes e validade', html:
-          '<p>OpenGitOps Principles 1.0.0 (canônica, risco baixo); Flux core concepts, baseline 2.8.8 (adapter rotulado, risco alto, revalidar em até 90 dias). O bootstrap do adapter e a reconciliação real pertencem à trilha externa, <strong>BLOCKED</strong> com registro onde o cluster estiver ausente. O contrato de <code>lab/reconciliar_gitops.py</code> e os números são construção da trilha, exemplo variável.</p>' },
+          '<p>OpenGitOps Principles 1.0.0 (canônica, risco baixo); Flux core concepts, baseline 2.8.8 (2.10.1 em 01/12/2026; adapter rotulado, risco alto, revalidar em até 90 dias). O bootstrap do adapter e a reconciliação real pertencem à trilha externa, <strong>BLOCKED</strong> com registro onde o cluster estiver ausente. O contrato de <code>lab/reconciliar_gitops.py</code> e os números são construção da trilha, exemplo variável.</p>' },
         { tipo: 'takeaway', html: 'GitOps é <mark>puxado e reconciliado</mark>; o manual <mark>expira</mark> ou vira commit, e o que atravessa é o <mark>digest</mark>.' }
       ] }
     ]

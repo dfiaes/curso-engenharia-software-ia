@@ -225,7 +225,7 @@
             opc('b', 'Falta de réplicas.', false, 'não localiza a causa.'),
             opc('c', 'Excesso de logs.', false, 'o método importa mais que o volume.')] },
         { tipo: 'callout', tom: 'info', titulo: 'Fontes e validade', html:
-          '<p>Argo Rollouts 1.9.1 na data-base (adapter rotulado, risco alto, revalidar em até 90 dias); Google SRE, Canarying Releases (guia de praticante rotulado, risco baixo: desenho de análise, não define conceito). Tráfego real e incidente com cluster ficam na trilha externa, <strong>BLOCKED</strong> com registro onde ausentes. O contrato de <code>lab/analisar_canary.py</code> e os números são construção da trilha, exemplo variável.</p>' },
+          '<p>Argo Rollouts 1.9.1 na data-base (1.10.2 em 01/12/2026; adapter rotulado, risco alto, revalidar em até 90 dias); Google SRE, Canarying Releases (guia de praticante rotulado, risco baixo: desenho de análise, não define conceito). Tráfego real e incidente com cluster ficam na trilha externa, <strong>BLOCKED</strong> com registro onde ausentes. O contrato de <code>lab/analisar_canary.py</code> e os números são construção da trilha, exemplo variável.</p>' },
         { tipo: 'takeaway', html: 'Decida por <mark>dados calculados</mark>: <mark>aborte</mark> a regressiva, <mark>segure</mark> a inconclusiva e <mark>bloqueie</mark> o rollback incompatível.' }
       ] }
     ]

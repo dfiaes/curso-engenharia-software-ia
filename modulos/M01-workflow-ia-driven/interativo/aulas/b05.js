@@ -288,7 +288,7 @@ def test_a_checagem_de_hash_vem_antes_da_allowlist():
         opcoes: [
           opc('a', 'Tratar como supply chain: revisar o conteúdo, calcular o SHA-256, liberar só comandos em allowlist e exigir nova revisão a cada byte alterado', true, 'requires é precondição declarativa, não contenção; hash e allowlist ajudam, mas ainda não substituem sandbox de SO, identidade ou proveniência de build.'),
           opc('b', 'Confiar, pois vem de um repositório popular', false, 'popularidade não é revisão, e o processo roda com os privilégios do usuário.'),
-          opc('c', 'Confiar se o campo requires declarar as precondições', false, 'requires não contém nada: não há capability sandbox.')] },
+          opc('c', 'Confiar se o campo requires declarar as precondições', false, 'requires não contém nada: o código do step roda com os privilégios do usuário.')] },
       { id: 'm01b5-contract', pergunta: 'Por que o contract.md do kit mistura itens verificáveis por máquina e por revisão rápida?',
         opcoes: [
           opc('a', 'É a rubrica de "pronto" do harness: o que for mecanizável é gate; o resto exige revisão humana orientada por risco, e ambos ficam fora da opinião do executor', true, 'a definição de pronto não pode ficar na opinião de quem executa.'),
@@ -374,7 +374,7 @@ def test_a_checagem_de_hash_vem_antes_da_allowlist():
           tutorDepois: 'Dois adapters, um fingerprint: o contrato é a fonte única. Na policy, uma única alteração de byte já derruba a autorização, porque o hash revisado deixa de bater.',
           callout: 'Você viu o contrato único atrás de dois adapters e a policy exigindo revisão exata.' },
         { tipo: 'callout', tom: 'danger', titulo: 'Workflow baixado é supply chain', html:
-          '<p>Templates, extensões e workflows podem executar processos com os privilégios do usuário. A documentação de workflows do Spec Kit alerta que <strong>não há capability sandbox</strong> e que <code>requires</code> é precondição declarativa, não contenção. O lab calcula o SHA-256 do conteúdo revisado e libera apenas comandos em allowlist; qualquer byte alterado exige nova revisão. Isso ainda não substitui sandbox de SO, identidade ou proveniência de build.</p>' },
+          '<p>Templates, extensões e workflows podem executar processos com os privilégios do usuário. A documentação de workflows do Spec Kit alerta que <strong>pacotes de step executam código de import com os privilégios do usuário</strong> e que listagens de catálogo não são auditoria de código; <code>requires</code> é precondição declarativa, não contenção. O lab calcula o SHA-256 do conteúdo revisado e libera apenas comandos em allowlist; qualquer byte alterado exige nova revisão. Isso ainda não substitui sandbox de SO, identidade ou proveniência de build.</p>' },
         { tipo: 'takeaway', html: 'Conferir <mark>títulos</mark> não prova conteúdo; workflow baixado é <mark>supply chain</mark>: revisão exata, hash e <mark>allowlist</mark>.' }
       ] },
 
@@ -413,7 +413,7 @@ def test_a_checagem_de_hash_vem_antes_da_allowlist():
           nos: {
             inicio: { texto: 'O template é de um repositório popular e declara <code>requires</code> com as precondições. O que você faz antes de rodá-lo?', opcoes: [
               { texto: 'Confio: o repositório é popular.', vai: 'f-popular', tom: 'ruim', consequencia: 'popularidade não é revisão, e o processo roda com os seus privilégios.' },
-              { texto: 'Confio porque o campo requires declara as precondições.', vai: 'f-requires', tom: 'ruim', consequencia: 'requires é precondição declarativa, não contenção: não há capability sandbox.' },
+              { texto: 'Confio porque o campo requires declara as precondições.', vai: 'f-requires', tom: 'ruim', consequencia: 'requires é precondição declarativa, não contenção: o código do step roda com os privilégios do usuário.' },
               { texto: 'Trato como supply chain: reviso o conteúdo, calculo o SHA-256 e libero só comandos em allowlist.', vai: 'revisado', tom: 'ok', consequencia: 'você passa a ter um conteúdo exato, revisado e um conjunto fechado de comandos.' }
             ] },
             revisado: { texto: 'Semanas depois, o mantenedor publica uma atualização do template. Um byte do conteúdo muda. O que acontece no seu fluxo?', opcoes: [
@@ -438,7 +438,7 @@ def test_a_checagem_de_hash_vem_antes_da_allowlist():
             { id: 'a', texto: 'Confiar, pois vem de um repositório popular.', correta: false, porque: 'popularidade não é revisão.' },
             { id: 'b', texto: 'Confiar se o campo requires declarar as precondições.', correta: false, porque: 'requires é precondição declarativa, não contenção.' },
             { id: 'c', texto: 'Executar primeiro e revisar depois.', correta: false, porque: 'o efeito já ocorreu com os seus privilégios.' },
-            { id: 'd', texto: 'Tratar como supply chain: revisar o conteúdo, calcular o SHA-256, liberar só comandos em allowlist e exigir nova revisão a cada byte alterado.', correta: true, porque: 'não há capability sandbox no workflow; hash e allowlist ajudam, mas ainda não substituem sandbox de SO, identidade ou proveniência de build.' }
+            { id: 'd', texto: 'Tratar como supply chain: revisar o conteúdo, calcular o SHA-256, liberar só comandos em allowlist e exigir nova revisão a cada byte alterado.', correta: true, porque: 'o código do workflow roda com os privilégios do usuário; hash e allowlist ajudam, mas ainda não substituem sandbox de SO, identidade ou proveniência de build.' }
           ], tutorDepois: 'Declarar não é conter: só a revisão exata do conteúdo libera execução.' },
         { tipo: 'escolha', id: 'm01b5-esc-contract', titulo: 'Confira: a rubrica mista',
           pergunta: 'O contract.md do kit mistura itens verificáveis por máquina e por revisão rápida. Por quê?',

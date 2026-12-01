@@ -6,8 +6,8 @@
       linhas.map(function (l) { return '<tr>' + l.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
   };
   var CAB = ['Controle', 'Como fazer', 'Observação'];
-  var porFerramenta = function (rotulo, linhas) {
-    return { rotulo: rotulo, blocos: [{ tipo: 'texto', largo: true, html: tabela(CAB, linhas) }] };
+  var porFerramenta = function (rotulo, linhas, nota) {
+    return { rotulo: rotulo, blocos: [{ tipo: 'texto', largo: true, html: (nota || '') + tabela(CAB, linhas) }] };
   };
 
   var reviewMd = [
@@ -119,11 +119,11 @@
             ['Política imposta', 'Team Rules (Team/Enterprise) que o admin pode tornar obrigatórias; hooks de time (Enterprise) e de MDM', 'Prioridade: Enterprise, Team, Project, User; <code>deny</code> vence <code>ask</code> vence <code>allow</code>'],
             ['Hooks gerenciados', '<code>/Library/Application Support/Cursor/hooks.json</code> (macOS), <code>/etc/cursor/hooks.json</code> (Linux), <code>C:\\ProgramData\\Cursor\\hooks.json</code> (Windows)', '<code>failClosed: true</code> para bloquear se o hook falhar'],
             ['Allowlist de MCP', 'Painel de admin: aprova servidores locais por padrão de comando e remotos por URL', 'Servidores locais: Allow all, Allowlist, Deny all ou No sandbox'],
-            ['Sandbox / rede', 'Não verificado como sandbox de SO geral nesta rodada', 'Use contêiner/VM e proxy de saída como camada externa']]),
+            ['Sandbox / rede', 'Sandbox de terminal com rede bloqueada por padrão e <code>sandbox.json</code> (página de run modes, verificada em 01/12/2026)', 'Auto-review não é fronteira de segurança; contêiner/VM e proxy de saída seguem como camada externa']], '<p class="ta-nota"><strong>Atualização de 01/12/2026: o Cursor agora se chama Grok Build</strong> (aquisição pela SpaceX anunciada em 14/08/2026). O CLI novo é o <code>grok</code> (o <code>agent</code> virou legado), o editor virou "Agents Window" e os endereços <code>cursor.com/docs/*</code> redirecionam para <code>docs.grok.com/build</code>. No editor, os caminhos <code>.cursor/</code> (rules <code>.mdc</code>, hooks, MCP, <code>BUGBOT.md</code>) continuam valendo; o Terminal UI (<code>grok</code>) não lê regras <code>.mdc</code>. A tabela descreve o produto até a mudança e será reescrita.</p>'),
           porFerramenta('OpenAI Codex', [
             ['Revisão de PR por IA', '<code>/review</code> localmente; no GitHub, <code>openai/codex-action@v1</code> executando <code>codex exec</code> com <code>prompt</code> ou <code>prompt-file</code>', 'Exemplo oficial usa dois jobs: um com <code>contents: read</code> produz a mensagem; outro com permissão de escrita em PR a publica'],
             ['Agente em CI', '<code>codex exec</code>; <code>sandbox</code>: <code>read-only</code>, <code>workspace-write</code> ou <code>danger-full-access</code>; <code>safety-strategy</code> padrão <code>drop-sudo</code>', '<code>allow-users</code>/<code>allow-bots</code> limitam quem aciona; sanitize entradas do PR (injeção de prompt)'],
-            ['Política imposta', '<code>requirements.toml</code> (restrições que o usuário não sobrepõe) e <code>managed_config.toml</code> (padrões iniciais)', 'Sistema: <code>/etc/codex/requirements.toml</code>; nuvem: Admin Console; macOS: MDM (<code>com.openai.codex</code>)'],
+            ['Política imposta', '<code>requirements.toml</code> (restrições que o usuário não sobrepõe) e <code>config.toml</code> gerenciado (padrões que o usuário pode alterar); <code>managed_config.toml</code> é mecanismo legado (01/12/2026)', 'Sistema: <code>/etc/codex/requirements.toml</code>; nuvem: Admin Console; macOS: MDM (<code>com.openai.codex</code>)'],
             ['O que se impõe', '<code>allowed_approval_policies</code>, perfis de permissão/sandbox, <code>allowed_web_search_modes</code>, <code>[rules]</code> com <code>prefix_rules</code> (<code>prompt</code> ou <code>forbidden</code>), caminhos de leitura negada', 'Regras de requisitos não podem usar <code>allow</code>'],
             ['Hooks gerenciados', 'Hooks em <code>requirements.toml</code> com scripts em <code>managed_dir</code>; <code>allow_managed_hooks_only = true</code>', 'Ignora hooks de usuário, projeto e plugin'],
             ['Allowlist de MCP', '<code>[mcp_servers]</code> aprovado por <code>command</code> ou <code>url</code>; tabela vazia desabilita todos', ''],

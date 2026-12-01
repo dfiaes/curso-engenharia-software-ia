@@ -247,7 +247,7 @@ Perguntas incluem: quando CAP se aplica; diferença entre serializability e line
 | SRC-LT02-13 | [OpenTelemetry messaging semantic conventions](https://opentelemetry.io/docs/specs/semconv/messaging/) | vigente; estado Development em 14/08/2026 | telemetria de mensagens | alta |
 | SRC-LT02-14 | [Google SRE — Data Processing Pipelines](https://sre.google/sre-book/data-processing-pipelines/) | edição online | retries, idempotência e operação | baixa |
 | SRC-LT02-15 | [Enterprise Integration Patterns](https://www.enterpriseintegrationpatterns.com/patterns/messaging/) | catálogo canônico | padrões, outbox conceitual e DLQ | baixa |
-| SRC-LT02-16 | [AWS Builders' Library — Timeouts, retries and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/) | artigo técnico canônico | fundamento operacional; não cria dependência AWS | média |
+| SRC-LT02-16 | [AWS Builders' Library — Timeouts, retries and backoff with jitter](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter) | artigo técnico canônico | fundamento operacional; não cria dependência AWS | média |
 
 Fontes de fornecedor só descrevem o adapter ou uma experiência operacional concreta. Nenhuma semântica do domínio depende delas; os conceitos são confrontados com especificações, papers e comportamento observado.
 
