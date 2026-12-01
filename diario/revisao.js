@@ -1007,5 +1007,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "Cada devolução é um novo turno de planejamento no modelo mais caro. Por isso um executor fraco demais pode anular a economia de quota que o pareamento promete.",
   "url": "diario/edicoes/2026/2026-11-30.html"
+ },
+ {
+  "id": "2026-12-01#1",
+  "data": "2026-12-01",
+  "pergunta": "Segundo o CIRG e a própria Anthropic, por que o ataque quântico publicado em 30/11 não ameaça o ML-KEM na prática?",
+  "opcoes": [
+   {
+    "texto": "Porque o custo é quase-polinomial no grau do anel n, mas cresce muito mal com o posto k do módulo, e o ML-KEM sobe de nível aumentando k com n fixo em 256; o custo estimado passa de 2^1000 operações quânticas",
+    "correta": true
+   },
+   {
+    "texto": "Porque o ataque só funciona contra RSA e curvas elípticas",
+    "correta": false
+   },
+   {
+    "texto": "Porque o ML-KEM usa reticulados não estruturados, fora do alcance do ataque",
+    "correta": false
+   }
+  ],
+  "porque": "O ataque mira reticulados de módulo com estrutura algébrica (os do ML-KEM e ML-DSA), mas o custo concreto é 'galáctico'. CIRG e Anthropic recomendam seguir a migração pós-quântica, com híbridos e sistemas que troquem de esquema rápido.",
+  "url": "diario/edicoes/2026/2026-12-01.html"
+ },
+ {
+  "id": "2026-12-01#2",
+  "data": "2026-12-01",
+  "pergunta": "A partir de 01/12/2026, o que acontece com uma chamada à Gemini API com model='gemini-2.5-pro'?",
+  "opcoes": [
+   {
+    "texto": "Retorna sucesso, mas é respondida por gemini-3.8-flash e cobrada na tarifa dele",
+    "correta": true
+   },
+   {
+    "texto": "Retorna erro 404 de modelo não encontrado",
+    "correta": false
+   },
+   {
+    "texto": "Continua respondida pelo Gemini 2.5 Pro até 2027",
+    "correta": false
+   }
+  ],
+  "porque": "O changelog de 02/11 diz que as requisições passam a ser roteadas automaticamente. Como não há erro, só um teste que compare o modelo efetivo da resposta (ou uma eval canário) percebe a troca, que inclui mudanças de API como thinking_level no lugar de thinking_budget.",
+  "url": "diario/edicoes/2026/2026-12-01.html"
  }
 ];

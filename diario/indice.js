@@ -2,6 +2,34 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-01",
+   "titulo": "Anthropic publica o ataque quântico a reticulados: teórico, 'galáctico' e sem efeito no ML-KEM; Gemini 2.5 passa a ser redirecionado em silêncio e Cursor vira Grok Build",
+   "resumo": "Os quatro papers de reticulados da Anthropic saíram no fim de 30/11 com prova em Lean 4; o CIRG e a Cloudflare dizem que ML-KEM e ML-DSA seguem seguros e recomendam continuar a migração pós-quântica com híbridos e agilidade criptográfica. Hoje, chamadas a gemini-2.5-pro e 2.5-flash passam a ser respondidas por outros modelos sem erro. Cursor virou Grok Build, com /import-claude para trazer configuração do Claude Code. Amodei anunciou atraso de pelo menos seis semanas no próximo modelo da Anthropic.",
+   "tags": [
+    "seguranca",
+    "pesquisa",
+    "ferramentas-dev",
+    "modelos",
+    "mercado",
+    "cloud"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M12",
+     "motivo": "Papers de reticulados da Anthropic (30/11) e a primeira declaração do CIRG: recomendação explícita de híbridos com fundamentos matemáticos diferentes, maior nível de segurança suportado e troca rápida de esquema. Caso concreto para o bloco de segurança cobrir agilidade criptográfica e inventário de algoritmos."
+    },
+    {
+     "modulo": "M05",
+     "motivo": "Desde 01/12 a Gemini API redireciona gemini-2.5-pro para gemini-3.8-flash e gemini-2.5-flash para gemini-3.5-flash-lite, com HTTP 200 e cobrança do modelo que respondeu. Bom exemplo para o bloco de gateway: fixar e registrar o modelo efetivo da resposta, não só o pedido, e manter eval canário."
+    },
+    {
+     "modulo": "M00",
+     "motivo": "Grok Build TUI (ex-Cursor CLI) importa permissões, variáveis de ambiente, servidores MCP e hooks do Claude Code com /import-claude e retoma sessões do Claude Code e do Codex. Reforça o ponto do módulo de que a configuração do harness é um ativo portátil que precisa de revisão ao migrar."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-01.html"
+  },
+  {
    "data": "2026-11-30",
    "titulo": "Boato de quebra criptográfica da Anthropic domina o fim de semana sem nenhuma publicação oficial; Antigravity abre pareamento planner/executor e banimentos de conta assustam devs",
    "resumo": "Um post no X, amplificado no Hacker News (299 pontos), atribuiu à Anthropic um avanço em criptoanálise de reticulados; até 30/11 não há paper nem post da empresa, e um membro do novo grupo CIRG chamou boa parte dos rumores de 'flat out wrong'. No Google Antigravity, Pro e Ultra agora escolhem o modelo planejador e o executor, enquanto um banimento viral de conta Google expôs o raio de impacto de usar a conta pessoal em ferramentas de agente. Knuth suspendeu relatórios de erro por excesso de duplicatas geradas com LLM.",

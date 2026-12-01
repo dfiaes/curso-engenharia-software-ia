@@ -1,6 +1,26 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-01",
+  "texto_html": "<strong>Grok Build TUI (ex-Cursor CLI):</strong> <code>/import-claude</code>, <code>/resume-claude</code>, <code>/resume-codex</code>, code mode com centenas de agentes e Agents SDK. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-01.html"
+ },
+ {
+  "data": "2026-12-01",
+  "texto_html": "<strong>Kiro Crew (AWS):</strong> agente de equipe com memória e skills compartilhadas. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-01.html"
+ },
+ {
+  "data": "2026-12-01",
+  "texto_html": "<strong>Project C2 (AWS):</strong> busca de bugs com agentes e raciocínio automatizado, acesso limitado. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-01.html"
+ },
+ {
+  "data": "2026-12-01",
+  "texto_html": "<strong>anthropics/formal-math (lattices):</strong> formalização em Lean 4 dos papers de reticulados; referência para quem estuda prova verificada por máquina escrita por IA. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-01.html"
+ },
+ {
   "data": "2026-11-30",
   "texto_html": "<strong>Antigravity Orchestrator Settings:</strong> pareamento planner/executor em Settings &gt; Models &gt; Orchestrator Settings (Pro e Ultra). Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-11-30.html"
