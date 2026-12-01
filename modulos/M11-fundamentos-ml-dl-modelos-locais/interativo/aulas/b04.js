@@ -151,7 +151,7 @@
           prefixo: '$', entrada: 'python -c "from provedor_local import *; print(politica_host(ConfigOllama()))"', unidade: 'ms', terminalTitulo: 'provedor_local', etapas: etapasKnobs(),
           prever: { pergunta: 'Você vai provocar uma configuração perigosa (contexto curto, slots demais, keep_alive inválido ou host aberto). O que um servidor sem a validação local faz?', opcoes: [
             { id: 'a', texto: 'Devolve sempre um erro claro, que aponta o knob errado.', correta: false, porque: 'o perigo é justamente a ausência de erro: o servidor degrada ou expõe sem avisar.' },
-            { id: 'b', texto: 'Degrada em silêncio: trunca o system, enfileira, cobra a carga de volta ou fica exposto, sem mensagem de erro.', correta: true, porque: 'cada armadilha é silenciosa; a validação local recusa o valor antes da primeira chamada.' },
+            { id: 'b', texto: 'Degrada em silêncio: trunca o histórico, enfileira, cobra a carga de volta ou fica exposto, sem mensagem de erro.', correta: true, porque: 'cada armadilha é silenciosa; a validação local recusa o valor antes da primeira chamada.' },
             { id: 'c', texto: 'Corrige a configuração sozinho para o valor seguro.', correta: false, porque: 'o servidor aceita o valor que você declarou, mesmo perigoso.' }
           ] },
           falhas: [
@@ -179,7 +179,7 @@
           tutorAntes: 'Aperte Enter, escolha uma falha e rode de novo; no fim, rode "Sem falha".',
           tutorDepois: 'Todas as falhas são recusadas antes de qualquer chamada ao servidor, e custam uma linha de validação. É o contrário do comportamento do servidor sozinho, que degrada em silêncio.',
           callout: 'Você viu os quatro defeitos de configuração recusados antes da primeira chamada.' },
-        { tipo: 'takeaway', html: 'Contexto curto <mark>trunca o system</mark>, parallel 1 <mark>enfileira</mark>, unload <mark>cobra a carga</mark>; e <mark>0.0.0.0</mark> só atrás de proxy autenticado.' }
+        { tipo: 'takeaway', html: 'Contexto curto <mark>trunca o histórico</mark>, parallel 1 <mark>enfileira</mark>, unload <mark>cobra a carga</mark>; e <mark>0.0.0.0</mark> só atrás de proxy autenticado.' }
       ] },
 
       { rotulo: 'A porta e o dimensionamento', blocos: [
