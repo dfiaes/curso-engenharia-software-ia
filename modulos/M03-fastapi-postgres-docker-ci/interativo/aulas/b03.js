@@ -1,4 +1,4 @@
-/* M03 · Bloco 3: Postgres para valer (índices, planos, transações, JSONB). Fonte: M03.html#b03. Saídas de EXPLAIN são ilustrativas (exemplo variável), como na fonte. Fontes consultadas em 21/08/2026 (revalidar em até 90 dias). Os python usam sqlite3 (EXPLAIN QUERY PLAN) como equivalente didático. */
+/* M03 · Bloco 3: Postgres para valer (índices, planos, transações, JSONB). Fonte: M03.html#b03. Saídas de EXPLAIN são ilustrativas (exemplo variável), como na fonte. Fontes revalidadas em 01/12/2026 (revalidar em até 90 dias). Os python usam sqlite3 (EXPLAIN QUERY PLAN) como equivalente didático. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -327,7 +327,7 @@
             { id: 'c', texto: 'As estatísticas do planejador estão desatualizadas; o primeiro passo é <code>ANALYZE</code> na tabela.', correta: true, porque: 'divergência grande entre estimativa e realidade é sintoma de estatística velha: o planejador decide com um mapa desatualizado.' },
             { id: 'd', texto: 'O JSONB deveria virar texto simples.', correta: false, porque: 'não tem relação com a estimativa de linhas.' }
           ], tutorDepois: 'Reflexo novo: consulta nova em tabela grande passa por EXPLAIN antes do deploy, não depois do incidente.' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do PostgreSQL (EXPLAIN, ANALYZE, JSON types, MVCC, transactions). Consultadas em 21/08/2026; documentação de banco deve ser revalidada em até 90 dias. Os planos mostrados são exemplos variáveis.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do PostgreSQL (EXPLAIN, ANALYZE, JSON types, MVCC, transactions). Revalidadas em 01/12/2026; documentação de banco deve ser revalidada em até 90 dias. Os planos mostrados são exemplos variáveis.</p>' },
         { tipo: 'takeaway', html: 'Consulta nova em tabela grande passa por <mark>EXPLAIN</mark> antes do deploy; o que se consulta sempre é <mark>coluna</mark>; contador se soma <mark>no banco</mark>.' }
       ] }
     ]

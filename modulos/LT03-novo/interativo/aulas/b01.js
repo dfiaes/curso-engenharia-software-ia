@@ -275,7 +275,7 @@
             opc('b', 'O grace é curto demais; dobrar o valor resolve em qualquer caso.', false, 'prazo maior só adia o SIGKILL se o trabalho não cancela.'),
             opc('c', 'Trocar SIGTERM por SIGKILL logo no começo.', false, 'SIGKILL não deixa sair com exit code contratado.')] },
         { tipo: 'callout', tom: 'info', titulo: 'Fontes e validade', html:
-          '<p>NIST SP 800-145 (cloud, consulta em 14/08/2026, risco baixo); OCI Image Specification 1.1.1, Runtime 1.3.0 e Distribution 1.1 (risco médio, revalidar em até 90 dias); CNCF Cloud Native Definition e FinOps Framework (risco médio, o FinOps é guia de praticante: sustenta a decisão, não define conceito). Grace, ordem da drenagem e PID 1 são comportamento de runtime medido nas folhas locais e na trilha externa. Timelines e tamanhos aqui são exemplo variável, não evidência.</p>' },
+          '<p>NIST SP 800-145 (cloud, consulta em 14/08/2026, risco baixo); OCI Image Specification 1.1.1, Runtime 1.3.0 e Distribution 1.1 (1.1.1 em 01/12/2026; risco médio, revalidar em até 90 dias); CNCF Cloud Native Definition e FinOps Framework (risco médio, o FinOps é guia de praticante: sustenta a decisão, não define conceito). Grace, ordem da drenagem e PID 1 são comportamento de runtime medido nas folhas locais e na trilha externa. Timelines e tamanhos aqui são exemplo variável, não evidência.</p>' },
         { tipo: 'takeaway', html: 'Peça <mark>digest</mark> para identidade, <mark>validação estática</mark> para a imagem e <mark>drenagem</mark> antes de tudo no SIGTERM.' }
       ] }
     ]

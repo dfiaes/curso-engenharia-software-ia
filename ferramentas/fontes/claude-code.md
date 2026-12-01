@@ -1,6 +1,6 @@
 # Fontes · Claude Code
 
-Verificado em 09/11/2026 na documentação oficial (code.claude.com/docs/en, páginas `.md`; índice em `llms.txt`) e no changelog. Prazos: 30 dias para preço, modelo e recurso beta; 90 dias para comandos e arquivos de configuração. Próxima revalidação: 09/12/2026 (volátil) e 09/02/2027 (comandos e config).
+Verificado em 09/11/2026 na documentação oficial (code.claude.com/docs/en, páginas `.md`; índice em `llms.txt`) e no changelog. Prazos: 30 dias para preço, modelo e recurso beta; 90 dias para comandos e arquivos de configuração. Linhas de 30 dias revalidadas em 01/12/2026 (sem mudança; `/cost` agora é alias de `/usage`). Próxima revalidação: 31/12/2026 (volátil) e 09/02/2027 (comandos e config).
 
 | Afirmação | Aula | Fonte | Revalidar |
 |---|---|---|---|

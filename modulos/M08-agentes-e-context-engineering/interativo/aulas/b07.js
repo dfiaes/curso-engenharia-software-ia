@@ -118,7 +118,7 @@ def test_problema_tem_precedencia_sobre_transparencia():
           '<tr><td>CrewAI</td><td>"equipe" de agentes com papéis e tarefas</td><td>prototipagem rápida de multi-agente; metáfora fácil de explicar</td><td>a metáfora de papéis induz multi-agente onde não precisa (bloco 6); menos controle fino</td></tr>' +
           '<tr><td>OpenAI Agents SDK</td><td>agentes com handoffs e guardrails</td><td>simplicidade; bom com o ecossistema do provedor</td><td>gravidade para um provedor: pesar contra a tese de agnosticismo do curso</td></tr>' +
           '<tr><td>Google ADK</td><td>agentes e workflows com forte integração ao ecossistema Google/A2A</td><td>quem está em GCP; suporte de primeira classe a A2A (M09)</td><td>mesma observação de gravidade de plataforma</td></tr>' +
-          '<tr><td>Microsoft Agent Framework</td><td>SDK unificado para agentes e workflows em grafo, com MCP e A2A</td><td>ambientes corporativos Microsoft</td><td>fora do caminho deste curso (Python); avaliar pelo mesmo critério</td></tr>' +
+          '<tr><td>Microsoft Agent Framework</td><td>SDK unificado para agentes e workflows em grafo, com MCP e A2A</td><td>ambientes corporativos Microsoft</td><td>tem SDK Python estável (pacote <code>agent-framework</code>, além de .NET); gravidade de plataforma para Azure/Foundry; avaliar pelo mesmo critério (verificado em 01/12/2026)</td></tr>' +
           '</tbody></table>' },
         { tipo: 'rode', id: 'b7-rode-criterio', titulo: 'As quatro perguntas, aplicadas',
           enunciado: 'Aplique o critério a um candidato: um framework que oferece retomada durável, mas monta o prompt internamente. Os resultados são <strong>ilustrativos</strong>, para fixar a ordem das perguntas.',

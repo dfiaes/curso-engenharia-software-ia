@@ -1,4 +1,4 @@
-/* M03 · Bloco 2: sessão, transação e migration. Fonte: M03.html#b02. Fontes consultadas em 21/08/2026 (revalidar em até 90 dias). Exemplos SQLAlchemy/Alembic são conceituais; os python desta aula usam sqlite3 da biblioteca padrão. */
+/* M03 · Bloco 2: sessão, transação e migration. Fonte: M03.html#b02. Fontes revalidadas em 01/12/2026 (revalidar em até 90 dias). Exemplos SQLAlchemy/Alembic são conceituais; os python desta aula usam sqlite3 da biblioteca padrão. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -505,7 +505,7 @@
             { id: 'b', texto: 'Tirar o commit da rota: a dependência com <code>yield</code> confirma no sucesso e faz rollback no erro.', correta: true, porque: 'unidade de trabalho por request: a rota declara a intenção, a fronteira transaciona.' },
             { id: 'c', texto: 'Trocar por <code>create_all</code> no startup.', correta: false, porque: '<code>create_all</code> trata de schema, não de transação.' }
           ], tutorDepois: 'Um lugar único para commit e rollback torna cada rota mais curta e mais segura.' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do SQLAlchemy (asyncio, Session basics), Alembic cookbook, PostgreSQL MVCC e transações. Consultadas em 21/08/2026; documentação de framework e banco deve ser revalidada em até 90 dias.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do SQLAlchemy (asyncio, Session basics), Alembic cookbook, PostgreSQL MVCC e transações. Revalidadas em 01/12/2026; documentação de framework e banco deve ser revalidada em até 90 dias.</p>' },
         { tipo: 'takeaway', html: 'A <mark>rota</mark> declara a intenção; a <mark>fronteira</mark> transaciona; a <mark>constraint</mark> decide quem ganha a corrida.' }
       ] }
     ]

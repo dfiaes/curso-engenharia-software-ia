@@ -1,4 +1,4 @@
-/* M03 · Bloco 5: imagens, Compose e ambiente reproduzível. Fonte: M03.html#b05. Fontes consultadas em 21/08/2026 (revalidar em até 90 dias). Execução real exige Docker Engine; esta aula não executa Docker, o python modela o cache de camadas. */
+/* M03 · Bloco 5: imagens, Compose e ambiente reproduzível. Fonte: M03.html#b05. Fontes revalidadas em 01/12/2026 (revalidar em até 90 dias). Execução real exige Docker Engine; esta aula não executa Docker, o python modela o cache de camadas. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -335,7 +335,7 @@
             { id: 'c', texto: 'Trocar o healthcheck por um <code>sleep 10</code>.', correta: false, porque: 'o problema é o host, não a espera.' },
             { id: 'd', texto: 'Rodar a API como root.', correta: false, porque: 'não tem relação com resolução de nomes.' }
           ], tutorDepois: 'Serviço é hostname.' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do Docker (multi-stage builds, build context, Compose startup order). Consultadas em 21/08/2026; documentação de ferramenta deve ser revalidada em até 90 dias.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do Docker (multi-stage builds, build context, Compose startup order). Revalidadas em 01/12/2026; documentação de ferramenta deve ser revalidada em até 90 dias.</p>' },
         { tipo: 'takeaway', html: 'O ambiente inteiro é um <mark>arquivo versionado</mark>: mesma API, mesmo banco, mesma rede em qualquer máquina com Docker, e <mark>segredo nunca entra na imagem</mark>.' }
       ] }
     ]

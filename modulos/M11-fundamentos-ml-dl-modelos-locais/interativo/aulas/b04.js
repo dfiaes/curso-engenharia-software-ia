@@ -100,7 +100,7 @@
           opc('c', 'Na máquina de desenvolvimento sem GPU', false, 'o vLLM nasceu para GPU e para escala.')] },
       { id: 'm11b4-ctx', pergunta: 'O que acontece quando o prompt excede o contexto padrão de 4096 do Ollama?',
         opcoes: [
-          opc('a', 'Trunca em silêncio e descarta o começo, onde mora o system; defesa: forçar num_ctx por requisição e validar n_ctx ≥ prompt estimado', true, 'nenhum erro, só resposta pior. Elevar num_ctx eleva o KV (Bloco 6).'),
+          opc('a', 'Trunca em silêncio e descarta o histórico mais antigo; defesa: forçar num_ctx por requisição e validar n_ctx ≥ prompt estimado', true, 'nenhum erro, só resposta pior. Elevar num_ctx eleva o KV (Bloco 6).'),
           opc('b', 'Erro explícito de contexto excedido', false, 'não há erro; é o que torna a armadilha perigosa.'),
           opc('c', 'O servidor amplia o contexto sozinho', false, 'o contexto é configuração, e ampliar custa KV.')] },
       { id: 'm11b4-host', pergunta: 'Qual é a política de host para o servidor local?',
@@ -142,8 +142,8 @@
         { tipo: 'texto', html:
           '<h3>Três knobs e uma política de host</h3>' +
           '<p>Cada armadilha é um knob de <code>ConfigOllama</code> com validação local, sem servidor: <code>validar_local</code> recusa valor perigoso antes de qualquer chamada. Os nomes que importam são <code>host</code>, <code>num_ctx</code>, <code>parallel</code>, <code>keep_alive</code>, <code>max_loaded_models</code> e o diretório de modelos; os valores de ambiente do servidor pertencem à trilha externa opcional, onde Docker, Ollama ou GPU ausentes fazem o oráculo live nascer BLOCKED com registro.</p>' +
-          '<ul><li><strong>Armadilha 1, contexto curto.</strong> O padrão de 4096 recebe um prompt maior e corta o começo, onde mora o system. Nenhum erro, só resposta pior. Defesa no adapter: forçar <code>num_ctx</code> por requisição e validar <code>n_ctx &gt;= prompt_estimado</code>. Elevar <code>num_ctx</code> eleva o KV.</li>' +
-          '<li><strong>Armadilha 2, paralelismo 1.</strong> A segunda requisição simultânea espera, não falha, e o p95 explode sob concorrência. Medir uma por vez esconde a fila de quatro workers. Defesa: declarar <code>paralelo</code> e validar <code>num_ctx × paralelo</code> contra a VRAM via <code>orcamento_vram</code>, porque cada slot carrega seu KV.</li>' +
+          '<ul><li><strong>Armadilha 1, contexto curto.</strong> O padrão de 4096 recebe uma conversa maior e o Ollama descarta as mensagens mais antigas do histórico (preserva o system e a última mensagem). Nenhum erro, só resposta pior. Defesa no adapter: forçar <code>num_ctx</code> por requisição e validar <code>n_ctx &gt;= prompt_estimado</code>. Elevar <code>num_ctx</code> eleva o KV.</li>' +
+          '<li><strong>Armadilha 2, paralelismo padrão pequeno.</strong> Fora do Apple Silicon o padrão é 1; no Apple Silicon (MLX/Metal, desde a 0.40.17) o Ollama escolhe um valor conservador pela memória. A requisição além dos slots espera, não falha, e o p95 explode sob concorrência. Medir uma por vez esconde a fila de quatro workers. Defesa: declarar <code>OLLAMA_NUM_PARALLEL</code> (no adapter, <code>paralelo</code>), medir sob concorrência e validar <code>num_ctx × paralelo</code> contra a VRAM via <code>orcamento_vram</code>, porque cada slot carrega seu KV.</li>' +
           '<li><strong>Armadilha 3, unload em 5 minutos.</strong> A primeira chamada após o intervalo paga a carga dos pesos, e uma medição sem aquecimento mistura carga com inferência. Defesa: <code>keep_alive</code> explícito por requisição (<code>-1</code> retém, <code>0</code> libera); single-box de produção fixa <code>-1</code> e reserva a memória.</li></ul>' },
         { tipo: 'callout', tom: 'danger', titulo: '0.0.0.0 sem auth expõe o servidor', html:
           '<p>Sem autenticação, qualquer host com alcance gera texto, lista modelos e consome GPU. Política congelada: <strong>localhost por padrão; <code>0.0.0.0</code> só atrás de proxy autenticado</strong>, na prática a API do M03, com auth, rate limit e auditoria. "0.0.0.0 facilita a demo" facilita também o invasor: demo em rede usa proxy autenticado ou túnel com identidade. O M12 volta com a checagem completa.</p>' },
@@ -159,7 +159,7 @@
               { kind: 'cmd', text: 'python -c "...print(validar_local(ConfigOllama(n_ctx=4096), 6000))"' },
               { kind: 'out', text: "['num_ctx menor que o prompt: system sera truncado']" },
               { kind: 'hint', text: 'sem a validação, nenhum erro: o começo do prompt some e a resposta piora' }
-            ], tutor: 'o começo do prompt é onde mora o system. Forçar num_ctx por requisição e validar n_ctx >= prompt estimado fecha a armadilha; elevar num_ctx custa KV, então a mudança passa pela conta de VRAM.' } },
+            ], tutor: 'o Ollama descarta o histórico antigo sem avisar. Forçar num_ctx por requisição e validar n_ctx >= prompt estimado fecha a armadilha; elevar num_ctx custa KV, então a mudança passa pela conta de VRAM.' } },
             { id: 'par', rotulo: 'parallel × contexto não cabe na VRAM', efeito: { etapaFalha: 'par', linhasErro: [
               { kind: 'cmd', text: 'python -c "...factivel(8, \'Q4_K_M\', 8192, 4)"' },
               { kind: 'out', text: 'False   # 9.82 GB estimados contra 8 GB' },
@@ -228,11 +228,11 @@
         { tipo: 'escolha', id: 'm11b4-esc-ctx', titulo: 'Confira: o contexto padrão',
           pergunta: 'Você envia a um Ollama com configuração padrão um prompt maior que o contexto de 4096. O que acontece, e qual é a defesa?',
           opcoes: [
-            { id: 'a', texto: 'O contexto é truncado em silêncio e o começo (onde mora o system) é descartado; defesa: forçar <code>num_ctx</code> por requisição e validar <code>n_ctx ≥ prompt estimado</code>.', correta: true, porque: 'nenhum erro, só resposta pior. Elevar num_ctx eleva o KV, então a mudança passa pela conta de VRAM.' },
+            { id: 'a', texto: 'O contexto é truncado em silêncio e o histórico mais antigo é descartado; defesa: forçar <code>num_ctx</code> por requisição e validar <code>n_ctx ≥ prompt estimado</code>.', correta: true, porque: 'nenhum erro, só resposta pior. Elevar num_ctx eleva o KV, então a mudança passa pela conta de VRAM.' },
             { id: 'b', texto: 'Erro explícito "context length exceeded", fácil de tratar.', correta: false, porque: 'o problema é justamente a ausência de erro.' },
             { id: 'c', texto: 'O servidor amplia o contexto sozinho, ao custo de VRAM.', correta: false, porque: 'o contexto não cresce sozinho.' },
             { id: 'd', texto: 'O modelo resume o prompt automaticamente antes de responder.', correta: false, porque: 'ninguém resume nada; o começo é cortado.' }
-          ], tutorDepois: 'É uma das três armadilhas, junto com paralelismo 1 e unload em 5 minutos.' },
+          ], tutorDepois: 'É uma das três armadilhas, junto com paralelismo padrão pequeno e unload em 5 minutos.' },
         { tipo: 'escolha', id: 'm11b4-esc-vllm', titulo: 'Confira: vLLM ou Ollama',
           pergunta: 'Quando faz sentido escolher vLLM em vez de Ollama?',
           opcoes: [

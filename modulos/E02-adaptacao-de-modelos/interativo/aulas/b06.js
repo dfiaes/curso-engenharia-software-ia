@@ -1,4 +1,4 @@
-/* E02 · Bloco 6: multimodal e agentes de uso de computador. Fonte: E02.html#b06. Adapter (toolset de computer use) verificado em 11/10/2026, revalidar em até 90 dias. Latências de voz e tokens por captura são ordens de grandeza da fonte. */
+/* E02 · Bloco 6: multimodal e agentes de uso de computador. Fonte: E02.html#b06. Adapter (toolset de computer use) verificado em 01/12/2026, revalidar em até 90 dias. Latências de voz e tokens por captura são ordens de grandeza da fonte. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   var J = function (a) { return a.join('\n'); };
@@ -24,7 +24,7 @@
         L('hint', 'valores calculados a partir da fórmula da fonte (1.400 tokens por captura)')] },
       { id: 'resto', nome: 'O que ainda reduz', descricao: 'Além da janela', tom: 'ink', ms: 1, linhas: [
         L('in', 'cache do prefixo estável + atalhos de teclado e ações de alto nível em vez de longos caminhos de clique'),
-        L('hint', 'a definição do toolset acrescenta cerca de 4.500 tokens por requisição, segundo a documentação verificada em 11/10/2026')] }
+        L('hint', 'a definição do toolset acrescenta cerca de 4.500 tokens por requisição, segundo a documentação verificada em 01/12/2026')] }
     ];
   };
 
@@ -268,7 +268,7 @@
       { rotulo: 'Uso de computador', blocos: [
         { tipo: 'texto', html:
           '<p>Um agente de uso de computador observa a tela por capturas de imagem e age por mouse e teclado, num laço: <strong>capturar → decidir → agir → capturar</strong>. Serve onde não há API (sistemas legados, interfaces de terceiros) e custa caro frente a uma API: cada passo envia uma imagem e o modelo precisa localizar elementos por coordenadas.</p>' },
-        { tipo: 'callout', tom: 'info', titulo: 'Adapter atual · verificado em 11/10/2026 · revalidar em até 90 dias', html:
+        { tipo: 'callout', tom: 'info', titulo: 'Adapter atual · verificado em 01/12/2026 · revalidar em até 90 dias', html:
           '<p>Segundo a documentação da Anthropic: a ferramenta é declarada como um <strong>toolset</strong> (<code>computer_toolset_20260801</code>), que expõe ao modelo 17 ferramentas-membro (<code>screenshot</code>, <code>left_click</code>, <code>type</code>, <code>key</code>, <code>scroll</code>, <code>zoom</code>, entre outras), sem cabeçalho beta nessa versão; sua aplicação executa cada chamada num ambiente que você controla. Versões anteriores (<code>computer_20251124</code>, <code>computer_20250124</code>) exigem cabeçalho beta e mapeiam para modelos mais antigos.</p>' +
           '<ul><li>O modelo pode devolver várias ações num turno; a aplicação deve executá-las em ordem, parar na primeira falha e devolver um resultado para cada bloco (os posteriores marcados como não executados).</li>' +
           '<li>Coordenadas estão no espaço de pixels das capturas que você devolve (se reduzir a imagem, escale de volta antes de clicar).</li>' +

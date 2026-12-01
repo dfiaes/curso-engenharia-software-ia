@@ -1,4 +1,4 @@
-/* Ferramentas · Gemini CLI e Antigravity 1. Fatos verificados em 09/11/2026 (geminicli.com, antigravity.google, blog Google Developers de 19/05/2026). Fontes: ferramentas/fontes/gemini.md */
+/* Ferramentas · Gemini CLI e Antigravity 1. Fatos verificados em 09/11/2026; versões, modelos por plano e modo inicial do agy revalidados em 01/12/2026 (geminicli.com, antigravity.google, blog Google Developers de 19/05/2026). Fontes: ferramentas/fontes/gemini.md */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -19,9 +19,9 @@
           opc('a', 'Antigravity CLI (<code>agy</code>): o Gemini CLI deixou de atender esses planos em 18/06/2026', true, 'o Gemini CLI segue para licenças Code Assist Standard/Enterprise, Code Assist para GitHub e chaves pagas de API ou Vertex.'),
           opc('b', 'Gemini CLI, como sempre', false, 'a documentação mostra o aviso de substituição para usuários sem plano pago e do Google One.'),
           opc('c', 'Nenhuma: a Google descontinuou os agentes de terminal', false, 'o Antigravity CLI existe desde 19/05/2026.')] },
-      { id: 'g1-modo', pergunta: 'No <code>agy</code> em modo padrão, o que acontece quando o agente quer editar um arquivo do projeto?',
+      { id: 'g1-modo', pergunta: 'No <code>agy</code> em modo <code>default</code> (request-review), o que acontece quando o agente quer editar um arquivo do projeto?',
         opcoes: [
-          opc('a', 'Ele pausa e mostra o diff para você aceitar ou recusar', true, 'o modo padrão pede revisão de edições e de comandos; <code>accept-edits</code> aprova só edições na workspace.'),
+          opc('a', 'Ele pausa e mostra o diff para você aceitar ou recusar', true, 'o modo <code>default</code> pede revisão de edições e de comandos; <code>accept-edits</code> aprova só edições na workspace.'),
           opc('b', 'Edita direto, como o build do OpenCode', false, 'o padrão do <code>agy</code> é <code>request-review</code>.'),
           opc('c', 'Edita num sandbox e descarta tudo', false, 'o sandbox de terminal vem desligado por padrão.')] },
       { id: 'g1-regras', pergunta: 'No Antigravity, um <code>AGENTS.md</code> existe só em <code>backend/</code> dentro do repositório. O agente aberto na raiz o carrega?',
@@ -45,9 +45,9 @@
         { tipo: 'texto', html:
           '<p>Em 19/05/2026 a Google publicou o aviso "Transitioning Gemini CLI to Antigravity CLI". Em <strong>18/06/2026</strong>, o Gemini CLI e as extensões Code Assist para IDE deixaram de atender usuários individuais gratuitos e dos planos Google AI Pro e Ultra. O Gemini CLI continua para licenças Gemini Code Assist Standard e Enterprise, Code Assist para GitHub e chaves pagas de API ou Vertex. O README do repositório diz ainda que o Gemini CLI não é ajustado para o Gemini 4 em diante (use o Antigravity). Por isso esta trilha trata os dois, deixando claro de quem é cada coisa.</p>' },
         tabela(['Peça', 'O que é', 'Estado em 09/11/2026'], [
-          ['Gemini CLI', 'Agente de terminal, código aberto (Apache-2.0), <code>@google/gemini-cli</code>', 'Versão 0.67.0; lançamentos semanais; para licenças empresariais e chaves pagas'],
-          ['Antigravity CLI (<code>agy</code>)', 'Agente de terminal em Go, mesmo motor do app', 'Versão 1.5.1; disponível para todos desde 19/05/2026'],
-          ['Antigravity App', 'Aplicativo desktop do agente (Antigravity 2.0)', 'Versão 2.29.1'],
+          ['Gemini CLI', 'Agente de terminal, código aberto (Apache-2.0), <code>@google/gemini-cli</code>', 'Versão 0.71.1 (24/11/2026); lançamentos semanais; para licenças empresariais e chaves pagas'],
+          ['Antigravity CLI (<code>agy</code>)', 'Agente de terminal em Go, mesmo motor do app', 'Versão 1.5.16 (24/11/2026); disponível para todos desde 19/05/2026'],
+          ['Antigravity App', 'Aplicativo desktop do agente (Antigravity 2.0)', 'Versão 2.37.0 (30/11/2026)'],
           ['Antigravity IDE', 'IDE independente', 'Login empresarial não funciona nesta superfície'],
           ['Extensões de IDE', 'VS Code, JetBrains, Visual Studio, Zed, Xcode, Eclipse', 'Substituem as extensões Code Assist'],
           ['Antigravity SDK', 'Biblioteca Python <code>google-antigravity</code> (Python 3.10+)', 'Para construir agentes próprios']]),
@@ -91,7 +91,7 @@
             { tipo: 'texto', html: '<p>Configuração: <code>~/.gemini/settings.json</code> (usuário), <code>.gemini/settings.json</code> (projeto), <code>/etc/gemini-cli/settings.json</code> (sistema). Atualização: <code>gemini update</code>. Modelos pelo <code>--model</code>: <code>auto</code>, <code>pro</code>, <code>flash</code>, <code>flash-lite</code>; a página de modelos da documentação lembra gerações antigas, então confirme o que sua conta oferece com <code>/model</code>.</p>' }
           ] },
           { rotulo: 'Antigravity CLI', blocos: [
-            { tipo: 'texto', html: '<p>O que muda na prática ao entrar: modelos disponíveis dependem do plano (Gemini 3.8 Flash no gratuito; Gemini 4 e os modelos Claude de terceiros nos planos pagos), e as cotas são por janela de cinco horas e semanal por grupo de modelos. Detalhes de modelo e custo na aula 2.</p>' }
+            { tipo: 'texto', html: '<p>O que muda na prática ao entrar: modelos disponíveis dependem do plano (Gemini 4 Hydrogen no gratuito; Gemini 4 Neon, Carbon, Orchestrator e os modelos Claude de terceiros nos planos pagos; verificado em 01/12/2026), e as cotas são por janela de cinco horas e semanal por grupo de modelos. Detalhes de modelo e custo na aula 2.</p>' }
           ] }
         ] },
         { tipo: 'rode', id: 'g1-rode', titulo: 'Primeira edição no agy em modo padrão', enunciado: 'Sessão simulada (exemplo variável: o texto do agente muda a cada execução). Observe o que acontece antes da escrita no arquivo.',
@@ -107,12 +107,12 @@
               L('out', '+    return valor.quantize(Decimal("0.01"), ROUND_HALF_EVEN)'),
               L('hint', 'Accept this file edit?  1) Yes  2) No')] }
           ],
-          prever: { pergunta: 'Sem nenhuma configuração sua, o que o <code>agy</code> faz antes de gravar a alteração?', opcoes: [
+          prever: { pergunta: 'No modo <code>default</code> (request-review), o que o <code>agy</code> faz antes de gravar a alteração?', opcoes: [
             { id: 'a', texto: 'Grava e mostra o diff depois.', correta: false, porque: 'esse é o comportamento permissivo do OpenCode V2 (aula anterior).' },
-            { id: 'b', texto: 'Pausa e mostra o diff para você aceitar.', correta: true, porque: 'o modo padrão é <code>request-review</code>: edições de arquivo e comandos pedem decisão. O <code>accept-edits</code> libera só edições dentro da workspace.' },
+            { id: 'b', texto: 'Pausa e mostra o diff para você aceitar.', correta: true, porque: 'no modo <code>default</code> (<code>request-review</code>), edições de arquivo e comandos pedem decisão. O <code>accept-edits</code> libera só edições dentro da workspace.' },
             { id: 'c', texto: 'Grava dentro de um sandbox isolado e só depois copia.', correta: false, porque: '<code>enableTerminalSandbox</code> vem <code>false</code> por padrão.' }
           ] },
-          tutorDepois: 'O padrão do Antigravity é perguntar, o oposto do OpenCode V2. Para trabalhar com menos interrupções sem abrir mão do controle, use <code>accept-edits</code> ou regras de permissão.' },
+          tutorDepois: 'Desde a 1.5.7 (12/11/2026), o <code>agy</code> começa em <code>auto</code> onde ele está disponível (conta pessoal com sandbox, inclusive com <code>-p</code>) e em <code>default</code> nos outros casos; no <code>auto</code>, leitura fora da workspace não pergunta e escrita fora dela ainda pergunta. Para voltar a perguntar sempre, escolha Default em <code>/config</code>; para menos interrupções com controle, use <code>accept-edits</code> ou regras de permissão.' },
         { tipo: 'takeaway', html: 'O <mark>agy</mark> pergunta por padrão e a chave de API exige <mark>duas</mark> coisas: <mark>modelProvider</mark> no settings e a variável.' }
       ] },
 

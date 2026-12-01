@@ -1,4 +1,4 @@
-/* M05 · Bloco 5: Caching. Fonte: M05.html#b05. Preços: retrato ago/2026 (revalidar em 90 dias). Saídas do exercício "quebre" são exemplo calculado com a fórmula e a tabela, não execução real. */
+/* M05 · Bloco 5: Caching. Fonte: M05.html#b05. Preços: retrato ago/2026, conferido em 01/12/2026 (revalidar em 90 dias). Saídas do exercício "quebre" são exemplo calculado com a fórmula e a tabela, não execução real. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -238,7 +238,7 @@
           '<li><strong>Marcação:</strong> <code>cache_control</code> com <code>{"type": "ephemeral"}</code> no bloco onde o prefixo termina. Até 4 breakpoints por requisição. Há também o modo automático (marcação no topo da requisição), em que o breakpoint avança sozinho conforme a conversa cresce.</li>' +
           '<li><strong>Mínimo de tokens</strong> para o prefixo ser cacheável, por modelo: 512 (Opus 5), 1.024 (Sonnet 5), 4.096 (Haiku 4.5). Abaixo disso, não cacheia e <strong>não avisa</strong>.</li>' +
           '<li><strong>TTL:</strong> 5 minutos por padrão, renovado a cada uso sem custo extra. Opção de 1 hora, que custa 2x o token de entrada na escrita.</li>' +
-          '<li><strong>Preço:</strong> escrita 1,25x (TTL de 5 min) ou 2x (1 h); leitura 0,1x.</li>' +
+          '<li><strong>Preço:</strong> escrita 1,25x (TTL de 5 min) ou 2x (1 h); leitura 0,1x na maioria dos modelos. Nos mais novos a leitura é ainda mais barata: 0,05x no Opus 5.5 e no Sonnet 5.5, 0,025x no Fable e no Mythos 5.x (conferido em 01/12/2026).</li>' +
           '<li><strong>Métricas na resposta:</strong> <code>cache_creation_input_tokens</code> e <code>cache_read_input_tokens</code>, dentro de <code>usage</code>. É assim que você mede o hit rate de verdade.</li></ul>' },
         { tipo: 'callout', tom: 'danger', titulo: 'O erro nº 1: breakpoint no lugar errado', html:
           '<p>O cache é escrito <strong>no breakpoint</strong>. Se você marca um bloco que muda a cada requisição (o timestamp, a pergunta do usuário, o id da sessão), escreve cache novo toda vez e nunca lê, pagando 1,25x em cada chamada para nada. Pior: a leitura procura o prefixo caminhando para trás por um número limitado de blocos, então marcar no fim não faz o sistema "descobrir" o conteúdo estável lá atrás.</p>' +

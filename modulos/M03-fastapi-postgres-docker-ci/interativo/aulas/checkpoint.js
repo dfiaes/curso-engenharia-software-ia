@@ -176,7 +176,7 @@
           '<li>Fluxo final pela API: criação, consulta, 409, 404, 422, <code>/health</code> 200 e 503 degradado, correlation id.</li>' +
           '<li>Suíte postgres como contrato: verde com Docker, BLOCKED sem ele.</li>' +
           '<li>Contrato de release (<code>RELEASE.md</code>) com gates, SHA, migrations, segredos e trilha opcional registrada.</li></ul>' },
-        { tipo: 'texto', html: '<p class="ta-nota">Estado verificado conforme as fontes dos blocos (consultas de 21/08/2026 e 13/09/2026); documentação de framework, banco e ferramenta deve ser revalidada em até 90 dias. Os comandos executáveis e a demonstração com a referência do lab estão no laboratório guiado do módulo.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Estado verificado conforme as fontes dos blocos (revalidadas em 01/12/2026); documentação de framework, banco e ferramenta deve ser revalidada em até 90 dias. Os comandos executáveis e a demonstração com a referência do lab estão no laboratório guiado do módulo.</p>' },
         { tipo: 'takeaway', html: 'Em cada resposta: o <mark>mecanismo</mark> primeiro e, depois, o que <mark>reprova</mark>.' }
       ] }
     ]

@@ -1,4 +1,4 @@
-/* M03 · Bloco 1: fronteira HTTP. Fonte: M03.html#b01. Exemplo condutor: encurtador de links. Fontes consultadas em 21/08/2026 (revalidar em até 90 dias). */
+/* M03 · Bloco 1: fronteira HTTP. Fonte: M03.html#b01. Exemplo condutor: encurtador de links. Fontes revalidadas em 01/12/2026 (revalidar em até 90 dias). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -330,7 +330,7 @@
             { id: 'c', texto: '500, porque a validação falhou dentro do servidor.', correta: false, porque: 'validação de entrada nunca deve cair em 5xx.' },
             { id: 'd', texto: '409 Conflict, porque o estado enviado conflita com o contrato.', correta: false, porque: '409 é conflito com o estado do recurso, como slug repetido.' }
           ], tutorDepois: '4xx diz que o cliente pode corrigir; 5xx diz que a culpa é do servidor.' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do FastAPI (dependencies, dependencies with yield, lifespan, async, OpenAPI), RFC 9110 e RFC 9457. Consultadas em 21/08/2026; documentação de framework deve ser revalidada em até 90 dias.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do FastAPI (dependencies, dependencies with yield, lifespan, async, OpenAPI), RFC 9110 e RFC 9457. Revalidadas em 01/12/2026; documentação de framework deve ser revalidada em até 90 dias.</p>' },
         { tipo: 'takeaway', html: 'Valide a <mark>representação</mark> na borda, escolha o <mark>status</mark> de propósito e não deixe o <mark>event loop</mark> esperando I/O bloqueante.' }
       ] }
     ]

@@ -197,7 +197,7 @@
         tabela(['Sintoma', 'Causa provável', 'Conserto'], [
           ['As regras de permissão parecem não existir', 'Chaves da V1 (<code>permission</code>, <code>bash</code>) ignoradas', 'Migrar para <code>permissions</code> em lista e <code>shell</code>'],
           ['O agente lê e escreve fora do projeto', '<code>external_directory</code> é <code>allow</code> por padrão na V2', 'Regra <code>external_directory * ask</code>'],
-          ['As convenções do projeto não aparecem', 'Só existe <code>CLAUDE.md</code>', 'Criar <code>AGENTS.md</code>'],
+          ['As convenções do projeto não aparecem', '<code>OPENCODE_DISABLE_CLAUDE_CODE_PROMPT</code> ou <code>OPENCODE_DISABLE_CLAUDE_CODE</code> definidos (inclusive no serviço)', 'Remover a variável do ambiente (inclusive do serviço) ou consolidar em <code>AGENTS.md</code>'],
           ['<code>@minha-skill</code> não acha a skill', 'O ID é o caminho da pasta, não o <code>name</code>', 'Usar o nome da pasta ou renomeá-la'],
           ['Um comando de equipe executou algo inesperado', 'Bloco <code>!`...`</code> roda fora das permissões', 'Revisar o arquivo de comando antes de instalar'],
           ['Meu plugin não carrega', 'Plugin escrito para a API da V1', 'Reescrever com <code>Plugin.define</code>'],

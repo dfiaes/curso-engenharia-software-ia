@@ -336,7 +336,7 @@ def verificar(token, chave, principal, agora):
         { tipo: 'abas', rotulo: 'Transporte', itens: [
           { rotulo: 'stdio', blocos: [
             { tipo: 'codigo', linguagem: 'json', texto:
-              '{\n  "mcpServers": {\n    "cartografo": {\n      "command": "uvx",\n      "args": ["cartografo-mcp"],\n      "env": { "CARTOGRAFO_REPO": "/srv/repo" }\n    }\n  }\n}' },
+              '{\n  "mcpServers": {\n    "cartografo": {\n      "command": "uvx",\n      "args": ["cartografo-mcp@1.0.0"],\n      "env": { "CARTOGRAFO_REPO": "/srv/repo" }\n    }\n  }\n}' },
             { tipo: 'texto', html: '<p>O cliente inicia o servidor como subprocesso. Sem rede e sem autenticação a implementar: o processo herda o usuário. Ciclo de vida do cliente; um processo por cliente; atualizar exige redistribuir. Logs só em stderr.</p>' }] },
           { rotulo: 'Streamable HTTP', blocos: [
             { tipo: 'codigo', linguagem: 'json', texto:
