@@ -2,6 +2,35 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-02",
+   "titulo": "re:Invent põe a política do agente fora do modelo: Greenlight checa cada ação, Bedrock Gateway impõe orçamento em dólar e Continuum passa a bloquear skills e servidores MCP maliciosos; Amazon abre o Ergo, MoE de 1,1T",
+   "resumo": "No keynote de 01/12, a AWS lançou em preview o Greenlight (regras em linguagem natural viram regras determinísticas checadas fora do harness, com plugin para Claude Code e Codex), o Bedrock Gateway com limite de gasto por usuário, grupo ou papel IAM e roteamento inteligente entre modelos, e a extensão do Continuum para pacotes, skills e servidores MCP. O Ergo, MoE de 1,1T parâmetros (55B ativos) com pesos no Hugging Face, custa US$ 1/3 por milhão de tokens no Bedrock e não cabe num Mac de 48 GB. AWS corrigiu cinco falhas de consentimento MCP e de limite de workspace no Amazon Q Developer.",
+   "tags": [
+    "cloud",
+    "ferramentas-dev",
+    "seguranca",
+    "modelos",
+    "open-source",
+    "llm-local",
+    "pesquisa"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M12",
+     "motivo": "AWS Greenlight (preview, 01/12) aplica regras determinísticas a cada ação do agente num sandbox fora do harness (Strands Box), onde o agente não vê nem altera a regra; e cinco CVEs do Amazon Q Developer (consentimento MCP, limite de workspace) mostram por que a política no prompt não basta. Bom caso para o bloco de contenção: enforcement fora do modelo, e o limite que ele tem (a regra só vale para ações que passam pelo motor)."
+    },
+    {
+     "modulo": "M05",
+     "motivo": "Bedrock Gateway (gated preview) impõe orçamento em dólar por usuário, grupo ou papel IAM antes da chamada ao modelo, com saldo devolvido em cada resposta; smart routing escolhe o modelo da família por requisição, com 40% a 50% de economia segundo a AWS. Exemplo de fornecedor para o bloco de gateway e custo: budget antes do request e roteamento com avaliação no próprio tráfego."
+    },
+    {
+     "modulo": "M09",
+     "motivo": "AWS Continuum passa a bloquear pacotes, skills de agente e servidores MCP open source maliciosos antes de entrarem no código ou no agente, e a inventariar agentes com modelo, frameworks e permissões. Reforça no módulo que servidor MCP é dependência de cadeia de suprimentos e precisa de inventário e verificação."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-02.html"
+  },
+  {
    "data": "2026-12-01",
    "titulo": "Anthropic publica o ataque quântico a reticulados: teórico, 'galáctico' e sem efeito no ML-KEM; Gemini 2.5 passa a ser redirecionado em silêncio e Cursor vira Grok Build",
    "resumo": "Os quatro papers de reticulados da Anthropic saíram no fim de 30/11 com prova em Lean 4; o CIRG e a Cloudflare dizem que ML-KEM e ML-DSA seguem seguros e recomendam continuar a migração pós-quântica com híbridos e agilidade criptográfica. Hoje, chamadas a gemini-2.5-pro e 2.5-flash passam a ser respondidas por outros modelos sem erro. Cursor virou Grok Build, com /import-claude para trazer configuração do Claude Code. Amodei anunciou atraso de pelo menos seis semanas no próximo modelo da Anthropic.",

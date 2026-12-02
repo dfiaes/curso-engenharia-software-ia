@@ -1049,5 +1049,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O changelog de 02/11 diz que as requisições passam a ser roteadas automaticamente. Como não há erro, só um teste que compare o modelo efetivo da resposta (ou uma eval canário) percebe a troca, que inclui mudanças de API como thinking_level no lugar de thinking_budget.",
   "url": "diario/edicoes/2026/2026-12-01.html"
+ },
+ {
+  "id": "2026-12-02#1",
+  "data": "2026-12-02",
+  "pergunta": "No AWS Greenlight, onde a regra ('reembolso acima de US$ 200 exige aprovação') é verificada?",
+  "opcoes": [
+   {
+    "texto": "Num motor de enforcement fora do harness do agente (o sandbox Strands Box), que checa cada ação e bloqueia a que viola a regra; o agente não vê nem altera a regra",
+    "correta": true
+   },
+   {
+    "texto": "No system prompt do agente, que o modelo lê antes de agir",
+    "correta": false
+   },
+   {
+    "texto": "Num relatório de auditoria gerado depois que a ação foi executada",
+    "correta": false
+   }
+  ],
+  "porque": "Instrução no prompt pode ser contornada por um usuário persuasivo ou por injeção. Checar a ação fora do modelo é determinístico, mas só cobre o que passa pelo motor e só o que a regra descreve: dois reembolsos de US$ 150 no mesmo pedido passam se a política não falar de pedido.",
+  "url": "diario/edicoes/2026/2026-12-02.html"
+ },
+ {
+  "id": "2026-12-02#2",
+  "data": "2026-12-02",
+  "pergunta": "Segundo a AWS, o que o Bedrock Gateway faz quando um usuário atinge o limite de gasto?",
+  "opcoes": [
+   {
+    "texto": "As requisições param antes de chegar ao modelo; mudanças de limite ficam no CloudTrail e cada resposta mostra o saldo restante",
+    "correta": true
+   },
+   {
+    "texto": "Troca automaticamente para o modelo mais barato e continua cobrando",
+    "correta": false
+   },
+   {
+    "texto": "Envia um alerta por e-mail, mas deixa a chamada passar",
+    "correta": false
+   }
+  ],
+  "porque": "O orçamento é aplicado antes da chamada, por usuário, grupo ou papel IAM. É o mesmo princípio do bloco de gateway do M05: limite de custo é controle de admissão, não alarme posterior.",
+  "url": "diario/edicoes/2026/2026-12-02.html"
  }
 ];

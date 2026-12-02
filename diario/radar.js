@@ -1,6 +1,36 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-02",
+  "texto_html": "<strong>AWS Greenlight (preview):</strong> regras em linguagem natural convertidas em checagem determinística fora do agente; plugin para Claude Code e Codex, power para Kiro. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-02.html"
+ },
+ {
+  "data": "2026-12-02",
+  "texto_html": "<strong>Strands Box:</strong> sandbox open source de agentes da AWS onde o Greenlight aplica as regras. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-02.html"
+ },
+ {
+  "data": "2026-12-02",
+  "texto_html": "<strong>Amazon Bedrock Gateway e smart routing (gated preview):</strong> orçamento em dólar por usuário, grupo ou papel IAM e roteamento por requisição. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-02.html"
+ },
+ {
+  "data": "2026-12-02",
+  "texto_html": "<strong>AWS Continuum para skills e MCP (preview):</strong> bloqueio de pacotes, skills e servidores MCP maliciosos e inventário de agentes multicloud. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-02.html"
+ },
+ {
+  "data": "2026-12-02",
+  "texto_html": "<strong>DR Tulu 2 e DR-Anything (Ai2):</strong> agente de pesquisa aberto de 4B e framework de ambientes simulados de busca para treino. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-02.html"
+ },
+ {
+  "data": "2026-12-02",
+  "texto_html": "<strong>Clipstral (Mistral):</strong> embedding multimodal aberto de 1,2B, Apache 2.0, candidato para RAG com imagem e vídeo local. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-02.html"
+ },
+ {
   "data": "2026-12-01",
   "texto_html": "<strong>Grok Build TUI (ex-Cursor CLI):</strong> <code>/import-claude</code>, <code>/resume-claude</code>, <code>/resume-codex</code>, code mode com centenas de agentes e Agents SDK. Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-12-01.html"
