@@ -1,6 +1,26 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-03",
+  "texto_html": "<strong><code>/claude-api harness-audit</code> (Claude Code 2.1.335):</strong> auditoria de harness de agente contra suposições de modelos antigos, com diff proposto. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-03.html"
+ },
+ {
+  "data": "2026-12-03",
+  "texto_html": "<strong>Hook <code>Interrupt</code> do Claude Code:</strong> evento que registra quem interrompeu um turno; útil para auditoria de sessões automatizadas. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-03.html"
+ },
+ {
+  "data": "2026-12-03",
+  "texto_html": "<strong>Aurora database branching (preview):</strong> branch gravável de Aurora PostgreSQL por copy-on-write, gerenciável via servidor MCP da AWS. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-03.html"
+ },
+ {
+  "data": "2026-12-03",
+  "texto_html": "<strong>Aurora data groups e cluster groups (preview):</strong> multi-tenant com chave por grupo e administração de frotas de clusters. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-03.html"
+ },
+ {
   "data": "2026-12-02",
   "texto_html": "<strong>AWS Greenlight (preview):</strong> regras em linguagem natural convertidas em checagem determinística fora do agente; plugin para Claude Code e Codex, power para Kiro. Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-12-02.html"

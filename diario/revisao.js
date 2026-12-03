@@ -1091,5 +1091,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O orçamento é aplicado antes da chamada, por usuário, grupo ou papel IAM. É o mesmo princípio do bloco de gateway do M05: limite de custo é controle de admissão, não alarme posterior.",
   "url": "diario/edicoes/2026/2026-12-02.html"
+ },
+ {
+  "id": "2026-12-03#1",
+  "data": "2026-12-03",
+  "pergunta": "No CVE-2026-85259 do Gemini CLI, por que trocar para `persist-credentials: false` no checkout não basta?",
+  "opcoes": [
+   {
+    "texto": "Porque o workflow ainda entregava o GITHUB_TOKEN explicitamente ao passo do agente; é preciso também tirar o shell do agente, reduzir as permissões do token e exigir aprovação antes de processar texto externo",
+    "correta": true
+   },
+   {
+    "texto": "Porque a falha estava no modelo Gemini, e só um modelo novo resolve",
+    "correta": false
+   },
+   {
+    "texto": "Porque persist-credentials só vale para repositórios privados",
+    "correta": false
+   }
+  ],
+  "porque": "A falha é a combinação de texto controlado pelo atacante (issue) com um agente que tem shell e token. Tirar uma credencial do disco reduz o estrago, mas o token passado como entrada continua ao alcance. Defesa em camadas: menos ferramentas, menos permissão, gate humano.",
+  "url": "diario/edicoes/2026/2026-12-03.html"
+ },
+ {
+  "id": "2026-12-03#2",
+  "data": "2026-12-03",
+  "pergunta": "Segundo a Salt Labs, o que o OAuth Dynamic Client Registration garante sobre um cliente MCP que se registra num serviço?",
+  "opcoes": [
+   {
+    "texto": "Só que o cliente passa a ter uma identidade; não prova que é confiável nem que o usuário autorizou o acesso",
+    "correta": true
+   },
+   {
+    "texto": "Que o cliente foi revisado pelo provedor do serviço",
+    "correta": false
+   },
+   {
+    "texto": "Que o token emitido só funciona dentro do assistente de IA",
+    "correta": false
+   }
+  ],
+  "porque": "Nos três casos, o registro aberto se combinou com outra falha (redirect sem correspondência exata, consentimento forjável, aprovação herdada). As defesas: pré-registrar clientes conhecidos, redirect exato, consentimento ligado a cliente e escopo, token curto e mínimo.",
+  "url": "diario/edicoes/2026/2026-12-03.html"
  }
 ];

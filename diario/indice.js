@@ -2,6 +2,34 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-03",
+   "titulo": "Agente no CI com texto de issue vira RCE: CVE de nota 10 no Gemini CLI; Salt Labs mostra tomada de conta em um clique via OAuth de servidores MCP; Aurora ganha branches de banco para agentes",
+   "resumo": "Google publicou o CVE-2026-85259 (CVSS 10.0) nos workflows de GitHub Actions do Gemini CLI anteriores a 12/05/2026: texto de issue chegava ao agente com acesso a shell. A Salt Labs descreveu três serviços grandes em que o registro dinâmico de cliente OAuth do MCP, somado a uma checagem fraca, entregava token do usuário a um app estranho com um clique. No segundo keynote do re:Invent, a AWS pôs em preview branches de banco no Aurora PostgreSQL para agentes testarem contra cópia de produção. Claude Code 2.1.335 traz hook de interrupção e um auditor de harness.",
+   "tags": [
+    "seguranca",
+    "ferramentas-dev",
+    "cloud",
+    "engenharia",
+    "mercado",
+    "modelos"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M12",
+     "motivo": "CVE-2026-85259 (CVSS 10.0): workflows do run-gemini-cli passavam título e corpo de issue para o prompt de um agente com run_shell_command e GITHUB_TOKEN. É o caso didático de 'entrada não confiável + ferramenta privilegiada' em CI; o conserto do Google (persist-credentials: false) não bloqueia o token passado explicitamente, o que mostra o limite de um controle isolado."
+    },
+    {
+     "modulo": "M09",
+     "motivo": "Salt Labs (01/12) mostrou que Dynamic Client Registration no OAuth de servidores MCP dá identidade, não confiança: redirect mal checado, consentimento forjável e aprovação herdada da integração oficial entregaram tokens a clientes não confiáveis. Material para o bloco de autorização do MCP (redirect exato, consentimento por cliente e escopo, token curto)."
+    },
+    {
+     "modulo": "M03",
+     "motivo": "Aurora PostgreSQL ganhou em preview branches graváveis por copy-on-write (cerca de um minuto, até 50 por cluster por padrão, compute que vai a zero e expiração automática), operáveis via servidor MCP da AWS. Exemplo atual para o bloco de ambientes de teste e migrations: banco efêmero por branch de código, com mascaramento de dados de produção."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-03.html"
+  },
+  {
    "data": "2026-12-02",
    "titulo": "re:Invent põe a política do agente fora do modelo: Greenlight checa cada ação, Bedrock Gateway impõe orçamento em dólar e Continuum passa a bloquear skills e servidores MCP maliciosos; Amazon abre o Ergo, MoE de 1,1T",
    "resumo": "No keynote de 01/12, a AWS lançou em preview o Greenlight (regras em linguagem natural viram regras determinísticas checadas fora do harness, com plugin para Claude Code e Codex), o Bedrock Gateway com limite de gasto por usuário, grupo ou papel IAM e roteamento inteligente entre modelos, e a extensão do Continuum para pacotes, skills e servidores MCP. O Ergo, MoE de 1,1T parâmetros (55B ativos) com pesos no Hugging Face, custa US$ 1/3 por milhão de tokens no Bedrock e não cabe num Mac de 48 GB. AWS corrigiu cinco falhas de consentimento MCP e de limite de workspace no Amazon Q Developer.",
