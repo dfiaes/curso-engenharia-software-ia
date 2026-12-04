@@ -1133,5 +1133,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "Nos três casos, o registro aberto se combinou com outra falha (redirect sem correspondência exata, consentimento forjável, aprovação herdada). As defesas: pré-registrar clientes conhecidos, redirect exato, consentimento ligado a cliente e escopo, token curto e mínimo.",
   "url": "diario/edicoes/2026/2026-12-03.html"
+ },
+ {
+  "id": "2026-12-04#1",
+  "data": "2026-12-04",
+  "pergunta": "Por que a Cloudflare migrou primeiro a cifragem para pós-quântico e só agora acelera a autenticação?",
+  "opcoes": [
+   {
+    "texto": "Porque tráfego cifrado pode ser gravado hoje e decifrado no futuro, enquanto uma falha futura de autenticação não expõe conversas passadas",
+    "correta": true
+   },
+   {
+    "texto": "Porque certificados pós-quânticos já eram obrigatórios nos navegadores desde 2022",
+    "correta": false
+   },
+   {
+    "texto": "Porque autenticação clássica é imune a ataques assistidos por IA",
+    "correta": false
+   }
+  ],
+  "porque": "É o risco 'coleta agora, decifra depois': o que precisa ficar secreto por anos já devia estar com troca de chaves pós-quântica. Autenticação forjada exige o ataque no momento da conexão; por isso veio depois, e agora é acelerada porque substituir a PKI leva anos.",
+  "url": "diario/edicoes/2026/2026-12-04.html"
+ },
+ {
+  "id": "2026-12-04#2",
+  "data": "2026-12-04",
+  "pergunta": "Num MacBook com 48 GB de memória unificada, qual build do Qwen4-35B-A3B é a escolha realista para começar?",
+  "opcoes": [
+   {
+    "texto": "O MLX de 4 bits (cerca de 32 GB de pesos), deixando memória para KV cache, sistema e aplicativos",
+    "correta": true
+   },
+   {
+    "texto": "O MLX de 6 bits (cerca de 46 GB), porque o modelo só ativa 3B parâmetros por token",
+    "correta": false
+   },
+   {
+    "texto": "O GGUF Q8_0 (cerca de 59 GB), porque MoE carrega só os especialistas ativos na memória",
+    "correta": false
+   }
+  ],
+  "porque": "Num MoE, todos os especialistas ficam carregados; os 3B ativos reduzem o cálculo por token, não a memória. Os pesos precisam caber inteiros, com sobra para KV cache e para o resto do sistema.",
+  "url": "diario/edicoes/2026/2026-12-04.html"
+ },
+ {
+  "id": "2026-12-04#3",
+  "data": "2026-12-04",
+  "pergunta": "No ReLeak, o que tornava os ataques ao Microsoft 365 Copilot 'zero-click'?",
+  "opcoes": [
+   {
+    "texto": "O e-mail malicioso nem precisava ser aberto: o Copilot o recuperava ao responder uma pergunta legítima do usuário e seguia as instruções embutidas",
+    "correta": true
+   },
+   {
+    "texto": "O atacante explorava uma falha de memória no Outlook ao receber o e-mail",
+    "correta": false
+   },
+   {
+    "texto": "A vítima precisava aprovar uma permissão nova para o Copilot",
+    "correta": false
+   }
+  ],
+  "porque": "É injeção indireta de prompt: o conteúdo recuperado vira instrução. A defesa está em tratar conteúdo recuperado como dado e fechar os canais de saída (imagens externas, links buscados em segundo plano, rede do interpretador).",
+  "url": "diario/edicoes/2026/2026-12-04.html"
  }
 ];

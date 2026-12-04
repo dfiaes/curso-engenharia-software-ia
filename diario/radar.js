@@ -1,6 +1,26 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-04",
+  "texto_html": "<strong>Qwen4-35B-A3B (Apache 2.0):</strong> MoE 35B/3B ativos, 1M de contexto, visão, <code>reasoning_effort</code>; builds MLX, GGUF e Ollama no dia do lançamento. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-04.html"
+ },
+ {
+  "data": "2026-12-04",
+  "texto_html": "<strong>Copilot code review, scans de dependência e licença (preview):</strong> comentários no PR sobre advisories e licenças fora de uma lista padrão; desligados por padrão, cobram créditos de IA. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-04.html"
+ },
+ {
+  "data": "2026-12-04",
+  "texto_html": "<strong>Repositórios Git SHA-256 no GitHub (preview):</strong> escolha do algoritmo na criação; endpoint REST para consultar o hash de um repositório. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-04.html"
+ },
+ {
+  "data": "2026-12-04",
+  "texto_html": "<strong>Prelude 9B (OpenEuroLLM):</strong> modelo base europeu totalmente aberto (dados, checkpoints, configuração). Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-04.html"
+ },
+ {
   "data": "2026-12-03",
   "texto_html": "<strong><code>/claude-api harness-audit</code> (Claude Code 2.1.335):</strong> auditoria de harness de agente contra suposições de modelos antigos, com diff proposto. Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-12-03.html"

@@ -2,6 +2,39 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-04",
+   "titulo": "Nove empresas de tecnologia endossam o alerta do governo americano e pedem migração pós-quântica já; Cloudflare antecipa a sua para 2027; Qwen4-35B-A3B chega aberto e cabe no Mac de 48 GB em 4 bits",
+   "resumo": "Depois do comunicado de ONCD, NSA e CISA (02/12) sobre descobertas de empresas de IA que afetam criptografia em uso, Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI e Oracle pediram migração acelerada para os padrões PQC do NIST, e a Cloudflare puxou seu prazo de 2029 para o fim de 2027. A Cato AI Labs publicou o ReLeak, três exfiltrações zero-click no Microsoft 365 Copilot já corrigidas. A Alibaba abriu o Qwen4-35B-A3B (Apache 2.0, 1M de contexto), já no Ollama 0.40.21, em MLX e em GGUF. GitHub abre repositórios Git SHA-256 em preview.",
+   "tags": [
+    "seguranca",
+    "modelos",
+    "llm-local",
+    "ferramentas-dev",
+    "open-source",
+    "engenharia",
+    "mercado"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M12",
+     "motivo": "Comunicado ONCD/NSA/CISA de 02/12 e declaração conjunta de nove empresas (03/12) pedem acelerar a migração para ML-KEM/ML-DSA; a Cloudflare antecipou para o fim de 2027 a migração completa, incluindo autenticação (certificados, JWT, SSH). O bloco de segurança de produção pode ganhar um inventário de criptografia (TLS, tokens, assinaturas, chaves de dados em repouso) e a distinção entre cifrar pós-quântico já (coleta agora, decifra depois) e autenticar pós-quântico depois."
+    },
+    {
+     "modulo": "M11",
+     "motivo": "Qwen4-35B-A3B (MoE 35B com 3B ativos, mais 20B de n-gram embedding e 2B de MTP, Apache 2.0, 1M de contexto) saiu com builds MLX e GGUF no mesmo dia: o 4 bits MLX soma cerca de 32 GB e o Q4_K_M cerca de 36 GB, enquanto o 6 bits MLX (cerca de 46 GB) e o Q6_K (cerca de 51 GB) não cabem com folga em 48 GB. Exemplo atual para o bloco de escolha de quantização por memória."
+    },
+    {
+     "modulo": "F01",
+     "motivo": "GitHub abriu em preview a criação de repositórios SHA-256 (Git 2.30+, padrão no Git 3.0); IDs de objeto passam de 40 para 64 caracteres e o algoritmo não muda depois de criado. Vale uma nota no bloco de modelo de objetos do Git sobre hash, IDs e ferramentas que assumem 40 caracteres."
+    },
+    {
+     "modulo": "M08",
+     "motivo": "ReLeak (Cato AI Labs) mostra três canais de exfiltração em agente corporativo sem clique da vítima: URL de imagem carregada pelo navegador, link gravado em arquivo e buscado pelo processamento de fundo, e código no interpretador que saiu para a rede apesar da documentação dizer que o sandbox bloqueia. Bom caso para o bloco de contexto não confiável e saídas do agente."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-04.html"
+  },
+  {
    "data": "2026-12-03",
    "titulo": "Agente no CI com texto de issue vira RCE: CVE de nota 10 no Gemini CLI; Salt Labs mostra tomada de conta em um clique via OAuth de servidores MCP; Aurora ganha branches de banco para agentes",
    "resumo": "Google publicou o CVE-2026-85259 (CVSS 10.0) nos workflows de GitHub Actions do Gemini CLI anteriores a 12/05/2026: texto de issue chegava ao agente com acesso a shell. A Salt Labs descreveu três serviços grandes em que o registro dinâmico de cliente OAuth do MCP, somado a uma checagem fraca, entregava token do usuário a um app estranho com um clique. No segundo keynote do re:Invent, a AWS pôs em preview branches de banco no Aurora PostgreSQL para agentes testarem contra cópia de produção. Claude Code 2.1.335 traz hook de interrupção e um auditor de harness.",
