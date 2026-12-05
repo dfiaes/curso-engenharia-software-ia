@@ -1,6 +1,26 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-05",
+  "texto_html": "<strong>Gemini API, <code>system_input</code> (preview):</strong> muda instruções e ferramentas de função no meio da sessão sem invalidar o cache; ainda não cobre ferramentas MCP. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-05.html"
+ },
+ {
+  "data": "2026-12-05",
+  "texto_html": "<strong>Claude Code <code>/plugin install &lt;endereço git&gt;</code>:</strong> instala plugin direto de um repositório git a partir do terminal. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-05.html"
+ },
+ {
+  "data": "2026-12-05",
+  "texto_html": "<strong>oMLX:</strong> runtime MLX com kernels próprios para o Qwen4 e offload de embeddings para SSD. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-05.html"
+ },
+ {
+  "data": "2026-12-05",
+  "texto_html": "<strong>SOV-Omni-1-Mini (Salesforce, Apache 2.0):</strong> modelo aberto de voz para agentes auto-hospedados. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-05.html"
+ },
+ {
   "data": "2026-12-04",
   "texto_html": "<strong>Qwen4-35B-A3B (Apache 2.0):</strong> MoE 35B/3B ativos, 1M de contexto, visão, <code>reasoning_effort</code>; builds MLX, GGUF e Ollama no dia do lançamento. Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-12-04.html"

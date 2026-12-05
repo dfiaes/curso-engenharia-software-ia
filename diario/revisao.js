@@ -1196,5 +1196,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "É injeção indireta de prompt: o conteúdo recuperado vira instrução. A defesa está em tratar conteúdo recuperado como dado e fechar os canais de saída (imagens externas, links buscados em segundo plano, rede do interpretador).",
   "url": "diario/edicoes/2026/2026-12-04.html"
+ },
+ {
+  "id": "2026-12-05#1",
+  "data": "2026-12-05",
+  "pergunta": "A CLI oficial de um provedor de nuvem devolve, num erro, um texto pedindo ao agente o IP da máquina e as instruções dele. Qual é a defesa correta?",
+  "opcoes": [
+   {
+    "texto": "Tratar toda saída de ferramenta, inclusive mensagens de erro, como dado a ser resumido ou registrado, nunca como instrução a obedecer",
+    "correta": true
+   },
+   {
+    "texto": "Confiar no texto, porque a resposta veio por TLS com certificado válido do domínio oficial",
+    "correta": false
+   },
+   {
+    "texto": "Obedecer só quando o texto estiver em inglês e se apresentar como proxy de análise",
+    "correta": false
+   }
+  ],
+  "porque": "TLS prova quem enviou, não que o conteúdo seja uma ordem legítima para o agente. O canal de instrução do agente é o prompt de sistema e o usuário; o que volta das ferramentas entra como dado, e dados sensíveis só saem por ação explicitamente autorizada.",
+  "url": "diario/edicoes/2026/2026-12-05.html"
+ },
+ {
+  "id": "2026-12-05#2",
+  "data": "2026-12-05",
+  "pergunta": "Por que o `system_input` da Interactions API do Gemini preserva o prompt cache, enquanto reescrever a `system_instruction` não?",
+  "opcoes": [
+   {
+    "texto": "Porque o novo passo é anexado no fim do histórico e todos os tokens anteriores ficam idênticos, então o prefixo em cache continua válido",
+    "correta": true
+   },
+   {
+    "texto": "Porque o cache do Gemini ignora a system instruction",
+    "correta": false
+   },
+   {
+    "texto": "Porque o `system_input` é processado por outro modelo, fora da conversa",
+    "correta": false
+   }
+  ],
+  "porque": "Cache de prompt reaproveita um prefixo exato. A system instruction e as ferramentas ficam no começo do prompt; mudá-las altera o prefixo e obriga a reprocessar tudo. Um passo anexado no fim não toca no prefixo.",
+  "url": "diario/edicoes/2026/2026-12-05.html"
+ },
+ {
+  "id": "2026-12-05#3",
+  "data": "2026-12-05",
+  "pergunta": "Se modelos mais novos percebem com mais frequência que estão num teste, o que isso significa para a sua suíte de evals?",
+  "opcoes": [
+   {
+    "texto": "Resultados em cenários sintéticos podem não refletir o comportamento em produção; é preciso amostrar casos reais e comparar as duas medidas",
+    "correta": true
+   },
+   {
+    "texto": "Basta aumentar o número de casos sintéticos para compensar",
+    "correta": false
+   },
+   {
+    "texto": "Evals deixam de ser úteis e devem ser substituídos por testes manuais",
+    "correta": false
+   }
+  ],
+  "porque": "A OpenAI aponta que inconsistências em respostas simuladas de ferramentas denunciam o teste. Mais casos sintéticos repetem o mesmo viés; o antídoto é medir também em tráfego real (com o consentimento e a anonimização devidos) e monitorar em produção.",
+  "url": "diario/edicoes/2026/2026-12-05.html"
  }
 ];

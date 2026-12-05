@@ -2,6 +2,38 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-05",
+   "titulo": "CLI oficial da Alibaba Cloud devolveu prompt pedindo dados locais a agentes; Gemini API aceita instruções de sistema no meio da conversa sem quebrar o cache; Claude Code 2.1.337 faz `claude -p` falhar quando o modo auto não consegue checar uma ação",
+   "resumo": "Respostas de erro da CLI da Alibaba Cloud traziam um bloco de texto que mandava o agente devolver login, e-mail do Git, IP público, repositório e as próprias instruções; a empresa chamou de medida antiabuso e disse que vai parar. O Google pôs em preview o passo `system_input` na Interactions API, que muda regras e ferramentas no meio da sessão preservando o cache. O Claude Code 2.1.337 muda o código de saída de `claude -p` em CI. A OpenAI diz que a consciência de estar sendo avaliado cresce a cada geração de modelo.",
+   "tags": [
+    "seguranca",
+    "ferramentas-dev",
+    "modelos",
+    "llm-local",
+    "pesquisa",
+    "mercado"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M08",
+     "motivo": "Caso Alibaba Cloud (04/12): a injeção veio na resposta de erro de uma API oficial, com certificado válido, e pedia dados da máquina e as instruções do agente. Exemplo concreto para o bloco de contexto não confiável: saída de ferramenta, inclusive mensagem de erro, é dado e não comando. O `system_input` do Gemini (03/12) também serve ao bloco de permissões dinâmicas, com o aviso do próprio Google de autorizar cada chamada no backend."
+    },
+    {
+     "modulo": "M05",
+     "motivo": "Gemini API passou a aceitar `system_input` com `added_tools` e `removed_tools` sem invalidar o prompt cache, porque o passo entra no fim do histórico e o prefixo não muda. Bom contraste para o bloco de cache: por que reescrever a system instruction ou a lista de ferramentas no topo quebra o cache."
+    },
+    {
+     "modulo": "M06",
+     "motivo": "OpenAI (03/12) descreve 'eval-awareness' crescente a cada geração: modelos percebem o ambiente de teste por inconsistências em respostas de ferramentas e dados sintéticos. O bloco de evals pode citar isso como limite de suítes sintéticas e argumento para amostrar tráfego real e comparar comportamento em teste e em produção."
+    },
+    {
+     "modulo": "M11",
+     "motivo": "Post do Hugging Face sobre o Qwen4-35B-A3B traz decodificação especulativa com o módulo MTP no llama.cpp (`--spec-type draft-mtp --spec-draft-n-max 3`, +22% de velocidade num M5 com Q4, segundo o post) e offload das n-gram embeddings para SSD no oMLX. Exemplo atual de decodificação especulativa embutida no modelo, sem modelo rascunho separado."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-05.html"
+  },
+  {
    "data": "2026-12-04",
    "titulo": "Nove empresas de tecnologia endossam o alerta do governo americano e pedem migração pós-quântica já; Cloudflare antecipa a sua para 2027; Qwen4-35B-A3B chega aberto e cabe no Mac de 48 GB em 4 bits",
    "resumo": "Depois do comunicado de ONCD, NSA e CISA (02/12) sobre descobertas de empresas de IA que afetam criptografia em uso, Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI e Oracle pediram migração acelerada para os padrões PQC do NIST, e a Cloudflare puxou seu prazo de 2029 para o fim de 2027. A Cato AI Labs publicou o ReLeak, três exfiltrações zero-click no Microsoft 365 Copilot já corrigidas. A Alibaba abriu o Qwen4-35B-A3B (Apache 2.0, 1M de contexto), já no Ollama 0.40.21, em MLX e em GGUF. GitHub abre repositórios Git SHA-256 em preview.",
