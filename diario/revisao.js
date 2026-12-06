@@ -1259,5 +1259,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "A OpenAI aponta que inconsistências em respostas simuladas de ferramentas denunciam o teste. Mais casos sintéticos repetem o mesmo viés; o antídoto é medir também em tráfego real (com o consentimento e a anonimização devidos) e monitorar em produção.",
   "url": "diario/edicoes/2026/2026-12-05.html"
+ },
+ {
+  "id": "2026-12-06#1",
+  "data": "2026-12-06",
+  "pergunta": "O certificado do seu site usa chave RSA, mas a CA intermediária que o emitiu tem chave ECDSA P-256. O que acontece no Chrome a partir de 15/03/2027, segundo o plano anunciado?",
+  "opcoes": [
+   {
+    "texto": "O site passa a mostrar aviso de página inteira, porque a cadeia termina numa CA P-256; é preciso um certificado novo de outra CA",
+    "correta": true
+   },
+   {
+    "texto": "Nada, porque só a chave do servidor importa",
+    "correta": false
+   },
+   {
+    "texto": "Nada, desde que a troca de chaves use X25519MLKEM768",
+    "correta": false
+   }
+  ],
+  "porque": "O Chrome vai deixar de confiar em chaves de CA P-256. A autenticação depende de toda a cadeia; uma CA fraca permite forjar certificados para qualquer site, e a troca de chaves híbrida protege só a confidencialidade da sessão.",
+  "url": "diario/edicoes/2026/2026-12-06.html"
+ },
+ {
+  "id": "2026-12-06#2",
+  "data": "2026-12-06",
+  "pergunta": "Seu serviço assina tokens JWT com `ES256`. Que leitura faz sentido diante dos avisos desta semana?",
+  "opcoes": [
+   {
+    "texto": "ES256 é ECDSA sobre P-256; deixe o algoritmo configurável e planeje migrar para ES384 ou RSA de 3072 bits como paliativo, rumo a ML-DSA",
+    "correta": true
+   },
+   {
+    "texto": "ES256 usa SHA-256, então não tem relação com curvas elípticas",
+    "correta": false
+   },
+   {
+    "texto": "Basta trocar para EdDSA (Ed25519), que é mais moderno",
+    "correta": false
+   }
+  ],
+  "porque": "O sufixo 256 do ES256 indica a curva P-256 com SHA-256. O aviso da NSA lista curvas diferentes de P-384/P-521 e EdDSA entre o que deve ser inventariado; P-384 e RSA-3072 aparecem como base aceitável enquanto ML-DSA não está disponível.",
+  "url": "diario/edicoes/2026/2026-12-06.html"
+ },
+ {
+  "id": "2026-12-06#3",
+  "data": "2026-12-06",
+  "pergunta": "Por que a troca de chaves híbrida X25519MLKEM768 continua recomendada mesmo com suspeita de fraqueza em curvas de 256 bits?",
+  "opcoes": [
+   {
+    "texto": "Porque o segredo de sessão combina as duas trocas; o atacante precisa quebrar X25519 e ML-KEM, e o ML-KEM não é afetado pelas descobertas anunciadas",
+    "correta": true
+   },
+   {
+    "texto": "Porque o X25519 não usa curva elíptica",
+    "correta": false
+   },
+   {
+    "texto": "Porque o híbrido substitui a necessidade de certificados",
+    "correta": false
+   }
+  ],
+  "porque": "Num esquema híbrido, quebrar um componente não basta. Anthropic e OpenAI afirmam que as fraquezas não afetam os padrões pós-quânticos do NIST, então o ML-KEM segura a confidencialidade e protege contra 'colher agora, decifrar depois'.",
+  "url": "diario/edicoes/2026/2026-12-06.html"
  }
 ];

@@ -1,6 +1,31 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-06",
+  "texto_html": "<strong>OpenSSH com chaves compostas ML-DSA-87/ECDSA P-384:</strong> assinatura pós-quântica híbrida no SSH, ainda em rascunho IETF. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-06.html"
+ },
+ {
+  "data": "2026-12-06",
+  "texto_html": "<strong>Codex CLI <code>--cloud</code>:</strong> abre e retoma conversas na nuvem pelo terminal, com ambiente por projeto. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-06.html"
+ },
+ {
+  "data": "2026-12-06",
+  "texto_html": "<strong>Datasette Agent:</strong> agente para explorar dados em SQLite com gráficos anotados. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-06.html"
+ },
+ {
+  "data": "2026-12-06",
+  "texto_html": "<strong>Strac AI Security:</strong> checagem de chamadas de ferramenta via hooks de agentes de código em laptops. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-06.html"
+ },
+ {
+  "data": "2026-12-06",
+  "texto_html": "<strong>Garak 0.18.0:</strong> scanner de vulnerabilidades de LLM com novo conjunto padrão de sondas. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-06.html"
+ },
+ {
   "data": "2026-12-05",
   "texto_html": "<strong>Gemini API, <code>system_input</code> (preview):</strong> muda instruções e ferramentas de função no meio da sessão sem invalidar o cache; ainda não cobre ferramentas MCP. Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-12-05.html"

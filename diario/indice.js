@@ -2,6 +2,38 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-06",
+   "titulo": "Anthropic e OpenAI confirmam que modelos acharam fraquezas na criptografia clássica em uso; Chrome deixa de confiar em CAs P-256 em 15/03/2027 e OpenSSH muda o padrão para P-384; MiniMax M4 chega por API",
+   "resumo": "Em 05/12, Anthropic e OpenAI disseram que modelos não lançados acharam, separadamente, fraquezas matemáticas em parte da criptografia da internet, sem efeito nos padrões pós-quânticos do NIST, e anteciparam a própria migração para o primeiro semestre de 2027. Na mesma semana, o Chrome marcou o fim da confiança em CAs com chave P-256, o OpenSSH trocou o tipo padrão de chave de Ed25519 para ECDSA P-384 e o Let's Encrypt passou a recomendar P-384 e RSA-3072. A MiniMax lançou o M4 por API, com pesos prometidos para as próximas semanas. Domingo: resumo da semana W49 publicado.",
+   "tags": [
+    "seguranca",
+    "engenharia",
+    "modelos",
+    "llm-local",
+    "ferramentas-dev",
+    "mercado"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "F04",
+     "motivo": "O bloco de TLS pode precisar de nota sobre o calendário novo: o Chrome deixa de confiar em CAs com chave ECDSA P-256 em 15/03/2027 (aviso de página inteira), recomenda troca de chaves híbrida X25519MLKEM768 e Merkle Tree Certificates; o Let's Encrypt recomenda que clientes ACME peçam P-384 ou RSA-3072. Bom exemplo de por que a cadeia inteira de certificados importa, não só a chave do servidor."
+    },
+    {
+     "modulo": "M12",
+     "motivo": "Identidade e segredos em produção: JWT assinado com ES256 usa P-256, e chaves SSH Ed25519 entram na lista do aviso da NSA (EdDSA fora do CNSA). O módulo pode usar o caso como exercício de agilidade criptográfica: inventário de algoritmos, algoritmo configurável e rotação planejada."
+    },
+    {
+     "modulo": "M11",
+     "motivo": "llama.cpp v1.1.1 (04/12) leva tarefas em segundo plano à ferramenta de shell embutida do `llama-server` (`/tools/tasks`) e expõe `mcp_server` em `GET /tools`; servidor local com shell é superfície de ataque e merece nota no bloco de modelos locais. O M4 da MiniMax descreve atenção esparsa com o KV cache majoritariamente em SSD, exemplo atual de compressão e offload de KV cache."
+    },
+    {
+     "modulo": "M06",
+     "motivo": "AudioAgentBench (preprint, via boletim Sam on AI): contar turnos sem ação como acerto inflou a acurácia de ferramenta em 22 a 44 pontos percentuais. Exemplo concreto de como a escolha do denominador muda uma métrica de eval de agente."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-06.html"
+  },
+  {
    "data": "2026-12-05",
    "titulo": "CLI oficial da Alibaba Cloud devolveu prompt pedindo dados locais a agentes; Gemini API aceita instruções de sistema no meio da conversa sem quebrar o cache; Claude Code 2.1.337 faz `claude -p` falhar quando o modo auto não consegue checar uma ação",
    "resumo": "Respostas de erro da CLI da Alibaba Cloud traziam um bloco de texto que mandava o agente devolver login, e-mail do Git, IP público, repositório e as próprias instruções; a empresa chamou de medida antiabuso e disse que vai parar. O Google pôs em preview o passo `system_input` na Interactions API, que muda regras e ferramentas no meio da sessão preservando o cache. O Claude Code 2.1.337 muda o código de saída de `claude -p` em CI. A OpenAI diz que a consciência de estar sendo avaliado cresce a cada geração de modelo.",
@@ -727,6 +759,13 @@ window.DIARIO = {
   }
  ],
  "semanas": [
+  {
+   "semana": "2026-W49",
+   "titulo": "Semana em que a criptografia de 256 bits entrou em contagem regressiva e a política do agente saiu do prompt",
+   "resumo": "Do paper teórico sobre reticulados ao alerta da NSA e à declaração de Anthropic e OpenAI, a semana terminou com Chrome, OpenSSH e Let's Encrypt abandonando curvas de 256 bits; a AWS pôs regras, orçamento e cadeia de suprimentos do agente fora do modelo; texto não confiável chegou a agentes por issue, OAuth e mensagem de erro; modelos abertos grandes e um Qwen4 que cabe no Mac saíram; e fornecedores mudaram comportamento de APIs e ferramentas sem pedir licença.",
+   "periodo": "30/11 a 06/12/2026",
+   "url": "diario/semanas/2026-W49.html"
+  },
   {
    "semana": "2026-W48",
    "titulo": "Semana em que a ferramenta do agente virou o elo fraco: servidores MCP, templates de modelo e testes que o próprio agente afrouxa",
