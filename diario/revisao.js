@@ -1322,5 +1322,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "Num esquema híbrido, quebrar um componente não basta. Anthropic e OpenAI afirmam que as fraquezas não afetam os padrões pós-quânticos do NIST, então o ML-KEM segura a confidencialidade e protege contra 'colher agora, decifrar depois'.",
   "url": "diario/edicoes/2026/2026-12-06.html"
+ },
+ {
+  "id": "2026-12-07#1",
+  "data": "2026-12-07",
+  "pergunta": "No preprint da Universidade da Flórida sobre agentes, o que aconteceu com o GPT-4.1 quando a mensagem do usuário também carregava o pedido nocivo, em vez de só o plano ou as ferramentas?",
+  "opcoes": [
+   {
+    "texto": "A taxa de sucesso do ataque caiu de 95,9% para 22,9%: o modelo vigia mais a mensagem do usuário do que o próprio plano.",
+    "correta": true
+   },
+   {
+    "texto": "A taxa de sucesso subiu, porque repetir o pedido em mais lugares sempre reforça o ataque.",
+    "correta": false
+   },
+   {
+    "texto": "Nada mudou: o modelo trata todos os canais de contexto com a mesma desconfiança.",
+    "correta": false
+   }
+  ],
+  "porque": "Com a mensagem do usuário inocente e o ataque em outro canal, o sucesso foi 95,9%; com o ataque também na mensagem, 22,9%. Repetir em todos os 11 canais reduziu o sucesso médio de 67,5% para 42,9%.",
+  "url": "diario/edicoes/2026/2026-12-07.html"
+ },
+ {
+  "id": "2026-12-07#2",
+  "data": "2026-12-07",
+  "pergunta": "Qual foi a categoria mais comum de requisição no honeypot de servidores LLM falsos da Vectoral?",
+  "opcoes": [
+   {
+    "texto": "Inventário e reconhecimento: listas de modelos, versão e health checks, cerca de 76,5% das requisições.",
+    "correta": true
+   },
+   {
+    "texto": "Jailbreaks, com mais da metade das requisições.",
+    "correta": false
+   },
+   {
+    "texto": "Geração de texto gratuita, usada por quase todos os endereços.",
+    "correta": false
+   }
+  ],
+  "porque": "Só cerca de 6% dos endereços pediram geração. Jailbreaks foram 1,8% das requisições. O primeiro pedido malicioso chegou em 5 horas.",
+  "url": "diario/edicoes/2026/2026-12-07.html"
+ },
+ {
+  "id": "2026-12-07#3",
+  "data": "2026-12-07",
+  "pergunta": "Segundo a Astral, como o ty 1.0 se compara ao mypy na suíte de conformidade de tipagem do Python?",
+  "opcoes": [
+   {
+    "texto": "ty: 14 falsos positivos e 13 falsos negativos; mypy: 190 e 109.",
+    "correta": true
+   },
+   {
+    "texto": "Os dois têm o mesmo número de erros; a diferença é só de velocidade.",
+    "correta": false
+   },
+   {
+    "texto": "O ty ainda não roda a suíte de conformidade.",
+    "correta": false
+   }
+  ],
+  "porque": "A própria Astral chama a suíte de 'proxy imperfeito' da correção real. No Beta, o ty tinha 224 falsos positivos e 405 falsos negativos.",
+  "url": "diario/edicoes/2026/2026-12-07.html"
  }
 ];

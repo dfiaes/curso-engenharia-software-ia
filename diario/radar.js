@@ -1,6 +1,26 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-07",
+  "texto_html": "<strong>ty 1.0 (Astral):</strong> verificador de tipos e language server para Python em Rust, com suporte a Pydantic, Django, pytest e attrs. <code>uvx ty@latest check</code>. Não avaliado no curso.",
+  "url_edicao": "diario/edicoes/2026/2026-12-07.html"
+ },
+ {
+  "data": "2026-12-07",
+  "texto_html": "<strong>DR Tulu 2 (Ai2):</strong> agente de pesquisa aberto de 4B treinado em busca simulada. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-07.html"
+ },
+ {
+  "data": "2026-12-07",
+  "texto_html": "<strong>Datasette Apps:</strong> apps HTML+JS em sandbox sobre bancos SQLite no Datasette. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-07.html"
+ },
+ {
+  "data": "2026-12-07",
+  "texto_html": "<strong>Zizmor:</strong> análise estática de workflows do GitHub Actions. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-07.html"
+ },
+ {
   "data": "2026-12-06",
   "texto_html": "<strong>OpenSSH com chaves compostas ML-DSA-87/ECDSA P-384:</strong> assinatura pós-quântica híbrida no SSH, ainda em rascunho IETF. Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-12-06.html"

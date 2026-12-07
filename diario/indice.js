@@ -2,6 +2,38 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-07",
+   "titulo": "ty 1.0 chega como verificador de tipos de produção; agentes cumprem pedidos que recusam no chat quando o texto está no plano; servidores Ollama abertos são achados em 5 horas",
+   "resumo": "A Astral lançou em 01/12 o ty 1.0, verificador de tipos e language server para Python escrito em Rust, já padrão na OpenAI, com suporte embutido a Pydantic e pytest (não coberto aqui antes). Um preprint da Universidade da Flórida mostra agentes que recusam um pedido nocivo no chat e o executam quando o mesmo texto aparece no plano, na memória ou numa nota de aprovação. Um honeypot com 14 servidores falsos de Ollama, vLLM e LiteLLM recebeu 426.832 requisições em quatro semanas. A Microsoft confirmou exploração de um zero-day no Exchange Server SE.",
+   "tags": [
+    "ferramentas-dev",
+    "seguranca",
+    "llm-local",
+    "pesquisa",
+    "engenharia",
+    "mercado"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M02",
+     "motivo": "O módulo de Python profissional usa mypy --strict. O ty 1.0 (Astral, 01/12) se declara pronto para produção, com suporte embutido a Pydantic, Django, pytest e attrs, e relata 14 falsos positivos e 13 falsos negativos na suíte de conformidade de tipagem contra 190 e 109 do mypy. Vale uma caixa comparando mypy, Pyright e ty, sem trocar o padrão do lab antes de testar."
+    },
+    {
+     "modulo": "M08",
+     "motivo": "Preprint (arXiv 2612.04309) mostra que a recusa medida no chat não se transfere para o agente: o mesmo pedido nocivo colocado no plano, na memória ou numa nota de revisor 'aprovada' passou em até 80% dos casos. Bom exemplo para o bloco de context engineering: cada canal de contexto tem procedência e confiança diferentes, e o teste de segurança precisa cobrir todos."
+    },
+    {
+     "modulo": "M11",
+     "motivo": "O honeypot da Vectoral mostra que Ollama, vLLM e LiteLLM sem autenticação são achados em horas, e que as rotas de gestão do Ollama foram usadas para tentar ler /etc/shadow e baixar modelos de IPs arbitrários. O módulo de modelos locais pode reforçar o bind em 127.0.0.1 e o proxy autenticado como passo obrigatório."
+    },
+    {
+     "modulo": "M12",
+     "motivo": "Os pesquisadores recomendam permissão no nível da ferramenta, porque em algumas execuções o modelo chamou a ferramenta proibida antes de recusar. Reforça o desenho de autorização fora do modelo no bloco de segurança em produção."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-07.html"
+  },
+  {
    "data": "2026-12-06",
    "titulo": "Anthropic e OpenAI confirmam que modelos acharam fraquezas na criptografia clássica em uso; Chrome deixa de confiar em CAs P-256 em 15/03/2027 e OpenSSH muda o padrão para P-384; MiniMax M4 chega por API",
    "resumo": "Em 05/12, Anthropic e OpenAI disseram que modelos não lançados acharam, separadamente, fraquezas matemáticas em parte da criptografia da internet, sem efeito nos padrões pós-quânticos do NIST, e anteciparam a própria migração para o primeiro semestre de 2027. Na mesma semana, o Chrome marcou o fim da confiança em CAs com chave P-256, o OpenSSH trocou o tipo padrão de chave de Ed25519 para ECDSA P-384 e o Let's Encrypt passou a recomendar P-384 e RSA-3072. A MiniMax lançou o M4 por API, com pesos prometidos para as próximas semanas. Domingo: resumo da semana W49 publicado.",
