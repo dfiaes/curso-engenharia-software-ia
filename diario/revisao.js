@@ -1385,5 +1385,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "A própria Astral chama a suíte de 'proxy imperfeito' da correção real. No Beta, o ty tinha 224 falsos positivos e 405 falsos negativos.",
   "url": "diario/edicoes/2026/2026-12-07.html"
+ },
+ {
+  "id": "2026-12-08#1",
+  "data": "2026-12-08",
+  "pergunta": "Segundo a BleepingComputer (07/12), o que a Microsoft recomenda a quem usa o Azure API Management Classic por causa do CVE-2026-139934?",
+  "opcoes": [
+   {
+    "texto": "Rotacionar credenciais e segredos guardados no APIM e os segredos do Key Vault referenciados por ele, e investigar atividade inesperada.",
+    "correta": true
+   },
+   {
+    "texto": "Baixar e instalar a atualização de segurança do APIM no próximo Patch Tuesday.",
+    "correta": false
+   },
+   {
+    "texto": "Migrar para o tier Classic Premium, que não é afetado.",
+    "correta": false
+   }
+  ],
+  "porque": "Não há atualização para baixar: a Microsoft mitigou do lado dela. Os tiers v2 e Consumption não são afetados; Developer, Basic, Standard e Premium do Classic foram explorados.",
+  "url": "diario/edicoes/2026/2026-12-08.html"
+ },
+ {
+  "id": "2026-12-08#2",
+  "data": "2026-12-08",
+  "pergunta": "O que o Claude Code 2.1.339 mudou nos binários de todas as plataformas?",
+  "opcoes": [
+   {
+    "texto": "Passaram a ser compilados antecipadamente; ignoram BUN_INSPECT e a maioria das flags de BUN_OPTIONS e, em Linux e macOS, pedem limite de pilha de pelo menos 540 KB.",
+    "correta": true
+   },
+   {
+    "texto": "Passaram a exigir Node.js instalado na máquina.",
+    "correta": false
+   },
+   {
+    "texto": "Foram divididos em um binário por provedor de modelo.",
+    "correta": false
+   }
+  ],
+  "porque": "O changelog também avisa que, no Linux, o Claude Code pode não iniciar com vm.overcommit_memory=2 ou com alguns valores de ulimit -d abaixo de 7 GB.",
+  "url": "diario/edicoes/2026/2026-12-08.html"
  }
 ];

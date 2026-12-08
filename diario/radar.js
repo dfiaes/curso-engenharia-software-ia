@@ -1,6 +1,26 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-08",
+  "texto_html": "<strong>Claude Code 2.1.339:</strong> Remote Control, <code>/background</code> e <code>/fork</code> no Code Mode; formulários para MCP que pedem dados ao usuário no novo visual do VS Code. Não avaliado no curso.",
+  "url_edicao": "diario/edicoes/2026/2026-12-08.html"
+ },
+ {
+  "data": "2026-12-08",
+  "texto_html": "<strong>Chronos-3 (Amazon):</strong> modelos abertos de previsão de séries temporais com direcionamento por texto. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-08.html"
+ },
+ {
+  "data": "2026-12-08",
+  "texto_html": "<strong>Cohere Transcribe 2 e Nano:</strong> transcrição em Apache 2.0, 14 idiomas. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-08.html"
+ },
+ {
+  "data": "2026-12-08",
+  "texto_html": "<strong>Datasette Agent:</strong> assistente em linguagem natural para SQLite, com ferramentas só de leitura (via The Neuron, fonte secundária). Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-08.html"
+ },
+ {
   "data": "2026-12-07",
   "texto_html": "<strong>ty 1.0 (Astral):</strong> verificador de tipos e language server para Python em Rust, com suporte a Pydantic, Django, pytest e attrs. <code>uvx ty@latest check</code>. Não avaliado no curso.",
   "url_edicao": "diario/edicoes/2026/2026-12-07.html"

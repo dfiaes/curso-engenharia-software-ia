@@ -2,6 +2,34 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-08",
+   "titulo": "Claude Code 2.1.339 avisa o fim da checagem de segurança embutida do auto mode; falha explorada no Azure API Management exige rotação de segredos; ARC Prize 2026 tem quatro equipes acima de 85%",
+   "resumo": "O Claude Code 2.1.339 (07/12) passa a avisar que a checagem de segurança embutida do auto mode vai acabar para quem conecta direto à Anthropic ou via gateway, troca os binários por compilação antecipada e muda requisitos de inicialização no Linux. A BleepingComputer detalhou o CVE-2026-139934 do Azure API Management Classic, explorado para roubar segredos, sem patch para baixar: a Microsoft pede rotação de credenciais. Segunda-feira sem lançamento de modelo de fronteira; a semana foi de pesquisa (NeurIPS, ARC Prize) e de ajustes do Qwen4 em LM Studio e Ollama.",
+   "tags": [
+    "ferramentas-dev",
+    "seguranca",
+    "cloud",
+    "pesquisa",
+    "llm-local",
+    "modelos"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M00",
+     "motivo": "O módulo trata permissões do harness. O Claude Code 2.1.339 (07/12) avisa que a checagem de segurança embutida do auto mode vai acabar para sessões ligadas direto à Anthropic ou por gateway que não recebem a checagem do lado do servidor, e muda o que hooks que editam a entrada de ferramentas podem esperar. Vale revisar se o módulo descreve o auto mode como checagem local e se o lab depende disso."
+    },
+    {
+     "modulo": "P01",
+     "motivo": "O deploy em Azure guarda segredos. O CVE-2026-139934 do Azure API Management Classic foi explorado para roubar Named Values, segredos de provedores de identidade e chaves de assinatura, e a correção é rotacionar, não atualizar. Bom caso para a seção de segredos: o que fica guardado no gateway também precisa de plano de rotação."
+    },
+    {
+     "modulo": "M12",
+     "motivo": "Mitigação do lado do provedor sem patch para o cliente, com rotação de segredos como resposta, é exemplo concreto para o bloco de identidade e resposta a incidente."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-08.html"
+  },
+  {
    "data": "2026-12-07",
    "titulo": "ty 1.0 chega como verificador de tipos de produção; agentes cumprem pedidos que recusam no chat quando o texto está no plano; servidores Ollama abertos são achados em 5 horas",
    "resumo": "A Astral lançou em 01/12 o ty 1.0, verificador de tipos e language server para Python escrito em Rust, já padrão na OpenAI, com suporte embutido a Pydantic e pytest (não coberto aqui antes). Um preprint da Universidade da Flórida mostra agentes que recusam um pedido nocivo no chat e o executam quando o mesmo texto aparece no plano, na memória ou numa nota de aprovação. Um honeypot com 14 servidores falsos de Ollama, vLLM e LiteLLM recebeu 426.832 requisições em quatro semanas. A Microsoft confirmou exploração de um zero-day no Exchange Server SE.",
