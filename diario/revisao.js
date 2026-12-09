@@ -1427,5 +1427,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O changelog também avisa que, no Linux, o Claude Code pode não iniciar com vm.overcommit_memory=2 ou com alguns valores de ulimit -d abaixo de 7 GB.",
   "url": "diario/edicoes/2026/2026-12-08.html"
+ },
+ {
+  "id": "2026-12-09#1",
+  "data": "2026-12-09",
+  "pergunta": "O que muda no accept edits mode do Claude Code a partir da 2.1.340?",
+  "opcoes": [
+   {
+    "texto": "Ele passa a perguntar antes de todo `mv`; execuções headless, em segundo plano e agendadas nesse modo precisam de uma regra de permissão como `Bash(mv *)`.",
+    "correta": true
+   },
+   {
+    "texto": "Ele passa a aceitar comandos `rm` sem perguntar, desde que dentro do diretório do projeto.",
+    "correta": false
+   },
+   {
+    "texto": "Ele deixa de existir e é substituído pelo auto mode.",
+    "correta": false
+   }
+  ],
+  "porque": "Mover arquivo também apaga o caminho de origem e pode sobrescrever o destino; a versão trata `mv` como ação que pede confirmação. Em automação sem ninguém olhando, a pergunta trava a execução, por isso a regra explícita.",
+  "url": "diario/edicoes/2026/2026-12-09.html"
+ },
+ {
+  "id": "2026-12-09#2",
+  "data": "2026-12-09",
+  "pergunta": "Segundo a cobertura do Patch Tuesday de dezembro, qual é a situação do zero-day do Exchange Server SE (CVE-2026-145693)?",
+  "opcoes": [
+   {
+    "texto": "Está explorado e o pacote SU13 de dezembro não o corrige; a proteção vem da mitigação de emergência (EEMS ou a ferramenta de mitigação on-premises) até uma atualização futura.",
+    "correta": true
+   },
+   {
+    "texto": "Foi corrigido pelo pacote SU13 e basta instalá-lo.",
+    "correta": false
+   },
+   {
+    "texto": "Afeta só o Exchange Online, que a Microsoft já corrigiu do lado dela.",
+    "correta": false
+   }
+  ],
+  "porque": "A CyberSecurityNews diz que o SU13 (KB5133455) não corrige a falha; o Exchange Online não é afetado. A mitigação não cobre OWA aberto no Internet Explorer ou no modo IE do Edge.",
+  "url": "diario/edicoes/2026/2026-12-09.html"
+ },
+ {
+  "id": "2026-12-09#3",
+  "data": "2026-12-09",
+  "pergunta": "No ensaio randomizado da Anthropic com cientistas sociais (07/12), qual foi o efeito do acesso ao Claude Code?",
+  "opcoes": [
+   {
+    "texto": "14% mais projetos iniciados, sem aumento significativo de artigos submetidos nem da qualidade medida.",
+    "correta": true
+   },
+   {
+    "texto": "O dobro de artigos publicados em seis meses.",
+    "correta": false
+   },
+   {
+    "texto": "Queda de qualidade estatisticamente significativa nos artigos.",
+    "correta": false
+   }
+  ],
+  "porque": "Artigos submetidos subiram 4% e a qualidade avaliada por LLM 0,02 desvio-padrão, os dois com intervalo de confiança que cruza zero.",
+  "url": "diario/edicoes/2026/2026-12-09.html"
  }
 ];

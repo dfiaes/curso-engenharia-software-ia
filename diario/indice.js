@@ -2,6 +2,39 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-09",
+   "titulo": "Patch Tuesday de dezembro traz 1.329 CVEs e zero-day do Exchange sem correção; Claude Code 2.1.340 pede confirmação antes de todo mv; OpenAI, Microsoft, Nvidia e Notion prometem contexto portável entre agentes",
+   "resumo": "A Microsoft corrigiu 1.329 falhas na terça (08/12), duas exploradas, mas o zero-day do Exchange SE (CVE-2026-145693) segue só com mitigação. O Claude Code 2.1.340 muda o accept edits mode, deixa o admin travar o nível de esforço e bloqueia ações de navegador de MCP sinalizadas no auto mode. Quatro empresas assinaram carta para estender MCP, AGENTS.md e Agent Skills, e um ensaio randomizado da Anthropic achou mais projetos, não mais artigos, com agente de código.",
+   "tags": [
+    "seguranca",
+    "ferramentas-dev",
+    "engenharia",
+    "pesquisa",
+    "mercado",
+    "regulacao",
+    "llm-local"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M00",
+     "motivo": "O Claude Code 2.1.340 (08/12) faz o accept edits mode perguntar antes de todo `mv` (execuções headless, em segundo plano e agendadas passam a precisar de regra como `Bash(mv *)`), cria `lockedEffortLevel` em managed settings e faz o auto mode bloquear ações de navegador e simulador vindas de MCP quando a checagem as sinaliza, mesmo com regra de permissão. Vale conferir se o módulo descreve o accept edits mode como liberação total de edição de arquivos."
+    },
+    {
+     "modulo": "M12",
+     "motivo": "Patch Tuesday de dezembro: zero-day do Exchange SE (CVE-2026-145693) explorado e sem correção definitiva, só mitigação (EEMS), e o CVE-2026-20961 do Entra Connect Sync (hard matching para tomar conta de conta privilegiada na nuvem). Bons casos para resposta a incidente quando o patch não existe e para identidade híbrida."
+    },
+    {
+     "modulo": "M09",
+     "motivo": "OpenAI, Microsoft, Nvidia e Notion publicaram carta (atualizada em 07/12) com compromisso de estender MCP, AGENTS.md e Agent Skills para portar instruções, conhecimento e workflows entre agentes. Sem prazo nem especificação ainda; o módulo pode citar como direção, não como padrão."
+    },
+    {
+     "modulo": "A01",
+     "motivo": "Ensaio randomizado da Anthropic (07/12) com 960 pesquisadores: acesso ao Claude Code aumentou em 14% os projetos iniciados, mas não artigos submetidos nem qualidade medida. Dado concreto para a discussão de medir produtividade com IA por resultado, não por atividade."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-09.html"
+  },
+  {
    "data": "2026-12-08",
    "titulo": "Claude Code 2.1.339 avisa o fim da checagem de segurança embutida do auto mode; falha explorada no Azure API Management exige rotação de segredos; ARC Prize 2026 tem quatro equipes acima de 85%",
    "resumo": "O Claude Code 2.1.339 (07/12) passa a avisar que a checagem de segurança embutida do auto mode vai acabar para quem conecta direto à Anthropic ou via gateway, troca os binários por compilação antecipada e muda requisitos de inicialização no Linux. A BleepingComputer detalhou o CVE-2026-139934 do Azure API Management Classic, explorado para roubar segredos, sem patch para baixar: a Microsoft pede rotação de credenciais. Segunda-feira sem lançamento de modelo de fronteira; a semana foi de pesquisa (NeurIPS, ARC Prize) e de ajustes do Qwen4 em LM Studio e Ollama.",

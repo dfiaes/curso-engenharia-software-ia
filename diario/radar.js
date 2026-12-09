@@ -1,6 +1,31 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-09",
+  "texto_html": "<strong>Claude Code 2.1.340:</strong> <code>lockedEffortLevel</code> em managed settings e computer use em segundo plano no macOS 15+. Não avaliado no curso.",
+  "url_edicao": "diario/edicoes/2026/2026-12-09.html"
+ },
+ {
+  "data": "2026-12-09",
+  "texto_html": "<strong>Cursor multiplayer Cloud Agents:</strong> agentes dirigidos em grupo a partir de Slack, Teams, Linear, GitHub e Jira, com contas de serviço da equipe. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-09.html"
+ },
+ {
+  "data": "2026-12-09",
+  "texto_html": "<strong>GitHub Copilot Fusion:</strong> roteamento automático de modelo no Copilot. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-09.html"
+ },
+ {
+  "data": "2026-12-09",
+  "texto_html": "<strong>A2UI (Google):</strong> protocolo aberto para o agente devolver interface (formulários, seletores); a 1.0 é de 11/11 e o AI Weekly relata adoção no Jira pela Atlassian. Os renderers web e Flutter funcionam dentro de MCP Apps. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-09.html"
+ },
+ {
+  "data": "2026-12-09",
+  "texto_html": "<strong>Harness adapters (Hugging Face):</strong> adapters pequenos treinados dentro do harness do agente. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-09.html"
+ },
+ {
   "data": "2026-12-08",
   "texto_html": "<strong>Claude Code 2.1.339:</strong> Remote Control, <code>/background</code> e <code>/fork</code> no Code Mode; formulários para MCP que pedem dados ao usuário no novo visual do VS Code. Não avaliado no curso.",
   "url_edicao": "diario/edicoes/2026/2026-12-08.html"
