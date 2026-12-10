@@ -1,6 +1,31 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-10",
+  "texto_html": "<strong><code>customHeadersHelper</code> (Claude Code 2.1.341):</strong> comando que injeta cabeçalhos HTTP nas requisições ao modelo, para gateways com token curto. Não avaliado no curso.",
+  "url_edicao": "diario/edicoes/2026/2026-12-10.html"
+ },
+ {
+  "data": "2026-12-10",
+  "texto_html": "<strong><code>codex exec --cloud</code> (Codex CLI 0.175.0):</strong> tarefas de nuvem a partir de scripts, com saída JSON. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-10.html"
+ },
+ {
+  "data": "2026-12-10",
+  "texto_html": "<strong>Hooks em <code>plugin.json</code> (Codex):</strong> plugins de agente declaram hooks com aprovação. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-10.html"
+ },
+ {
+  "data": "2026-12-10",
+  "texto_html": "<strong>LM Studio Bionic 1.2.6:</strong> Qwen4 em MLX com cache de prompt persistente. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-10.html"
+ },
+ {
+  "data": "2026-12-10",
+  "texto_html": "<strong>Synthesia Video Verification API:</strong> detector gratuito dos vídeos gerados pela própria Synthesia (via AIE News). Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-10.html"
+ },
+ {
   "data": "2026-12-09",
   "texto_html": "<strong>Claude Code 2.1.340:</strong> <code>lockedEffortLevel</code> em managed settings e computer use em segundo plano no macOS 15+. Não avaliado no curso.",
   "url_edicao": "diario/edicoes/2026/2026-12-09.html"

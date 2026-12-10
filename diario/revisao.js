@@ -1490,5 +1490,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "Artigos submetidos subiram 4% e a qualidade avaliada por LLM 0,02 desvio-padrão, os dois com intervalo de confiança que cruza zero.",
   "url": "diario/edicoes/2026/2026-12-09.html"
+ },
+ {
+  "id": "2026-12-10#1",
+  "data": "2026-12-10",
+  "pergunta": "No Claude Code 2.1.341, o que acontece por padrão quando um comando roda no sandbox e tenta ler `~/.ssh` ou credenciais de nuvem salvas?",
+  "opcoes": [
+   {
+    "texto": "A leitura é bloqueada; é preciso liberar um caminho com `sandbox.filesystem.allowRead` ou todos com `sandbox.credentials.preset` igual a `\"none\"`.",
+    "correta": true
+   },
+   {
+    "texto": "A leitura é permitida, mas o conteúdo é mascarado nos logs.",
+    "correta": false
+   },
+   {
+    "texto": "O Claude Code pergunta uma única vez e grava a resposta em `~/.claude.json`.",
+    "correta": false
+   }
+  ],
+  "porque": "A mudança tira credenciais do alcance padrão do sandbox; quem precisa de `git push` por SSH ou de CLI de nuvem dentro dele libera explicitamente o caminho.",
+  "url": "diario/edicoes/2026/2026-12-10.html"
+ },
+ {
+  "id": "2026-12-10#2",
+  "data": "2026-12-10",
+  "pergunta": "Qual destas falhas está entre as de severidade alta corrigidas nos releases do Node.js de 09/12/2026?",
+  "opcoes": [
+   {
+    "texto": "Cliente TLS que renegocia certificado continua com `authorized: true` depois de receber um certificado não autorizado (CVE-2026-143942).",
+    "correta": true
+   },
+   {
+    "texto": "Vazamento de credenciais de proxy em mensagens de erro (CVE-2026-144275).",
+    "correta": false
+   },
+   {
+    "texto": "Snapshot de heap gravado fora de `--allow-fs-write` (CVE-2026-123873).",
+    "correta": false
+   }
+  ],
+  "porque": "O vazamento de credenciais de proxy é médio e o snapshot de heap é baixo; os quatro altos são o use-after-free em HTTP/2, a renegociação TLS, o IPv6 que pula a checagem de SAN e o PEM que trava o event loop.",
+  "url": "diario/edicoes/2026/2026-12-10.html"
+ },
+ {
+  "id": "2026-12-10#3",
+  "data": "2026-12-10",
+  "pergunta": "No Codex CLI 0.175.0, como se roda uma tarefa de nuvem de forma não interativa, a partir de um script?",
+  "opcoes": [
+   {
+    "texto": "Com `codex exec --cloud`; os comandos legados `codex cloud` e `codex apply` foram removidos.",
+    "correta": true
+   },
+   {
+    "texto": "Com `codex cloud run`, que substitui `codex apply`.",
+    "correta": false
+   },
+   {
+    "texto": "Com `codex -c cloud=true`, a nova forma recomendada de configuração.",
+    "correta": false
+   }
+  ],
+  "porque": "O changelog de 09/12 remove os comandos legados e também deprecia `-c`/`--config`, restritos agora a chaves legadas.",
+  "url": "diario/edicoes/2026/2026-12-10.html"
  }
 ];

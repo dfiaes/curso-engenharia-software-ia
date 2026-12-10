@@ -2,6 +2,39 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-10",
+   "titulo": "Node.js corrige 4 falhas altas de TLS e HTTP/2; sandbox do Claude Code 2.1.341 deixa de ler logins SSH e de nuvem; Codex 0.175.0 remove `codex cloud` e `codex apply`",
+   "resumo": "O Node.js lançou 22.24.0, 24.24.0 e 26.15.0 em 09/12 com 17 CVEs, quatro de severidade alta. O Claude Code 2.1.341 faz comandos em sandbox pararem de ler credenciais salvas por padrão, e o Codex CLI 0.175.0 troca os comandos de nuvem por `codex exec --cloud`. O agente Gemini chega ao Workspace no mundo todo, com Claude Opus 5.5 e Sonnet 5.5 como opção do admin.",
+   "tags": [
+    "seguranca",
+    "ferramentas-dev",
+    "mercado",
+    "modelos",
+    "llm-local",
+    "pesquisa",
+    "regulacao"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M00",
+     "motivo": "Claude Code 2.1.341 (09/12): comandos em sandbox não leem mais logins salvos de SSH, nuvem e similares por padrão (liberação por `sandbox.filesystem.allowRead` ou `sandbox.credentials.preset: \"none\"`), `claude -p` para antes de continuar sessão de outra conta e há o novo `customHeadersHelper` para gateways com token curto. Conferir se o módulo descreve o sandbox como acesso irrestrito de leitura ao home."
+    },
+    {
+     "modulo": "M12",
+     "motivo": "Releases de segurança do Node.js de 09/12: quatro CVEs altos (use-after-free em HTTP/2, renegociação TLS que mantém `authorized: true`, IPv6 que pula a checagem de SAN e PEM que trava o event loop) e vários médios de mTLS/SNI. Bom caso de correção incompleta de CVE anterior e de atualizar dependência de runtime."
+    },
+    {
+     "modulo": "M05",
+     "motivo": "Segundo o JDN (09/12, fonte secundária), o Google dobrou o preço dos tokens de entrada do Gemini 4 Carbon e Argon na API, de US$ 2 para US$ 4 por milhão, e o agente Gemini do Workspace passou a oferecer modelos da Anthropic e, em breve, da OpenAI. Exemplo para a aula de gateway multimodelo e de custo que muda sem aviso no código."
+    },
+    {
+     "modulo": "M11",
+     "motivo": "LM Studio Bionic 1.2.6 (09/12) traz suporte a Qwen4 em MLX no macOS, com cache de prompt persistente e checagem de memória mais precisa. Atualiza o que roda localmente em Apple Silicon."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-10.html"
+  },
+  {
    "data": "2026-12-09",
    "titulo": "Patch Tuesday de dezembro traz 1.329 CVEs e zero-day do Exchange sem correção; Claude Code 2.1.340 pede confirmação antes de todo mv; OpenAI, Microsoft, Nvidia e Notion prometem contexto portável entre agentes",
    "resumo": "A Microsoft corrigiu 1.329 falhas na terça (08/12), duas exploradas, mas o zero-day do Exchange SE (CVE-2026-145693) segue só com mitigação. O Claude Code 2.1.340 muda o accept edits mode, deixa o admin travar o nível de esforço e bloqueia ações de navegador de MCP sinalizadas no auto mode. Quatro empresas assinaram carta para estender MCP, AGENTS.md e Agent Skills, e um ensaio randomizado da Anthropic achou mais projetos, não mais artigos, com agente de código.",
