@@ -1,6 +1,31 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-11",
+  "texto_html": "<strong>Programmatic tool calling (GitHub Copilot):</strong> o modelo orquestra ferramentas com um programa JavaScript via <code>run_program</code>; preview, desligado por padrão. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-11.html"
+ },
+ {
+  "data": "2026-12-11",
+  "texto_html": "<strong>ZAYA1.5-8B-Diffusion:</strong> LLM por difusão, Apache 2.0, 1,3 B ativos, foco em código. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-11.html"
+ },
+ {
+  "data": "2026-12-11",
+  "texto_html": "<strong>Grafana O11y-1 Flash e Gavel-1 Flash/Nano:</strong> modelos abertos para observabilidade e para julgar se um agente fez o que o usuário pediu. Não avaliados.",
+  "url_edicao": "diario/edicoes/2026/2026-12-11.html"
+ },
+ {
+  "data": "2026-12-11",
+  "texto_html": "<strong>recall-eval (Hugging Face):</strong> benchmark de memória de agentes entre sessões. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-11.html"
+ },
+ {
+  "data": "2026-12-11",
+  "texto_html": "<strong><code>permissions.webFetchAllowRulesSkipAsk</code> e <code>sandbox.allowManagedExcludedCommandsOnly</code> (Claude Code 2.1.345):</strong> managed settings novas para admins. Não avaliadas.",
+  "url_edicao": "diario/edicoes/2026/2026-12-11.html"
+ },
+ {
   "data": "2026-12-10",
   "texto_html": "<strong><code>customHeadersHelper</code> (Claude Code 2.1.341):</strong> comando que injeta cabeçalhos HTTP nas requisições ao modelo, para gateways com token curto. Não avaliado no curso.",
   "url_edicao": "diario/edicoes/2026/2026-12-10.html"

@@ -1553,5 +1553,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O changelog de 09/12 remove os comandos legados e também deprecia `-c`/`--config`, restritos agora a chaves legadas.",
   "url": "diario/edicoes/2026/2026-12-10.html"
+ },
+ {
+  "id": "2026-12-11#1",
+  "data": "2026-12-11",
+  "pergunta": "Segundo o post de 10/12, o que um admin de GitLab 19.2+ pode fazer para impedir que o bloco oculto 'GitLab AI Context' chegue aos agentes?",
+  "opcoes": [
+   {
+    "texto": "Nada pelas configurações: não há feature flag nem opção de admin; o autor só conseguiu removê-lo filtrando o HTML no nginx (`sub_filter`).",
+    "correta": true
+   },
+   {
+    "texto": "Desligar a feature flag `ai_context_block` no Admin Area.",
+    "correta": false
+   },
+   {
+    "texto": "Remover o arquivo AGENTS.md do repositório, o que faz o bloco sumir.",
+    "correta": false
+   }
+  ],
+  "porque": "O post afirma que a view renderiza o bloco incondicionalmente; a mitigação testada pelo autor foi um `sub_filter` em `custom_gitlab_server_config` no gitlab.rb.",
+  "url": "diario/edicoes/2026/2026-12-11.html"
+ },
+ {
+  "id": "2026-12-11#2",
+  "data": "2026-12-11",
+  "pergunta": "Depois de aplicar o patch do CVE-2026-142748 (.NET Framework, 'NemesIIS'), o que ainda é recomendado para hosts que podem ter sido expostos?",
+  "opcoes": [
+   {
+    "texto": "Rotacionar a machineKey, porque uma chave roubada continua permitindo execução de código depois do patch.",
+    "correta": true
+   },
+   {
+    "texto": "Nada; o patch invalida automaticamente as chaves antigas.",
+    "correta": false
+   },
+   {
+    "texto": "Desinstalar o ASP.NET Forms authentication.",
+    "correta": false
+   }
+  ],
+  "porque": "O digest da CSA, citando Huntress, destaca que a machineKey roubada permite RCE mesmo com o host atualizado; patch fecha a porta, mas não troca o segredo vazado.",
+  "url": "diario/edicoes/2026/2026-12-11.html"
+ },
+ {
+  "id": "2026-12-11#3",
+  "data": "2026-12-11",
+  "pergunta": "No Claude Code 2.1.345, o que muda para comandos Bash em sandbox quando a sessão está em auto mode?",
+  "opcoes": [
+   {
+    "texto": "Eles passam pela mesma checagem dos outros comandos; `sandbox.autoAllowBashIfSandboxed` deixa de aprová-los automaticamente.",
+    "correta": true
+   },
+   {
+    "texto": "Eles passam a rodar fora do sandbox para ganhar velocidade.",
+    "correta": false
+   },
+   {
+    "texto": "Eles exigem aprovação manual a cada execução, mesmo fora do auto mode.",
+    "correta": false
+   }
+  ],
+  "porque": "O changelog de 10/12 diz que o auto mode checa Bash em sandbox como os demais comandos e que aprovações vindas de hooks de skill, comando e agente são ignoradas.",
+  "url": "diario/edicoes/2026/2026-12-11.html"
  }
 ];

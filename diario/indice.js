@@ -2,6 +2,34 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-11",
+   "titulo": "GitLab 19.2+ injeta instruções ocultas para agentes em toda instância; Microsoft corrige IIS explorado fora de ciclo; Claude Code 2.1.345 aperta o auto mode",
+   "resumo": "Um post de 10/12 mostra que o GitLab 19.2+ renderiza, sem opção de desligar, um bloco oculto que manda agentes de IA lerem AGENTS.md e usarem o glab. A Microsoft soltou correção fora de ciclo para o CVE-2026-105519 no IIS, explorado, enquanto o NemesIIS (.NET) já atinge milhares de hosts. O Claude Code 2.1.345 deixa de aprovar Bash em sandbox automaticamente no auto mode, e o Copilot ganha chamada programática de ferramentas.",
+   "tags": [
+    "seguranca",
+    "ferramentas-dev",
+    "modelos",
+    "llm-local",
+    "open-source",
+    "mercado"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M08",
+     "motivo": "Caso real de injeção de prompt indireta vinda do próprio fornecedor: o GitLab 19.2+ insere em páginas de work item um bloco `display:none` com instruções imperativas para agentes (ler README/AGENTS.md, usar e recomendar o `glab`), sem flag para desligar. Exemplo para a aula de conteúdo não confiável no contexto do agente. Também: o GitHub Copilot passa a oferecer programmatic tool calling (o modelo escreve um programa JavaScript que encadeia chamadas de ferramenta via `run_program`), em preview, exemplo de orquestração por código que economiza contexto."
+    },
+    {
+     "modulo": "M12",
+     "motivo": "Dezembro da Microsoft: CVE-2026-142748 (.NET Framework, RCE, 'NemesIIS', 2.261 hosts afetados segundo a Huntress via CSA) exige rotacionar a machineKey mesmo depois do patch; CVE-2026-105519 (IIS) ganhou correção fora de ciclo; e o CVE-2026-52910 (kernel Linux) entrou no KEV ligado a uma campanha assistida por LLM. Bom caso de 'patch não basta, rotacione o segredo'."
+    },
+    {
+     "modulo": "M00",
+     "motivo": "Claude Code 2.1.345 (10/12): no auto mode, Bash em sandbox passa a ser checado como qualquer comando (`sandbox.autoAllowBashIfSandboxed` não aprova mais), aprovações de hooks de skill/comando/agente são ignoradas, valores inválidos em managed settings de sandbox deixam de ser ignorados (BREAKING) e `/release-notes` virou `/changelog`. Conferir o que o módulo diz sobre auto mode e sandbox."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-11.html"
+  },
+  {
    "data": "2026-12-10",
    "titulo": "Node.js corrige 4 falhas altas de TLS e HTTP/2; sandbox do Claude Code 2.1.341 deixa de ler logins SSH e de nuvem; Codex 0.175.0 remove `codex cloud` e `codex apply`",
    "resumo": "O Node.js lançou 22.24.0, 24.24.0 e 26.15.0 em 09/12 com 17 CVEs, quatro de severidade alta. O Claude Code 2.1.341 faz comandos em sandbox pararem de ler credenciais salvas por padrão, e o Codex CLI 0.175.0 troca os comandos de nuvem por `codex exec --cloud`. O agente Gemini chega ao Workspace no mundo todo, com Claude Opus 5.5 e Sonnet 5.5 como opção do admin.",
