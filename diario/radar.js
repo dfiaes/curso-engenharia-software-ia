@@ -1,6 +1,26 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-12",
+  "texto_html": "<strong><code>sandbox.allowNewRepositories</code> (Claude Code 2.1.346, macOS):</strong> deixa comandos em sandbox clonar ou criar repositórios git no projeto. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-12.html"
+ },
+ {
+  "data": "2026-12-12",
+  "texto_html": "<strong><code>OTEL_LOG_SYSTEM_PROMPTS</code> (Claude Code 2.1.346):</strong> põe prompts de sistema customizados nos spans de OpenTelemetry; desligado por padrão. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-12.html"
+ },
+ {
+  "data": "2026-12-12",
+  "texto_html": "<strong><code>OLLAMA_KV_CACHE_DISK_TTL</code> (Ollama v0.40.22-rc2):</strong> expiração do cache de KV em disco no backend MLX. Release candidate, não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-12.html"
+ },
+ {
+  "data": "2026-12-12",
+  "texto_html": "<strong>Gemini Transcribe 1 / Transcribe Live 1:</strong> modelos de transcrição na Gemini API com vocabulário customizado. Não avaliados.",
+  "url_edicao": "diario/edicoes/2026/2026-12-12.html"
+ },
+ {
   "data": "2026-12-11",
   "texto_html": "<strong>Programmatic tool calling (GitHub Copilot):</strong> o modelo orquestra ferramentas com um programa JavaScript via <code>run_program</code>; preview, desligado por padrão. Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-12-11.html"

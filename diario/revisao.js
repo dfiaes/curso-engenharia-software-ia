@@ -1616,5 +1616,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O changelog de 10/12 diz que o auto mode checa Bash em sandbox como os demais comandos e que aprovações vindas de hooks de skill, comando e agente são ignoradas.",
   "url": "diario/edicoes/2026/2026-12-11.html"
+ },
+ {
+  "id": "2026-12-12#1",
+  "data": "2026-12-12",
+  "pergunta": "Você atualizou um proxy LiteLLM Enterprise exposto para 1.106.5, que corrige o CVE-2026-145672. O que ainda falta fazer?",
+  "opcoes": [
+   {
+    "texto": "Rotacionar a master key e todas as chaves de provedor, porque elas podem ter sido lidas de /proc/self/environ antes do patch.",
+    "correta": true
+   },
+   {
+    "texto": "Nada; o patch invalida as chaves antigas automaticamente.",
+    "correta": false
+   },
+   {
+    "texto": "Apenas reiniciar o container para limpar o cache de callbacks.",
+    "correta": false
+   }
+  ],
+  "porque": "A falha exfiltra arquivos locais, incluindo variáveis de ambiente; o patch fecha a porta, mas uma chave já vazada continua válida até ser trocada. A Rescana recomenda rotacionar e preservar logs antes de reconstruir.",
+  "url": "diario/edicoes/2026/2026-12-12.html"
+ },
+ {
+  "id": "2026-12-12#2",
+  "data": "2026-12-12",
+  "pergunta": "No estudo da NVIDIA sobre kernels CUDA gerados por IA, qual intervenção teve efeito detectável sobre a taxa de kernels inseguros?",
+  "opcoes": [
+   {
+    "texto": "Dar ao modelo os tamanhos e layouts de memória exatos, e usar um auditor ou sanitizer no loop.",
+    "correta": true
+   },
+   {
+    "texto": "Acrescentar ao prompt uma instrução pedindo código seguro.",
+    "correta": false
+   },
+   {
+    "texto": "Remover o pedido de desempenho do prompt.",
+    "correta": false
+   }
+  ],
+  "porque": "Segundo a Help Net Security, mudanças no prompt não tiveram efeito detectável; um auditor LLM por rodada levou de 17 para 2 kernels inseguros em 157, e informar tamanhos exatos reduziu violações fora das entradas testadas de 2,7% para 1,1%.",
+  "url": "diario/edicoes/2026/2026-12-12.html"
+ },
+ {
+  "id": "2026-12-12#3",
+  "data": "2026-12-12",
+  "pergunta": "No Claude Code 2.1.346, o que acontece se o seu projeto instala o próprio Claude Code ou o Agent SDK como dependência e você roda `npm ci` dentro do sandbox?",
+  "opcoes": [
+   {
+    "texto": "Falha, porque o programa do Claude Code passa a ser somente leitura no sandbox; rode a instalação fora dele.",
+    "correta": true
+   },
+   {
+    "texto": "Funciona normalmente; a mudança só vale no Windows.",
+    "correta": false
+   },
+   {
+    "texto": "O sandbox desliga sozinho durante a instalação.",
+    "correta": false
+   }
+  ],
+  "porque": "O changelog de 11/12 diz que o sandbox no macOS e no Linux mantém o programa do Claude Code somente leitura e manda rodar `npm ci` ou atualizar o pacote fora do sandbox.",
+  "url": "diario/edicoes/2026/2026-12-12.html"
  }
 ];

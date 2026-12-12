@@ -2,6 +2,33 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-12",
+   "titulo": "LiteLLM Enterprise com CVE nota 10 que vaza chaves de provedor; NVIDIA mostra que kernels CUDA escritos por IA passam nos testes e ainda são inseguros; Claude Code 2.1.346 endurece o sandbox",
+   "resumo": "O CVE-2026-145672 permite que qualquer um leia arquivos de proxies LiteLLM com licença Enterprise e exfiltre a master key e as chaves de provedor; há correção desde outubro e é preciso rotacionar as chaves. Um estudo da NVIDIA achou violações de memória em 5,9% dos kernels CUDA gerados por IA que passaram nos testes. O Claude Code 2.1.346 deixa o próprio binário somente leitura no sandbox e esconde segredos em `claude mcp get`, e o Codex CLI 0.177.3 adota o GPT-6.3 Astra como padrão.",
+   "tags": [
+    "seguranca",
+    "ferramentas-dev",
+    "pesquisa",
+    "llm-local",
+    "mercado"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M05",
+     "motivo": "Caso real para a aula de gateway: CVE-2026-145672 (CVSS 10,0 pela VulnCheck) em proxies LiteLLM com licença Enterprise antes de 1.103.10/1.104.8/1.105.6/1.106.5. Parâmetros de callback (ex.: `gcs_path_service_account`) fazem o proxy ler um arquivo local, como `/proc/self/environ`, e enviá-lo a uma URL do atacante, expondo `LITELLM_MASTER_KEY` e chaves de provedor. Bom exemplo de que o gateway concentra todos os segredos e precisa de egress restrito; o CVE-2026-145673 (alias `vertex_ai_credentials` fora da blocklist) mostra a fragilidade de blocklist de campos."
+    },
+    {
+     "modulo": "M00",
+     "motivo": "Claude Code 2.1.346 (11/12): no Linux o sandbox passa a usar o `bwrap`/`socat` do sistema mesmo que outro venha antes no PATH (BREAKING); o binário do próprio Claude Code fica somente leitura no sandbox; `claude mcp get` mostra `[REDACTED]` para segredos; auto mode passa a checar edições em scripts usados por hooks `PreToolUse`/`PermissionRequest`; `claude -p` sai com status 1 quando uma skill não monta o prompt. Conferir o que o módulo diz sobre sandbox, hooks e uso em scripts."
+    },
+    {
+     "modulo": "M01",
+     "motivo": "Estudo da NVIDIA (Help Net Security, 10/12): 170 de 2.876 kernels CUDA gerados por oito modelos e aceitos pelo benchmark (5,9%) tinham violações de memória ou de threads; 86 só falhavam em entradas que os testes nunca usaram, e instruções de segurança no prompt não tiveram efeito detectável. Argumento concreto para a parte de evidência: teste verde não basta, é preciso sanitizer e entradas fora do conjunto de teste."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-12.html"
+  },
+  {
    "data": "2026-12-11",
    "titulo": "GitLab 19.2+ injeta instruções ocultas para agentes em toda instância; Microsoft corrige IIS explorado fora de ciclo; Claude Code 2.1.345 aperta o auto mode",
    "resumo": "Um post de 10/12 mostra que o GitLab 19.2+ renderiza, sem opção de desligar, um bloco oculto que manda agentes de IA lerem AGENTS.md e usarem o glab. A Microsoft soltou correção fora de ciclo para o CVE-2026-105519 no IIS, explorado, enquanto o NemesIIS (.NET) já atinge milhares de hosts. O Claude Code 2.1.345 deixa de aprovar Bash em sandbox automaticamente no auto mode, e o Copilot ganha chamada programática de ferramentas.",
