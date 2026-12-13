@@ -1,6 +1,31 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-13",
+  "texto_html": "<strong>Codex Persistent Mode (GPT-6.3 Astra):</strong> mantém o modelo trabalhando em tarefas longas sem novos prompts; em espera não gasta tokens, segundo a The Decoder. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-13.html"
+ },
+ {
+  "data": "2026-12-13",
+  "texto_html": "<strong>GitHub Copilot decision models (public preview):</strong> disponível no Copilot CLI e no SDK. Detalhes não lidos além do título.",
+  "url_edicao": "diario/edicoes/2026/2026-12-13.html"
+ },
+ {
+  "data": "2026-12-13",
+  "texto_html": "<strong>OpenHands v1.54.0:</strong> orçamento padrão por conversa e suporte a GitLab self-hosted. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-13.html"
+ },
+ {
+  "data": "2026-12-13",
+  "texto_html": "<strong>Inkling 2 Mini Base (Thinking Machines):</strong> MoE de 26,4B, Apache 2.0. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-13.html"
+ },
+ {
+  "data": "2026-12-13",
+  "texto_html": "<strong>Cloudflare Clef 2 (Workers AI):</strong> modelo de baixa latência com cobrança só de entrada. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-13.html"
+ },
+ {
   "data": "2026-12-12",
   "texto_html": "<strong><code>sandbox.allowNewRepositories</code> (Claude Code 2.1.346, macOS):</strong> deixa comandos em sandbox clonar ou criar repositórios git no projeto. Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-12-12.html"

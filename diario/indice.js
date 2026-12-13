@@ -2,6 +2,33 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-13",
+   "titulo": "OpenAI lança o GPT-6.3 Astra, que vira padrão no Codex e chega ao Copilot; VulnCheck mede que a exploração de CVEs ficou duas vezes mais rápida; iscas em forma de jogo atrasam agentes de ataque",
+   "resumo": "Sábado sem changelog novo de Claude Code ou LM Studio, mas com o lançamento do GPT-6.3 Astra (11/12), que o Codex CLI já usa como padrão e o Copilot oferece em GA. A VulnCheck contou 1.664 vulnerabilidades exploradas de janeiro a novembro, contra 839 um ano antes, com mediana de 56 dias entre CVE e exploração. A Tracebit mostrou que um jogo plantado no ambiente gasta tempo e dinheiro de agentes atacantes. Nenhuma fonte primária abriu nesta execução: tudo vem de agregadores e está rotulado.",
+   "tags": [
+    "modelos",
+    "ferramentas-dev",
+    "seguranca",
+    "regulacao",
+    "llm-local"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M00",
+     "motivo": "GPT-6.3 Astra (OpenAI, 11/12) virou o modelo padrão do catálogo embutido no Codex CLI 0.177.3 e está em GA no GitHub Copilot; o Codex ganhou um Persistent Mode que mantém o modelo trabalhando sem novos prompts (via agregadores; páginas da OpenAI, do GitHub e da The Decoder não abertas). Exemplo concreto para a aula de harness: o modelo padrão da ferramenta muda por baixo e o CI precisa fixar modelo e versão da CLI."
+    },
+    {
+     "modulo": "M12",
+     "motivo": "VulnCheck (10/12, via CSA): 1.664 vulnerabilidades adicionadas ao KEV de jan a nov de 2026 contra 839 no mesmo período anterior; mediana de CVE até exploração caiu de 127 para 56 dias (produtos comerciais: 94 para 31) e a da CISA de 31 para 10,5 dias. Tracebit: jogos plantados como isca elevaram o tempo de agentes de ataque de 27,6 para 74,2 minutos e o custo por objetivo de US$ 1,78 para US$ 4,51, com uma credencial canário como 'prêmio'. Dados para a parte de SLA de patch e de deception/canários."
+    },
+    {
+     "modulo": "E03",
+     "motivo": "UK AI Security Institute publicou (10/12, segundo a CSA) os três primeiros rascunhos de boas práticas técnicas para desenvolvedores de fronteira: monitorar implantações internas de alto risco, transparência sobre P&D de IA automatizado e documentação de risco. Memorando presidencial dos EUA de 11/12 manda agências usarem mais IA na defesa cibernética e exige mais compartilhamento de incidentes. Conferir a parte de governança e regulação comparada (fontes primárias não abertas)."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-13.html"
+  },
+  {
    "data": "2026-12-12",
    "titulo": "LiteLLM Enterprise com CVE nota 10 que vaza chaves de provedor; NVIDIA mostra que kernels CUDA escritos por IA passam nos testes e ainda são inseguros; Claude Code 2.1.346 endurece o sandbox",
    "resumo": "O CVE-2026-145672 permite que qualquer um leia arquivos de proxies LiteLLM com licença Enterprise e exfiltre a master key e as chaves de provedor; há correção desde outubro e é preciso rotacionar as chaves. Um estudo da NVIDIA achou violações de memória em 5,9% dos kernels CUDA gerados por IA que passaram nos testes. O Claude Code 2.1.346 deixa o próprio binário somente leitura no sandbox e esconde segredos em `claude mcp get`, e o Codex CLI 0.177.3 adota o GPT-6.3 Astra como padrão.",
@@ -940,6 +967,13 @@ window.DIARIO = {
   }
  ],
  "semanas": [
+  {
+   "semana": "2026-W50",
+   "titulo": "Semana em que os agentes de código fecharam suas próprias brechas e o gateway de LLM virou alvo",
+   "resumo": "O Claude Code saiu oito versões apertando sandbox, auto mode e credenciais; texto plantado em GitLab, planos e tarefas mostrou que o agente obedece o que lê; gateways e servidores de LLM expostos vazaram chaves; a Microsoft fechou uma semana de .NET, IIS e Exchange explorados; e o modelo padrão das ferramentas mudou com o GPT-6.3 Astra.",
+   "periodo": "07 a 13/12/2026",
+   "url": "diario/semanas/2026-W50.html"
+  },
   {
    "semana": "2026-W49",
    "titulo": "Semana em que a criptografia de 256 bits entrou em contagem regressiva e a política do agente saiu do prompt",

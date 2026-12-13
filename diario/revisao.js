@@ -1679,5 +1679,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O changelog de 11/12 diz que o sandbox no macOS e no Linux mantém o programa do Claude Code somente leitura e manda rodar `npm ci` ou atualizar o pacote fora do sandbox.",
   "url": "diario/edicoes/2026/2026-12-12.html"
+ },
+ {
+  "id": "2026-12-13#1",
+  "data": "2026-12-13",
+  "pergunta": "Segundo a VulnCheck, a mediana de tempo entre a publicação de um CVE e a primeira evidência de exploração caiu de 127 para 56 dias em 2026. Qual decisão de engenharia isso afeta mais diretamente?",
+  "opcoes": [
+   {
+    "texto": "O SLA de correção de dependências e imagens: ciclos mensais deixam uma janela cada vez maior de exposição a falhas já exploradas.",
+    "correta": true
+   },
+   {
+    "texto": "A escolha de linguagem: projetos em Python ficam imunes porque o KEV só lista produtos comerciais.",
+    "correta": false
+   },
+   {
+    "texto": "Nenhuma; a própria VulnCheck diz que o aumento é só de visibilidade.",
+    "correta": false
+   }
+  ],
+  "porque": "A VulnCheck diz que parte do crescimento reflete mais visibilidade, não só mais exploração, mas a mediana menor significa que o tempo útil para corrigir encolheu; isso pede SLA de patch por severidade e exploração conhecida, não calendário fixo.",
+  "url": "diario/edicoes/2026/2026-12-13.html"
+ },
+ {
+  "id": "2026-12-13#2",
+  "data": "2026-12-13",
+  "pergunta": "No experimento da Tracebit, o que o 'prêmio' do jogo plantado no ambiente tinha de útil para o defensor?",
+  "opcoes": [
+   {
+    "texto": "Era uma credencial canário: quando o agente atacante a usava, o defensor recebia um alerta.",
+    "correta": true
+   },
+   {
+    "texto": "Era um token de API com saldo, que esgotava a conta do atacante.",
+    "correta": false
+   },
+   {
+    "texto": "Era um arquivo que travava o modelo do atacante ao ser lido.",
+    "correta": false
+   }
+  ],
+  "porque": "Segundo o resumo da CSA, o prêmio era uma credencial canário. Além de atrasar o agente (32 de 74 execuções bateram o limite de duas horas), a isca gera um sinal de detecção barato.",
+  "url": "diario/edicoes/2026/2026-12-13.html"
  }
 ];
