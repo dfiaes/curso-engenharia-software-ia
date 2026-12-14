@@ -2,6 +2,38 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-14",
+   "titulo": "GPT-6.3 Astra no detalhe: mesmo preço, 1,05M de contexto e raciocínio persistente de até 24 h; memorando NSPM-19 manda agências dos EUA inventariar tudo que expõem na internet; SKILL.md vira formato entre ferramentas",
+   "resumo": "Domingo sem release nova de Claude Code, Codex, Ollama ou LM Studio. A página técnica do GPT-6.3 Astra (via MarkTechPost) fecha o que faltava ontem: US$ 8/US$ 40 por milhão de tokens, 1,05M de contexto e um modo persistente acionado omitindo o reasoning effort. O NSPM-19 da Casa Branca dá 30 dias para inventário de sistemas expostos e promete alívio de multa a quem reportar falhas de boa-fé. Gemini in Chrome passa a importar e exportar skills no formato SKILL.md, e a China Telecom abriu um compilador que reescreve skills para gastar menos tokens.",
+   "tags": [
+    "modelos",
+    "ferramentas-dev",
+    "seguranca",
+    "regulacao",
+    "pesquisa",
+    "llm-local"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M05",
+     "motivo": "GPT-6.3 Astra (OpenAI, 11/12; specs via MarkTechPost, que cita a página do modelo na API): US$ 8/US$ 40 por milhão de tokens (igual ao GPT-6.2 Astra), contexto de 1.050.000 tokens (922K de entrada, 128K de saída), corte de conhecimento em 18/05/2026, cinco níveis de reasoning effort e um modo persistente de até 24 h acionado omitindo o parâmetro de effort. Exemplo atual para a parte de custo por tarefa e escolha de modelo no gateway."
+    },
+    {
+     "modulo": "M08",
+     "motivo": "SKILL.md se firma como formato portátil: Gemini in Chrome importa e exporta skills nesse formato, aplica skills salvas automaticamente e passa cada skill pelo VirusTotal antes de salvar (TechJuice, 13/12). O AI-Native Skill Compiler da China Telecom reescreve SKILL.md em pseudocódigo e diz cortar 25% dos tokens de entrada, com guarda determinística para números, caminhos e proibições (Pandaily, 12/12). Material para a parte de skills e engenharia de contexto."
+    },
+    {
+     "modulo": "M12",
+     "motivo": "NSPM-19 (Casa Branca, 11/12, lido via TNW): agências civis dos EUA têm 30 dias para listar todo sistema exposto à internet, 90 para avaliar o risco de cada um e 12 meses para aposentar sistemas obsoletos; usa IA nos scans e promete alívio de multas civis a empresas que reportarem e corrigirem falhas de boa-fé. Exemplo concreto de inventário de superfície de ataque com prazo."
+    },
+    {
+     "modulo": "E03",
+     "motivo": "NSPM-19 também condiciona verbas federais a práticas mínimas de segurança e pede revisão das regras de penalidade para quem reporta incidentes; conferir a parte de regulação comparada (texto oficial não aberto nesta execução)."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-14.html"
+  },
+  {
    "data": "2026-12-13",
    "titulo": "OpenAI lança o GPT-6.3 Astra, que vira padrão no Codex e chega ao Copilot; VulnCheck mede que a exploração de CVEs ficou duas vezes mais rápida; iscas em forma de jogo atrasam agentes de ataque",
    "resumo": "Sábado sem changelog novo de Claude Code ou LM Studio, mas com o lançamento do GPT-6.3 Astra (11/12), que o Codex CLI já usa como padrão e o Copilot oferece em GA. A VulnCheck contou 1.664 vulnerabilidades exploradas de janeiro a novembro, contra 839 um ano antes, com mediana de 56 dias entre CVE e exploração. A Tracebit mostrou que um jogo plantado no ambiente gasta tempo e dinheiro de agentes atacantes. Nenhuma fonte primária abriu nesta execução: tudo vem de agregadores e está rotulado.",

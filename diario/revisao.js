@@ -1721,5 +1721,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "Segundo o resumo da CSA, o prêmio era uma credencial canário. Além de atrasar o agente (32 de 74 execuções bateram o limite de duas horas), a isca gera um sinal de detecção barato.",
   "url": "diario/edicoes/2026/2026-12-13.html"
+ },
+ {
+  "id": "2026-12-14#1",
+  "data": "2026-12-14",
+  "pergunta": "Segundo a documentação citada pela MarkTechPost, como se aciona o modo de raciocínio persistente do GPT-6.3 Astra na Responses API?",
+  "opcoes": [
+   {
+    "texto": "Omitindo o parâmetro de reasoning effort; o modo fica disponível nas configurações do Codex e na Responses API.",
+    "correta": true
+   },
+   {
+    "texto": "Definindo reasoning effort como max e um timeout de 24 horas na requisição.",
+    "correta": false
+   },
+   {
+    "texto": "Usando um modelo separado, gpt-6.3-astra-persistent, cobrado por hora.",
+    "correta": false
+   }
+  ],
+  "porque": "A MarkTechPost cita o guia de desenvolvedor da OpenAI: o modo persistente roda até 24 h e é usado omitindo o reasoning effort. Como pode trabalhar por muito tempo sem novo prompt, orçamento e limite de tempo precisam ficar do lado do seu código.",
+  "url": "diario/edicoes/2026/2026-12-14.html"
+ },
+ {
+  "id": "2026-12-14#2",
+  "data": "2026-12-14",
+  "pergunta": "O AI-Native Skill Compiler reescreve SKILL.md com um LLM. Qual mecanismo a equipe descreve para não perder restrições importantes nessa reescrita?",
+  "opcoes": [
+   {
+    "texto": "Uma guarda determinística, baseada em regras de código, que confere se números, caminhos de arquivo e proibições obrigatórias foram mantidos.",
+    "correta": true
+   },
+   {
+    "texto": "Um segundo LLM que reescreve de novo até as duas versões ficarem iguais.",
+    "correta": false
+   },
+   {
+    "texto": "Nenhum; a equipe assume que o modelo preserva o sentido por padrão.",
+    "correta": false
+   }
+  ],
+  "porque": "Segundo a Pandaily, o pipeline tem engines separadas de parsing, otimização e verificação, e uma guarda em código que checa números, caminhos e proibições. É o padrão geral: saída de LLM que vira instrução passa por um verificador determinístico.",
+  "url": "diario/edicoes/2026/2026-12-14.html"
  }
 ];

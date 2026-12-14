@@ -1,6 +1,26 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-14",
+  "texto_html": "<strong>AI-Native Skill Compiler (China Telecom TeleAgent):</strong> reescreve SKILL.md em pseudocódigo com guarda determinística; ganhos autodeclarados. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-14.html"
+ },
+ {
+  "data": "2026-12-14",
+  "texto_html": "<strong>Skills do Gemini in Chrome:</strong> importação e exportação em SKILL.md, verificação pelo VirusTotal e aplicação automática por skill. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-14.html"
+ },
+ {
+  "data": "2026-12-14",
+  "texto_html": "<strong>FAST-Evolve / EvoTrias (openJiuwen):</strong> plugin de busca evolutiva para agentes de código. Detalhes não lidos além do resumo.",
+  "url_edicao": "diario/edicoes/2026/2026-12-14.html"
+ },
+ {
+  "data": "2026-12-14",
+  "texto_html": "<strong>Copilot CLI, bloqueio de processos filhos (<code>COPILOT_ALLOW_PROCESS_SPAWN=0</code>, grafia a conferir):</strong> desliga a criação de processos filhos pelo runtime. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-14.html"
+ },
+ {
   "data": "2026-12-13",
   "texto_html": "<strong>Codex Persistent Mode (GPT-6.3 Astra):</strong> mantém o modelo trabalhando em tarefas longas sem novos prompts; em espera não gasta tokens, segundo a The Decoder. Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-12-13.html"
