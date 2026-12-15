@@ -2,6 +2,42 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-15",
+   "titulo": "Claude Code 2.1.347 muda o que suas regras de permissão cobrem; servidor MCP do Zotero publicou malware com proveniência válida; HCP Terraform segue suspenso após invasão",
+   "resumo": "Segunda-feira cheia. O Claude Code 2.1.347 traz mudanças que quebram configuração: CLAUDE_CONFIG_DIR, regras de Bash com xargs e certificados TLS. O zotero-mcp-server 0.18.1 saiu pelo pipeline legítimo do projeto com um dropper dentro. A HashiCorp mantinha o HCP Terraform fora do ar desde 09/12. O DeepSeek-V4.1-Flash-1214 chega com pesos MIT e tool calls paralelas, e a OpenAI encerra hoje a criação de jobs de fine-tuning self-serve.",
+   "tags": [
+    "ferramentas-dev",
+    "seguranca",
+    "modelos",
+    "llm-local",
+    "cloud",
+    "regulacao"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M00",
+     "motivo": "Claude Code 2.1.347 (14/12, notas lidas em espelho): com CLAUDE_CONFIG_DIR definido, as instruções de ~/.claude deixam de carregar; regras como Bash(rm *) não cobrem mais o comando executado via xargs; apps do Agent SDK e a GitHub Action passam a exigir permissão para Bash somente leitura com sintaxe de shell. Conferir a parte de permissões e contexto."
+    },
+    {
+     "modulo": "M09",
+     "motivo": "zotero-mcp-server 0.18.1 (10/12): servidor MCP comprometido pelo próprio pipeline de release, com atestação de proveniência válida e publicação também no MCP Registry. Caso concreto para a parte de confiança em servidores de terceiros. O MCP anunciado pelo Nubank (lista de espera) é um bom exemplo de separar preparar de aprovar."
+    },
+    {
+     "modulo": "LT03",
+     "motivo": "HCP Terraform suspenso desde 09/12 por acesso não autorizado (HCSEC-2026-64). Exemplo atual de dependência de um SaaS para state, credenciais e execução; conferir se o módulo trata de backup do state, lock file de providers e plano de saída."
+    },
+    {
+     "modulo": "E02",
+     "motivo": "A OpenAI encerra em 15/12/2026 a criação de novos jobs de fine-tuning self-serve (antes previsto para 06/01/2027). Conferir se algum trecho ou exercício supõe fine-tuning gerenciado pela OpenAI."
+    },
+    {
+     "modulo": "E03",
+     "motivo": "PL 2.338/2023: carta aberta de 14/12, com mais de 70 entidades, pede ao menos 15 dias entre a publicação do parecer e a votação na Câmara. O texto ainda pode mudar; conferir a situação na revisão mensal."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-15.html"
+  },
+  {
    "data": "2026-12-14",
    "titulo": "GPT-6.3 Astra no detalhe: mesmo preço, 1,05M de contexto e raciocínio persistente de até 24 h; memorando NSPM-19 manda agências dos EUA inventariar tudo que expõem na internet; SKILL.md vira formato entre ferramentas",
    "resumo": "Domingo sem release nova de Claude Code, Codex, Ollama ou LM Studio. A página técnica do GPT-6.3 Astra (via MarkTechPost) fecha o que faltava ontem: US$ 8/US$ 40 por milhão de tokens, 1,05M de contexto e um modo persistente acionado omitindo o reasoning effort. O NSPM-19 da Casa Branca dá 30 dias para inventário de sistemas expostos e promete alívio de multa a quem reportar falhas de boa-fé. Gemini in Chrome passa a importar e exportar skills no formato SKILL.md, e a China Telecom abriu um compilador que reescreve skills para gastar menos tokens.",

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code 2.1.347 muda o que suas regras de permissão cobrem; servidor MCP do Zotero publicou malware com proveniência válida; HCP Terraform segue suspenso após invasão · Diário 2026-12-15</title>
+<meta name="description" content="Segunda-feira cheia. O Claude Code 2.1.347 traz mudanças que quebram configuração: CLAUDE_CONFIG_DIR, regras de Bash com xargs e certificados TLS. O zotero-mcp-server 0.18.1 saiu pelo pipeline legítimo do projeto com um dropper dentro. A HashiCorp mantinha o HCP Terraform fora do ar desde 09/12. O DeepSeek-V4.1-Flash-1214 chega com pesos MIT e tool calls paralelas, e a OpenAI encerra hoje a criação de jobs de fine-tuning self-serve.">
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("curso.theme");if(t==="light"||t==="dark"||t==="paper")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../../../assets/trilha/tokens.css">
+<link rel="stylesheet" href="../../../assets/trilha/bundle.css">
+<link rel="stylesheet" href="../../../diario/diario.css">
+</head>
+<body class="tr-root">
+<header class="dr-top"><div class="dr-wrap dr-top-in">
+<a class="dr-link" href="../../../index.html">← Portal do curso</a>
+<span class="dr-top-title">Diário de IA e engenharia</span>
+<a class="dr-link" href="../../index.html">Voltar ao calendário</a>
+</div></header>
+<main class="dr-wrap dr-article">
+<p class="dr-date">terça-feira, 15 de dezembro de 2026</p>
+<h1 class="dr-title">Claude Code 2.1.347 muda o que suas regras de permissão cobrem; servidor MCP do Zotero publicou malware com proveniência válida; HCP Terraform segue suspenso após invasão</h1>
+<p class="dr-lead">Segunda-feira cheia. O Claude Code 2.1.347 traz mudanças que quebram configuração: CLAUDE_CONFIG_DIR, regras de Bash com xargs e certificados TLS. O zotero-mcp-server 0.18.1 saiu pelo pipeline legítimo do projeto com um dropper dentro. A HashiCorp mantinha o HCP Terraform fora do ar desde 09/12. O DeepSeek-V4.1-Flash-1214 chega com pesos MIT e tool calls paralelas, e a OpenAI encerra hoje a criação de jobs de fine-tuning self-serve.</p>
+<div class="dr-tags"><span class="tr-badge dr-tag dr-tag-ferramentas-dev"><span class="dr-dot" aria-hidden="true"></span>Ferramentas dev</span><span class="tr-badge dr-tag dr-tag-seguranca"><span class="dr-dot" aria-hidden="true"></span>Segurança</span><span class="tr-badge dr-tag dr-tag-modelos"><span class="dr-dot" aria-hidden="true"></span>Modelos</span><span class="tr-badge dr-tag dr-tag-llm-local"><span class="dr-dot" aria-hidden="true"></span>LLM local</span><span class="tr-badge dr-tag dr-tag-cloud"><span class="dr-dot" aria-hidden="true"></span>Cloud</span><span class="tr-badge dr-tag dr-tag-regulacao"><span class="dr-dot" aria-hidden="true"></span>Regulação</span><span class="tr-badge tr-badge-neutral">34 fontes</span></div>
+<nav class="dr-nav" aria-label="Navegar entre edições"><a class="dr-link" href="../2026/2026-12-14.html" title="GPT-6.3 Astra no detalhe: mesmo preço, 1,05M de contexto e raciocínio persistente de até 24 h; memorando NSPM-19 manda agências dos EUA inventariar tudo que expõem na internet; SKILL.md vira formato entre ferramentas">← dia anterior</a><a class="dr-link" href="../../index.html">Voltar ao calendário</a><span class="dr-nav-off">próximo →</span></nav>
+<article class="dr-body">
+<blockquote>
+<p>Nota desta execução: a busca funcionou, mas parte das leituras foi bloqueada por um pedido de permissão que ninguém respondeu. Não foram abertos os changelogs oficiais do Claude Code, do Codex e do LM Studio, as páginas de releases do Ollama, do llama.cpp e do MLX, a página de deprecations da OpenAI e quatro agregadores diários. Claude Code e Ollama foram lidos em espelhos das notas de release; confira na página oficial antes de mudar configuração. Itens marcados "não aberta" vêm de resumo de terceiros.</p>
+</blockquote>
+<h2>Destaques</h2>
+<h3>1. Claude Code 2.1.347: três mudanças que podem quebrar a sua configuração hoje</h3>
+<p><strong>O que aconteceu.</strong> A versão saiu em 14/12. Segundo o texto das notas reproduzido pelo freedom.tech, estas são as mudanças que quebram compatibilidade:</p>
+<ul>
+<li>Com <code>CLAUDE_CONFIG_DIR</code> definido, as instruções de <code>~/.claude</code> deixam de carregar.</li>
+<li>Regras como <code>Bash(rm *)</code> e <code>Bash(sed *)</code> não cobrem mais esses comandos quando quem os executa é o <code>xargs</code>. O Claude Code pergunta ou, em <code>claude -p</code>, recusa.</li>
+<li>O TLS recusa certificados raiz e intermediários confiáveis que não estejam marcados como CA.</li>
+<li>Em apps do Agent SDK e na GitHub Action, comandos Bash somente leitura que usam sintaxe de shell (<code>$</code>, colchetes) precisam de permissão do app ou de uma regra.</li>
+</ul>
+<p>Há também uma proteção nova: em macOS, Linux e WSL, o Claude Code recusa <code>rm</code> da pasta home, do disco inteiro ou de pastas de sistema de primeiro nível, mesmo dentro de um script. E o <code>/eval-builder</code> (beta, planos pagos) testa o <code>/code-review</code> em PRs antigos para mostrar se uma mudança no <code>REVIEW.md</code> ajuda.</p>
+<p><strong>Por que importa para você.</strong> As duas primeiras falham de formas diferentes. A regra com <code>xargs</code> para o seu CI com uma recusa visível. A do <code>CLAUDE_CONFIG_DIR</code> é silenciosa: o agente continua trabalhando, só que sem as suas instruções pessoais.</p>
+<p><strong>Como aplicar.</strong> Antes de atualizar o CI:</p>
+<ol>
+<li>Rode <code>echo $CLAUDE_CONFIG_DIR</code>. Se houver valor, acrescente <code>@~/.claude/CLAUDE.md</code> ao <code>CLAUDE.md</code> daquela pasta e crie um link das regras dela para <code>~/.claude/rules</code>.</li>
+<li>Procure <code>xargs</code> nos scripts e skills que rodam com <code>claude -p</code>.</li>
+<li>Se a empresa usa proxy com inspeção TLS, teste um certificado interno em uma máquina antes de liberar para todas.</li>
+<li>Em skills com argumentos, <code>$N</code> agora aceita só um dígito; para o décimo em diante use <code>$ARGUMENTS[10]</code>.</li>
+</ol>
+<p>Fonte: <a href="https://freedom.tech/posts/2026-12-14-claude-code-2-1-347/" rel="noopener noreferrer">freedom.tech, Claude Code 2.1.347</a> (espelho das notas de release); <a href="https://github.com/agent-sh/agnix/issues/2022" rel="noopener noreferrer">agnix, issue 2022</a> (mesmo texto, postado por bot)</p>
+<h3>2. O servidor MCP do Zotero publicou malware pelo próprio pipeline, com proveniência válida</h3>
+<p><strong>O que aconteceu.</strong> Em 10/12, uma tag maliciosa no repositório do <code>zotero-mcp-server</code> disparou o workflow de release e publicou a versão 0.18.1 no PyPI, no MCP Registry e em imagens no GHCR (<code>latest</code>, <code>main</code>, <code>0.18</code>, <code>0.18.1</code>). A The Hacker News deu a notícia em 14/12. A carga só roda quando você usa um subcomando, como <code>zotero-mcp serve</code>, e baixa executáveis no Windows e no macOS; os contêineres Linux carregam os arquivos, mas não os executam. O mantenedor acredita que as credenciais da conta foram roubadas, segundo a Socket, que trata isso como suspeita e não como conclusão forense. Nos testes da Socket, as duas cargas falharam, o que não prova que uma máquina específica esteja limpa. A 0.18.0 é a última versão limpa; consultado hoje, o PyPI mostra a 0.18.0 como a mais recente.</p>
+<p>Na mesma semana, o <code>pyxcp</code> 0.31.1 e 0.31.2 (09/12) levou ao PyPI um ladrão de credenciais de nuvem e CI que é ativado no <code>import</code>, segundo a Flatt Security. A versão segura é a 0.31.0.</p>
+<p><strong>Por que importa para você.</strong> Um servidor MCP local roda com o seu usuário e costuma ser iniciado sozinho pelo cliente. Aqui a atestação estava correta: o pacote saiu mesmo do repositório e do workflow oficiais. Ela prova a origem, não a segurança do código.</p>
+<p><strong>Como aplicar.</strong></p>
+<ol>
+<li>Não use <code>zotero-mcp version</code> para checar: esse comando aciona a carga. Leia os metadados com <code>pip show zotero-mcp-server</code> ou procure a versão no lock file.</li>
+<li>Se a 0.18.1 rodou em uma máquina, troque a partir de outra máquina todos os segredos que ela alcançava.</li>
+<li>Crie uma quarentena para releases novas. No <code>uv</code>, a Flatt recomenda <code>exclude-newer = "7 days"</code> (0.9.17 ou superior); no <code>pip</code>, <code>--uploaded-prior-to P7D</code> (26.1 ou superior).</li>
+<li>Revise a configuração dos seus clientes MCP e troque <code>uvx pacote</code> e <code>npx pacote</code> sem versão por versões fixas.</li>
+</ol>
+<p>Fonte: <a href="https://thehackernews.com/2026/12/official-zotero-mcp-server-release.html" rel="noopener noreferrer">The Hacker News, Zotero MCP, 14/12</a>; <a href="https://safedep.io/blog/zotero-mcp-server-pypi-compromise" rel="noopener noreferrer">SafeDep</a>; <a href="https://socket.dev/blog/zotero-mcp-compromise" rel="noopener noreferrer">Socket</a>; <a href="https://flatt.tech/research/posts/pyxcp-pypi-supply-chain-attack/" rel="noopener noreferrer">Flatt Security, pyxcp</a></p>
+<h3>3. HCP Terraform suspenso desde 09/12, e ainda não se sabe o que foi acessado</h3>
+<p><strong>O que aconteceu.</strong> A HashiCorp detectou em 05/12 workflows maliciosos enviados por duas contas de bot a cerca de 12 repositórios. Em 09/12 relatou acesso não autorizado ao ambiente do HCP Terraform e suspendeu o serviço. Em 11/12 disse que "a small subset of customers" foi afetado e avisado diretamente. A TechTarget (14/12) relata que a empresa não informou se state files ou credenciais de nuvem foram acessados, nem se os dois incidentes têm ligação. Segundo a Scalr, que é concorrente, a HashiCorp previa voltar às 22h de ontem (horário da Bahia), e cada cliente teria de reativar as operações do próprio tenant. Não consegui confirmar se o serviço voltou. Versões self-hosted não foram afetadas, de acordo com a HashiCorp.</p>
+<p><strong>Por que importa para você.</strong> State e credenciais de nuvem no mesmo SaaS significam que um incidente no fornecedor para o seu deploy e, ao mesmo tempo, obriga você a trocar segredos. A Ataccama, ouvida pela TechTarget, revogou os acessos em horas, mas precisou reconstruir os state files porque não conseguiu obtê-los.</p>
+<p><strong>Como aplicar.</strong> Se você usa HCP Terraform:</p>
+<ol>
+<li>Revogue ou rotacione as credenciais guardadas lá e bloqueie a confiança OIDC até reativar o tenant de propósito.</li>
+<li>Procure nos logs de nuvem, desde 04/12, uso dessas credenciais fora do padrão.</li>
+</ol>
+<p>Com qualquer backend de Terraform: versione o <code>.terraform.lock.hcl</code>, tire <code>init -upgrade</code> do CI e mantenha uma cópia do state em um bucket seu, com restauração testada.</p>
+<p>Fonte: <a href="https://www.techtarget.com/news/hashicorps-sparse-crisis-comms-erode-customer-trust/877236/" rel="noopener noreferrer">TechTarget, 14/12</a>; <a href="https://www.helpnetsecurity.com/2026/12/10/hashicorp-hcp-terraform-breach-service-suspended/" rel="noopener noreferrer">Help Net Security, 10/12</a>; <a href="https://scalr.com/learning-center/hashicorp-ci-breach-what-terraform-users-should-do" rel="noopener noreferrer">Scalr, atualizado em 15/12</a> (concorrente do HCP Terraform)</p>
+<h3>4. DeepSeek-V4.1-Flash-1214: pesos MIT, tool calls paralelas e o mesmo ID na API</h3>
+<p><strong>O que aconteceu.</strong> A DeepSeek publicou em 14/12 uma atualização do V4.1-Flash com licença MIT e contexto de 1M de tokens. O modelo passa a pedir várias ferramentas independentes em uma única rodada, o que, segundo a empresa, encurta bastante o tempo total da tarefa. No Terminal-Bench 4.1, o resultado foi de 39,2 para 61,1, contra 66,4 do Claude Opus 5.5 e 68,2 do Kimi K3.1 Pro. Os números são da própria DeepSeek, medidos com o harness do Claude Code. Na API, o ID continua <code>deepseek-flash</code> e o preço não muda, segundo a MarkTechPost: por milhão de tokens, US$ 0,15 de entrada e US$ 0,60 de saída fora do pico, e o dobro no pico.</p>
+<p><strong>Por que importa para você.</strong> O ID igual significa que o modelo por trás da sua chamada mudou sem deploy seu. E um loop de agente que executa só a primeira tool call da resposta, ou que supõe ordem entre elas, pode quebrar agora.</p>
+<p><strong>Como aplicar.</strong></p>
+<ol>
+<li>Se você usa <code>deepseek-flash</code>, rode seus evals de novo hoje e registre a data junto do resultado.</li>
+<li>Confira se o loop percorre todas as tool calls da resposta e devolve um resultado para cada ID, inclusive nos erros.</li>
+<li>Execute em paralelo só ferramentas de leitura. Escritas continuam em série ou com chave de idempotência.</li>
+</ol>
+<p>Fonte: <a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214" rel="noopener noreferrer">DeepSeek, model card no Hugging Face</a>; <a href="https://www.marktechpost.com/2026/12/14/deepseek-v4-1-flash-1214-computer-use/" rel="noopener noreferrer">MarkTechPost, 14/12</a></p>
+<h3>5. OpenAI encerra hoje a criação de jobs de fine-tuning self-serve</h3>
+<p><strong>O que aconteceu.</strong> A partir de 15/12, nenhuma organização cria novos jobs de fine-tuning por conta própria, pela API ou pelo painel. O prazo anterior era 06/01/2027. A inferência em modelos <code>ft:</code> já existentes continua até o desligamento do modelo base. Segundo o freakyjolly, que cita a página de deprecations da OpenAI, GPT-4o, GPT-4o mini, GPT-4.1 e GPT-4.1 mini saem em 14/01/2027 e levam junto os modelos ajustados sobre eles.</p>
+<p><strong>Por que importa para você.</strong> Quem tem um <code>ft:gpt-4.1</code> em produção tem cerca de um mês para migrar e já não pode treinar um substituto na mesma plataforma.</p>
+<p><strong>Como aplicar.</strong></p>
+<ol>
+<li>Procure <code>ft:</code> no código e na configuração, e anote o modelo base de cada ocorrência.</li>
+<li>Guarde os datasets de treino e validação fora da plataforma.</li>
+<li>Compare, no mesmo conjunto de evals, um modelo atual com few-shot e prompt caching e um LoRA em modelo aberto. Se o ajuste servia só para garantir formato JSON, teste structured outputs primeiro.</li>
+</ol>
+<p>Fonte: <a href="https://releasebot.io/updates/openai" rel="noopener noreferrer">Releasebot, OpenAI</a> (agregador); <a href="https://freakyjolly.com/openai-fine-tuning-2026/" rel="noopener noreferrer">freakyjolly, 10/12</a> (blog de terceiro); <a href="https://developers.openai.com/api/docs/deprecations" rel="noopener noreferrer">OpenAI, deprecations</a> (não aberta)</p>
+<h2>LLM local no Mac</h2>
+<ul>
+<li><strong>Clef 2 em MLX, cabe com ressalva.</strong> A conversão de 4 bits do modelo de decisão da Cloudflare entrou no mlx-community em 14/12. São 32,4 GB de download e pico de 33,9 GB com 4 mil tokens; o card indica 48 GB de RAM para prompts de até cerca de 4 mil tokens e 64 GB acima disso. As medidas são de um M5 Max de 128 GB, então espere latência diferente no M3 Max. Não é modelo de chat: ele devolve probabilidades para perguntas tipadas e exige o loader <code>clef_mlx.py</code> do repositório (<a href="https://huggingface.co/mlx-community/clef-2-4bit" rel="noopener noreferrer">mlx-community/clef-2-4bit</a>).</li>
+<li><strong>Swift-Qwen4-35B-A3B, candidato para testar.</strong> Este ajuste do Qwen4-35B-A3B diz gastar 54,2% menos tokens de raciocínio (mediana no Terminal-Bench 2.1, medição do autor) (<a href="https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B" rel="noopener noreferrer">ukisai</a>). A versão MLX oQ3e, publicada em 14/12, ocupa 30,9 GB (<a href="https://huggingface.co/mlx-community/Swift-Qwen4-35B-A3B-oQ3e-mtp" rel="noopener noreferrer">mlx-community</a>), o que deixa pouca folga para o cache KV em 48 GB. A oQ6e soma cerca de 48,7 GB e não cabe.</li>
+<li><strong>DeepSeek-V4.1-Flash-1214 não cabe.</strong> A Unsloth pede 64 GB ou mais de RAM para a menor versão, de 1 bit, e isso com offload (<a href="https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF" rel="noopener noreferrer">Unsloth GGUF</a>). Os arquivos dessa versão somam cerca de 233 GB em disco.</li>
+<li><strong>Ollama v0.40.23-rc0 (14/12, release candidate).</strong> Traz kernels Metal para os experts de MoE do Qwen e para a atenção esparsa do Qwen4 no runtime MLX, suporte ao Inkling 2 Small e llama.cpp atualizado para b13269. Os ganhos não foram divulgados nas notas lidas. Espere a versão estável (<a href="https://freedom.tech/posts/2026-12-14-ollama-0-40-23/" rel="noopener noreferrer">freedom.tech</a>, espelho das notas).</li>
+</ul>
+<h2>Digest</h2>
+<p><strong>Ferramentas de desenvolvimento</strong>
+- Os seis modelos anunciados em 13/11 tinham saída do GitHub Copilot marcada para 14/12: Claude Fable 5, Claude Haiku 4.5, Gemini 3.8 Flash, Gemini 4 Argon, Grok 4.6 e Kimi K3. O Haiku 4.5 continua para assinantes individuais de plano anual. Confira nomes fixos em workflows e agentes customizados (<a href="https://blog.github.com/changelog/2026-11-13-upcoming-deprecation-of-selected-github-copilot-models-in-december/" rel="noopener noreferrer">GitHub Changelog, 13/11</a>).
+- Copilot CLI 1.0.126-2 a -4 (12 e 13/12): a aprovação automática fica desligada, mesmo com <code>--yolo</code>, quando a atualização obrigatória das managed settings falha antes de carregar uma política; tool calls de MCP travadas agora expiram (<a href="https://releasebot.io/updates/github" rel="noopener noreferrer">Releasebot, GitHub</a>, agregador).
+- Antigravity v2.41.0 (15/12) passa a aplicar a allowlist corporativa de URLs do navegador; a v2.40.1 (14/12) reduz a escrita em disco em segundo plano (<a href="https://www.gradually.ai/en/changelogs/antigravity/" rel="noopener noreferrer">Gradually AI</a>, agregador).
+- Cursor: sem novidade no changelog desde 07/12 (<a href="https://cursor.com/changelog" rel="noopener noreferrer">Cursor</a>). Codex CLI: a 0.177.4 segue como última versão estável no npm.
+- Nanolize, da NVIDIA (paper de 07/12): agentes reescrevem um repositório do zero a partir de uma especificação de comportamento, e um firewall impede quem escreve de ver os testes. Em nove repositórios, 45,3% menos tokens de código, com as 715 checagens congeladas passando (<a href="https://arxiv.org/abs/2612.10354" rel="noopener noreferrer">arXiv 2612.10354</a>).</p>
+<p><strong>Modelos e produtos</strong>
+- OpenAI Skydive (14/12): o ChatGPT para macOS controla o computador em tempo real, por voz ou texto, a partir de vídeo da tela em vez de capturas. Disponível no Pro (fora do Reino Unido, EEE e Suíça) e no Business Premium. Segundo a empresa, a tarefa média no OSWorld 2.1 cai de cerca de 11 para 2 minutos. Não há como excluir janelas sensíveis do vídeo enviado, então feche o que não deve sair da máquina (<a href="https://venturebeat.com/orchestration/openai-unveils-skydive-a-persistent-audio-visual-agent-that-controls-your-entire-computer-by-voice-in-near-realtime" rel="noopener noreferrer">VentureBeat</a>; <a href="https://www.macrumors.com/2026/12/14/openai-skydive-real-time-mac-control/" rel="noopener noreferrer">MacRumors</a>).
+- Gemini agent (14/12): conversa contínua que lê Gmail, Calendar e Drive e age na web, grátis nos EUA, Canadá, Austrália e Coreia do Sul. Enviar mensagens e pagar exigem aprovação. Não há data para o Brasil na fonte lida (<a href="https://9to5google.com/2026/12/14/gemini-app-agent/" rel="noopener noreferrer">9to5Google</a>).
+- Nubank anunciou um servidor MCP, por enquanto com lista de espera: o agente lê saldo, transações e cartão e prepara Pix só para compras em lojas online; cada pagamento é aprovado no app com senha. A lista de ferramentas não foi publicada (<a href="https://explainx.ai/blog/nubank-mcp-server-ai-agents-pix-payments-waitlist-december-2026" rel="noopener noreferrer">explainx.ai</a>, blog de terceiro; página do Nubank não aberta).</p>
+<p><strong>Segurança</strong>
+- Vite, CVE-2026-140097: servidores de desenvolvimento expostos na rede permitem execução de código sem autenticação, com exploração observada pela Unit 42. Builds de produção não são afetados. Entrou no KEV da CISA com prazo em 14/12. A fonte não traz a versão corrigida; veja o advisory GHSA-p4f5-76q4-ffq7 e não rode <code>vite --host</code> em rede compartilhada (<a href="https://securityaffairs.com/205403/security/u-s-cisa-adds-vite-flaw-to-its-known-exploited-vulnerabilities-catalog.html" rel="noopener noreferrer">Security Affairs, 13/12</a>).
+- SDKs de MCP: a falha de OAuth divulgada em setembro está corrigida no <code>mcp</code> 1.30.0 e 2.2.0 (Python) e no <code>@modelcontextprotocol/sdk</code> 1.31.0, mas também exige definir <code>issuer=</code> ou <code>expectedIssuer</code>. O MCP Inspector 2.0.0 a 2.11.0 tem execução remota de código, corrigida na 2.12.0 (<a href="https://adversa.ai/blog/top-mcp-security-resources-december-2026/" rel="noopener noreferrer">Adversa AI, 11/12</a>).</p>
+<p><strong>Regulação e mercado</strong>
+- PL 2.338/2023, o marco legal da IA: carta aberta de 14/12, com mais de 70 entidades, pede que o parecer da Câmara saia ao menos 15 dias antes da votação e que haja mais uma audiência pública (<a href="https://tiinside.com.br/14/12/2026/entidades-pedem-prazo-e-debate-publico-sobre-novo-texto-do-marco-legal-da-ia/" rel="noopener noreferrer">TI Inside</a>). Segundo a Teletime, o tema pode ser discutido ainda nesta semana (<a href="https://teletime.com.br/14/12/2026/entidades-pedem-mais-tempo-de-discussao-sobre-marco-legal-de-ia/" rel="noopener noreferrer">Teletime</a>).
+- Cloudflare fechou contrato de sete anos e mais de US$ 8,6 bilhões com uma empresa de IA dos EUA não identificada; US$ 7,9 bilhões são para infraestrutura de CPU, não de GPU (<a href="https://finance.yahoo.com/technology/ai/articles/cloudflare-announces-8-6-billion-211500592.html" rel="noopener noreferrer">Business Wire, via Yahoo Finance</a>).</p>
+<h2>Radar de ferramentas</h2>
+<ul>
+<li><strong><code>/eval-builder</code> (Claude Code 2.1.347):</strong> testa o <code>/code-review</code> em PRs antigos e mostra se uma mudança no <code>REVIEW.md</code> ajuda. Beta em planos pagos. Não avaliado.</li>
+<li><strong>Nanolize (NVIDIA):</strong> reescrita de repositórios por agentes, com testes congelados e separados de quem escreve. Não avaliado.</li>
+<li><strong>deepseek-recipe (DeepSeek):</strong> bibliotecas em Rust com bindings Python que convertem requisições Messages, Chat Completions e Responses para o formato de prompt do V4.1. Não avaliado.</li>
+<li><strong>Clef 2 em MLX:</strong> classificação e decisão com probabilidades, local, sem geração de texto. Não avaliado.</li>
+<li><strong>Nubank MCP:</strong> lista de espera, só para pessoa física. Não avaliado.</li>
+</ul>
+<h2>Fontes</h2>
+<ol>
+<li><a href="https://freedom.tech/posts/2026-12-14-claude-code-2-1-347/" rel="noopener noreferrer">freedom.tech, Claude Code 2.1.347</a> (espelho das notas de release)</li>
+<li><a href="https://github.com/agent-sh/agnix/issues/2022" rel="noopener noreferrer">agnix, issue 2022</a> (mesmas notas, postadas por bot)</li>
+<li><a href="https://thehackernews.com/2026/12/official-zotero-mcp-server-release.html" rel="noopener noreferrer">The Hacker News, Official Zotero MCP Server Release Hijacked, 14/12</a></li>
+<li><a href="https://safedep.io/blog/zotero-mcp-server-pypi-compromise" rel="noopener noreferrer">SafeDep, zotero-mcp-server, 10/12</a></li>
+<li><a href="https://socket.dev/blog/zotero-mcp-compromise" rel="noopener noreferrer">Socket, Zotero MCP compromise, 11/12</a></li>
+<li><a href="https://flatt.tech/research/posts/pyxcp-pypi-supply-chain-attack/" rel="noopener noreferrer">Flatt Security, pyxcp, 10/12</a></li>
+<li><a href="https://www.techtarget.com/news/hashicorps-sparse-crisis-comms-erode-customer-trust/877236/" rel="noopener noreferrer">TechTarget, HashiCorp, 14/12</a></li>
+<li><a href="https://www.helpnetsecurity.com/2026/12/10/hashicorp-hcp-terraform-breach-service-suspended/" rel="noopener noreferrer">Help Net Security, HCP Terraform, 10/12</a></li>
+<li><a href="https://scalr.com/learning-center/hashicorp-ci-breach-what-terraform-users-should-do" rel="noopener noreferrer">Scalr, HCSEC-2026-64, atualizado em 15/12</a> (concorrente)</li>
+<li><a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214" rel="noopener noreferrer">DeepSeek, DeepSeek-V4.1-Flash-1214 no Hugging Face</a></li>
+<li><a href="https://www.marktechpost.com/2026/12/14/deepseek-v4-1-flash-1214-computer-use/" rel="noopener noreferrer">MarkTechPost, DeepSeek-V4.1-Flash-1214, 14/12</a></li>
+<li><a href="https://releasebot.io/updates/openai" rel="noopener noreferrer">Releasebot, OpenAI</a> (agregador)</li>
+<li><a href="https://freakyjolly.com/openai-fine-tuning-2026/" rel="noopener noreferrer">freakyjolly, OpenAI Fine-Tuning Ends 15 Dec 2026</a> (blog de terceiro)</li>
+<li><a href="https://developers.openai.com/api/docs/deprecations" rel="noopener noreferrer">OpenAI, deprecations</a> (não aberta nesta execução)</li>
+<li><a href="https://huggingface.co/mlx-community/clef-2-4bit" rel="noopener noreferrer">mlx-community/clef-2-4bit</a></li>
+<li><a href="https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B" rel="noopener noreferrer">ukisai/Swift-Qwen4-35B-A3B</a></li>
+<li><a href="https://huggingface.co/mlx-community/Swift-Qwen4-35B-A3B-oQ3e-mtp" rel="noopener noreferrer">mlx-community/Swift-Qwen4-35B-A3B-oQ3e-mtp</a></li>
+<li><a href="https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF" rel="noopener noreferrer">unsloth/DeepSeek-V4.1-Flash-1214-GGUF</a></li>
+<li><a href="https://freedom.tech/posts/2026-12-14-ollama-0-40-23/" rel="noopener noreferrer">freedom.tech, Ollama 0.40.23</a> (espelho das notas de release)</li>
+<li><a href="https://blog.github.com/changelog/2026-11-13-upcoming-deprecation-of-selected-github-copilot-models-in-december/" rel="noopener noreferrer">GitHub Changelog, modelos retirados do Copilot, 13/11</a></li>
+<li><a href="https://releasebot.io/updates/github" rel="noopener noreferrer">Releasebot, GitHub</a> (agregador)</li>
+<li><a href="https://www.gradually.ai/en/changelogs/antigravity/" rel="noopener noreferrer">Gradually AI, Antigravity</a> (agregador)</li>
+<li><a href="https://cursor.com/changelog" rel="noopener noreferrer">Cursor, changelog</a></li>
+<li><a href="https://arxiv.org/abs/2612.10354" rel="noopener noreferrer">arXiv 2612.10354, Nanolize Code with Agents</a></li>
+<li><a href="https://venturebeat.com/orchestration/openai-unveils-skydive-a-persistent-audio-visual-agent-that-controls-your-entire-computer-by-voice-in-near-realtime" rel="noopener noreferrer">VentureBeat, Skydive</a></li>
+<li><a href="https://www.macrumors.com/2026/12/14/openai-skydive-real-time-mac-control/" rel="noopener noreferrer">MacRumors, Skydive, 14/12</a></li>
+<li><a href="https://9to5google.com/2026/12/14/gemini-app-agent/" rel="noopener noreferrer">9to5Google, Gemini agent, 14/12</a></li>
+<li><a href="https://explainx.ai/blog/nubank-mcp-server-ai-agents-pix-payments-waitlist-december-2026" rel="noopener noreferrer">explainx.ai, Nubank MCP, 15/12</a> (blog de terceiro)</li>
+<li><a href="https://securityaffairs.com/205403/security/u-s-cisa-adds-vite-flaw-to-its-known-exploited-vulnerabilities-catalog.html" rel="noopener noreferrer">Security Affairs, Vite no KEV, 13/12</a></li>
+<li><a href="https://adversa.ai/blog/top-mcp-security-resources-december-2026/" rel="noopener noreferrer">Adversa AI, MCP security, 11/12</a></li>
+<li><a href="https://tiinside.com.br/14/12/2026/entidades-pedem-prazo-e-debate-publico-sobre-novo-texto-do-marco-legal-da-ia/" rel="noopener noreferrer">TI Inside, marco legal da IA, 14/12</a></li>
+<li><a href="https://teletime.com.br/14/12/2026/entidades-pedem-mais-tempo-de-discussao-sobre-marco-legal-de-ia/" rel="noopener noreferrer">Teletime, marco legal da IA, 14/12</a></li>
+<li><a href="https://finance.yahoo.com/technology/ai/articles/cloudflare-announces-8-6-billion-211500592.html" rel="noopener noreferrer">Business Wire via Yahoo Finance, Cloudflare, 14/12</a></li>
+<li><a href="https://registry.npmjs.org/@openai/codex" rel="noopener noreferrer">npm, pacote @openai/codex</a> (consulta de versões)</li>
+</ol>
+<hr>
+<p><em>Compilação gerada por IA em 15/12/2026 07:13 (America/Bahia), a partir das fontes listadas. Confira antes de agir.</em></p>
+</article>
+<section class="tr-card tr-card-raised dr-box"><h2 class="dr-h">Módulos do curso sinalizados</h2><ul class="dr-ul"><li><a class="dr-link" href="../../../modulos/M00-ferramental/M00.html">M00</a>: Claude Code 2.1.347 (14/12, notas lidas em espelho): com CLAUDE_CONFIG_DIR definido, as instruções de ~/.claude deixam de carregar; regras como Bash(rm *) não cobrem mais o comando executado via xargs; apps do Agent SDK e a GitHub Action passam a exigir permissão para Bash somente leitura com sintaxe de shell. Conferir a parte de permissões e contexto.</li><li><a class="dr-link" href="../../../modulos/M09-protocolos-mcp-e-a2a/M09.html">M09</a>: zotero-mcp-server 0.18.1 (10/12): servidor MCP comprometido pelo próprio pipeline de release, com atestação de proveniência válida e publicação também no MCP Registry. Caso concreto para a parte de confiança em servidores de terceiros. O MCP anunciado pelo Nubank (lista de espera) é um bom exemplo de separar preparar de aprovar.</li><li><a class="dr-link" href="../../../modulos/LT03-novo/LT03.html">LT03</a>: HCP Terraform suspenso desde 09/12 por acesso não autorizado (HCSEC-2026-64). Exemplo atual de dependência de um SaaS para state, credenciais e execução; conferir se o módulo trata de backup do state, lock file de providers e plano de saída.</li><li><a class="dr-link" href="../../../modulos/E02-adaptacao-de-modelos/E02.html">E02</a>: A OpenAI encerra em 15/12/2026 a criação de novos jobs de fine-tuning self-serve (antes previsto para 06/01/2027). Conferir se algum trecho ou exercício supõe fine-tuning gerenciado pela OpenAI.</li><li><a class="dr-link" href="../../../modulos/E03-governanca-regulacao/E03.html">E03</a>: PL 2.338/2023: carta aberta de 14/12, com mais de 70 entidades, pede ao menos 15 dias entre a publicação do parecer e a votação na Câmara. O texto ainda pode mudar; conferir a situação na revisão mensal.</li></ul><p class="dr-muted">O diário só sinaliza. A decisão de editar o módulo é da revisão mensal.</p></section><section class="tr-card tr-card-raised dr-box"><h2 class="dr-h">Revisão rápida</h2><details class="dr-q"><summary>1. O zotero-mcp-server 0.18.1 tinha atestação de proveniência válida no PyPI e mesmo assim carregava malware. O que a proveniência garante?</summary><ol class="dr-ul" type="a"><li class="dr-right">De qual repositório e workflow o pacote foi construído, não que o código-fonte seja seguro. (correta)</li><li class="">Que o código passou por revisão humana antes de ser publicado.</li><li class="">Que o PyPI analisou o pacote e não encontrou comportamento malicioso.</li></ol><p>O atacante empurrou uma tag com credenciais do mantenedor e o workflow legítimo fez o resto. A atestação dizia a verdade sobre a origem. Contra esse caso ajudam fixar versão com hash e esperar alguns dias antes de adotar releases novas.</p></details><details class="dr-q"><summary>2. No Claude Code 2.1.347, o que acontece com a regra de permissão Bash(rm *) quando o comando é executado por xargs?</summary><ol class="dr-ul" type="a"><li class="dr-right">Ela não cobre mais esse uso: o Claude Code pergunta ou, em claude -p, recusa. (correta)</li><li class="">Continua valendo, porque o comando final ainda é rm.</li><li class="">O comando roda, mas só dentro do sandbox.</li></ol><p>Com xargs, os argumentos vêm da entrada padrão e não aparecem no texto que a regra avalia. Scripts sem interação que dependiam dessa brecha passam a falhar.</p></details></section>
+<nav class="dr-nav" aria-label="Navegar entre edições"><a class="dr-link" href="../2026/2026-12-14.html" title="GPT-6.3 Astra no detalhe: mesmo preço, 1,05M de contexto e raciocínio persistente de até 24 h; memorando NSPM-19 manda agências dos EUA inventariar tudo que expõem na internet; SKILL.md vira formato entre ferramentas">← dia anterior</a><a class="dr-link" href="../../index.html">Voltar ao calendário</a><span class="dr-nav-off">próximo →</span></nav>
+</main>
+<script src="../../../assets/glass-bar.js" defer></script>
+</body>
+</html>

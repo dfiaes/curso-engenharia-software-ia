@@ -1,6 +1,31 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-15",
+  "texto_html": "<strong><code>/eval-builder</code> (Claude Code 2.1.347):</strong> testa o <code>/code-review</code> em PRs antigos e mostra se uma mudança no <code>REVIEW.md</code> ajuda. Beta em planos pagos. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-15.html"
+ },
+ {
+  "data": "2026-12-15",
+  "texto_html": "<strong>Nanolize (NVIDIA):</strong> reescrita de repositórios por agentes, com testes congelados e separados de quem escreve. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-15.html"
+ },
+ {
+  "data": "2026-12-15",
+  "texto_html": "<strong>deepseek-recipe (DeepSeek):</strong> bibliotecas em Rust com bindings Python que convertem requisições Messages, Chat Completions e Responses para o formato de prompt do V4.1. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-15.html"
+ },
+ {
+  "data": "2026-12-15",
+  "texto_html": "<strong>Clef 2 em MLX:</strong> classificação e decisão com probabilidades, local, sem geração de texto. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-15.html"
+ },
+ {
+  "data": "2026-12-15",
+  "texto_html": "<strong>Nubank MCP:</strong> lista de espera, só para pessoa física. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-15.html"
+ },
+ {
   "data": "2026-12-14",
   "texto_html": "<strong>AI-Native Skill Compiler (China Telecom TeleAgent):</strong> reescreve SKILL.md em pseudocódigo com guarda determinística; ganhos autodeclarados. Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-12-14.html"

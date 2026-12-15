@@ -1763,5 +1763,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "Segundo a Pandaily, o pipeline tem engines separadas de parsing, otimização e verificação, e uma guarda em código que checa números, caminhos e proibições. É o padrão geral: saída de LLM que vira instrução passa por um verificador determinístico.",
   "url": "diario/edicoes/2026/2026-12-14.html"
+ },
+ {
+  "id": "2026-12-15#1",
+  "data": "2026-12-15",
+  "pergunta": "O zotero-mcp-server 0.18.1 tinha atestação de proveniência válida no PyPI e mesmo assim carregava malware. O que a proveniência garante?",
+  "opcoes": [
+   {
+    "texto": "De qual repositório e workflow o pacote foi construído, não que o código-fonte seja seguro.",
+    "correta": true
+   },
+   {
+    "texto": "Que o código passou por revisão humana antes de ser publicado.",
+    "correta": false
+   },
+   {
+    "texto": "Que o PyPI analisou o pacote e não encontrou comportamento malicioso.",
+    "correta": false
+   }
+  ],
+  "porque": "O atacante empurrou uma tag com credenciais do mantenedor e o workflow legítimo fez o resto. A atestação dizia a verdade sobre a origem. Contra esse caso ajudam fixar versão com hash e esperar alguns dias antes de adotar releases novas.",
+  "url": "diario/edicoes/2026/2026-12-15.html"
+ },
+ {
+  "id": "2026-12-15#2",
+  "data": "2026-12-15",
+  "pergunta": "No Claude Code 2.1.347, o que acontece com a regra de permissão Bash(rm *) quando o comando é executado por xargs?",
+  "opcoes": [
+   {
+    "texto": "Ela não cobre mais esse uso: o Claude Code pergunta ou, em claude -p, recusa.",
+    "correta": true
+   },
+   {
+    "texto": "Continua valendo, porque o comando final ainda é rm.",
+    "correta": false
+   },
+   {
+    "texto": "O comando roda, mas só dentro do sandbox.",
+    "correta": false
+   }
+  ],
+  "porque": "Com xargs, os argumentos vêm da entrada padrão e não aparecem no texto que a regra avalia. Scripts sem interação que dependiam dessa brecha passam a falhar.",
+  "url": "diario/edicoes/2026/2026-12-15.html"
  }
 ];
