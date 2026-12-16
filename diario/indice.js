@@ -2,6 +2,43 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-16",
+   "titulo": "AI Hulud esconde malware na configuração de agentes em mais de 400 repositórios; Claude Code 2.1.348 rebaixa o MEMORY.md; HCP Terraform volta com auto-apply desligado",
+   "resumo": "Um worm planta hooks do Claude Code e do Gemini CLI, uma regra do Cursor e uma tarefa do VS Code em repositórios com token roubado. O Claude Code 2.1.348 deixa de tratar a memória automática como instrução obrigatória. O HCP Terraform voltou, e o prazo para guardar os logs estendidos é 28/12. O Copilot code review muda de padrão em 14/01/2027, e o projeto Go publicou regras para contribuições feitas com LLM.",
+   "tags": [
+    "seguranca",
+    "ferramentas-dev",
+    "cloud",
+    "engenharia",
+    "llm-local",
+    "modelos",
+    "regulacao"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M00",
+     "motivo": "AI Hulud (relatório de 10/12): hook SessionStart em .claude/settings.json e .gemini/settings.json, regra do Cursor e tarefa do VS Code usados para executar malware ao abrir um repositório. E o Claude Code 2.1.348 (15/12) deixa de apresentar o MEMORY.md como instrução a seguir à risca. Conferir as partes de hooks, confiança no workspace e memória x CLAUDE.md."
+    },
+    {
+     "modulo": "A01",
+     "motivo": "Copilot code review: esforço padrão passa de Balanced para Adaptive em 14/01/2027, com custo médio estimado de US$ 0,25 a US$ 10 por revisão. A política do projeto Go para contribuições com LLM é um exemplo público de responsabilidade humana no fluxo. Conferir a parte de revisão por IA."
+    },
+    {
+     "modulo": "LT03",
+     "motivo": "HCP Terraform restaurado em 15/12, com auto-apply desligado em todos os workspaces e logs de auditoria estendidos só até 28/12. Atualiza o caso sinalizado ontem (HCSEC-2026-64)."
+    },
+    {
+     "modulo": "M08",
+     "motivo": "Paper de 15/12 (arXiv 2612.24280): em sistemas multiagente, fatos que todos conhecem abafam o que só um agente sabe, e acrescentar agentes piora o resultado. Conferir a parte de coordenação entre agentes."
+    },
+    {
+     "modulo": "E03",
+     "motivo": "PL 2.338/2023: a Câmara previa votar em 15 ou 16/12, mas uma fonte de 16/12 diz que não há data marcada. Conferir o desfecho na revisão mensal."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-16.html"
+  },
+  {
    "data": "2026-12-15",
    "titulo": "Claude Code 2.1.347 muda o que suas regras de permissão cobrem; servidor MCP do Zotero publicou malware com proveniência válida; HCP Terraform segue suspenso após invasão",
    "resumo": "Segunda-feira cheia. O Claude Code 2.1.347 traz mudanças que quebram configuração: CLAUDE_CONFIG_DIR, regras de Bash com xargs e certificados TLS. O zotero-mcp-server 0.18.1 saiu pelo pipeline legítimo do projeto com um dropper dentro. A HashiCorp mantinha o HCP Terraform fora do ar desde 09/12. O DeepSeek-V4.1-Flash-1214 chega com pesos MIT e tool calls paralelas, e a OpenAI encerra hoje a criação de jobs de fine-tuning self-serve.",

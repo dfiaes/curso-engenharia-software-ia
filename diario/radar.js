@@ -1,6 +1,31 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-16",
+  "texto_html": "<strong>Gemini Decisions API (Google):</strong> classificação e pontuação por probabilidade, com nível gratuito no AI Studio para protótipos. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-16.html"
+ },
+ {
+  "data": "2026-12-16",
+  "texto_html": "<strong>OXIL:</strong> motor de inferência em Rust e Metal para Apple Silicon, com retomada rápida de sessões longas. Versão 0.1, não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-16.html"
+ },
+ {
+  "data": "2026-12-16",
+  "texto_html": "<strong>GSQ e RCO (ISTA DASLab):</strong> código aberto para quantização com precisão diferente por tensor, em GGUF padrão. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-16.html"
+ },
+ {
+  "data": "2026-12-16",
+  "texto_html": "<strong>Plugin Microsoft Foundry para o Copilot:</strong> chegou a GA no app do GitHub Copilot, com galeria de templates e agentes de prompt em preview (<a href=\"https://windowsforum.com/news/microsoft-foundry-plugin-for-github-copilot-reaches-ga-adds-prompt-templates-and-preview-agents.456837/\" rel=\"noopener noreferrer\">WindowsForum, 14/12</a>). Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-16.html"
+ },
+ {
+  "data": "2026-12-16",
+  "texto_html": "<strong>AgentEcho:</strong> código do paper sobre eco em sistemas multiagente (<a href=\"https://github.com/EonHao/AgentEcho\" rel=\"noopener noreferrer\">GitHub</a>, não aberto). Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-16.html"
+ },
+ {
   "data": "2026-12-15",
   "texto_html": "<strong><code>/eval-builder</code> (Claude Code 2.1.347):</strong> testa o <code>/code-review</code> em PRs antigos e mostra se uma mudança no <code>REVIEW.md</code> ajuda. Beta em planos pagos. Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-12-15.html"

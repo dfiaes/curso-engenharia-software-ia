@@ -1805,5 +1805,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "Com xargs, os argumentos vêm da entrada padrão e não aparecem no texto que a regra avalia. Scripts sem interação que dependiam dessa brecha passam a falhar.",
   "url": "diario/edicoes/2026/2026-12-15.html"
+ },
+ {
+  "id": "2026-12-16#1",
+  "data": "2026-12-16",
+  "pergunta": "Você descobre que uma máquina executou o loader do AI Hulud. Por que não começar revogando o token do GitHub?",
+  "opcoes": [
+   {
+    "texto": "Porque há relatos de que a revogação dispara a exclusão da pasta home; primeiro isole a máquina e depois troque os segredos a partir de outra.",
+    "correta": true
+   },
+   {
+    "texto": "Porque apagar os arquivos plantados já encerra o acesso do atacante.",
+    "correta": false
+   },
+   {
+    "texto": "Porque o GitHub revoga sozinho tokens usados por malware.",
+    "correta": false
+   }
+  ],
+  "porque": "O relatório da AIR descreve um monitor de token capaz de apagar a pasta home. O gatilho por revogação vem de relatos anteriores e não foi verificado por ela, mas a ordem segura não depende disso: isolar, trocar segredos em um dispositivo limpo e só então remover os arquivos.",
+  "url": "diario/edicoes/2026/2026-12-16.html"
+ },
+ {
+  "id": "2026-12-16#2",
+  "data": "2026-12-16",
+  "pergunta": "Depois do Claude Code 2.1.348, onde deve ficar uma regra que o agente precisa seguir sempre, como nunca editar migrações já aplicadas?",
+  "opcoes": [
+   {
+    "texto": "No CLAUDE.md, porque o MEMORY.md deixou de ser apresentado como instrução a seguir à risca.",
+    "correta": true
+   },
+   {
+    "texto": "No MEMORY.md, porque a memória automática tem prioridade sobre o CLAUDE.md.",
+    "correta": false
+   },
+   {
+    "texto": "Em qualquer um dos dois, porque ambos são carregados com o mesmo peso.",
+    "correta": false
+   }
+  ],
+  "porque": "As notas da versão dizem que regras estritas pertencem ao CLAUDE.md. Se a violação causa dano real, acrescente uma regra de permissão ou um hook, que não dependem de o modelo obedecer.",
+  "url": "diario/edicoes/2026/2026-12-16.html"
+ },
+ {
+  "id": "2026-12-16#3",
+  "data": "2026-12-16",
+  "pergunta": "O HCP Terraform voltou com auto-apply desligado. O que acontece quando você faz merge na main de um workspace ligado ao repositório?",
+  "opcoes": [
+   {
+    "texto": "A execução pode começar, mas nada é aplicado até alguém com permissão confirmar.",
+    "correta": true
+   },
+   {
+    "texto": "O apply roda normalmente, porque a configuração vale só para runs manuais.",
+    "correta": false
+   },
+   {
+    "texto": "O merge é bloqueado até o auto-apply ser religado.",
+    "correta": false
+   }
+  ],
+  "porque": "Sem auto-apply, o plano bem-sucedido espera confirmação. Um pipeline que supunha deploy no merge parece concluído, mas a infraestrutura não mudou.",
+  "url": "diario/edicoes/2026/2026-12-16.html"
  }
 ];
