@@ -2,6 +2,44 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-17",
+   "titulo": "Redis confirma invasão pelo CI e pede atenção a quem atualizou desde 14/12; Claude Code 2.1.349 sobe o limite de subagentes para 64; Kubernetes 1.38 é lançado",
+   "resumo": "Tokens roubados do GitHub expuseram segredos de CI do Redis e backups de 26 bancos de clientes. O Claude Code 2.1.349 muda sandbox, subagentes e comandos git. O GitHub CLI passa a emitir tokens que expiram. O Kubernetes 1.38 remove cerca de 20 feature gates. E a Câmara aprovou urgência para o marco legal da IA, sem texto do relator.",
+   "tags": [
+    "seguranca",
+    "ferramentas-dev",
+    "cloud",
+    "engenharia",
+    "llm-local",
+    "modelos",
+    "regulacao",
+    "pesquisa"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "LT04",
+     "motivo": "Redis (14 a 16/12): a chave que assina o índice APT foi carregada em um job cujo environment não tinha regra de branch nem revisor. Caso real para as partes de assinatura e gates de release."
+    },
+    {
+     "modulo": "LT03",
+     "motivo": "Kubernetes 1.38 (16/12): recursos no nível do Pod e exec/port-forward por WebSocket ficam estáveis; cerca de 20 feature gates e a API metrics.k8s.io/v1alpha1 saem. Conferir exemplos de manifesto, kubectl e métricas."
+    },
+    {
+     "modulo": "M00",
+     "motivo": "Claude Code 2.1.349 (16/12): até 64 subagentes simultâneos por padrão, rede do sandbox falha na hora e pede permissão depois, git status/diff/log passam a perguntar. Conferir as partes de permissões, sandbox e contexto."
+    },
+    {
+     "modulo": "M05",
+     "motivo": "Segundo modelo de decisão em dois dias (Gemini Decision 2 e Nemotron 3.5 Decision): devolve probabilidade por opção, sem gerar texto. Avaliar na parte de roteamento e gateway."
+    },
+    {
+     "modulo": "E03",
+     "motivo": "PL 2.338/2023: urgência aprovada em 16/12 por 298 a 154, sem parecer publicado nem data para o mérito. Acompanhar na revisão mensal."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-17.html"
+  },
+  {
    "data": "2026-12-16",
    "titulo": "AI Hulud esconde malware na configuração de agentes em mais de 400 repositórios; Claude Code 2.1.348 rebaixa o MEMORY.md; HCP Terraform volta com auto-apply desligado",
    "resumo": "Um worm planta hooks do Claude Code e do Gemini CLI, uma regra do Cursor e uma tarefa do VS Code em repositórios com token roubado. O Claude Code 2.1.348 deixa de tratar a memória automática como instrução obrigatória. O HCP Terraform voltou, e o prazo para guardar os logs estendidos é 28/12. O Copilot code review muda de padrão em 14/01/2027, e o projeto Go publicou regras para contribuições feitas com LLM.",

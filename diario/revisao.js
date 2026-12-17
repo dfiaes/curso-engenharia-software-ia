@@ -1868,5 +1868,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "Sem auto-apply, o plano bem-sucedido espera confirmação. Um pipeline que supunha deploy no merge parece concluído, mas a infraestrutura não mudou.",
   "url": "diario/edicoes/2026/2026-12-16.html"
+ },
+ {
+  "id": "2026-12-17#1",
+  "data": "2026-12-17",
+  "pergunta": "Um job de release usa um environment do GitHub com a chave de assinatura, mas sem regra de branch nem revisor. Qual é o risco se um token com permissão de escrita vazar?",
+  "opcoes": [
+   {
+    "texto": "Um workflow enviado em uma branch nova pode usar o environment e ler o segredo, sem passar por PR.",
+    "correta": true
+   },
+   {
+    "texto": "Nenhum, porque segredos de environment só ficam disponíveis na branch main.",
+    "correta": false
+   },
+   {
+    "texto": "Nenhum, porque o GitHub mascara segredos nos logs.",
+    "correta": false
+   }
+  ],
+  "porque": "A restrição de branch e o revisor são opcionais. Sem eles, qualquer branch serve. O mascaramento também não protege: no caso do Redis, os segredos foram gravados em base64 e em hexadecimal, formatos que ele não reconhece.",
+  "url": "diario/edicoes/2026/2026-12-17.html"
+ },
+ {
+  "id": "2026-12-17#2",
+  "data": "2026-12-17",
+  "pergunta": "O Claude Code caiu no meio de uma resposta e você retomou a sessão. O que a versão 2.1.349 corrige nesse caso?",
+  "opcoes": [
+   {
+    "texto": "O Claude passa a ser avisado de que o comando ou a edição pode já ter rodado, em vez de às vezes repetir.",
+    "correta": true
+   },
+   {
+    "texto": "O Claude desfaz automaticamente o último comando antes de continuar.",
+    "correta": false
+   },
+   {
+    "texto": "O Claude garante que cada comando rode exatamente uma vez.",
+    "correta": false
+   }
+  ],
+  "porque": "Depois de uma queda, o resultado é incerto: a ação pode ter acontecido ou não. O aviso reduz a repetição, mas não garante execução única. Scripts que o agente roda continuam precisando ser idempotentes.",
+  "url": "diario/edicoes/2026/2026-12-17.html"
+ },
+ {
+  "id": "2026-12-17#3",
+  "data": "2026-12-17",
+  "pergunta": "Por que não usar mlx_lm.generate com o Nemotron 3.5 Decision 8B?",
+  "opcoes": [
+   {
+    "texto": "Porque ele aplica máscara causal, e o modelo usa atenção bidirecional para pontuar opções.",
+    "correta": true
+   },
+   {
+    "texto": "Porque o modelo não cabe em 48 GB.",
+    "correta": false
+   },
+   {
+    "texto": "Porque o MLX não carrega a arquitetura Ministral 3.",
+    "correta": false
+   }
+  ],
+  "porque": "O modelo lê o estado, a pergunta e as opções de uma vez e devolve probabilidades. Com máscara causal, as respostas saem erradas, segundo o autor da conversão. Em 4 bits, os pesos ocupam 4,78 GB.",
+  "url": "diario/edicoes/2026/2026-12-17.html"
  }
 ];

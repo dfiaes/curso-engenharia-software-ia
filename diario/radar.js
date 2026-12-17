@@ -1,6 +1,26 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-17",
+  "texto_html": "<strong>datasette-agent-sandbox-sprites (Simon Willison, 15/12):</strong> plugin que dá ao Datasette Agent um sandbox do Fly Sprites 2.0 para executar código. Versão 0.1a0, não avaliado (<a href=\"https://simonwillison.net/\" rel=\"noopener noreferrer\">blog</a>).",
+  "url_edicao": "diario/edicoes/2026/2026-12-17.html"
+ },
+ {
+  "data": "2026-12-17",
+  "texto_html": "<strong>Opensky:</strong> agente de desktop com licença MIT que controla aplicativos por voz ou texto, apresentado como alternativa aberta ao Skydive, da OpenAI. Visto no Hacker News (comunidade), repositório não aberto. Um agente assim tem acesso à sua sessão: teste em um usuário separado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-17.html"
+ },
+ {
+  "data": "2026-12-17",
+  "texto_html": "<strong>Eventos de servidores MCP no Claude Code:</strong> inscrição opcional, em beta, para o agente reagir a eventos. Planos Pro, Max e Ultra. Não avaliado (<a href=\"https://code.claude.com/docs/en/changelog\" rel=\"noopener noreferrer\">changelog</a>).",
+  "url_edicao": "diario/edicoes/2026/2026-12-17.html"
+ },
+ {
+  "data": "2026-12-17",
+  "texto_html": "<strong>MCP Apps no app do GitHub Copilot:</strong> em preview público desde 16/12. Detalhes não lidos além do título (<a href=\"https://blog.github.com/changelog/\" rel=\"noopener noreferrer\">GitHub Changelog</a>).",
+  "url_edicao": "diario/edicoes/2026/2026-12-17.html"
+ },
+ {
   "data": "2026-12-16",
   "texto_html": "<strong>Gemini Decisions API (Google):</strong> classificação e pontuação por probabilidade, com nível gratuito no AI Studio para protótipos. Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-12-16.html"
