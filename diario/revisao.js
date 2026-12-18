@@ -1931,5 +1931,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O modelo lê o estado, a pergunta e as opções de uma vez e devolve probabilidades. Com máscara causal, as respostas saem erradas, segundo o autor da conversão. Em 4 bits, os pesos ocupam 4,78 GB.",
   "url": "diario/edicoes/2026/2026-12-17.html"
+ },
+ {
+  "id": "2026-12-18#1",
+  "data": "2026-12-18",
+  "pergunta": "Seu agente lê o Gmail de usuários de outras empresas chamando a API REST do Gmail. O que muda pelo adendo de IA do Google Workspace?",
+  "opcoes": [
+   {
+    "texto": "O agente passa a ter de acessar os dados por um servidor MCP do Google (ou o Workspace CLI), sem treinar com eles nem guardá-los depois que o usuário desconectar.",
+    "correta": true
+   },
+   {
+    "texto": "Nada, porque o adendo só vale para quem usa o Gemini.",
+    "correta": false
+   },
+   {
+    "texto": "O agente pode continuar na API REST desde que guarde os dados por no máximo 30 dias.",
+    "correta": false
+   }
+  ],
+  "porque": "O termo 1 exige o MCP do Google quando a ferramenta é ou é dirigida por um agente, harness ou modelo de IA, e proíbe contornar a regra. O limite de 30 dias é para as Google Technical Information; os dados do usuário só podem servir à tarefa autorizada e saem quando o acesso é revogado.",
+  "url": "diario/edicoes/2026/2026-12-18.html"
+ },
+ {
+  "id": "2026-12-18#2",
+  "data": "2026-12-18",
+  "pergunta": "Você usa o Claude Code atrás de um proxy corporativo com regra que libera só o caminho exato /v1/messages. O que a 2.1.352 pede?",
+  "opcoes": [
+   {
+    "texto": "Mudar a regra para casar o prefixo /v1/messages, porque alguns pedidos vão para caminhos abaixo dele.",
+    "correta": true
+   },
+   {
+    "texto": "Nada, porque o caminho da API não mudou.",
+    "correta": false
+   },
+   {
+    "texto": "Desligar o proxy para sessões Pro, Max e Ultra.",
+    "correta": false
+   }
+  ],
+  "porque": "Com certificado ou TLS próprios, alguns pedidos já usam caminhos sob /v1/messages/. A partir de 05/01/2027 ou depois, isso vale para todas as assinaturas pagas atrás de proxy ou CA própria.",
+  "url": "diario/edicoes/2026/2026-12-18.html"
+ },
+ {
+  "id": "2026-12-18#3",
+  "data": "2026-12-18",
+  "pergunta": "Depois de 15/01/2027, o que ainda funciona no Cline?",
+  "opcoes": [
+   {
+    "texto": "A extensão, o CLI e o app, com chave de API própria ou modelo local via Ollama ou LM Studio.",
+    "correta": true
+   },
+   {
+    "texto": "Nada: o projeto foi fechado pelo Replit.",
+    "correta": false
+   },
+   {
+    "texto": "Só os créditos já comprados, que valem até o fim de 2027.",
+    "correta": false
+   }
+  ],
+  "porque": "O Cline continua open source sob Apache 2.0. O que acaba em 15/01 é o lado de conta: créditos, ClinePass, login e painel. Os dados de conta são apagados até 12/02/2027.",
+  "url": "diario/edicoes/2026/2026-12-18.html"
  }
 ];

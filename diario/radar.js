@@ -1,6 +1,21 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-18",
+  "texto_html": "<strong>GCPU:</strong> sistema que roda agentes, inferência e sandboxes de ferramentas dentro da GPU, sem voltar à CPU. Apache 2.0, testado em A100; os números são do próprio projeto, e git e compilador estão marcados como experimentais. Não avaliado (<a href=\"https://github.com/Generated-Computers/GCPU\" rel=\"noopener noreferrer\">GitHub</a>, comunidade).",
+  "url_edicao": "diario/edicoes/2026/2026-12-18.html"
+ },
+ {
+  "data": "2026-12-18",
+  "texto_html": "<strong>Pleias OCR:</strong> dois modelos de OCR com 28,3M e 59,9M parâmetros, que rodam em CPU com ONNX Runtime. Detalhes não lidos além do resumo do AI Weekly (<a href=\"https://aiweekly.co/ai-news-today/edition/2026-12-17\" rel=\"noopener noreferrer\">AI Weekly, 17/12</a>).",
+  "url_edicao": "diario/edicoes/2026/2026-12-18.html"
+ },
+ {
+  "data": "2026-12-18",
+  "texto_html": "<strong>pluginRedirects no Claude Code:</strong> forma de a empresa trocar plugins por cópias aprovadas. Não avaliado (<a href=\"https://code.claude.com/docs/en/changelog\" rel=\"noopener noreferrer\">changelog</a>).",
+  "url_edicao": "diario/edicoes/2026/2026-12-18.html"
+ },
+ {
   "data": "2026-12-17",
   "texto_html": "<strong>datasette-agent-sandbox-sprites (Simon Willison, 15/12):</strong> plugin que dá ao Datasette Agent um sandbox do Fly Sprites 2.0 para executar código. Versão 0.1a0, não avaliado (<a href=\"https://simonwillison.net/\" rel=\"noopener noreferrer\">blog</a>).",
   "url_edicao": "diario/edicoes/2026/2026-12-17.html"

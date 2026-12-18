@@ -2,6 +2,35 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-18",
+   "titulo": "Google exige MCP para agentes que leem Gmail e Drive a partir de 01/02; Claude Code 2.1.352 aceita regra por parâmetro de ferramenta MCP; Replit compra o Cline",
+   "resumo": "Pelo adendo de IA do Workspace, agentes de terceiros só acessam o Workspace pelos servidores MCP do Google. O Claude Code 2.1.352 muda regras de permissão, proxy e code review. O Cline vira parte do Replit e desliga contas e créditos em 15/01. E o Ollama 0.40.23 traz três modelos de decisão para o Mac.",
+   "tags": [
+    "ferramentas-dev",
+    "mercado",
+    "llm-local",
+    "modelos",
+    "regulacao",
+    "pesquisa",
+    "seguranca"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M09",
+     "motivo": "Workspace AI Tools Addendum (24/11, noticiado em 17/12): agentes e harnesses de IA precisam usar o MCP do Google para acessar o Workspace. Proíbe treino e retenção após desconectar. Caso real de MCP como canal obrigatório, e não só como opção de integração."
+    },
+    {
+     "modulo": "M00",
+     "motivo": "Claude Code 2.1.352 (17/12): deny/ask por parâmetro de ferramenta MCP, sandbox.network.allowLocalPorts, auto mode bloqueia rm recursivo sinalizado e regras de proxy precisam casar o prefixo /v1/messages. Conferir as partes de permissões e sandbox."
+    },
+    {
+     "modulo": "M01",
+     "motivo": "Cline (16/12): contas, créditos e ClinePass acabam em 15/01/2027; a extensão continua Apache 2.0, com chave própria ou modelo local. Se o módulo cita o Cline como opção, ajustar."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-18.html"
+  },
+  {
    "data": "2026-12-17",
    "titulo": "Redis confirma invasão pelo CI e pede atenção a quem atualizou desde 14/12; Claude Code 2.1.349 sobe o limite de subagentes para 64; Kubernetes 1.38 é lançado",
    "resumo": "Tokens roubados do GitHub expuseram segredos de CI do Redis e backups de 26 bancos de clientes. O Claude Code 2.1.349 muda sandbox, subagentes e comandos git. O GitHub CLI passa a emitir tokens que expiram. O Kubernetes 1.38 remove cerca de 20 feature gates. E a Câmara aprovou urgência para o marco legal da IA, sem texto do relator.",
