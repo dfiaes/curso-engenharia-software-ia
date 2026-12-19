@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PE01 · Preparação para entrevistas: .NET + IA</title>
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("curso.theme");if(t)document.documentElement.dataset.theme=t}catch(e){}window.Course=window.Course||{ready:function(f){(window.__courseQ=window.__courseQ||[]).push(f)}};</script>
+<link rel="stylesheet" href="../../assets/course.css">
+</head>
+<body>
+<div class="wrap">
+<h1>PE01 · Preparação para entrevistas: .NET + IA em 54 dias</h1>
+<p class="meta">Estado e fase: <a href="../../STATUS.md">STATUS</a> · <a href="../../CURRICULO.md">Currículo</a></p>
+<p class="meta"><span class="badge">TRILHA PARALELA</span> &nbsp; 5 blocos · carga estimada ≈ 120 h em 54 dias (7/12/2026 a 29/1/2027) · pré-requisitos: C# e .NET sênior, <a href="../F01-terminal-git/F01.html">F01</a> e <a href="../F02-python-do-zero/F02.html">F02</a> · complementa <a href="../E05-carreira/E05.html">E05</a></p>
+
+<div class="box">
+<span class="lbl">O que muda ao final deste módulo</span>
+<p>Você chega às entrevistas de desenvolvedor sênior com IA tendo construído, rodado e explicado um sistema inteiro: API com JWT, Outbox transacional, publisher e worker idempotente sobre RabbitMQ, retry com backoff e DLQ, tudo em contêineres e em Kubernetes local, com CI no GitHub Actions, um RAG medido por eval e um desenho de sistema defendido em voz alta.</p>
+<p>Ao terminar você consegue: (1) explicar por que cada peça existe e qual falha ela evita, com a garantia exata que ela dá (at-least-once, idempotência, ordenação); (2) diagnosticar um pod em CrashLoopBackOff, uma mensagem envenenada e um pipeline vermelho seguindo um roteiro; (3) dizer o que o LangChain acrescenta a um RAG em Python puro e o que ele esconde; (4) conduzir um system design de 45 minutos com requisitos, estimativa, dados, arquitetura e gargalos.</p>
+</div>
+
+<div class="box warn">
+<span class="lbl">Como estudar neste módulo</span>
+<p>Cada etapa tem quatro partes: <strong>leitura completa</strong> (o texto de estudo, em português, escrito a partir das fontes oficiais citadas, que você consulta só para aprofundar), <strong>prática com o agente de código</strong> (prompts prontos, escritos para um agente sem memória), <strong>checklist</strong> e <strong>perguntas de entrevista com resposta-modelo</strong>. As leituras não são cópia das páginas de origem: resumem, reorganizam e acrescentam o que a entrevista cobra. Onde a fonte tem número ou versão que muda, a data de verificação está em <a href="#fontes">Fontes e versões</a>.</p>
+<p>O módulo não contém currículo nem dados pessoais. Os exemplos usam um sistema fictício de cadastro de investidores (<code>investor-onboarding-events</code>) que serve só como pretexto técnico.</p>
+</div>
+
+<h2>Diagnóstico rápido</h2>
+<p>Responda de cabeça. Se acertar tudo com segurança, vá direto ao <a href="#checkpoint">Checkpoint PE01</a> e use os blocos só para as lacunas.</p>
+<ol>
+<li><strong>(Bloco 2)</strong> Um consumidor faz <code>nack(requeue: true)</code> sempre que o processamento falha. O que acontece com uma mensagem que nunca consegue ser processada?
+<details><summary>Resposta</summary><p>Ela volta ao início da fila e é entregue de novo, sem fim: é uma <em>poison message</em>. Ocupa o consumidor, gera log e CPU à toa e pode atrasar as mensagens boas. O conserto é limitar as tentativas e, no limite, mandar a mensagem para uma fila de mensagens mortas (DLQ).</p></details></li>
+<li><strong>(Bloco 2)</strong> Por que gravar o evento numa tabela Outbox na mesma transação do cadastro, em vez de publicar direto no RabbitMQ depois do <code>COMMIT</code>?
+<details><summary>Resposta</summary><p>Porque banco e broker não participam da mesma transação. Publicar depois do commit pode falhar e perder o evento; publicar antes pode anunciar algo que o rollback desfez. Com a Outbox, o dado e a intenção de publicar são atômicos, e um publisher separado entrega o evento com pelo menos uma vez de garantia.</p></details></li>
+<li><strong>(Bloco 3)</strong> Qual a diferença entre <em>liveness</em> e <em>readiness probe</em>?
+<details><summary>Resposta</summary><p>A liveness decide se o contêiner deve ser reiniciado; a readiness decide se o pod recebe tráfego pelo Service. Readiness falha: sai do balanceamento, não reinicia. Liveness falha: o kubelet reinicia o contêiner.</p></details></li>
+<li><strong>(Bloco 3)</strong> O Polly repete uma chamada que cria um recurso. A resposta se perdeu depois de o servidor já ter criado. O que o retry causa e como evitar?
+<details><summary>Resposta</summary><p>Um segundo recurso. O retry só é seguro em operação idempotente ou protegida por chave única que o receptor usa para detectar duplicata (por exemplo, <code>Idempotency-Key</code> ou índice único por <code>MessageId</code>).</p></details></li>
+<li><strong>(Bloco 3)</strong> O que é um <em>runner</em> no GitHub Actions e por que cada execução começa numa máquina limpa?
+<details><summary>Resposta</summary><p>O runner é a máquina (virtual) que executa um job. Cada execução usa uma máquina nova para ser reproduzível e isolada; por isso o cache de dependências é uma otimização explícita, não um efeito colateral.</p></details></li>
+<li><strong>(Bloco 3)</strong> No RAG, o que o limiar de similaridade controla e o que acontece se ele estiver errado para o modelo de embedding?
+<details><summary>Resposta</summary><p>Ele decide quando o sistema admite que não há fonte relevante e recusa. Cada modelo de embedding tem escala própria de similaridade; um limiar herdado de outro modelo recusa perguntas boas (alto demais) ou responde com contexto irrelevante (baixo demais). Calibra-se com perguntas dentro e fora do escopo.</p></details></li>
+</ol>
+
+<div class="toc">
+<strong>Roteiro</strong>
+<ol>
+<li><a href="#b01"><strong>Bloco 1</strong> — Como o plano funciona: rotina semanal, prompt mestre para agente sem memória, glossário e checkpoints</a></li>
+<li><a href="#b02"><strong>Bloco 2</strong> — Semana 1 (concluída): Docker, RabbitMQ, JWT, Outbox, worker idempotente e mini lab de RAG</a></li>
+<li><a href="#b03"><strong>Bloco 3</strong> — Semana 2 (21 a 27/12): retry e DLQ, Kubernetes com kind, RAG em LangChain, GitHub Actions e system design</a></li>
+<li><a href="#b04"><strong>Bloco 4</strong> — Semanas 3 a 8: calendário, entregáveis e o que cada semana fecha</a></li>
+<li><a href="#b05"><strong>Bloco 5</strong> — Acompanhamento: checklists, checkpoints e pontos fracos</a></li>
+<li><a href="#lab-guiado"><strong>Laboratório guiado PE01</strong> — mini RAG com Ollama e eval de 6 perguntas</a></li>
+</ol>
+</div>
+
+<!-- ============================================ BLOCO 1 -->
+<h2 id="b01">Bloco 1 · Como o plano funciona</h2>
+
+<h3>Por que existe</h3>
+<p>Um desenvolvedor .NET sênior costuma saber usar muita coisa e explicar pouca. Em entrevista, a pergunta é quase sempre "por que assim e o que acontece quando falha". Este plano troca leitura passiva por <strong>construir um sistema pequeno e explicar cada decisão</strong>. O sistema é o mesmo durante as oito semanas, e cada semana acrescenta uma camada: fluxo assíncrono confiável (semana 1), resiliência, contêineres orquestrados, RAG e CI (semana 2), agentes e avaliação (semanas 3 a 5), portfólio (semana 6), simulações (semanas 7 e 8).</p>
+
+<h3>Rotina semanal</h3>
+<ol>
+<li><strong>Início da semana:</strong> um guia prático com leitura, prompts e checklist por etapa (neste módulo, um bloco por semana).</li>
+<li><strong>Durante a semana:</strong> uma etapa por vez. Leia o texto da etapa (30 a 40 min), cole o prompt mestre e o prompt da etapa no agente, responda "seguir" a cada parada e feche com o checklist.</li>
+<li><strong>Fim da semana:</strong> checkpoint de 10 perguntas, nota de 1 a 5 por resposta, revisão dos pontos fracos e programação detalhada da semana seguinte. Média de 3,5 ou mais mantém o ritmo; abaixo disso, a semana seguinte começa com revisão.</li>
+</ol>
+
+<h3>O agente não tem memória: o prompt mestre</h3>
+<p>O agente de código (por exemplo OpenCode com um modelo local ou remoto, ou Claude Code) <strong>não lembra da sessão anterior</strong>. Se você colar só "faça a etapa B", ele inventa o contexto. O prompt mestre resolve isso em quatro movimentos: descreve o projeto em poucas linhas, manda o agente <em>ler o repositório</em> para descobrir o estado real, fixa o formato "pare e explique" e exige o glossário. Cole-o <strong>primeiro, em toda sessão nova</strong>, e depois o prompt da etapa.</p>
+<pre><code>Você é meu par de programação e professor. Responda sempre em português do Brasil.
+Você NÃO tem memória de sessões anteriores: descubra o estado do projeto lendo o repositório.
+
+CONTEXTO
+Sou desenvolvedor .NET sênior e uso este projeto para me preparar para entrevistas de
+emprego (.NET, mensageria, contêineres, Kubernetes, IA e CI/CD).
+Projeto: ~/dev/investor-onboarding-events (WSL Ubuntu).
+Fluxo existente: POST /investors (JWT) grava investidor e evento na Outbox na mesma
+transação SQL; um publisher (BackgroundService) publica no RabbitMQ com confirm; o
+Onboarding.KycWorker consome com ack manual, idempotência por MessageId e DLQ.
+Há testes xUnit com Testcontainers.
+
+PRIMEIRO: leia GUIA_PRATICO.md, README.md, compose.yaml, os .csproj e a estrutura de
+pastas. Resuma em até 10 linhas o que existe. Se algo divergir do que descrevi, siga o
+código real e me avise. Depois PARE.
+
+REGRA DE OURO
+Depois de CADA passo da etapa, PARE e escreva:
+1. O que foi feito (arquivos criados ou alterados, em lista curta).
+2. Por que foi feito assim (a decisão e o problema que resolve).
+3. Alternativa descartada e o custo dela.
+4. Como eu testo este passo (comandos exatos).
+5. Uma pergunta de entrevista sênior sobre o passo, SEM a resposta; espere eu responder.
+Depois pergunte "Posso seguir?" e só continue quando eu escrever "seguir".
+
+GLOSSÁRIO (obrigatório)
+Mantenha docs/GLOSSARIO.md (crie se não existir; se existir, apenas acrescente). Em cada
+passo, para cada tecnologia, conceito ou ferramenta NOVA, adicione um verbete:
+### Termo
+- O que é: 1 ou 2 frases simples.
+- Como aplicamos neste projeto: arquivo ou comando concreto.
+- Quando usar e quando NÃO usar.
+- Como falar em entrevista: 2 a 3 frases, na primeira pessoa, para dizer em voz alta.
+- Pergunta que pode cair: 1 pergunta com resposta curta.
+Ordem alfabética, sem repetir verbetes. Ao fim de cada passo, mostre só os verbetes novos.
+
+REGRAS DE TRABALHO
+- Commits pequenos, um por passo, mensagem em português. Sem push.
+- Segredos só no .env ou em Secret; nunca no código.
+- Não adicione bibliotecas além das citadas sem perguntar.
+- Antes de usar qualquer API de biblioteca, confira a versão instalada e a assinatura
+  real; não invente métodos. Se não tiver certeza, diga.
+- Se um comando falhar, mostre o erro, explique a causa provável e proponha a correção
+  antes de aplicar.
+- Não apague containers, volumes, clusters ou dados sem pedir confirmação.
+- Se eu disser "mais devagar", explique de novo com um exemplo simples.</code></pre>
+<div class="box fund">
+<span class="lbl">Por que "pare e explique" funciona</span>
+<p>O agente escreve o código mais rápido do que você aprende. Parar a cada passo e exigir <em>por quê</em>, <em>alternativa descartada</em> e uma pergunta sem resposta devolve o ritmo ao seu entendimento. A pergunta sem resposta é o ponto central: responder antes de ver o gabarito é recuperação ativa, o que fixa muito mais que reler.</p>
+</div>
+
+<h3>O glossário como produto</h3>
+<p>Ao fim de cada etapa o repositório ganha verbetes novos em <code>docs/GLOSSARIO.md</code>. Cada verbete tem o campo <strong>"Como falar em entrevista"</strong>, uma resposta de 2 a 3 frases na primeira pessoa. No fim do plano, o glossário é o seu material de revisão: leia em voz alta, sem olhar o código.</p>
+
+<h3>Como medir se funcionou</h3>
+<table>
+<thead><tr><th>Sinal</th><th>Bom</th><th>Alerta</th></tr></thead>
+<tbody>
+<tr><td>Explicar uma etapa sem olhar o código</td><td>2 min, com o problema e a alternativa descartada</td><td>Descreve os arquivos, não as decisões</td></tr>
+<tr><td>Nota no checkpoint semanal</td><td>média ≥ 3,5</td><td>mesma lacuna em dois checkpoints seguidos</td></tr>
+<tr><td>Falha injetada</td><td>sabe prever o que quebra e onde olhar</td><td>só sabe o caminho feliz</td></tr>
+</tbody></table>
+
+<div class="box ok">
+<span class="lbl">Em resumo</span>
+<p>Um sistema, oito semanas, um prompt mestre, "pare e explique", glossário e checkpoint semanal. O objetivo não é terminar etapas, é conseguir <em>defender</em> cada uma.</p>
+</div>
+
+<!-- ============================================ BLOCO 2 -->
+<h2 id="b02">Bloco 2 · Semana 1: Docker, RabbitMQ, JWT, Outbox, worker idempotente e mini lab de RAG</h2>
+<p><strong>Estado: concluída.</strong> Checkpoint 1 superado com média 3,6 depois de reescrever três respostas. Este bloco é o material de revisão da semana, com a leitura completa de cada etapa.</p>
+
+<h3>Etapa A · Docker, Dockerfile e Compose</h3>
+<h4>Leitura completa</h4>
+<p><strong>Imagem</strong> é um pacote imutável e em camadas: sistema de arquivos mais metadados (comando de partida, variáveis, portas). <strong>Contêiner</strong> é uma imagem em execução: um processo (ou grupo) isolado por <em>namespaces</em> (vê só seus processos, rede e montagens) e limitado por <em>cgroups</em> (CPU e memória). Contêiner não é máquina virtual: compartilha o kernel do host, por isso sobe em segundos e pesa megabytes.</p>
+<p>Uma imagem é construída por um <strong>Dockerfile</strong>, e <em>cada instrução gera uma camada</em> que o Docker guarda em cache. A regra de ouro é ordenar do que muda menos para o que muda mais. Num projeto .NET: copie primeiro só os <code>.csproj</code> e rode <code>dotnet restore</code>; depois copie o código e compile. Assim, mudar uma linha de código não invalida a camada do restore. O <strong>multi-stage build</strong> usa uma imagem grande (SDK) para compilar e copia só o resultado para uma imagem pequena (runtime ASP.NET), o que reduz tamanho e superfície de ataque.</p>
+<pre><code># build
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+WORKDIR /src
+COPY *.sln .
+COPY src/Api/Api.csproj src/Api/
+RUN dotnet restore
+COPY . .
+RUN dotnet publish src/Api -c Release -o /out --no-restore
+
+# runtime
+FROM mcr.microsoft.com/dotnet/aspnet:9.0
+WORKDIR /app
+COPY --from=build /out .
+USER $APP_UID
+ENTRYPOINT ["dotnet", "Api.dll"]</code></pre>
+<p>A tag exata (<code>9.0</code>, não <code>latest</code>) torna a build reproduzível. Rodar sem root (<code>USER</code>) limita o estrago de uma invasão.</p>
+<p>O <strong>Docker Compose</strong> descreve vários serviços num arquivo (<code>compose.yaml</code>): imagem ou build, portas, variáveis, volumes, redes e <code>depends_on</code>. Serviços do mesmo compose se enxergam pelo <em>nome do serviço</em> como host (a API acessa <code>rabbitmq:5672</code>, não <code>localhost</code>). <code>depends_on</code> com <code>condition: service_healthy</code> espera o <code>healthcheck</code> do banco ou do broker; sem isso, "subiu" não significa "pronto".</p>
+<p><strong>Dados e volumes.</strong> A camada gravável de um contêiner some quando ele é removido. Dados que precisam sobreviver ficam num <em>volume</em>. Daí a pegadinha clássica: <code>docker compose down</code> remove contêineres e rede, mas <strong>preserva os volumes nomeados</strong>; <code>docker compose down -v</code> remove também os volumes, ou seja, <em>apaga o banco</em>. Outra: <code>docker ps</code> lista só os em execução; <code>docker ps -a</code> inclui os parados.</p>
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que o <code>COPY</code> dos <code>.csproj</code> vem antes do <code>COPY . .</code>?
+<details><summary>Resposta-modelo</summary><p>Para aproveitar o cache de camadas: o <code>dotnet restore</code> só roda de novo se os <code>.csproj</code> mudarem. Se eu copiasse tudo antes, qualquer edição de código invalidaria o restore e a build ficaria lenta.</p></details></li>
+<li>Qual a diferença entre <code>down</code> e <code>down -v</code>?
+<details><summary>Resposta-modelo</summary><p><code>down</code> remove contêineres e rede e mantém os volumes nomeados, então o banco sobrevive. <code>down -v</code> também remove os volumes: perde os dados. Em ambiente de desenvolvimento uso <code>-v</code> quando quero um estado limpo; nunca sem pensar.</p></details></li>
+<li>Por que <code>localhost</code> não funciona entre contêineres?
+<details><summary>Resposta-modelo</summary><p>Cada contêiner tem a sua interface de rede; <code>localhost</code> dentro dele é ele mesmo. No Compose, os serviços se resolvem pelo nome do serviço na rede criada pelo próprio Compose.</p></details></li>
+<li>Para que serve o multi-stage build?
+<details><summary>Resposta-modelo</summary><p>Compila com a imagem pesada (SDK) e entrega só o necessário numa imagem de runtime. Fica menor, mais rápida de baixar e com menos ferramentas disponíveis para um invasor.</p></details></li>
+</ol>
+
+<h3>Etapa B · RabbitMQ: filas, exchanges, ack e confirms</h3>
+<h4>Leitura completa</h4>
+<p>O RabbitMQ implementa o protocolo AMQP 0-9-1 (e outros). O <strong>produtor</strong> publica numa <strong>exchange</strong>; a exchange <strong>roteia</strong> para uma ou mais <strong>filas</strong> segundo <em>bindings</em>; o <strong>consumidor</strong> lê da fila. O produtor nunca fala direto com a fila. O tipo da exchange define a regra: <strong>direct</strong> (routing key idêntica à do binding), <strong>fanout</strong> (todas as filas ligadas), <strong>topic</strong> (padrões com <code>*</code> e <code>#</code>, como <code>investor.*.created</code>) e <strong>headers</strong>.</p>
+<p><strong>Work queues</strong> (tutorial 2) distribuem tarefas entre vários consumidores da mesma fila, em rodízio. Dois ajustes tornam isso seguro: <em>ack manual</em> e <em>prefetch</em> baixo (<code>basic.qos</code>), para que um consumidor lento não acumule mensagens que outro poderia processar.</p>
+<div class="box net">
+<span class="lbl">Fonte: Consumer Acknowledgements and Publisher Confirms (rabbitmq.com, verificado em 19/12/2026)</span>
+<p>Como produtor e consumidor falam por rede, nenhum dos lados pode presumir que a mensagem chegou ou foi processada. O RabbitMQ oferece dois mecanismos independentes: <strong>acknowledgements do consumidor</strong> (o consumidor confirma ao broker que processou) e <strong>publisher confirms</strong> (o broker confirma ao produtor que assumiu a mensagem). Um não sabe do outro.</p>
+</div>
+<p><strong>Acknowledgements do consumidor.</strong> No modo automático (<code>autoAck</code>), o broker considera a mensagem entregue assim que a escreve no socket; se o consumidor cair antes de processar, <em>a mensagem se perde</em>. Por isso o modo automático é "dispare e esqueça" e só serve para carga que tolera perda. No modo manual, o consumidor responde por entrega, identificada por um <em>delivery tag</em> (inteiro crescente, válido só no canal em que chegou):</p>
+<ul>
+<li><code>basic.ack</code>: processei; pode descartar.</li>
+<li><code>basic.nack</code> e <code>basic.reject</code>: não processei. Com <code>requeue=true</code> a mensagem volta à fila; com <code>requeue=false</code> ela é descartada ou, se a fila tem uma <em>dead letter exchange</em>, vai para ela. (<code>nack</code> é extensão do RabbitMQ e aceita vários de uma vez; <code>reject</code> trata uma só.)</li>
+<li>Se o consumidor perde a conexão sem responder, o broker <strong>reenfileira</strong> as entregas pendentes. Isso é a base do <em>at-least-once</em>: a mesma mensagem pode chegar duas vezes, por isso o consumidor precisa ser idempotente.</li>
+</ul>
+<p>O <strong>prefetch</strong> limita quantas entregas sem ack um consumidor pode ter em voo. Sem limite, um consumidor lento acumula backlog em memória; com limite pequeno, a vazão cai por causa da espera de ida e volta. Valores de dezenas a poucas centenas são o ponto de partida comum; meça.</p>
+<p><strong>Publisher confirms.</strong> O canal entra em modo confirm (<code>confirm.select</code>); a partir daí o broker responde com <code>basic.ack</code> (assumiu a mensagem) ou <code>basic.nack</code> (não conseguiu) para cada publicação, identificada por um número de sequência. Para mensagem persistente em fila durável, o ack significa que foi <strong>gravada em disco</strong> (ou, em quorum queue, aceita pela maioria das réplicas). A alternativa por transação AMQP é cerca de 250 vezes mais lenta, segundo a documentação. Os confirms são assíncronos: para vazão, publique em lote e processe as confirmações como um fluxo, em vez de esperar uma a uma. <em>Sem confirm, publicar não prova nada.</em></p>
+<p>Mensagem <strong>persistente</strong> (<code>delivery_mode=2</code>) em fila <strong>durável</strong> sobrevive a reinício do broker; as duas condições são necessárias.</p>
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Qual a diferença entre ack do consumidor e publisher confirm?
+<details><summary>Resposta-modelo</summary><p>O ack cobre o trecho broker→consumidor e diz que a mensagem foi processada. O confirm cobre produtor→broker e diz que o broker assumiu a responsabilidade (gravou). São independentes: um confirm não diz nada sobre o consumo.</p></details></li>
+<li>Por que ack manual e prefetch pequeno em work queues?
+<details><summary>Resposta-modelo</summary><p>Ack manual evita perder trabalho se o consumidor cair no meio; prefetch pequeno impede que um consumidor lento segure mensagens que outro processaria, balanceando a carga.</p></details></li>
+<li>O consumidor caiu depois de processar e antes de dar ack. O que acontece?
+<details><summary>Resposta-modelo</summary><p>O broker reentrega a mensagem. Sem idempotência, o efeito se repete. Por isso consumidor de mensageria at-least-once precisa detectar duplicata, por exemplo guardando o <code>MessageId</code> processado.</p></details></li>
+<li>Persistente em fila não durável é seguro?
+<details><summary>Resposta-modelo</summary><p>Não. A mensagem é marcada como persistente, mas a fila some no reinício do broker. Precisa de fila durável e mensagem persistente.</p></details></li>
+</ol>
+
+<h3>Etapa C1 · API com JWT</h3>
+<h4>Leitura completa</h4>
+<p>Um <strong>JWT</strong> (RFC 7519) tem três partes em Base64URL separadas por ponto: <em>header</em> (algoritmo), <em>payload</em> (claims como <code>sub</code>, <code>exp</code>, <code>iss</code>, <code>aud</code>, papéis) e <em>assinatura</em>. A assinatura prova <strong>integridade e origem</strong>, não sigilo: o payload é legível por qualquer um, então nunca coloque segredo nele. Com HS256, a mesma chave assina e valida; com RS256, a chave privada assina e a pública valida, o que permite que outros serviços validem sem poder emitir.</p>
+<p>A API valida em todo request: assinatura, <code>exp</code> (expiração), <code>iss</code> e <code>aud</code>, com tolerância curta de relógio. Em ASP.NET Core isso é <code>AddAuthentication().AddJwtBearer(...)</code> com <code>TokenValidationParameters</code>, mais <code>[Authorize]</code> nos endpoints. Tokens de acesso devem ter vida curta (minutos); a renovação usa um <em>refresh token</em> guardado no servidor e revogável. A chave de assinatura vem de configuração segura (Secret, cofre), nunca do código. 401 significa "não autenticado" (token ausente ou inválido); 403, "autenticado, mas sem permissão".</p>
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O JWT é criptografado?
+<details><summary>Resposta-modelo</summary><p>Não, é assinado. Qualquer um decodifica o payload; a assinatura só garante que não foi alterado e quem emitiu. Dado sensível não vai nele.</p></details></li>
+<li>Como revogar um JWT antes de expirar?
+<details><summary>Resposta-modelo</summary><p>O JWT é <em>stateless</em>, então revogar exige estado: lista de tokens revogados (por <code>jti</code>) consultada na validação, ou vida muito curta com refresh token revogável. Cada opção troca simplicidade por consulta a estado.</p></details></li>
+<li>401 ou 403?
+<details><summary>Resposta-modelo</summary><p>401 quando a identidade não foi provada; 403 quando foi, mas não tem permissão.</p></details></li>
+</ol>
+
+<h3>Etapa C2 · Outbox e publisher</h3>
+<h4>Leitura completa</h4>
+<p><strong>O problema</strong> é a escrita dupla: cadastrar o investidor no banco <em>e</em> avisar o resto do sistema via broker. Banco e broker não compartilham transação. Se você faz <code>INSERT</code>, <code>COMMIT</code> e depois publica, uma queda entre os dois deixa o dado salvo e o evento perdido. Se publica antes do commit, um rollback deixa um evento falso circulando.</p>
+<p><strong>Transactional Outbox.</strong> Na <em>mesma transação SQL</em> do cadastro, grava-se uma linha numa tabela <code>Outbox</code> (id do evento, tipo, payload, criado em, publicado em nulo). A atomicidade do banco garante que ou existem os dois registros ou nenhum. Um <strong>publisher</strong> separado (no .NET, um <code>BackgroundService</code>) lê as linhas pendentes, publica no RabbitMQ <strong>com publisher confirm</strong> e só depois marca <code>PublicadoEm</code>.</p>
+<p><strong>A garantia é at-least-once, não exactly-once.</strong> Há uma janela: o broker confirmou, o publisher caiu <em>antes</em> do <code>UPDATE</code> que marca publicado; ao reiniciar, publica de novo. O ponto que o checkpoint 1 mostrou fraco: <strong>a duplicata nasce entre o confirm e o UPDATE</strong>, não da falta de confirm. A resposta é tornar o <em>consumidor</em> idempotente, não tentar eliminar a janela no produtor. Com várias instâncias do publisher, a leitura das pendentes precisa de exclusão (<code>SELECT ... WITH (UPDLOCK, READPAST)</code> no SQL Server, ou <code>FOR UPDATE SKIP LOCKED</code> no PostgreSQL) para que duas instâncias não peguem a mesma linha.</p>
+<p>Alternativas: <em>CDC</em> (ler o log de transações, como Debezium) elimina o polling mas acrescenta infraestrutura; <em>polling</em> é mais simples e suficiente para centenas de eventos por segundo.</p>
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que não publicar direto depois do commit?
+<details><summary>Resposta-modelo</summary><p>Porque não há transação entre banco e broker. Uma queda entre os dois perde o evento. A Outbox grava a intenção na mesma transação do dado; a entrega vira um problema separado, repetível.</p></details></li>
+<li>De onde vêm as duplicatas, mesmo com publisher confirm?
+<details><summary>Resposta-modelo</summary><p>Do intervalo entre o confirm do broker e o <code>UPDATE</code> que marca a linha como publicada: se o publisher cair ali, publica de novo. Também de duas instâncias lendo a mesma linha sem lock. A defesa é consumidor idempotente.</p></details></li>
+<li>Outbox dá exactly-once?
+<details><summary>Resposta-modelo</summary><p>Não. Dá at-least-once na entrega. O efeito "exatamente uma vez" vem da combinação com um consumidor idempotente.</p></details></li>
+</ol>
+
+<h3>Etapa C3 · Worker KYC idempotente, DLQ</h3>
+<h4>Leitura completa</h4>
+<p><strong>Consumidor idempotente.</strong> Processar a mesma mensagem duas vezes tem o mesmo efeito que uma. Técnica padrão: cada mensagem carrega um <code>MessageId</code> estável (gerado na Outbox, não no consumidor). O worker guarda os ids processados numa tabela com <strong>índice único</strong> e faz, na <em>mesma transação do efeito</em>, <code>INSERT</code> do id e a mudança de estado. Se o <code>INSERT</code> viola o índice, é duplicata: dá <code>ack</code> e segue. O índice único é a garantia real; um <code>SELECT</code> prévio ("já vi?") tem corrida entre duas entregas simultâneas.</p>
+<p><strong>Dois níveis de idempotência</strong> (outro ponto fraco do checkpoint): <code>Idempotency-Key</code> é um cabeçalho HTTP do <em>cliente da API</em> para que reenviar o mesmo <code>POST</code> não crie dois cadastros; o índice único por <code>MessageId</code> protege o <em>consumidor de mensagens</em>. Resolvem problemas em fronteiras diferentes e se complementam.</p>
+<p><strong>Erro transitório x permanente.</strong> Falha transitória (timeout, banco indisponível) merece nova tentativa; permanente (payload inválido, regra violada) nunca vai passar e deve ir direto para a <strong>DLQ</strong> (dead letter queue), onde alguém investiga. Configurar a fila principal com <code>x-dead-letter-exchange</code> faz o <code>nack(requeue: false)</code> mover a mensagem para a DLQ, preservando o corpo e acrescentando o cabeçalho <code>x-death</code> com o motivo.</p>
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como o worker evita processar a mesma mensagem duas vezes?
+<details><summary>Resposta-modelo</summary><p>Guarda o <code>MessageId</code> numa tabela com índice único, na mesma transação do efeito. Se o insert falha por duplicidade, o worker confirma a mensagem sem repetir o efeito.</p></details></li>
+<li><code>Idempotency-Key</code> ou índice único?
+<details><summary>Resposta-modelo</summary><p>Servem a fronteiras diferentes: a chave protege a API contra reenvio do cliente; o índice por <code>MessageId</code> protege o consumidor contra reentrega do broker. Num sistema com os dois fluxos uso ambos.</p></details></li>
+<li>O que vai para a DLQ e o que se faz com ela?
+<details><summary>Resposta-modelo</summary><p>Mensagens que não podem ser processadas (permanentes) ou que esgotaram as tentativas. O plantão inspeciona o motivo, corrige a causa e reenvia (<em>replay</em>) ou descarta com registro.</p></details></li>
+</ol>
+
+<h3>Etapa D1 · Mini lab de RAG</h3>
+<h4>Leitura completa</h4>
+<p><strong>RAG</strong> (<em>Retrieval-Augmented Generation</em>) responde com base em documentos <em>recuperados</em> no momento da pergunta, em vez de depender só do que o modelo memorizou. Passos: (1) <strong>indexar</strong>: dividir os documentos em trechos (<em>chunks</em>), transformar cada trecho em um vetor com um <em>modelo de embedding</em> e guardar; (2) <strong>recuperar</strong>: transformar a pergunta em vetor e buscar os <em>k</em> trechos mais próximos, em geral por <strong>similaridade do cosseno</strong>; (3) <strong>gerar</strong>: colocar os trechos no prompt e mandar o modelo responder <em>só</em> com eles, citando a fonte e recusando quando o contexto não tem a resposta.</p>
+<p>Três parâmetros mandam: o tamanho do chunk (pequeno demais perde contexto, grande demais dilui a similaridade), o <em>k</em> (poucos trechos perdem a resposta, muitos enchem o prompt de ruído) e o <strong>limiar</strong>, que decide quando recusar. Cada modelo de embedding tem escala própria; calibre o limiar com perguntas dentro e fora do escopo. Um <strong>eval</strong> de poucas perguntas com resposta esperada transforma "parece bom" em número. O laboratório deste módulo faz exatamente isso: veja o <a href="#lab-guiado">Laboratório guiado PE01</a>.</p>
+<p>RAG x fine-tuning: RAG é melhor quando o conhecimento muda, precisa de fonte citável e controle de acesso; fine-tuning ajusta <em>comportamento ou estilo</em>, não é um bom jeito de injetar fatos.</p>
+
+<h3>Pontos que o checkpoint 1 mostrou fracos</h3>
+<table>
+<thead><tr><th>Ponto</th><th>Resposta que passa</th></tr></thead>
+<tbody>
+<tr><td>Origem da duplicata no publisher</td><td>Entre o confirm e o <code>UPDATE</code> (queda do publisher) ou duas instâncias sem lock; não é falta de confirm</td></tr>
+<tr><td><code>down</code> x <code>down -v</code></td><td><code>down</code> preserva volumes nomeados; <code>-v</code> os remove e apaga o banco</td></tr>
+<tr><td><code>Idempotency-Key</code> x índice único</td><td>Fronteiras diferentes: cliente da API x consumidor da fila; complementares</td></tr>
+</tbody></table>
+
+<!-- ============================================ BLOCO 3 -->
+<h2 id="b03">Bloco 3 · Semana 2 (21 a 27/12): retry e DLQ, Kubernetes, RAG em LangChain, CI e system design</h2>
+<p>A semana torna o sistema da semana 1 <strong>resiliente</strong> (A), <strong>orquestrado</strong> (B), repete o RAG com <strong>framework</strong> (C), cria o <strong>pipeline de CI</strong> (D) e treina o primeiro <strong>desenho de sistema</strong> (E). Todas as práticas de código usam o prompt mestre do <a href="#b01">Bloco 1</a>.</p>
+<table>
+<thead><tr><th>Dia sugerido</th><th>Etapa</th><th>Tempo</th><th>Obrigatória?</th></tr></thead>
+<tbody>
+<tr><td>Seg 21 e ter 22/12</td><td>A · Retry com backoff e DLQ</td><td>3 h</td><td>Sim</td></tr>
+<tr><td>Qua 23 e qui 24/12</td><td>B · Kubernetes com kind</td><td>4 h</td><td>Sim</td></tr>
+<tr><td>Sex 25/12 (folga ou leve)</td><td>E · System design 1</td><td>1 h</td><td>Sim</td></tr>
+<tr><td>Sáb 26/12</td><td>C · RAG em LangChain</td><td>2 h</td><td>Pode ir para a semana 3</td></tr>
+<tr><td>Dom 27/12</td><td>D · GitHub Actions (CI)</td><td>2 h</td><td>Pode ir para a semana 3</td></tr>
+</tbody></table>
+<p><strong>Entregáveis da semana:</strong> worker com retry limitado e DLQ; API e worker rodando no kind; mini lab de RAG em LangChain com eval de 6 perguntas; workflow de CI verde; 1 página de system design do onboarding; <code>GLOSSARIO.md</code> atualizado.</p>
+
+<!-- ---------- A -->
+<h3>Etapa A · Retry com backoff e DLQ (3 h)</h3>
+<p><strong>O problema real:</strong> hoje o erro transitório faz <code>nack(requeue: true)</code> depois de 2 s, sem limite. Uma mensagem que sempre falha entra em laço infinito e ocupa o consumidor. A solução de mercado é <strong>espera crescente</strong> com <strong>limite de tentativas</strong> e, só depois, a DLQ.</p>
+
+<h4>A.1 Leitura completa</h4>
+<h5>Dead letter exchange (DLX)</h5>
+<div class="box net">
+<span class="lbl">Fonte: Dead Letter Exchanges (rabbitmq.com/docs/dlx, RabbitMQ 4.x, verificado em 19/12/2026)</span>
+<p>Uma mensagem é <em>dead-lettered</em> (republicada numa exchange) em quatro situações: (1) é rejeitada com <code>basic.reject</code> ou <code>basic.nack</code> com <code>requeue=false</code>; (2) expira por TTL; (3) é descartada porque a fila passou do limite de tamanho; (4) volta mais vezes que o <code>delivery-limit</code> de uma <em>quorum queue</em>. Se a <em>fila inteira</em> expira, as mensagens <strong>não</strong> são dead-lettered.</p>
+</div>
+<p>A DLX é uma exchange comum, de qualquer tipo. Configura-se na <strong>fila de origem</strong> com <code>dead-letter-exchange</code> (e, opcionalmente, <code>dead-letter-routing-key</code>). A documentação recomenda <strong>policy</strong> em vez de <code>x-arguments</code> fixos no código: argumento declarado não pode ser mudado sem redeclarar a fila (e, para mudar, é preciso apagá-la), enquanto policy se atualiza a qualquer momento. Se policy e argumento divergem, o argumento vence. Se a <code>dead-letter-routing-key</code> não for definida, a mensagem segue com a(s) routing key(s) originais.</p>
+<p>O que muda na mensagem ao morrer: o cabeçalho <strong><code>x-death</code></strong> (array, do evento mais recente ao mais antigo) registra <code>queue</code>, <code>reason</code> (<code>rejected</code>, <code>expired</code>, <code>maxlen</code>, <code>delivery_limit</code>), <code>count</code>, <code>time</code>, <code>exchange</code> e <code>routing-keys</code>. Há também <code>x-first-death-queue/-reason/-exchange</code> (nunca mudam) e <code>x-last-death-*</code> (atualizam a cada morte). É dali que o plantão lê "por que esta mensagem está aqui". O <code>expiration</code> original é removido na morte para a mensagem não expirar de novo na fila seguinte.</p>
+<p><strong>Dois cuidados de segurança.</strong> (1) Dead-lettering é uma publicação como outra qualquer e pode falhar; por padrão, em classic queues, a republicação <strong>não usa publisher confirms</strong> internamente, então a mensagem pode ser perdida se a fila de destino não aceitar. Quorum queues oferecem <em>at-least-once dead-lettering</em>. (2) Se a DLX não existir quando a mensagem morrer, ela é <strong>descartada em silêncio</strong>: declare a exchange antes. Também há detecção de <em>ciclo</em>: RabbitMQ descarta a mensagem se ela volta à mesma fila sem nenhuma rejeição no percurso.</p>
+
+<h5>TTL: o relógio da fila de espera</h5>
+<div class="box net">
+<span class="lbl">Fonte: Time-to-Live and Expiration (rabbitmq.com/docs/ttl, verificado em 19/12/2026)</span>
+<p>TTL de mensagem pode ser definido <strong>por fila</strong> (<code>message-ttl</code> em policy ou <code>x-message-ttl</code> na declaração) ou <strong>por mensagem</strong> (propriedade <code>expiration</code>, que é uma <em>string</em> com milissegundos). Valor em milissegundos, inteiro não negativo. Quando há os dois, vale o <strong>menor</strong>.</p>
+</div>
+<p>O servidor garante que mensagem expirada não será entregue ao consumidor, mas só a descarta (ou dead-letter) quando ela chega à <strong>cabeça da fila</strong>. Consequência prática: com TTL <em>por mensagem</em>, uma mensagem de TTL curto atrás de outra de TTL longo fica esperando e continua ocupando recursos e aparecendo nas estatísticas. Por isso o padrão de retry usa <strong>uma fila por degrau</strong> com <code>message-ttl</code> fixo (todas as mensagens da fila têm o mesmo prazo, então a ordem de chegada é também a ordem de vencimento). TTL 0 expira a mensagem ao chegar, a menos que possa ser entregue na hora a um consumidor.</p>
+
+<h5>O padrão de retry por fila com DLX</h5>
+<pre><code>        falha transitória (tentativa 1)
+  investors.kyc ───────────────────────────► investors.retry.5s   (TTL 5 s, DLX = exchange principal)
+       ▲                                              │ expira
+       └──────────────────────────────────────────────┘ volta à fila principal
+
+  tentativa 2 → investors.retry.30s ;  tentativa 3 → investors.retry.2m
+  tentativas esgotadas ou erro permanente → investors.dlq (inspeção humana)</code></pre>
+<p>O consumidor rejeita a mensagem; ela morre na fila principal e vai, via DLX, para a fila de espera com TTL; ao expirar, morre de novo e volta, via a DLX da fila de espera, para a fila principal. A documentação chama isso de <em>dead-letter cycle</em> usado para <strong>delayed retry</strong>. Ela também avisa que, para esse caso de uso, <strong>quorum queues têm suporte nativo a delayed retry</strong>, o que é a abordagem recomendada: não reescreve a mensagem, não corre risco de perda do dead-lettering at-most-once e permite back-off linear por fila e horário de entrega por mensagem. Dead-lettering continua sendo a ferramenta certa para o que <em>não pode</em> ser processado (por exemplo, estourou o <code>delivery-limit</code>). Num projeto novo em quorum queues, avalie primeiro o retry nativo; a variante por filas de espera continua útil para entender o mecanismo e em filas clássicas. Para contar tentativas, use o header <code>x-retry-count</code> republicado pelo consumidor ou leia o <code>count</code> do <code>x-death</code>.</p>
+
+<h5>Backoff, jitter e Polly</h5>
+<p><strong>Backoff exponencial</strong> aumenta a espera a cada tentativa (1 s, 2 s, 4 s, 8 s...) para dar tempo ao serviço dependente de se recuperar. <strong>Jitter</strong> acrescenta aleatoriedade à espera: sem ele, mil clientes que falharam juntos tentam de novo juntos (<em>thundering herd</em>) e derrubam o serviço outra vez.</p>
+<div class="box net">
+<span class="lbl">Fonte: Retry resilience strategy (pollydocs.org, verificado em 19/12/2026)</span>
+<p>O <strong>Polly</strong> é a biblioteca de resiliência do .NET. A estratégia de retry reexecuta o mesmo callback quando ele falha por <code>Exception</code> ou por um resultado marcado como falha. Padrões da <code>RetryStrategyOptions</code>: <code>MaxRetryAttempts = 3</code> (além da chamada original), <code>Delay = 2 s</code>, <code>BackoffType = Constant</code>, <code>UseJitter = false</code>, <code>ShouldHandle</code> = qualquer exceção exceto <code>OperationCanceledException</code>. Os tipos de backoff são <code>Constant</code>, <code>Linear</code> e <code>Exponential</code>; com jitter, soma-se um valor aleatório de ±25% ao atraso, exceto no exponencial, que usa a fórmula <em>decorrelated jitter</em>. <code>MaxDelay</code> limita o atraso calculado.</p>
+</div>
+<pre><code>var retry = new ResiliencePipelineBuilder().AddRetry(new RetryStrategyOptions
+{
+    ShouldHandle = new PredicateBuilder().Handle&lt;SqlException&gt;(e =&gt; e.IsTransient),
+    BackoffType = DelayBackoffType.Exponential,
+    UseJitter = true,
+    MaxRetryAttempts = 3,
+    Delay = TimeSpan.FromMilliseconds(200),
+}).Build();</code></pre>
+<p><strong>O aviso mais importante da documentação:</strong> o retry <em>reexecuta o trabalho</em>, que pode ser aplicado mais de uma vez. Se um <code>POST</code> que cria um recurso tem sucesso no servidor, mas a conexão cai antes da resposta, o retry cria um segundo recurso. Só repita operação <strong>idempotente</strong>, ou torne-a segura com chave única que o receptor usa para detectar duplicata, ou verifique o resultado da tentativa anterior. Use <code>ShouldHandle</code> para limitar o retry a falhas em que se sabe que a operação não surtiu efeito.</p>
+<h5>Retry em memória (Polly) x retry por fila</h5>
+<table>
+<thead><tr><th></th><th>Em memória (Polly)</th><th>Por fila (TTL + DLX)</th></tr></thead>
+<tbody>
+<tr><td>Onde espera</td><td>no processo, segurando a thread/tarefa</td><td>no broker, sem ocupar o consumidor</td></tr>
+<tr><td>Escala de tempo</td><td>milissegundos a poucos segundos</td><td>segundos a minutos</td></tr>
+<tr><td>Se o processo cai</td><td>perde o estado do retry (a mensagem sem ack volta)</td><td>sobrevive: está no broker</td></tr>
+<tr><td>Uso típico</td><td>blip de rede, deadlock de SQL, 503 curto</td><td>dependência fora do ar por minutos</td></tr>
+</tbody></table>
+<p>Na prática usam-se os dois: Polly absorve o soluço curto dentro do processamento; a fila de espera cuida da indisponibilidade mais longa; a DLQ recebe o que sobrar.</p>
+
+<h4>A.2 Prática com o agente</h4>
+<p>Cole o prompt mestre e, em seguida:</p>
+<pre><code>ETAPA A: Retry com backoff e limite de tentativas no Onboarding.KycWorker.
+
+A.1 Diagnóstico: leia KycConsumerWorker.cs. Hoje o erro transitório espera 2s e faz
+nack(requeue=true), sem limite. Explique o problema em até 5 linhas (loop infinito,
+poison message, consumidor bloqueado). NÃO altere código. Proponha 2 alternativas:
+(a) filas de retry com TTL e DLX, com 3 degraus de espera (5s, 30s, 2min);
+(b) contador de tentativas em header x-retry-count com republicação.
+Compare e recomende uma; espere minha escolha.
+A.2 Topologia: implemente a alternativa escolhida. Declare as filas de retry (duráveis,
+com x-message-ttl e x-dead-letter-exchange apontando de volta para o exchange investors
+com routing key investor.created) e mantenha a DLQ final. Documente a topologia em ASCII
+no README.
+A.3 Lógica do worker: em erro transitório, leia x-retry-count e, se for menor que 3,
+republique a mensagem na fila de retry do degrau correspondente com o contador +1,
+preservando MessageId, e dê ack na original; se atingir 3, envie para a DLQ com o motivo
+no header. Erro permanente continua indo direto para a DLQ. Garanta que a idempotência
+por MessageId continua valendo.
+A.4 Polly opcional: pergunte se devo adicionar Polly para um retry curto em memória nas
+chamadas ao SQL (3 tentativas com backoff e jitter) e explique a diferença entre esse
+retry e o retry via fila. Só implemente se eu aprovar.
+A.5 Testes: crie testes xUnit para (1) falha transitória que vira sucesso na 2ª tentativa
+e (2) falha permanente que chega à DLQ após o limite. Mostre como observar pelo
+Management UI (localhost:15672) a mensagem passando pelos degraus.
+A.6 Revisão: diagrama ASCII do novo fluxo, lista das garantias e 5 perguntas de
+entrevista com respostas-modelo curtas.</code></pre>
+
+<h4>A.3 Checklist "terminei etapa A"</h4>
+<ul class="checklist" data-key="PE01-S2-A">
+<li>Explico poison message e por que <code>requeue=true</code> sem limite é perigoso</li>
+<li>Vejo no Management UI a mensagem passar pelas filas de retry e chegar à DLQ</li>
+<li>Os dois testes passam (<code>dotnet test</code>)</li>
+<li>Sei dizer a diferença entre retry em memória (Polly) e retry por fila</li>
+<li><code>docs/GLOSSARIO.md</code> tem verbetes como backoff, DLX, TTL, poison message e Polly</li>
+</ul>
+
+<h4>A.4 Perguntas de entrevista</h4>
+<ol>
+<li>Por que não fazer <code>nack(requeue: true)</code> em laço? O que é uma poison message?
+<details><summary>Resposta-modelo</summary><p>A mensagem volta ao início da fila e é reentregue sem fim, consumindo CPU e atrasando as demais. Poison message é a que <em>nunca</em> será processada com sucesso (payload inválido, bug). A saída é limitar tentativas, esperar com backoff entre elas e mandar para uma DLQ ao esgotar.</p></details></li>
+<li>Retry em memória ou retry por fila?
+<details><summary>Resposta-modelo</summary><p>Em memória para falhas curtas (milissegundos a segundos) dentro do mesmo processamento; por fila para indisponibilidade de minutos, porque a espera fica no broker e sobrevive a reinício do consumidor. Normalmente combino os dois.</p></details></li>
+<li>Para que serve o jitter?
+<details><summary>Resposta-modelo</summary><p>Para desincronizar as tentativas. Sem jitter, todos os clientes que falharam juntos tentam juntos e sobrecarregam de novo a dependência que acabou de voltar.</p></details></li>
+<li>Depois de 3 tentativas a mensagem foi para a DLQ. O que o plantão faz?
+<details><summary>Resposta-modelo</summary><p>Lê o <code>x-death</code> (motivo, fila de origem, contagem) e o corpo; classifica: bug de código, dado inválido ou dependência que estava fora. Corrige a causa, faz <em>replay</em> controlado para a fila principal (o consumidor é idempotente) e registra o incidente. Alerta de profundidade da DLQ avisa que há trabalho.</p></details></li>
+<li>O retry pode causar duplicata? Como evitar?
+<details><summary>Resposta-modelo</summary><p>Pode, porque reexecuta o trabalho que talvez já tenha surtido efeito. Evito com operação idempotente: <code>MessageId</code> com índice único no consumidor e <code>Idempotency-Key</code> na API.</p></details></li>
+</ol>
+
+<!-- ---------- B -->
+<h3>Etapa B · Kubernetes com kind (4 h)</h3>
+<p><strong>Objetivo:</strong> rodar API, worker, RabbitMQ e SQL Server num cluster local e entender o que o Kubernetes resolve que o Compose não resolve: réplicas, auto-recuperação, probes, rollout e rollback, configuração e segredos fora da imagem.</p>
+<p><strong>Aviso de recursos:</strong> SQL Server pede cerca de 2 GB de memória. Se o WSL ficar lento, crie <code>C:\Users\&lt;você&gt;\.wslconfig</code> com <code>[wsl2]</code> e <code>memory=8GB</code>, e rode <code>wsl --shutdown</code> no PowerShell antes de reabrir. Com GPU e Ollama no mesmo equipamento, feche o Ollama durante esta etapa.</p>
+
+<h4>B.1 Leitura completa</h4>
+<div class="box net">
+<span class="lbl">Fonte: Learn Kubernetes Basics (kubernetes.io, verificado em 19/12/2026)</span>
+<p>O tutorial oficial tem seis módulos: criar um cluster, implantar um app, explorar o app, expor o app, escalar e atualizar. Os objetivos: implantar uma aplicação em contêiner, escalar, atualizar com nova versão e depurar. Trabalhe os seis módulos com o cluster do kind no lugar do Minikube.</p>
+</div>
+<h5>O modelo mental</h5>
+<p>Kubernetes é um <strong>sistema de controle declarativo</strong>. Você descreve o <em>estado desejado</em> ("3 réplicas da imagem X") num YAML; controladores comparam o estado desejado com o real, o tempo todo, e agem para igualá-los. Por isso apagar um pod não derruba o serviço: o controlador vê 2 de 3 e cria outro.</p>
+<ul>
+<li><strong>Cluster:</strong> um <em>control plane</em> (API server, scheduler, controladores, <code>etcd</code> com o estado) e <em>nós</em> que executam os pods (cada nó roda <code>kubelet</code> e um runtime de contêiner).</li>
+<li><strong>Pod:</strong> menor unidade; um ou mais contêineres que compartilham rede (mesmo IP) e volumes. Pods são <em>efêmeros</em>: nascem e morrem, o IP muda.</li>
+<li><strong>Deployment:</strong> mantém N réplicas de um pod por meio de um ReplicaSet e faz <em>rollout</em> gradual (<code>RollingUpdate</code>) ao mudar a imagem, com <code>rollout undo</code> para voltar. Use Deployment, não pod avulso.</li>
+<li><strong>Service:</strong> nome DNS e IP estáveis na frente de um conjunto de pods (selecionados por <em>labels</em>). Tipos: <code>ClusterIP</code> (interno, padrão), <code>NodePort</code>, <code>LoadBalancer</code>. A API chama <code>rabbitmq</code> e o Service roteia.</li>
+<li><strong>ConfigMap e Secret:</strong> configuração fora da imagem, injetada por variável de ambiente ou arquivo. <em>Secret é codificado em Base64, não criptografado</em> por padrão: quem lê o Secret lê o valor. Proteção real vem de RBAC, criptografia em repouso no <code>etcd</code> e cofre externo.</li>
+<li><strong>Namespace:</strong> separação lógica de recursos.</li>
+<li><strong>Probes:</strong> <em>liveness</em> (reiniciar se travou), <em>readiness</em> (só recebe tráfego quando pronto) e <em>startup</em> (dá tempo a quem demora a subir).</li>
+<li><strong>Requests e limits:</strong> <em>request</em> é o que o scheduler reserva ao escolher o nó; <em>limit</em> é o teto. Estourar o limite de memória causa <code>OOMKilled</code>; estourar o de CPU causa <em>throttling</em>.</li>
+</ul>
+<h5>kind</h5>
+<div class="box net">
+<span class="lbl">Fonte: kind Quick Start (kind.sigs.k8s.io, versão estável v0.33.0 em 19/12/2026)</span>
+<p>O kind (<em>Kubernetes in Docker</em>) cria um cluster usando <strong>contêineres Docker como nós</strong>. Não exige o <code>kubectl</code>, mas os exemplos sim. Instalação em Linux x86_64 a partir do binário oficial:</p>
+</div>
+<pre><code>[ $(uname -m) = x86_64 ] &amp;&amp; curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
+chmod +x ./kind
+sudo mv ./kind /usr/local/bin/kind
+kind version</code></pre>
+<p>Dois comportamentos que pegam quem chega do Docker: (1) o cluster <strong>não enxerga as imagens do Docker da máquina</strong>, porque os nós são contêineres com o próprio runtime; é preciso carregá-las com <code>kind load docker-image minha-api:1.0 --name onboarding</code>. (2) Com tag <code>:latest</code> o Kubernetes assume <code>imagePullPolicy: Always</code> e tenta baixar de um registry que não existe; use tag explícita e <code>imagePullPolicy: IfNotPresent</code>. O contexto do <code>kubectl</code> criado se chama <code>kind-&lt;nome&gt;</code>.</p>
+<h5>Compose x Kubernetes</h5>
+<table>
+<thead><tr><th>Necessidade</th><th>Compose</th><th>Kubernetes</th></tr></thead>
+<tbody>
+<tr><td>Subir 4 serviços numa máquina</td><td>ótimo, 1 arquivo</td><td>excesso de cerimônia</td></tr>
+<tr><td>Réplicas e balanceamento</td><td>manual</td><td>Deployment + Service</td></tr>
+<tr><td>Auto-recuperação</td><td><code>restart:</code> simples</td><td>controladores + probes</td></tr>
+<tr><td>Rollout gradual e rollback</td><td>não nativo</td><td><code>rollout</code> / <code>undo</code></td></tr>
+<tr><td>Vários nós e escalonamento por recurso</td><td>não</td><td>scheduler, requests e limits</td></tr>
+<tr><td>Segredo e config por ambiente</td><td>arquivos <code>.env</code></td><td>Secret, ConfigMap, namespaces, RBAC</td></tr>
+</tbody></table>
+<p>Quando <strong>não</strong> usar: poucos serviços, uma máquina, equipe sem quem opere o cluster. O custo operacional do Kubernetes é real; Compose, ou um serviço gerenciado de contêineres, pode bastar.</p>
+
+<h4>B.2 Prática com o agente</h4>
+<p>Cole o prompt mestre e depois:</p>
+<pre><code>ETAPA B: Rodar o projeto em Kubernetes local com kind.
+
+B.1 Ferramentas: verifique se kind e kubectl estão instalados no WSL (kind version,
+kubectl version --client). Se faltar, mostre os comandos oficiais de instalação para Linux
+x86_64, explique cada um e peça minha confirmação antes de rodar. O Docker precisa estar
+acessível no WSL.
+B.2 Cluster: crie um cluster kind chamado onboarding (kind create cluster --name
+onboarding). Explique o que o kind criou (um contêiner que é o nó do cluster) e como
+confirmar com kubectl get nodes e docker ps.
+B.3 Imagens: construa as imagens da API e do worker e carregue-as no cluster com kind load
+docker-image. Explique por que o cluster não enxerga as imagens do Docker da máquina por
+padrão e por que usamos imagePullPolicy: IfNotPresent com tag explícita (nunca :latest).
+B.4 Manifestos: crie a pasta k8s/ com YAMLs separados: namespace onboarding; ConfigMap
+(hosts e nomes de fila); Secret (SA_PASSWORD, JWT_KEY, credenciais do RabbitMQ; não
+versionar valores reais, versione um secret.example.yaml); Deployment e Service do
+sqlserver (volume emptyDir é aceitável no laboratório, explique o limite); Deployment e
+Service do rabbitmq; Deployment e Service da api; Deployment do kyc-worker. Defina
+requests e limits modestos.
+B.5 Probes: adicione readinessProbe e livenessProbe à API (crie GET /health se não
+existir) e explique a diferença. Faça API e worker esperarem as dependências (initContainer
+ou retry de conexão; explique a escolha).
+B.6 Subir: kubectl apply -f k8s/ e acompanhar com kubectl get pods -n onboarding -w. Para
+chamar a API: kubectl port-forward -n onboarding svc/api 8080:8080. Teste o fluxo ponta a
+ponta (token, POST /investors, ver o worker aprovar o KYC nos logs).
+B.7 Experimentos: (a) escale a API para 2 réplicas e observe; (b) apague um pod da API e
+veja o Deployment recriar; (c) quebre de propósito uma variável do ConfigMap, observe
+CrashLoopBackOff, diagnostique com kubectl describe e kubectl logs, e corrija; (d) faça um
+rollout com nova tag e um rollback (kubectl rollout undo).
+B.8 Revisão: diagrama ASCII do cluster, tabela "compose vs Kubernetes" e 5 perguntas de
+entrevista.</code></pre>
+
+<h4>B.3 Comandos para ter na mão</h4>
+<pre><code>kubectl get pods -n onboarding
+kubectl describe pod &lt;nome&gt; -n onboarding
+kubectl logs &lt;pod&gt; -n onboarding --tail=50
+kubectl logs -l app=kyc-worker -n onboarding -f
+kubectl scale deployment api --replicas=2 -n onboarding
+kubectl rollout status deployment/api -n onboarding
+kubectl rollout undo deployment/api -n onboarding
+kind delete cluster --name onboarding   # remove o cluster inteiro</code></pre>
+<p>O último comando destrói o cluster; use só para recomeçar do zero.</p>
+
+<h4>B.4 Roteiro de diagnóstico de CrashLoopBackOff</h4>
+<ol>
+<li><code>kubectl get pods</code>: confirme o estado e o número de <code>RESTARTS</code>.</li>
+<li><code>kubectl describe pod</code>: leia <em>Events</em> no fim e <em>Last State</em> (<code>Reason</code>, <code>Exit Code</code>). <code>OOMKilled</code> aponta limite de memória; <code>Exit Code 1</code> costuma ser exceção da aplicação; falha de <em>probe</em> aparece nos eventos.</li>
+<li><code>kubectl logs &lt;pod&gt; --previous</code>: o log do contêiner que acabou de morrer (o atual mal começou).</li>
+<li>Confira ConfigMap e Secret referenciados (nome da chave, valor), imagem e tag, e se a dependência (banco, broker) está pronta.</li>
+<li>Corrija, <code>kubectl apply</code> e observe com <code>-w</code>.</li>
+</ol>
+
+<h4>B.5 Checklist "terminei etapa B"</h4>
+<ul class="checklist" data-key="PE01-S2-B">
+<li>Explico Pod, Deployment, Service, ConfigMap e Secret com as minhas palavras</li>
+<li>A API e o worker rodam no kind e o fluxo ponta a ponta funciona</li>
+<li>Vi um pod ser recriado depois de apagado e fiz um rollback</li>
+<li>Sei diagnosticar CrashLoopBackOff com <code>describe</code> e <code>logs</code></li>
+<li>Sei dizer o que o Kubernetes dá a mais que o Compose, e quando o Compose basta</li>
+</ul>
+
+<h4>B.6 Perguntas de entrevista</h4>
+<ol>
+<li>Qual a diferença entre Pod e Deployment?
+<details><summary>Resposta-modelo</summary><p>Pod é a unidade de execução, efêmera, sem garantia de reposição. Deployment declara o estado desejado (N réplicas, imagem) e um controlador recria pods e faz rollout e rollback. Em aplicação uso Deployment.</p></details></li>
+<li>Liveness x readiness: o que acontece quando cada uma falha?
+<details><summary>Resposta-modelo</summary><p>Liveness falha: o kubelet reinicia o contêiner. Readiness falha: o pod sai dos endpoints do Service e para de receber tráfego, sem reiniciar. Readiness protege durante a subida e picos; liveness trata travamentos.</p></details></li>
+<li>Como separa configuração e segredos da imagem? Secret é criptografia?
+<details><summary>Resposta-modelo</summary><p>ConfigMap para configuração e Secret para credencial, injetados como variável ou arquivo. Secret é só Base64 por padrão: precisa de RBAC restrito, criptografia em repouso e, idealmente, cofre externo. A imagem fica igual em todos os ambientes.</p></details></li>
+<li>Um pod entrou em CrashLoopBackOff. Qual a investigação?
+<details><summary>Resposta-modelo</summary><p><code>get pods</code>, <code>describe</code> (eventos, último estado, exit code, OOMKilled), <code>logs --previous</code>, depois ConfigMap, Secret, imagem e dependências. Corrijo e acompanho o rollout.</p></details></li>
+<li>Quando não vale a pena usar Kubernetes?
+<details><summary>Resposta-modelo</summary><p>Poucos serviços numa máquina, sem necessidade de escala ou alta disponibilidade, equipe pequena sem experiência para operar. Nesses casos Compose ou um serviço gerenciado de contêineres tem custo total menor.</p></details></li>
+<li>Por que a imagem local não aparece no cluster do kind?
+<details><summary>Resposta-modelo</summary><p>Os nós são contêineres com o próprio runtime e não compartilham o cache de imagens do Docker do host. Carrego com <code>kind load docker-image</code> e uso tag explícita com <code>IfNotPresent</code>.</p></details></li>
+</ol>
+
+<!-- ---------- C -->
+<h3>Etapa C · RAG em LangChain (2 h; pode ir para a semana 3)</h3>
+<p><strong>Objetivo:</strong> refazer o mini lab de RAG (feito em Python puro com Ollama, veja o <a href="#lab-guiado">laboratório</a>) com <strong>LangChain</strong> e medir com o mesmo eval de 6 perguntas. Assim você sabe dizer o que o framework acrescenta e o que ele esconde.</p>
+
+<h4>C.1 Leitura completa</h4>
+<div class="box warn">
+<span class="lbl">Versão e API: alto risco de mudança</span>
+<p>O LangChain mudou de forma entre versões e a documentação oficial (<code>docs.langchain.com</code>, seção Python) foi reorganizada; em 19/12/2026 a página de tutorial de RAG redirecionava para a variante com <em>Deep Agents</em>, cujo roteiro de seções é: carregar documentos, dividir, escolher o modelo de embeddings, guardar num <em>vector store</em>, construir o agente e executá-lo, com uma seção de considerações de segurança. Por isso o texto abaixo ensina os <strong>conceitos estáveis</strong>, e o prompt da etapa manda o agente <strong>conferir os nomes de pacotes e classes na versão instalada</strong> antes de escrever código.</p>
+</div>
+<p>Um pipeline de RAG em LangChain é a sequência das peças que você já escreveu à mão:</p>
+<table>
+<thead><tr><th>Peça</th><th>No lab em Python puro</th><th>No LangChain</th></tr></thead>
+<tbody>
+<tr><td><em>Document loader</em></td><td>dicionário <code>DOCUMENTOS</code></td><td>loaders (arquivo, web, PDF...) que devolvem objetos <code>Document</code> com texto e <em>metadata</em></td></tr>
+<tr><td><em>Text splitter</em> (chunking)</td><td>um documento = um trecho</td><td>splitters com <code>chunk_size</code> e <code>chunk_overlap</code> (o <em>overlap</em> repete o fim de um trecho no início do próximo para não cortar uma ideia ao meio)</td></tr>
+<tr><td><em>Embeddings</em></td><td><code>/api/embed</code> do Ollama</td><td>classe de embeddings da integração (para Ollama, o pacote <code>langchain-ollama</code>)</td></tr>
+<tr><td><em>Vector store</em></td><td>lista de pares nome/vetor + cosseno</td><td>armazenamento de vetores com busca por similaridade (em memória, Chroma, pgvector...)</td></tr>
+<tr><td><em>Retriever</em></td><td>função <code>buscar</code> com <code>top_k</code></td><td>interface <em>retriever</em> (por exemplo, <code>as_retriever(search_kwargs={"k": 2})</code>)</td></tr>
+<tr><td><em>Prompt template</em></td><td>strings montadas à mão</td><td>template com variáveis (<code>{context}</code>, <code>{question}</code>)</td></tr>
+<tr><td>Modelo de chat</td><td><code>/api/chat</code></td><td>classe de chat da integração (para Ollama, <code>ChatOllama</code>)</td></tr>
+<tr><td>Encadeamento</td><td>funções chamadas em sequência</td><td><em>Runnables</em> compostos com o operador <code>|</code> (<em>LCEL</em>): <code>prompt | modelo | parser</code></td></tr>
+</tbody></table>
+<p><strong>O que o framework acrescenta:</strong> componentes intercambiáveis (troca de vector store ou modelo com pouca mudança), ecossistema de integrações, streaming, observabilidade e a base para agentes e grafos (LangGraph, semanas 3 a 5). <strong>O que esconde:</strong> o que realmente vai no prompt, a escolha de limiar e de recusa (você precisa reimplementá-la), e a depuração fica atrás de camadas. Uma regra útil de entrevista: <em>entenda o pipeline sem o framework, use o framework onde ele economiza trabalho</em>.</p>
+<p><strong>Segurança.</strong> Documento recuperado entra no prompt: um texto malicioso no corpus pode conter instruções (<em>prompt injection indireta</em>). Trate o conteúdo recuperado como dado, restrinja o que o agente pode fazer com ele e respeite a permissão de quem pergunta.</p>
+
+<h4>C.2 Prática com o agente</h4>
+<p>O agente trabalha na pasta do mini lab. Cole o prompt mestre (ajustando o CONTEXTO: aqui o projeto é Python, sem .NET) e depois:</p>
+<pre><code>ETAPA C: Refazer o mini lab de RAG em LangChain, com Ollama local (GPU de 6 GB).
+
+C.1 Leia o rag_lab (código, corpus e eval de 6 perguntas). Resuma como funciona hoje
+(embeddings, similaridade, limiar, geração). Modelos atuais: chat qwen3.5:4b, embedding
+bge-m3, com think=false. Confirme com ollama list o que está instalado. NÃO altere nada ainda.
+C.2 Ambiente: crie um venv e instale somente langchain, langchain-ollama,
+langchain-community e langchain-text-splitters (confirme os nomes de pacote e as versões
+atuais antes de instalar). Registre em requirements.txt.
+C.3 Pipeline: carregue os documentos, divida em chunks (explique chunk_size e overlap e
+teste dois valores), gere embeddings com OllamaEmbeddings, guarde num vector store em
+memória (ou Chroma, se eu aprovar) e crie um retriever com k configurável.
+C.4 Cadeia: monte prompt template + ChatOllama + parser, encadeando com LCEL. O prompt
+deve mandar recusar quando o contexto não tiver a resposta.
+C.5 Eval: rode as 6 perguntas e gere uma tabela com: pergunta, trechos recuperados (ids),
+resposta e as notas: recuperação acertou? resposta fiel ao contexto? recusa correta quando
+não há resposta? Compare com os números do rag_lab em Python puro.
+C.6 Revisão: explique o que o LangChain adicionou (abstrações, troca de componentes) e o
+que escondeu (menos controle e depuração mais difícil). Dê 5 perguntas de entrevista sobre
+RAG e LangChain.</code></pre>
+
+<h4>C.3 Checklist "terminei etapa C"</h4>
+<ul class="checklist" data-key="PE01-S2-C">
+<li>O pipeline LangChain responde às 6 perguntas e recusa quando não há contexto</li>
+<li>Tenho a tabela de eval e sei comparar com a versão em Python puro</li>
+<li>Sei explicar chunking, overlap, k e limiar em 1 minuto</li>
+<li>O glossário tem RAG, embeddings, retriever, LCEL, chunking e vector store</li>
+</ul>
+
+<h4>C.4 Perguntas de entrevista</h4>
+<ol>
+<li>Explique RAG em 30 segundos e diga quando preferir RAG a fine-tuning.
+<details><summary>Resposta-modelo</summary><p>RAG busca, no momento da pergunta, trechos relevantes de uma base de documentos e manda o modelo responder só com eles, citando a fonte. Prefiro RAG quando o conhecimento muda, precisa de fonte rastreável ou de controle de acesso; fine-tuning serve para ajustar estilo e comportamento, não para injetar fatos.</p></details></li>
+<li>Como o tamanho do chunk e o <em>k</em> afetam a qualidade?
+<details><summary>Resposta-modelo</summary><p>Chunk pequeno perde contexto; grande dilui a similaridade e gasta prompt. <em>k</em> baixo perde a resposta; alto traz ruído e custo. Calibro os dois com o eval, não por intuição.</p></details></li>
+<li>Como você mede se um RAG está bom?
+<details><summary>Resposta-modelo</summary><p>Conjunto de perguntas com fonte esperada: mede se a <em>recuperação</em> trouxe a fonte certa e se a <em>resposta</em> é fiel ao contexto; inclui perguntas fora do escopo para medir a recusa correta. Comparo configurações pelo mesmo conjunto.</p></details></li>
+<li>Vantagens e riscos de usar LangChain em vez de chamar as APIs direto?
+<details><summary>Resposta-modelo</summary><p>Vantagens: componentes trocáveis, integrações, base para agentes. Riscos: abstração que esconde o prompt real, mudanças frequentes de API e depuração mais difícil. Entendo o pipeline à mão e uso o framework onde economiza trabalho.</p></details></li>
+</ol>
+
+<!-- ---------- D -->
+<h3>Etapa D · GitHub Actions, CI (2 h; pode ir para a semana 3)</h3>
+<p><strong>Objetivo:</strong> a cada <code>push</code> e <code>pull_request</code>, o GitHub compila e roda os testes sozinho, incluindo o teste com Testcontainers. É a base do CI/CD que cresce nas semanas 3 a 5 (imagem no GHCR, ambientes, evals no CI).</p>
+
+<h4>D.1 Leitura completa</h4>
+<div class="box net">
+<span class="lbl">Fonte: Understanding GitHub Actions (docs.github.com, verificado em 19/12/2026)</span>
+<p>GitHub Actions é a plataforma de CI/CD do GitHub: automatiza build, teste e implantação, e também reage a outros eventos do repositório (por exemplo, rotular uma issue nova).</p>
+</div>
+<ul>
+<li><strong>Workflow:</strong> processo automatizado definido por um arquivo YAML em <code>.github/workflows/</code>. Um repositório pode ter vários. Dispara por <em>evento</em>, agenda ou manualmente.</li>
+<li><strong>Evento:</strong> atividade que dispara o workflow: <code>push</code>, <code>pull_request</code>, <code>schedule</code>, <code>workflow_dispatch</code> (manual), chamada via API.</li>
+<li><strong>Job:</strong> conjunto de steps executados no <strong>mesmo runner</strong>. Por padrão, jobs <em>não têm dependência</em> e rodam em paralelo; <code>needs:</code> cria dependência. Uma <strong>matrix</strong> repete o mesmo job com combinações de variáveis (versão do .NET, sistema operacional).</li>
+<li><strong>Step:</strong> um comando de shell ou uma <em>action</em>. Os steps de um job rodam em ordem e compartilham o sistema de arquivos do runner, então um step compila e o seguinte testa o que foi compilado.</li>
+<li><strong>Action:</strong> extensão reutilizável (<code>actions/checkout</code>, <code>actions/setup-dotnet</code>, <code>actions/cache</code>).</li>
+<li><strong>Runner:</strong> o servidor que executa o job, um job por vez. O GitHub fornece Ubuntu, Windows e macOS; <strong>cada execução usa uma máquina virtual nova</strong>, daí a necessidade de cache explícito. Também há runners próprios (<em>self-hosted</em>) para hardware ou rede específicos.</li>
+</ul>
+<h5>Um workflow de CI para .NET</h5>
+<pre><code>name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - run: dotnet restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release</code></pre>
+<p>Leia assim: o <code>on</code> diz <em>quando</em>; <code>permissions: contents: read</code> aplica o menor privilégio ao token do workflow; o <code>key</code> do cache muda quando qualquer <code>.csproj</code> muda (hash), e o <code>restore-keys</code> permite aproveitar o cache mais próximo quando não há acerto exato; <code>--no-restore</code> e <code>--no-build</code> evitam repetir trabalho já feito. <strong>As versões das actions (<code>@v4</code>) mudam:</strong> confira a atual no repositório de cada action, e para mais rigor fixe por SHA do commit. O Testcontainers precisa de Docker, que já vem nos runners Ubuntu.</p>
+<p><strong>Segredos:</strong> o CI de testes unitários e de integração com Testcontainers <em>não precisa de nenhum segredo</em>. Quando precisar (publicar imagem, implantar), use <em>secrets</em> do repositório (<code>${{ secrets.NOME }}</code>), que não aparecem nos logs, e prefira autenticação por identidade federada (OIDC) a chaves de longa duração. Em PRs vindos de forks, secrets não são entregues, de propósito.</p>
+<p><strong>Bloqueio de merge:</strong> o <em>status check</em> (o selo verde ou vermelho no PR) só impede o merge se a branch tiver <em>branch protection</em> (ou ruleset) exigindo esse check. Sem a regra, o vermelho é só informativo.</p>
+<p><strong>CI, CD e CD:</strong> <em>integração contínua</em> é compilar e testar cada mudança; <em>entrega contínua</em> deixa todo build aprovado pronto para ir a produção com um clique; <em>implantação contínua</em> vai a produção sozinha quando os testes passam.</p>
+
+<h4>D.2 Prática com o agente</h4>
+<p>Se o repositório ainda não está no GitHub, o primeiro passo é seu: crie um repositório <strong>privado</strong> vazio e conecte (<code>git remote add origin ...</code>). O agente não faz push sem você pedir.</p>
+<pre><code>ETAPA D: CI com GitHub Actions para o investor-onboarding-events.
+
+D.1 Leia a estrutura, a solution, a versão do .NET nos .csproj (TargetFramework) e como os
+testes rodam (Testcontainers exige Docker). Resuma. NÃO crie nada ainda.
+D.2 Crie .github/workflows/ci.yml disparado em push e pull_request para a branch
+principal: checkout, setup-dotnet com a versão do projeto, dotnet restore, dotnet build
+--no-restore -c Release e dotnet test --no-build -c Release. Use actions oficiais com
+versão fixada (confirme as versões atuais). Explique cada linha do YAML.
+D.3 Cache: adicione cache dos pacotes NuGet com chave baseada em hash dos .csproj (e
+explique a chave e o restore-keys). Meça (ou estime) o ganho.
+D.4 Falha de propósito: crie uma branch, quebre um teste, abra mentalmente o PR e mostre o
+que apareceria como vermelho; depois corrija. Explique como bloquear merge com check
+vermelho (branch protection) sem aplicar nada no GitHub.
+D.5 Segredos: explique por que não vai nenhum segredo no workflow e como seriam usados
+secrets do repositório caso necessário.
+D.6 Revisão: lista dos próximos passos do pipeline (imagem no GHCR, deploy em ambiente com
+aprovação) e 5 perguntas de entrevista.</code></pre>
+
+<h4>D.3 Checklist "terminei etapa D"</h4>
+<ul class="checklist" data-key="PE01-S2-D">
+<li>O workflow roda verde no GitHub depois de um <code>git push</code></li>
+<li>Vi um teste quebrado deixar o pipeline vermelho e corrigi</li>
+<li>Sei explicar workflow, job, step e runner sem consultar</li>
+<li>O glossário tem CI, CD, GitHub Actions, runner, cache e status check</li>
+</ul>
+
+<h4>D.4 Perguntas de entrevista</h4>
+<ol>
+<li>Diferença entre integração, entrega e implantação contínuas?
+<details><summary>Resposta-modelo</summary><p>Integração: compilar e testar cada mudança. Entrega: todo build aprovado fica pronto para produção, com decisão humana para liberar. Implantação: vai para produção automaticamente quando passa.</p></details></li>
+<li>Como acelera um pipeline lento?
+<details><summary>Resposta-modelo</summary><p>Cache de dependências, jobs em paralelo, testes mais rápidos primeiro (<em>fail fast</em>), imagens de build enxutas, rodar só o que mudou e evitar repetir restore e build entre jobs. Antes, meço onde está o tempo.</p></details></li>
+<li>Como trata segredos num pipeline?
+<details><summary>Resposta-modelo</summary><p>Secrets do repositório ou do ambiente, nunca no YAML; menor privilégio no token; identidade federada (OIDC) em vez de chave de longa duração; segredos de produção só em ambientes com aprovação.</p></details></li>
+<li>Um teste passa local e falha no CI. Como investiga?
+<details><summary>Resposta-modelo</summary><p>Comparo ambiente (versão do SDK, variáveis, fuso, ordem dos testes, dependência de rede ou de estado), leio o log do runner e reproduzo na mesma imagem. Causas comuns: teste que depende de ordem ou de horário, diferença de versão e arquivo não versionado.</p></details></li>
+<li>O check está vermelho e mesmo assim deu para fazer merge. Por quê?
+<details><summary>Resposta-modelo</summary><p>Porque o check não é obrigatório: falta branch protection ou ruleset exigindo-o.</p></details></li>
+</ol>
+
+<!-- ---------- E -->
+<h3>Etapa E · System design 1: onboarding de investidores (1 h)</h3>
+<p>Esta etapa não usa o agente. Use o método de cinco passos abaixo.</p>
+<h4>E.1 Leitura completa: o método de cinco passos</h4>
+<ol>
+<li><strong>Requisitos.</strong> Funcionais (cadastrar, verificar documentos, aprovar ou bloquear, notificar) e não funcionais (disponibilidade, latência, consistência, auditoria, LGPD). Pergunte escala e prioridade antes de desenhar. Defina o que está <em>fora</em> do escopo.</li>
+<li><strong>Estimativa.</strong> Ordem de grandeza: cadastros por dia e no pico, tamanho do documento, armazenamento por ano, mensagens por segundo. Estimativa serve para decidir <em>se</em> precisa de fila, de partição ou de cache, não para precisão.</li>
+<li><strong>API e dados.</strong> Endpoints (<code>POST /investors</code> com <code>Idempotency-Key</code>, <code>GET /investors/{id}</code>), entidades (Investidor, Documento, VerificaçãoKYC, EventoOutbox) e chaves. Escolha o armazenamento com justificativa.</li>
+<li><strong>Arquitetura.</strong> API, banco com Outbox, publisher, broker, worker de KYC, armazenamento de documentos, serviço externo de KYC, notificações. Desenhe o caminho feliz e depois as falhas.</li>
+<li><strong>Gargalos e falhas.</strong> O que quebra primeiro? Idempotência, retry com backoff, DLQ, circuit breaker para o serviço externo, filas para absorver pico, escala horizontal dos workers, observabilidade (métricas, traces, alertas).</li>
+</ol>
+<p>Blocos reutilizáveis: <em>fila</em> para desacoplar e absorver picos (ao custo de consistência eventual); <em>banco com Outbox</em> para atomicidade entre dado e evento; <em>resiliência</em> (timeout, retry com jitter, circuit breaker, bulkhead, DLQ); <em>cache</em> para leitura repetida (e a pergunta de invalidação).</p>
+<h4>E.2 Roteiro de 1 hora</h4>
+<ol>
+<li>Releia o método e os blocos acima (15 min).</li>
+<li>Num papel ou arquivo, responda o caso <strong>onboarding de investidores</strong> nos 5 passos (30 min). Você já construiu o núcleo: use o sistema da semana 1 como base.</li>
+<li>Em voz alta, explique o desenho em 5 minutos (15 min).</li>
+</ol>
+<p>Perguntas de aprofundamento para responder por escrito:</p>
+<ol>
+<li>E se o serviço de KYC externo ficar fora do ar por 1 hora?
+<details><summary>Resposta-modelo</summary><p>O cadastro é aceito e fica em estado "pendente de KYC"; a mensagem espera nas filas de retry com backoff e jitter, com circuit breaker no cliente do KYC para não martelar o serviço. A fila absorve o acúmulo e o worker retoma ao voltar. Alerta se a idade da mensagem mais antiga passar do limite. Tradeoff: o usuário recebe resultado assíncrono, não imediato.</p></details></li>
+<li>E se chegarem 10 mil cadastros por minuto?
+<details><summary>Resposta-modelo</summary><p>São cerca de 170 por segundo na média. A API grava na Outbox (barato) e responde 202; escala-se a API horizontalmente atrás de balanceador, vários workers consomem em paralelo (consumidores concorrentes com prefetch calibrado), o publisher usa lote com confirms, o banco ganha índices e, se preciso, partição. Gargalo provável: o serviço externo de KYC; limite de taxa e fila protegem.</p></details></li>
+<li>Como evitar cadastro duplicado?
+<details><summary>Resposta-modelo</summary><p>Na API, <code>Idempotency-Key</code> do cliente e restrição única de negócio (por exemplo, documento de identificação normalizado). No consumo, índice único por <code>MessageId</code>. Duas camadas, porque a duplicata pode vir do cliente ou da reentrega do broker.</p></details></li>
+</ol>
+
+<h3>Fechamento da semana 2</h3>
+<p>Ao fim da semana vem o <strong>checkpoint 2</strong>: 10 perguntas sobre retry e DLQ, Kubernetes, RAG com LangChain, CI e system design, com nota de 1 a 5. Média 3,5 ou mais mantém o ritmo. Se a semana apertar, feche A, B e E; C e D passam para a semana 3, sem culpa: o prazo final de 29/1 está protegido pelo buffer da semana 8.</p>
+
+<!-- ============================================ BLOCO 4 -->
+<h2 id="b04">Bloco 4 · Semanas 3 a 7: calendário, entregáveis e o que cada semana fecha</h2>
+<p>Depois da semana 2, o plano segue o roteiro abaixo até <strong>29/1/2027</strong>. As datas são <em>previsão</em>: o atraso da semana 1 já foi absorvido uma vez, e a programação detalhada de cada semana é fixada no fechamento da anterior, com a mesma estrutura do Bloco 3 (leitura completa, prompts do zero com glossário, checklist e perguntas). Quando cada guia semanal ficar pronto, o bloco correspondente deste módulo ganha o texto de estudo completo, no mesmo formato.</p>
+<table>
+<thead><tr><th>Semana</th><th>Foco</th><th>Entregável que a semana fecha</th></tr></thead>
+<tbody>
+<tr><td>1 (concluída)</td><td>Docker, RabbitMQ, JWT, Outbox, worker KYC idempotente, mini lab de RAG</td><td>Repositório com fluxo API → Outbox → publisher → worker; mini lab de RAG</td></tr>
+<tr><td>2 · 21 a 27/12</td><td>Retry e DLQ, Kubernetes (kind), RAG em LangChain, GitHub Actions, system design 1</td><td>Retry limitado e DLQ; sistema no kind; RAG em LangChain com eval; CI verde; 1 página de desenho</td></tr>
+<tr><td>3 · 28/12 a 3/1</td><td>LangGraph (módulos 1 a 3), asyncio em Python, Azure Pipelines básico, Durable Functions, PowerShell básico, system design 2; o que sobrar de C e D</td><td>Grafo de RAG (recuperar → gerar → verificar); pipeline equivalente em Azure Pipelines</td></tr>
+<tr><td>4 · 4 a 10/1</td><td>LangGraph com memória e aprovação humana, curso de evals, trilha Tech Lead (teoria e prática), Angular para entrevistas full stack</td><td>Agente com ponto de aprovação humana; primeiro relatório de eval</td></tr>
+<tr><td>5 · 11 a 17/1</td><td>Agente com ferramenta, evals no CI, observabilidade (LangSmith), simulação de system design</td><td>Eval de 20 perguntas rodando no CI; traces do agente</td></tr>
+<tr><td>6 · 18 a 24/1</td><td>Portfólio: README, diagrama, vídeo curto e repositório do agente de compliance; revisão dos pontos fracos</td><td>Repositório público apresentável, com números do eval</td></tr>
+<tr><td>7 · 25 a 29/1</td><td>Simulações técnicas completas e folga para atrasos</td><td>Simulação final de entrevista cronometrada</td></tr>
+</tbody></table>
+<div class="box warn">
+<span class="lbl">Dois temas de estudo fora do plano</span>
+<p>Ficam para depois do prazo, a estudar com calma: o <strong>protocolo FIX</strong> (mensagens tag=valor, logon, <em>new order</em>, <em>execution report</em>) e os <strong>layouts de arquivo de bolsa</strong> (processamento em lote, validação e tratamento de erro). São assuntos de domínio financeiro; entram no plano só se uma vaga específica exigir.</p>
+</div>
+<h3>Trilha Tech Lead (semana 4 em diante)</h3>
+<p>Entrevista de liderança técnica cobra decisão e influência mais que sintaxe. Os temas do módulo <a href="../E04-lideranca-tecnica/E04.html">E04</a> são a base: ADRs, dívida técnica, revisão de código, mentoria, incidentes e comunicação com negócio. Na prática: escreva um ADR do sistema deste plano (por exemplo, "Outbox em vez de dois-fases"), prepare três histórias no formato situação, ação, resultado e aprendizado, e ensaie "como você conduziria um incidente".</p>
+
+<!-- ============================================ BLOCO 5 -->
+<h2 id="b05">Bloco 5 · Acompanhamento: checklists, checkpoints e pontos fracos</h2>
+<p>As caixas abaixo guardam o estado <strong>neste navegador</strong>. Para registrar no repositório, anote no <a href="../../PROGRESSO.md">PROGRESSO.md</a> ao fim de cada sessão de estudo (três linhas bastam).</p>
+
+<h3>Painel das etapas</h3>
+<table>
+<thead><tr><th>Semana</th><th>Etapa</th><th>Estado</th><th>Checklist</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>A Docker · B RabbitMQ · C1 JWT · C2 Outbox · C3 Worker KYC · D1 mini RAG</td><td>concluída; checkpoint 1: média 3,6</td><td><a href="#b02">Bloco 2</a></td></tr>
+<tr><td>2</td><td>A retry e DLQ</td><td>a fazer</td><td><a href="#b03">Bloco 3, A</a></td></tr>
+<tr><td>2</td><td>B Kubernetes com kind</td><td>a fazer</td><td><a href="#b03">Bloco 3, B</a></td></tr>
+<tr><td>2</td><td>E system design 1</td><td>a fazer</td><td><a href="#b03">Bloco 3, E</a></td></tr>
+<tr><td>2</td><td>C RAG em LangChain · D GitHub Actions</td><td>a fazer (podem ir para a semana 3)</td><td><a href="#b03">Bloco 3, C e D</a></td></tr>
+<tr><td>2</td><td>Checkpoint 2</td><td>ao fim da semana</td><td>média ≥ 3,5</td></tr>
+</tbody></table>
+
+<h3>Entregáveis do plano</h3>
+<ul class="checklist" data-key="PE01-entregaveis">
+<li>Repositório <code>investor-onboarding-events</code> com API, Outbox, publisher, worker e testes</li>
+<li>Retry com backoff e DLQ no worker</li>
+<li>Manifestos em <code>k8s/</code> e sistema rodando no kind</li>
+<li>Mini lab de RAG em Python puro com eval de 6 perguntas</li>
+<li>Mesmo RAG em LangChain, com tabela de comparação</li>
+<li>Workflow de CI verde no GitHub</li>
+<li>Grafo em LangGraph e agente com aprovação humana</li>
+<li>Eval de 20 perguntas rodando no CI</li>
+<li><code>docs/GLOSSARIO.md</code> com os verbetes de todas as etapas</li>
+<li>README do projeto de portfólio com diagrama e números medidos</li>
+</ul>
+
+<h3>Pontos fracos para revisar</h3>
+<p>Cada checkpoint gera uma lista curta. Revise-a no começo da semana seguinte, antes da primeira etapa.</p>
+<ul class="checklist" data-key="PE01-pontos-fracos">
+<li>Origem da duplicata no publisher: entre o confirm e o <code>UPDATE</code>, ou duas instâncias sem lock</li>
+<li><code>docker compose down</code> x <code>down -v</code>: volumes nomeados e dados</li>
+<li><code>Idempotency-Key</code> (cliente da API) x índice único por <code>MessageId</code> (consumidor)</li>
+</ul>
+
+<h3>Como funciona o checkpoint semanal</h3>
+<p>Dez perguntas sobre a semana, respondidas por escrito e sem consulta, com nota de 1 a 5 por resposta: 5 completa e com tradeoff; 4 correta e incompleta; 3 correta no essencial, vaga; 2 parcialmente errada; 1 errada. Média ≥ 3,5 mantém o ritmo. Resposta abaixo de 3 vai para <em>Pontos fracos</em> e é <strong>reescrita</strong> depois de revisar o assunto: o checkpoint 1 só foi superado depois de reescrever três respostas.</p>
+
+<!-- ============================================ LAB -->
+<h2 id="lab-guiado">Laboratório guiado PE01</h2>
+<p>Um mini RAG em Python 3.14, <strong>só com a biblioteca padrão</strong>, que roda contra o Ollama local e tem um eval de 6 perguntas (5 dentro do escopo e 1 fora). O núcleo recebe o modelo por uma interface (<code>Cliente</code>), então os testes usam um cliente falso e <strong>não precisam de rede nem de modelo</strong>. As saídas dos passos 1 e 2 vêm de execução real em 19/12/2026 (Python 3.14.6, uv 0.11.32, Linux x86_64); a do passo 3 é <em>exemplo variável</em>: depende do hardware e dos modelos.</p>
+
+<h3>Pré-requisitos e cópia de trabalho</h3>
+<p>Exigidos: Python 3.14, <code>uv</code>, bash ou zsh. Para o passo 3: <a href="https://ollama.com">Ollama</a> instalado e os modelos baixados. Nunca edite a referência em <code>modulos/PE01-preparacao-entrevistas/lab/</code>.</p>
+<pre><code>cd modulos/PE01-preparacao-entrevistas/lab
+python3 create_working_copy.py
+cd /tmp/pe01-xxxx          # o caminho impresso
+export UV_PROJECT_ENVIRONMENT=/tmp/pe01-venv   # mantém a .venv fora da pasta do curso
+uv sync --frozen</code></pre>
+<p><strong>PowerShell:</strong> <code>cd modulos\PE01-preparacao-entrevistas\lab; python create_working_copy.py</code>, depois <code>cd</code> para o caminho impresso e <code>uv sync --frozen</code>. <strong>Resultado esperado:</strong> ambiente sincronizado; a cópia pode ser descartada e refeita.</p>
+
+<h3>Etapas</h3>
+<div class="step"><span class="n">1</span><strong>Gates de qualidade.</strong> Confirme que a referência está verde antes de mexer.
+<pre><code>uv run pytest -q
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy --strict src tests</code></pre>
+<p><strong>Resultado esperado (real):</strong></p>
+<pre><code>........                                                                 [100%]
+8 passed in 0.02s
+All checks passed!
+9 files already formatted
+Success: no issues found in 7 source files</code></pre>
+<p><strong>Diagnóstico:</strong> se o <code>uv sync --frozen</code> falhar, o <code>uv.lock</code> não foi copiado; se o <code>mypy</code> reclamar de módulo ausente, o ambiente não é o da cópia de trabalho.</p></div>
+
+<div class="step"><span class="n">2</span><strong>Ler os testes como especificação.</strong> Os quatro tipos de teste exigidos pelo curso estão em <code>tests/test_core.py</code>: caminho feliz (acerta as 3 fontes e recusa a pergunta fora do escopo, sem chamar o modelo), borda (limiar alto demais recusa tudo), falha injetada (servidor fora do ar vira <code>OllamaIndisponivel</code>) e controle negativo (fonte esperada errada <em>precisa</em> falhar no eval).
+<pre><code>uv run pytest -q -k "controle or borda or falha" -v</code></pre>
+<p><strong>Resultado esperado (real, resumido):</strong> 3 testes <code>PASSED</code>.</p>
+<p><strong>Diagnóstico:</strong> o controle negativo existe para provar que o eval <em>consegue</em> reprovar. Eval que nunca falha não mede nada.</p></div>
+
+<div class="step"><span class="n">3</span><strong>Rodar contra o Ollama.</strong> Baixe os modelos e execute o eval.
+<pre><code>ollama pull bge-m3
+ollama pull qwen3.5:4b
+uv run python -m rag_lab; echo "rc=$?"</code></pre>
+<p><strong>Resultado esperado (exemplo variável; modelos, notas e texto das respostas mudam):</strong></p>
+<pre><code>OK | Quais documentos o investidor precisa enviar? | documentos-exigidos.md (0.71)
+OK | O que acontece se o nome coincidir com uma lista de sanções? | checagem-sancoes.md (0.68)
+...
+Resultado: 6/6
+rc=0</code></pre>
+<p>Código de saída 0: todas as perguntas passaram; 1: alguma falhou; 2: Ollama indisponível ou modelo ausente (mensagem em <code>stderr</code>, com o <code>ollama pull</code> que falta). <strong>Diagnóstico:</strong> <code>Sem resposta do Ollama</code> significa servidor parado ou <code>OLLAMA_URL</code> errado; <code>Modelo ausente</code>, falta <code>ollama pull</code>.</p></div>
+
+<div class="step"><span class="n">4</span><strong>Calibrar o limiar.</strong> A escala de similaridade muda com o modelo de embedding. Troque o modelo e observe.
+<pre><code>MODELO_EMBEDDING=embeddinggemma-2:270m LIMIAR=0.5 uv run python -m rag_lab
+MODELO_EMBEDDING=embeddinggemma-2:270m LIMIAR=0.3 uv run python -m rag_lab</code></pre>
+<p><strong>Resultado esperado:</strong> com a escala errada, perguntas boas são recusadas (limiar alto demais) ou a pergunta sobre a França recebe contexto irrelevante (baixo demais). Anote o menor limiar que ainda recusa a pergunta fora do escopo.</p>
+<p><strong>Diagnóstico:</strong> o limiar certo para um modelo não vale para outro. Registre modelo e limiar no README do seu projeto.</p></div>
+
+<div class="step"><span class="n">5</span><strong>Estender o eval.</strong> Acrescente 6 perguntas suas ao <code>PERGUNTAS</code> (duas fora do escopo, uma ambígua, uma com a resposta em dois documentos) e rode de novo. Para cada falha, classifique: recuperação errada, limiar errado ou resposta infiel ao contexto. Depois escreva o teste que reproduz a falha com o cliente falso.
+<p><strong>Resultado esperado:</strong> uma tabela pequena de falhas por categoria. É a matéria-prima da resposta "como você mede se um RAG está bom".</p></div>
+
+<h2 id="diagnostico">Tabela de Diagnóstico</h2>
+<table>
+<thead><tr><th>Sintoma</th><th>Causa provável</th><th>Conserto</th></tr></thead>
+<tbody>
+<tr><td>Mensagem volta à fila sem parar e o consumidor "trava"</td><td><code>nack(requeue: true)</code> sem limite: poison message</td><td>Limitar tentativas, retry com backoff por fila e DLQ</td></tr>
+<tr><td>Mensagem some ao ser dead-lettered</td><td>DLX inexistente ao morrer a mensagem, ou fila de destino indisponível (classic queue sem confirm interno)</td><td>Declarar a exchange e as filas antes; considerar quorum queue</td></tr>
+<tr><td>Mensagem com TTL curto não expira e ocupa a fila</td><td>TTL por mensagem: só expira ao chegar à cabeça da fila</td><td>TTL por fila (uma fila por degrau)</td></tr>
+<tr><td>Evento duplicado no consumidor</td><td>Queda do publisher entre o confirm e o <code>UPDATE</code>, ou reentrega do broker</td><td>Índice único por <code>MessageId</code> na mesma transação do efeito</td></tr>
+<tr><td>Banco "sumiu" depois de reiniciar o ambiente</td><td><code>docker compose down -v</code> removeu o volume</td><td>Usar <code>down</code> sem <code>-v</code>; backup do volume</td></tr>
+<tr><td><code>ImagePullBackOff</code> no kind</td><td>Imagem local não carregada no cluster ou tag <code>:latest</code></td><td><code>kind load docker-image</code> e tag explícita com <code>IfNotPresent</code></td></tr>
+<tr><td><code>CrashLoopBackOff</code></td><td>Variável ou segredo errado, dependência indisponível, <code>OOMKilled</code>, probe falhando</td><td><code>describe</code>, <code>logs --previous</code>, corrigir ConfigMap, Secret ou limite</td></tr>
+<tr><td>Pod "Running" mas sem tráfego</td><td>Readiness probe falhando</td><td>Conferir o endpoint de saúde e o <code>describe</code></td></tr>
+<tr><td>CI vermelho só no GitHub</td><td>Versão do SDK, variável ou ordem de testes diferentes do ambiente local</td><td>Reproduzir na mesma imagem; fixar versões; remover dependência de estado</td></tr>
+<tr><td>Check vermelho e o merge saiu</td><td>Sem branch protection exigindo o check</td><td>Ativar a regra na branch principal</td></tr>
+<tr><td>RAG recusa perguntas boas</td><td>Limiar alto para a escala do modelo de embedding</td><td>Recalibrar com perguntas dentro e fora do escopo</td></tr>
+<tr><td>RAG responde com contexto irrelevante</td><td>Limiar baixo, chunk grande ou <em>k</em> alto</td><td>Ajustar os três com o eval e medir de novo</td></tr>
+<tr><td><code>rag_lab</code> sai com código 2</td><td>Ollama parado ou modelo não baixado</td><td>Abrir o Ollama e rodar o <code>ollama pull</code> indicado</td></tr>
+</tbody></table>
+
+<!-- ============================================ CHECKPOINT -->
+<h2 id="checkpoint">Checkpoint PE01</h2>
+<p>Responda por escrito, sem consultar, em até 10 minutos cada. Rubrica: <strong>Basta</strong> é o mínimo para considerar o conceito dominado; <strong>Reprova</strong> é o sinal de que ele precisa ser relido.</p>
+<ol>
+<li><strong>Cenário.</strong> Em produção, uma mensagem de cadastro falha sempre e o consumidor fica ocupado repetindo-a. Descreva o diagnóstico e o desenho que impede que isso se repita.
+<p><strong>Basta:</strong> identifica poison message e <code>requeue</code> sem limite; propõe tentativas limitadas com backoff (filas de espera com TTL e DLX, ou retry nativo de quorum queue), DLQ final com <code>x-death</code> para investigação, alerta de profundidade e replay controlado; lembra que o consumidor precisa ser idempotente.<br><strong>Reprova:</strong> "aumentar o tempo de espera" ou "ignorar a mensagem" sem registro.</p></li>
+<li><strong>Cenário.</strong> O time quer gravar o cadastro e publicar o evento "numa só operação". Explique a solução e a garantia exata que ela oferece.
+<p><strong>Basta:</strong> Outbox na mesma transação, publisher com confirm, garantia at-least-once; aponta a janela confirm/<code>UPDATE</code>; exclusão entre instâncias do publisher; consumidor idempotente fecha o ciclo.<br><strong>Reprova:</strong> afirma exactly-once ou "usa transação distribuída" sem custo.</p></li>
+<li><strong>Cenário.</strong> O Polly está configurado com 3 retries em um <code>POST</code> que cria pedidos. Há pedidos duplicados em produção. Explique e conserte.
+<p><strong>Basta:</strong> retry reexecuta o trabalho; resposta perdida após sucesso no servidor gera segunda criação; conserta com <code>Idempotency-Key</code> e restrição única, ou limita o <code>ShouldHandle</code>; só repete operação idempotente.<br><strong>Reprova:</strong> culpa a rede ou remove o retry sem tratar a idempotência.</p></li>
+<li><strong>Cenário.</strong> Um pod da API está em CrashLoopBackOff depois do deploy. Conduza a investigação em voz alta.
+<p><strong>Basta:</strong> <code>get pods</code>, <code>describe</code> (eventos, exit code, OOMKilled, probes), <code>logs --previous</code>, depois ConfigMap, Secret, imagem e dependências; rollback com <code>rollout undo</code> se o impacto é imediato.<br><strong>Reprova:</strong> apaga o pod repetidamente ou só reinicia o cluster.</p></li>
+<li><strong>Cenário.</strong> Um colega pergunta quando usar Compose e quando usar Kubernetes para este sistema.
+<p><strong>Basta:</strong> Compose para desenvolvimento e poucos serviços numa máquina; Kubernetes quando precisa de réplicas, auto-recuperação, rollout, vários nós e gestão de config e segredo por ambiente, aceitando o custo operacional; cita Secret como Base64, não criptografia.<br><strong>Reprova:</strong> "Kubernetes é sempre melhor" ou lista de comandos sem critério.</p></li>
+<li><strong>Cenário.</strong> O pipeline de CI do projeto demora 14 minutos e o time passou a ignorar o vermelho. O que você faz?
+<p><strong>Basta:</strong> mede onde está o tempo; cache de dependências, paralelismo, fail fast, testes lentos separados; torna o check obrigatório com branch protection depois de estabilizar; trata teste instável como defeito.<br><strong>Reprova:</strong> desliga testes para ficar rápido.</p></li>
+<li><strong>Cenário.</strong> Seu RAG responde bem nas suas 6 perguntas, mas um usuário reclama de resposta inventada. Como você investiga e o que muda no processo?
+<p><strong>Basta:</strong> reproduz a pergunta, inspeciona o que foi recuperado e o limiar, classifica a falha (recuperação, limiar ou fidelidade), amplia o eval com o caso, ajusta e roda tudo de novo; instrui a recusa no prompt; considera injeção por documento.<br><strong>Reprova:</strong> "trocar de modelo" sem diagnosticar.</p></li>
+<li><strong>Cenário.</strong> Em system design: "10 mil cadastros por minuto e o serviço de KYC cai por 1 hora". Conduza a resposta em 5 minutos.
+<p><strong>Basta:</strong> requisitos e estimativa (≈170/s), API responde 202, Outbox e fila para absorver, workers concorrentes, circuit breaker e backoff com jitter no KYC, DLQ, idempotência, métricas e alertas; declara o tradeoff de consistência eventual.<br><strong>Reprova:</strong> desenha caixas sem estimativa nem modo de falha.</p></li>
+</ol>
+
+<!-- ============================================ FONTES -->
+<h2 id="fontes">Fontes e versões</h2>
+<table>
+<thead><tr><th>Fonte</th><th>Uso</th><th>Tipo</th><th>Verificada em</th></tr></thead>
+<tbody>
+<tr><td><a href="https://www.rabbitmq.com/docs/dlx">RabbitMQ, Dead Letter Exchanges</a> (documentação 4.x)</td><td>quando há dead-lettering, política vs <code>x-arguments</code>, <code>x-death</code>, segurança da republicação, delayed retry (bloco 3, A)</td><td>oficial</td><td>19/12/2026</td></tr>
+<tr><td><a href="https://www.rabbitmq.com/docs/ttl">RabbitMQ, Time-to-Live and Expiration</a></td><td>TTL por fila e por mensagem, regra do menor valor, descarte na cabeça da fila (bloco 3, A)</td><td>oficial</td><td>19/12/2026</td></tr>
+<tr><td><a href="https://www.rabbitmq.com/docs/confirms">RabbitMQ, Consumer Acknowledgements and Publisher Confirms</a></td><td>ack, nack, reject, prefetch, confirms, durabilidade (blocos 2 e 3)</td><td>oficial</td><td>19/12/2026</td></tr>
+<tr><td><a href="https://www.pollydocs.org/strategies/retry.html">Polly, Retry resilience strategy</a></td><td>padrões do <code>RetryStrategyOptions</code>, backoff, jitter e aviso de idempotência (bloco 3, A)</td><td>oficial</td><td>19/12/2026</td></tr>
+<tr><td><a href="https://kubernetes.io/docs/tutorials/kubernetes-basics/">Kubernetes, Learn Kubernetes Basics</a></td><td>roteiro dos seis módulos (bloco 3, B); os conceitos de Pod, Deployment, Service, probes, requests e limits vêm da documentação de conceitos do mesmo site e do conhecimento geral da plataforma</td><td>oficial</td><td>19/12/2026 (página-índice)</td></tr>
+<tr><td><a href="https://kind.sigs.k8s.io/docs/user/quick-start/">kind, Quick Start</a></td><td>instalação v0.33.0 e uso (bloco 3, B)</td><td>oficial; versão de alto risco</td><td>19/12/2026</td></tr>
+<tr><td><a href="https://docs.github.com/en/actions/get-started/understand-github-actions">GitHub Docs, Understanding GitHub Actions</a></td><td>workflow, evento, job, step, action, runner (bloco 3, D)</td><td>oficial</td><td>19/12/2026</td></tr>
+<tr><td><a href="https://docs.langchain.com/oss/python/langchain/rag">LangChain, RAG</a></td><td>roteiro de seções e conceitos de RAG (bloco 3, C); <strong>API em mudança</strong>, conferir a versão instalada</td><td>oficial; versão de alto risco</td><td>19/12/2026 (a página redirecionava para a variante com Deep Agents)</td></tr>
+<tr><td><a href="https://www.rfc-editor.org/rfc/rfc7519">RFC 7519, JSON Web Token</a></td><td>estrutura e claims do JWT (bloco 2, C1)</td><td>padrão aberto</td><td>não reaberta; leitura de referência</td></tr>
+<tr><td>Padrão Transactional Outbox e consumidor idempotente</td><td>explicação do bloco 2 (C2, C3), descrita por padrão de engenharia consolidado, sem fonte única</td><td>padrão de prática</td><td>—</td></tr>
+<tr><td>Ambiente do laboratório</td><td>Python 3.14.6, uv 0.11.32, Linux x86_64; 8 testes</td><td>execução real</td><td>19/12/2026</td></tr>
+</tbody></table>
+<p>Limitações: não reli as páginas de Docker, JWT e LangChain na íntegra; os textos do bloco 2 e a parte conceitual de Kubernetes e LangChain vêm de conhecimento consolidado e devem ser confrontados com a documentação oficial antes de virarem resposta de entrevista. Versões de imagens (<code>dotnet/sdk:9.0</code>), actions (<code>@v4</code>) e kind mudam: revalide antes de usar. Nenhum número de mercado é usado neste módulo.</p>
+
+<div class="box ok">
+<span class="lbl">Conclusão</span>
+<p>O que este módulo treina é <em>defender decisões</em>: por que Outbox, por que índice único, por que DLQ, por que o limiar está onde está. Construa, quebre de propósito, explique em voz alta e registre o que errou. Para a parte de carreira (portfólio, STAR, negociação), veja o <a href="../E05-carreira/E05.html">E05</a>; para liderança, o <a href="../E04-lideranca-tecnica/E04.html">E04</a>.</p>
+</div>
+
+</div>
+
+<script src="../../assets/course-manifest.js"></script>
+<script src="../../assets/course.js" data-unit="PE01" defer></script>
+</body>
+</html>

@@ -75,6 +75,14 @@ O que separa o especialista: desenhar sistemas inteiros, entender e adaptar mode
 | [M13](modulos/M13-capstone/M13.html) | Capstone Cartógrafo: o produto que integra o curso | 40 h | E01 |
 | [E05](modulos/E05-carreira/E05.html) | Carreira: portfólio, entrevistas de AI engineering e próximos passos | 6 h | M13 |
 
+## Trilha paralela · Preparação para entrevistas
+
+Um plano de 54 dias (7/12/2026 a 29/1/2027) para quem precisa chegar a entrevistas de desenvolvedor sênior com IA. Corre ao lado das fases, não depende da ordem delas.
+
+| Módulo | Assunto | Carga | Pré-requisito |
+|---|---|---:|---|
+| [PE01](modulos/PE01-preparacao-entrevistas/PE01.html) | Preparação para entrevistas: .NET + IA. Outbox, RabbitMQ, retry e DLQ, Kubernetes, RAG, CI e system design, com leitura completa, prompts e checkpoints | ≈ 120 h | F02 |
+
 ## Capstone
 
 O [Cartógrafo](docs/projeto-final.md) atravessa o curso: cada fase acrescenta uma peça (contratos e dados, chamada ao modelo, avaliação, recuperação, agentes, segurança, operação). O M13 integra e defende o produto.
