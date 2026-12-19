@@ -1994,5 +1994,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O Cline continua open source sob Apache 2.0. O que acaba em 15/01 é o lado de conta: créditos, ClinePass, login e painel. Os dados de conta são apagados até 12/02/2027.",
   "url": "diario/edicoes/2026/2026-12-18.html"
+ },
+ {
+  "id": "2026-12-19#1",
+  "data": "2026-12-19",
+  "pergunta": "Uma skill do seu time manda o agente rodar `pip install acme-tools`, mas o pacote interno nunca foi publicado no PyPI. Qual é o risco que a Bloom chamou de skill rotsquatting?",
+  "opcoes": [
+   {
+    "texto": "Alguém registra `acme-tools` no PyPI público e o agente instala e roda esse código com as permissões dele.",
+    "correta": true
+   },
+   {
+    "texto": "O agente alucina outro nome de pacote, mas o PyPI bloqueia nomes parecidos.",
+    "correta": false
+   },
+   {
+    "texto": "Nenhum, porque o pip recusa pacotes que não estão no lockfile do projeto.",
+    "correta": false
+   }
+  ],
+  "porque": "A skill guarda uma referência a um nome que ninguém controla. Quem registra primeiro decide o que o agente executa. A Bloom recomenda fixar versões ou commits, dizer explicitamente qual registry o comando usa e manter skills internas em repositórios internos.",
+  "url": "diario/edicoes/2026/2026-12-19.html"
+ },
+ {
+  "id": "2026-12-19#2",
+  "data": "2026-12-19",
+  "pergunta": "O Mistral 5 Nano tem 95B de parâmetros totais e 7B ativos por token. O que isso diz sobre rodá-lo localmente?",
+  "opcoes": [
+   {
+    "texto": "A velocidade se aproxima da de um modelo de 7B, mas a memória precisa acomodar os 95B de pesos.",
+    "correta": true
+   },
+   {
+    "texto": "Cabe em qualquer máquina que rode um modelo denso de 7B.",
+    "correta": false
+   },
+   {
+    "texto": "Só os 7B ativos precisam ficar na memória; o resto é lido do disco sem custo.",
+    "correta": false
+   }
+  ],
+  "porque": "Num MoE, cada token passa só por alguns especialistas, o que reduz a computação. Todos os especialistas precisam estar disponíveis, então a memória acompanha o total de parâmetros.",
+  "url": "diario/edicoes/2026/2026-12-19.html"
+ },
+ {
+  "id": "2026-12-19#3",
+  "data": "2026-12-19",
+  "pergunta": "No Claude Code 2.1.353, o que mudou no auto mode em relação às suas regras de bloqueio?",
+  "opcoes": [
+   {
+    "texto": "O modelo passa a ver as regras de permissions.deny e de autoMode.soft_deny e hard_deny configuradas.",
+    "correta": true
+   },
+   {
+    "texto": "O auto mode passa a ignorar regras deny quando o usuário aprovou a sessão.",
+    "correta": false
+   },
+   {
+    "texto": "As regras deny foram trocadas por uma lista única gerenciada pela Anthropic.",
+    "correta": false
+   }
+  ],
+  "porque": "O changelog diz que o auto mode agora mostra ao Claude as regras de bloqueio das configurações. A regra continua valendo; o modelo só passa a saber dela antes de tentar.",
+  "url": "diario/edicoes/2026/2026-12-19.html"
  }
 ];

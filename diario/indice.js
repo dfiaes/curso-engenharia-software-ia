@@ -2,6 +2,34 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-19",
+   "titulo": "Skill rotsquatting: agentes de grandes empresas baixaram 200 mil pacotes plantados em 48 h; Claude Code 2.1.353 libera skills via MCP; Mistral 5 chega em open weights",
+   "resumo": "A Bloom Security mostra que skills de agentes apontam para nomes de pacote, repositório e domínio que qualquer um pode registrar. O Claude Code 2.1.353 torna GA as skills servidas por MCP e mostra ao auto mode as regras de bloqueio. A Mistral solta o Mistral 5 Nano (95B/7B ativos) e Flash (422B/24B) em preview aberto.",
+   "tags": [
+    "seguranca",
+    "ferramentas-dev",
+    "modelos",
+    "llm-local",
+    "open-source",
+    "mercado"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M12",
+     "motivo": "Skill rotsquatting (Bloom Security, 17/12): 2.692 nomes livres para registro citados por 5.183 skills; placeholders baixados mais de 200 mil vezes em 48 h. Caso concreto de cadeia de suprimentos de agentes para a parte de threat modeling agêntico e contenção."
+    },
+    {
+     "modulo": "M00",
+     "motivo": "Claude Code 2.1.353 (18/12): skills vindas de servidores MCP em GA, auto mode passa a ver permissions.deny e autoMode.soft_deny/hard_deny, e prazos novos (Opus 4.1 sai do Bedrock em 08/01/2027; DSA/DH original param em 04/01/2027). Conferir as partes de skills e permissões."
+    },
+    {
+     "modulo": "M11",
+     "motivo": "Mistral 5 Nano (95B total, 7B ativos) e Flash (422B, 24B ativos), open weights em preview com contexto de 1M tokens. Bom exemplo de MoE em que o número de parâmetros ativos não diz quanta memória o modelo ocupa."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-19.html"
+  },
+  {
    "data": "2026-12-18",
    "titulo": "Google exige MCP para agentes que leem Gmail e Drive a partir de 01/02; Claude Code 2.1.352 aceita regra por parâmetro de ferramenta MCP; Replit compra o Cline",
    "resumo": "Pelo adendo de IA do Workspace, agentes de terceiros só acessam o Workspace pelos servidores MCP do Google. O Claude Code 2.1.352 muda regras de permissão, proxy e code review. O Cline vira parte do Replit e desliga contas e créditos em 15/01. E o Ollama 0.40.23 traz três modelos de decisão para o Mac.",

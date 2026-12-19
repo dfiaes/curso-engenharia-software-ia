@@ -1,6 +1,21 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-19",
+  "texto_html": "<strong>MolmoWeb2 (Ai2):</strong> agentes de navegador abertos em 2B a 27B, rodando local pelo Ollama. Não avaliado (<a href=\"https://releasebot.io/updates/ollama\" rel=\"noopener noreferrer\">Releasebot, Ollama</a>, agregador).",
+  "url_edicao": "diario/edicoes/2026/2026-12-19.html"
+ },
+ {
+  "data": "2026-12-19",
+  "texto_html": "<strong>Perplexity CLI:</strong> agente de código multimodelo para macOS e Linux. Não avaliado (<a href=\"https://www.perplexity.ai/hub/blog/introducing-perplexity-for-engineering\" rel=\"noopener noreferrer\">Perplexity</a>).",
+  "url_edicao": "diario/edicoes/2026/2026-12-19.html"
+ },
+ {
+  "data": "2026-12-19",
+  "texto_html": "<strong>Hamel Husain, \"Lies, Damned Lies, and AI Benchmarks\":</strong> auditoria de 20 benchmarks, útil antes de confiar em placar de lançamento. Não lido além do resumo (<a href=\"https://aiweekly.co/ai-news-today/edition/2026-12-18\" rel=\"noopener noreferrer\">AI Weekly, 18/12</a>, resumo de terceiro).",
+  "url_edicao": "diario/edicoes/2026/2026-12-19.html"
+ },
+ {
   "data": "2026-12-18",
   "texto_html": "<strong>GCPU:</strong> sistema que roda agentes, inferência e sandboxes de ferramentas dentro da GPU, sem voltar à CPU. Apache 2.0, testado em A100; os números são do próprio projeto, e git e compilador estão marcados como experimentais. Não avaliado (<a href=\"https://github.com/Generated-Computers/GCPU\" rel=\"noopener noreferrer\">GitHub</a>, comunidade).",
   "url_edicao": "diario/edicoes/2026/2026-12-18.html"
