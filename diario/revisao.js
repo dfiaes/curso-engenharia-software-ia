@@ -2057,5 +2057,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O changelog diz que o auto mode agora mostra ao Claude as regras de bloqueio das configurações. A regra continua valendo; o modelo só passa a saber dela antes de tentar.",
   "url": "diario/edicoes/2026/2026-12-19.html"
+ },
+ {
+  "id": "2026-12-20#1",
+  "data": "2026-12-20",
+  "pergunta": "Num issue do repositório de uma ferramenta que você usa, uma conta nova responde com a causa do seu erro e um comando de PowerShell que 'resolveu aqui'. Não há commit nem PR ligado. Qual é a conduta certa?",
+  "opcoes": [
+   {
+    "texto": "Não rodar o comando, conferir se a conta é mantenedora ou colaboradora e denunciar o comentário.",
+    "correta": true
+   },
+   {
+    "texto": "Rodar o comando numa janela de PowerShell sem privilégio de administrador, o que impede o dano.",
+    "correta": false
+   },
+   {
+    "texto": "Rodar o comando, porque o GitHub esconde automaticamente comentários maliciosos antes de você vê-los.",
+    "correta": false
+   }
+  ],
+  "porque": "Foi exatamente o golpe de 19/12: a resposta inventava uma causa plausível a partir do próprio issue e terminava num one-liner que baixava e executava código em memória. Rodar sem admin não protege o que está no seu perfil (tokens, chaves, sessões). Quem rodou deve tratar a máquina como comprometida e rotacionar credenciais a partir de outra máquina.",
+  "url": "diario/edicoes/2026/2026-12-20.html"
+ },
+ {
+  "id": "2026-12-20#2",
+  "data": "2026-12-20",
+  "pergunta": "A Meta diz que o Muse Glimmer 1.5 (30B denso) em INT4 com 1M de tokens de contexto ocupa cerca de 22 GiB. O que torna isso possível?",
+  "opcoes": [
+   {
+    "texto": "Pesos em 4 bits e o KV cache também quantizado em 4 bits, que é o que cresce com o contexto.",
+    "correta": true
+   },
+   {
+    "texto": "Por ser MoE, só uma parte dos 30B fica carregada na memória.",
+    "correta": false
+   },
+   {
+    "texto": "O contexto de 1M não ocupa memória, porque fica no disco até ser usado.",
+    "correta": false
+   }
+  ],
+  "porque": "Os pesos têm tamanho fixo; o KV cache cresce com cada token de contexto. A Meta quantiza esse cache em 4 bits para caber 1M de tokens em 32 GB. O modelo é denso, então não há a economia de memória que se confunde com MoE.",
+  "url": "diario/edicoes/2026/2026-12-20.html"
+ },
+ {
+  "id": "2026-12-20#3",
+  "data": "2026-12-20",
+  "pergunta": "No estudo da OpenAI de 18/12, pesquisadores que se disseram seguros sobre as decisões mais importantes do agente acertaram 51% das perguntas, contra 33% de chute. Qual é a lição para um tech lead?",
+  "opcoes": [
+   {
+    "texto": "A sensação de entender o que o agente fez não mede o entendimento; o relatório do agente precisa expor as decisões e alguém precisa revisá-las.",
+    "correta": true
+   },
+   {
+    "texto": "Como a taxa de objeção foi de 6%, o agente decide bem e a revisão pode ser dispensada.",
+    "correta": false
+   },
+   {
+    "texto": "O problema some com mais tempo de casa, já que a precisão sobe com a senioridade.",
+    "correta": false
+   }
+  ],
+  "porque": "O estudo não achou diferença significativa entre o quanto as pessoas achavam que entendiam e o quanto acertavam (p = 0,59), e alerta que objeção baixa pode ser só desconhecimento. A precisão sobe com tempo de casa só nas perguntas de infraestrutura.",
+  "url": "diario/edicoes/2026/2026-12-20.html"
  }
 ];

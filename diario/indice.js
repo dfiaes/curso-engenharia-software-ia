@@ -2,6 +2,35 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-20",
+   "titulo": "Correções falsas em issues do Codex e do Claude Code mandam colar malware no PowerShell; Muse Glimmer 1.5 cabe no Mac com 1M de contexto; OpenAI mede o quanto pesquisadores sabem do que o agente decidiu",
+   "resumo": "Contas criadas em 16/12 responderam a bug reports do Codex e do Claude Code com uma correção inventada que termina num comando de PowerShell. A Meta lançou o Muse Glimmer 1.5, denso de 30B, Apache 2.0, que já está no Ollama 0.40.25. A OpenAI mostrou que o Codex revela menos da metade das decisões importantes que toma. A Microsoft antecipou para o fim de 2027 a migração para criptografia pós-quântica.",
+   "tags": [
+    "seguranca",
+    "ferramentas-dev",
+    "llm-local",
+    "modelos",
+    "open-source",
+    "pesquisa",
+    "engenharia"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M12",
+     "motivo": "Correções falsas em issues do Codex (#69311) e do Claude Code (#118635) em 19/12, com one-liner de PowerShell que baixa e roda código em memória. Caso para a parte de engenharia social contra desenvolvedores e de resposta a incidente (rotacionar credenciais a partir de máquina limpa). Também a Microsoft antecipando PQC para o fim de 2027, com criptografia híbrida e troca de algoritmo por configuração."
+    },
+    {
+     "modulo": "M11",
+     "motivo": "Muse Glimmer 1.5 (18/12): denso de 30B, Apache 2.0, INT4 com 1M de contexto em cerca de 22 GiB graças ao KV cache em 4 bits, segundo a Meta. Bom contraste com os MoE da semana (Mistral 5 Nano): aqui todos os parâmetros trabalham em cada token, e o que pesa no contexto longo é o KV cache."
+    },
+    {
+     "modulo": "E04",
+     "motivo": "OpenAI, 18/12: o Codex tomou 16x mais decisões de desenho de pesquisa entre abril e novembro, revelou menos da metade das decisões relevantes na resposta final, e pesquisadores acertaram 51% das perguntas sobre as decisões mais importantes. Material direto para a parte de supervisão e responsabilidade sobre trabalho feito por agentes."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-20.html"
+  },
+  {
    "data": "2026-12-19",
    "titulo": "Skill rotsquatting: agentes de grandes empresas baixaram 200 mil pacotes plantados em 48 h; Claude Code 2.1.353 libera skills via MCP; Mistral 5 chega em open weights",
    "resumo": "A Bloom Security mostra que skills de agentes apontam para nomes de pacote, repositório e domínio que qualquer um pode registrar. O Claude Code 2.1.353 torna GA as skills servidas por MCP e mostra ao auto mode as regras de bloqueio. A Mistral solta o Mistral 5 Nano (95B/7B ativos) e Flash (422B/24B) em preview aberto.",
@@ -1167,6 +1196,13 @@ window.DIARIO = {
   }
  ],
  "semanas": [
+  {
+   "semana": "2026-W51",
+   "titulo": "Semana em que o texto que o agente lê virou a principal porta de entrada",
+   "resumo": "Servidor MCP, configuração de agente, skills e até comentários em issues foram usados para entregar malware; o CI voltou a ser por onde se invade; o Claude Code mudou permissões em cinco versões seguidas; Google e GitHub apertaram o acesso de agentes e tokens; e três modelos abertos novos ficaram ao alcance de hardware local.",
+   "periodo": "14 a 20/12/2026",
+   "url": "diario/semanas/2026-W51.html"
+  },
   {
    "semana": "2026-W50",
    "titulo": "Semana em que os agentes de código fecharam suas próprias brechas e o gateway de LLM virou alvo",

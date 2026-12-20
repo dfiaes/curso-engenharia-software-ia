@@ -1,6 +1,21 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-20",
+  "texto_html": "<strong>muse-inference (Meta):</strong> motor de inferência local para Apple silicon, NVIDIA e AMD que sobe um servidor HTTP. Não avaliado (<a href=\"https://thenewstack.io/meta-muse-glimmer-1-5-local\" rel=\"noopener noreferrer\">The New Stack</a>).",
+  "url_edicao": "diario/edicoes/2026/2026-12-20.html"
+ },
+ {
+  "data": "2026-12-20",
+  "texto_html": "<strong>Servidor MCP da LMAX:</strong> dados de mercado de moedas e ativos digitais para agentes. Não avaliado (via <a href=\"https://riorundown.substack.com/p/ai-news-dec-19-2026-open-models-and\" rel=\"noopener noreferrer\">Rio Rundown</a>, resumo de terceiro).",
+  "url_edicao": "diario/edicoes/2026/2026-12-20.html"
+ },
+ {
+  "data": "2026-12-20",
+  "texto_html": "<strong>Custo por agente no AgentCore:</strong> referência de como atribuir custo de LLM por sessão e passo. Não avaliado (via Rio Rundown).",
+  "url_edicao": "diario/edicoes/2026/2026-12-20.html"
+ },
+ {
   "data": "2026-12-19",
   "texto_html": "<strong>MolmoWeb2 (Ai2):</strong> agentes de navegador abertos em 2B a 27B, rodando local pelo Ollama. Não avaliado (<a href=\"https://releasebot.io/updates/ollama\" rel=\"noopener noreferrer\">Releasebot, Ollama</a>, agregador).",
   "url_edicao": "diario/edicoes/2026/2026-12-19.html"
