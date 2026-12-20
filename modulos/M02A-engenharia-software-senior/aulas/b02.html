@@ -1,11 +1,48 @@
 <h2 id="b02">Aula 2 · Requisitos, atributos de qualidade e decisões revisáveis<span id="b2"></span></h2>
 
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Cada tópico também tem prompts em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 2
+do módulo M02A ("Requisitos, atributos de qualidade e decisões revisáveis"):
+necessidade, requisito, restrição, hipótese e solução; atributo de qualidade como
+cenário de seis partes (fonte, estímulo, ambiente, artefato, resposta, medida);
+RFC interna e ADR; C4 e manifesto de arquitetura; rastreabilidade e drift.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto; (3) depois de cada conceito, me dê uma
+frase de requisito ou um trecho de ADR para eu diagnosticar ANTES de mostrar a
+resposta; (4) se eu errar, dê uma pista, não a resposta; (5) ao fim, faça 5
+perguntas de entrevista e corrija com rubrica; (6) nunca invente fonte, norma ou
+número: se não souber, diga. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera o seu diagnóstico antes de responder. Se ele citar uma norma com número de cláusula ou versão, confira na fonte oficial antes de aceitar.</p>
+</div>
 
 <h3 id="sec-orientacao-documento-e-instrumento-de-decisao-nao-substituto-do-pensamento">Orientação: documento é instrumento de decisão, não substituto do pensamento <a class="section-link" href="#sec-orientacao-documento-e-instrumento-de-decisao-nao-substituto-do-pensamento" aria-label="Link para esta seção">#</a></h3>
-<p>O B01 delimitou outcome, stakeholders e riscos. O B02 transforma essa intenção em afirmações que implementação e teste podem contradizer. O objetivo não é escrever “documentação completa”: é reduzir ambiguidades que custam caro, registrar alternativas enquanto ainda existem e criar ligações suficientes para descobrir drift. PRD extenso, catálogo documental, automação editorial e design assistido por IA em profundidade pertencem ao M04.</p>
+<p>Na planta baixa se vê que a porta da cozinha bate na geladeira antes de levantar a parede. Documento de engenharia cumpre esse papel: deixa uma ideia contradizível enquanto corrigir é barato.</p>
+<p>A aula 1 delimitou outcome (a mudança observável que o trabalho deve causar), stakeholders (quem é afetado) e riscos do <code>work-intake</code>, o projeto contínuo do módulo: uma CLI que tria solicitações com apoio opcional de IA. Esta aula transforma essa intenção em afirmações que implementação e teste podem contradizer. O objetivo não é “documentação completa”: é reduzir ambiguidades caras, registrar alternativas enquanto existem e criar ligações para descobrir <strong>drift</strong>, o momento em que o código muda e o documento continua afirmando o que já não vale.</p>
+<p>Quatro ferramentas, uma por tópico: separar necessidade de solução (2.1), descrever qualidade como cenário (2.2), registrar decisões com RFC interna e ADR (2.3) e desenhar a arquitetura em níveis com C4 (2.4). O PRD (documento de requisitos de produto) extenso e o design assistido por IA em profundidade pertencem ao M04.</p>
 <div class="box"><span class="lbl">Ativação curta</span><p>Escolha uma frase de requisito do seu trabalho. Marque separadamente: quem precisa, qual necessidade existe, o que o sistema deve observar, qual restrição limita a solução e qual tecnologia foi antecipada. Se tudo estiver na mesma frase, você provavelmente perdeu alternativas antes de avaliá-las.</p></div>
 
 <h3 id="sec-2-1-necessidade-requisito-restricao-hipotese-e-solucao">2.1 Necessidade, requisito, restrição, hipótese e solução <a class="section-link" href="#sec-2-1-necessidade-requisito-restricao-hipotese-e-solucao" aria-label="Link para esta seção">#</a></h3>
+
+<h4>A história</h4>
+<p>Comentário de revisão num ticket do <code>work-intake</code>:</p>
+<pre><code>REQ-014: O sistema deve usar Kafka e um microserviço de IA para triagem.
+
+Revisora: Qual problema do analista isso resolve?
+Autor:    Triagem em tempo real.
+Revisora: Hoje o analista espera um dia. 5 minutos já serve?
+Autor:    ...serve. Mas já escolhemos Kafka.</code></pre>
+<p>O requisito escondia uma solução já decidida: ninguém avaliou se uma fila em memória ou uma chamada direta resolveria.</p>
+
+<h4>Cinco palavras antes de continuar</h4>
+<p><strong>Necessidade.</strong> O problema de um stakeholder que merece mudança. É a dor, não o remédio. <strong>Requisito.</strong> Comportamento ou propriedade que o sistema precisa ter para atender a necessidade, escrito de modo que uma observação possa refutá-lo. <strong>Restrição.</strong> Limite que não se negocia nesta decisão, com autoridade e razão registradas. <strong>Hipótese.</strong> O que acreditamos, mas ainda não provamos. <strong>Solução.</strong> O mecanismo escolhido para satisfazer os requisitos. Na consulta médica: a dor é a necessidade, “a dor some em 48 horas” é o requisito, “sem anti-inflamatório por alergia” é a restrição, “deve ser tendinite” é a hipótese, a receita é a solução.</p>
+<p>Quatro nomes do módulo: <strong>advisor</strong>, componente que consulta uma IA e devolve só uma sugestão; <strong>policy P0</strong>, política determinística de prioridade máxima, que vale mais que o advisor; <strong>fake</strong>, implementação de mentira usada em teste (S01, aula 7); <strong>record-replay</strong>, adapter que reproduz respostas gravadas, para a suíte rodar sem rede.</p>
+
+<h4>Tentativa 1: listar tecnologias e adjetivos</h4>
+<p>“Usar microserviços, Kafka e modelo X” é uma lista de soluções: quem lê não sabe quando terminou nem se uma alternativa mais barata cumpriria o objetivo. “Rápido, robusto, seguro, acessível” expressa intenção, mas não forma aceite, e dois revisores honestos discordam sobre se o sistema cumpre. Acessibilidade não se reduz a “ter contraste”: envolve tarefas, teclado e tecnologias assistivas.</p>
+<h4>Tentativa 2: separar as cinco coisas</h4>
+<p>Cada uma responde a uma pergunta diferente e tem um teste de qualidade próprio:</p>
 <table><thead><tr><th>Elemento</th><th>Pergunta</th><th>Exemplo</th><th>Teste de qualidade</th></tr></thead><tbody>
 <tr><td>necessidade</td><td>qual problema de stakeholder merece mudança?</td><td>analista precisa reconhecer pedido proibido sem depender do advisor</td><td>continua verdadeira se a stack mudar?</td></tr>
 <tr><td>requisito</td><td>qual comportamento/propriedade deve ser satisfeito?</td><td>policy P0 é aplicada antes de qualquer aceite</td><td>existe observação que possa refutá-lo?</td></tr>
@@ -13,12 +50,69 @@
 <tr><td>hipótese</td><td>o que acreditamos, mas ainda precisa de evidência?</td><td>reason codes reduzirão reabertura de solicitações</td><td>há método e condição para revisão?</td></tr>
 <tr><td>solução</td><td>qual mecanismo escolhido satisfará requisitos?</td><td>porta <code>Advisor</code> com fake e record-replay</td><td>alternativas foram avaliadas?</td></tr>
 </tbody></table>
-<p>“Usar microserviços, Kafka e modelo X” é uma lista de soluções. Pode ser consequência de requisitos, mas não os substitui. Um requisito verificável possui ID estável, stakeholder/fonte, necessidade ou risco relacionado, formulação observável, prioridade justificada, aceite, owner, dependências, status, condição de revisão e, quando existirem, links para ADR, teste e evidência.</p>
-<div class="box ok"><span class="lbl">Requisito P0 trabalhado</span><p><code>REQ-P0-003</code> — Se o advisor retornar payload inválido, a política determinística continua sendo a única origem de <code>Decision</code>; o caso é auditado com reason code estável, sem persistir o payload inválido. Fonte: risco R-003 e policy owner. Aceite: fallback malformado e proibição preservada. Revisar quando o contrato do advisory mudar.</p></div>
-<p>Palavras como “rápido”, “robusto”, “escalável”, “seguro”, “intuitivo” e “acessível” expressam intenção, mas não formam aceite sozinhas. Acrescente contexto e medida sem inventar precisão. Acessibilidade, por exemplo, não se reduz a “ter contraste”: envolve tarefas, tecnologias assistivas, teclado, conteúdo e critérios aplicáveis.</p>
+
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="Necessidade, requisito e solução em sequência, com restrição e hipótese ao lado"><title>Da necessidade à solução, com restrição e hipótese</title>
+<defs><marker id="b02a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-accent"/></marker></defs>
+<rect class="s-box" x="20" y="30" width="170" height="52" rx="8"/><text x="105" y="52" text-anchor="middle" font-size="13" font-weight="700">necessidade</text><text x="105" y="70" text-anchor="middle" font-size="11">o que dói</text>
+<rect class="s-box" x="235" y="30" width="170" height="52" rx="8"/><text x="320" y="52" text-anchor="middle" font-size="13" font-weight="700">requisito</text><text x="320" y="70" text-anchor="middle" font-size="11">o que se pode observar</text>
+<rect class="s-box" x="450" y="30" width="170" height="52" rx="8"/><text x="535" y="52" text-anchor="middle" font-size="13" font-weight="700">solução</text><text x="535" y="70" text-anchor="middle" font-size="11">como resolvemos</text>
+<g class="s-line" fill="none" stroke-width="1.6" marker-end="url(#b02a1)"><path d="M190 56H233"/><path d="url(#b02a1)"/><path d="M405 56H448"/><path d="url(#b02a1)"/></g>
+<rect class="s-soft" x="235" y="120" width="170" height="48" rx="8"/><text x="320" y="141" text-anchor="middle" font-size="12" font-weight="700">hipótese</text><text x="320" y="158" text-anchor="middle" font-size="11">precisa de evidência</text>
+<rect class="s-soft" x="450" y="120" width="170" height="48" rx="8"/><text x="535" y="141" text-anchor="middle" font-size="12" font-weight="700">restrição</text><text x="535" y="158" text-anchor="middle" font-size="11">limita as soluções</text>
+<g class="s-line" fill="none" stroke-width="1.6" marker-end="url(#b02a1)"><path d="M320 120V84"/><path d="url(#b02a1)"/><path d="M535 120V84"/><path d="url(#b02a1)"/></g></svg>
+<figcaption>A restrição limita a solução; a hipótese sustenta o requisito até haver evidência.</figcaption></figure>
+
+<h4>Teoria a fundo: o que torna um requisito verificável</h4>
+<p>Um requisito verificável carrega ID estável (para ser citado em teste, ADR e commit), stakeholder ou fonte, a necessidade ou o risco que o originou, formulação observável, prioridade justificada, aceite, owner (a pessoa responsável por ele), dependências, status, condição de revisão e, quando existirem, links para ADR, teste e evidência. O núcleo é a formulação observável: se nenhum teste, medição ou inspeção pode contradizê-lo, ele é desejo.</p>
+<div class="box ok"><span class="lbl">Requisito P0 trabalhado</span><p><code>REQ-P0-003</code>: se o advisor retornar payload (o conteúdo recebido) inválido, a política determinística continua sendo a única origem de <code>Decision</code>; o caso é auditado com reason code (código curto e estável que registra o motivo, sem texto livre) estável, sem persistir o payload inválido. Fonte: risco R-003 e policy owner. Aceite: fallback (caminho alternativo) malformado e proibição preservada. Revisar quando o contrato do advisory mudar.</p></div>
+<h4>Quando não usar</h4>
+<p>Ficha completa é para requisitos P0 e P1, aqueles em que errar custa caro. Para um script descartável, necessidade e aceite em uma frase bastam.</p>
+
+<h4>Prática com a IA</h4>
+<p>Um prompt por vez.</p>
+<pre><code>Reescreva o requisito "O sistema deve usar Redis para cache de consultas" separando
+necessidade, requisito observável, restrição e solução. Faça uma pergunta por vez
+se faltar contexto. Mostre também duas soluções alternativas que cumpririam o
+mesmo requisito.</code></pre>
+<p><strong>Como conferir:</strong> o requisito resultante não pode citar Redis, e as alternativas precisam ser reais (por exemplo cache em memória do processo). Armadilha: trocar “Redis” por “cache distribuído”.</p>
+<pre><code>Escreva 4 frases de requisito de um sistema de triagem, 2 verificáveis e 2 com
+solução antecipada ou adjetivo vago, misturadas. NÃO diga quais são quais. Eu
+classifico e você confirma.</code></pre>
+<p><strong>Como conferir:</strong> aplique o teste da tabela: a necessidade sobrevive à troca de stack? Existe observação que refute? Framework em frase “boa” é erro da IA.</p>
+<h4>Resumo</h4>
+<ul>
+<li>Necessidade é a dor; requisito é o que se observa; solução é o mecanismo, decidido depois.</li>
+<li>Restrição limita soluções; hipótese espera evidência.</li>
+</ul>
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Necessidade</td><td>Problema de stakeholder que merece mudança</td><td>Tabela de 2.1, tarefa de 2.7</td></tr>
+<tr><td>Requisito verificável</td><td>Afirmação que uma observação pode refutar, com ID, fonte e aceite</td><td>REQ-P0-003</td></tr>
+<tr><td>Restrição</td><td>Limite não negociável, com autoridade e razão</td><td>Tabela de 2.1</td></tr>
+</tbody>
+</table>
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Qual a diferença entre requisito e solução?
+<details><summary>Resposta</summary><p>Requisito descreve comportamento observável e continua verdadeiro se a tecnologia mudar. Solução é o mecanismo escolhido para cumpri-lo, avaliada contra alternativas. “Usar Kafka” é solução; “uma solicitação enviada é triada em até 5 minutos” é requisito.</p></details></li>
+</ol>
+<h4>Leitura recomendada</h4>
+<p>ISO/IEC/IEEE 29148, engenharia de requisitos: padrão de referência sobre as propriedades de um bom requisito. <em>Não aberta nesta sessão; verificação pendente.</em></p>
 
 <h3 id="sec-2-2-atributo-de-qualidade-precisa-de-cenario">2.2 Atributo de qualidade precisa de cenário <a class="section-link" href="#sec-2-2-atributo-de-qualidade-precisa-de-cenario" aria-label="Link para esta seção">#</a></h3>
-<p>O SEI estrutura um cenário em seis partes: <strong>fonte</strong> do estímulo, <strong>estímulo</strong>, <strong>ambiente</strong>, <strong>artefato</strong> afetado, <strong>resposta</strong> e <strong>medida da resposta</strong>. Isso obriga “performance” ou “modificabilidade” a se tornar uma situação analisável.</p>
+
+<h4>A história</h4>
+<p>O número que não fecha: o ticket diz “p95 abaixo de 100 ms”. O teste de carga rodou no notebook do desenvolvedor e mediu 180 ms. A equipe discute por uma hora se o sistema reprova. Ninguém sabe de onde veio o 100 nem o que muda para o analista se forem 180.</p>
+
+<h4>Seis palavras antes de continuar</h4>
+<p><strong>Atributo de qualidade.</strong> Propriedade de como o sistema faz algo, em vez do que ele faz: desempenho, segurança, modificabilidade, disponibilidade. <strong>p95.</strong> Percentil 95: 95% das medidas ficam abaixo desse valor, o que descreve a cauda lenta que a média esconde. <strong>Workload.</strong> A carga de trabalho sob a qual se mede (quantas requisições, de que tipo). <strong>Threshold.</strong> O limiar numérico que separa aceitável de inaceitável. <strong>SLA.</strong> Compromisso de nível de serviço assumido com um cliente. <strong>Modificabilidade.</strong> Quão barato é mudar o sistema. Como no carro: “confortável” não ajuda a comprar; “65 dB a 110 km/h” ajuda.</p>
+
+<h4>Tentativa 1: o adjetivo e o número solto</h4>
+<p>“O sistema deve ser performático” não permite teste algum. “Responder em 100 ms” parece rigor, mas não diz a condição (máquina, carga, cache frio ou quente), a medida (média ou p95) nem por que 100.</p>
+<h4>Tentativa 2: o cenário de seis partes</h4>
+<p>O SEI (Software Engineering Institute, da Carnegie Mellon) estrutura um cenário em seis partes: <strong>fonte</strong> do estímulo, <strong>estímulo</strong>, <strong>ambiente</strong>, <strong>artefato</strong> afetado, <strong>resposta</strong> e <strong>medida da resposta</strong>. Isso obriga “performance” ou “modificabilidade” a se tornar uma situação analisável. Exemplo para o <code>work-intake</code>:</p>
 <table><thead><tr><th>Parte</th><th>Cenário de resiliência local</th></tr></thead><tbody>
 <tr><td>fonte</td><td>adapter record-replay</td></tr>
 <tr><td>estímulo</td><td>retorna payload malformado</td></tr>
@@ -27,23 +121,159 @@
 <tr><td>resposta</td><td>rejeita advisory, aplica fallback e registra reason code sanitizado</td></tr>
 <tr><td>medida</td><td>zero <code>Decision.accept</code> originada do payload; nenhum texto livre no log; teste termina sem tarefa órfã</td></tr>
 </tbody></table>
+<p><strong>Trust boundary</strong> é a fronteira onde dados deixam de ser confiáveis (aula 1); <strong>sanitizado</strong> quer dizer sem o conteúdo bruto.</p>
+
+<figure><svg viewBox="0 0 640 200" role="img" aria-label="Os seis passos de um cenário de qualidade em sequência"><title>Cenário de qualidade em seis partes</title>
+<defs><marker id="b02a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-accent"/></marker></defs>
+<rect class="s-box" x="20" y="14" width="180" height="56" rx="8"/><text x="110" y="36" text-anchor="middle" font-size="13" font-weight="700">1 fonte</text><text x="110" y="56" text-anchor="middle" font-size="11">adapter record-replay</text>
+<rect class="s-box" x="230" y="14" width="180" height="56" rx="8"/><text x="320" y="36" text-anchor="middle" font-size="13" font-weight="700">2 estímulo</text><text x="320" y="56" text-anchor="middle" font-size="11">payload malformado</text>
+<rect class="s-box" x="440" y="14" width="180" height="56" rx="8"/><text x="530" y="36" text-anchor="middle" font-size="13" font-weight="700">3 ambiente</text><text x="530" y="56" text-anchor="middle" font-size="11">batch offline, policy v1</text>
+<rect class="s-soft" x="20" y="130" width="180" height="56" rx="8"/><text x="110" y="152" text-anchor="middle" font-size="13" font-weight="700">4 artefato</text><text x="110" y="172" text-anchor="middle" font-size="11">intake e trust boundary</text>
+<rect class="s-soft" x="230" y="130" width="180" height="56" rx="8"/><text x="320" y="152" text-anchor="middle" font-size="13" font-weight="700">5 resposta</text><text x="320" y="172" text-anchor="middle" font-size="11">rejeita e aplica fallback</text>
+<rect class="s-soft" x="440" y="130" width="180" height="56" rx="8"/><text x="530" y="152" text-anchor="middle" font-size="13" font-weight="700">6 medida</text><text x="530" y="172" text-anchor="middle" font-size="11">zero accepts do payload</text>
+<g class="s-line" fill="none" stroke-width="1.6" marker-end="url(#b02a2)"><path d="M200 42H228"/><path d="url(#b02a2)"/><path d="M410 42H438"/><path d="url(#b02a2)"/><path d="M530 70V100H110V128"/><path d="url(#b02a2)"/><path d="M200 158H228"/><path d="url(#b02a2)"/><path d="M410 158H438"/><path d="url(#b02a2)"/></g></svg>
+<figcaption>As partes 1 a 3 descrevem a situação; 4 a 6, o que deve acontecer e como se confere.</figcaption></figure>
+
+<h4>Teoria a fundo: de onde vem o número</h4>
 <p>Threshold não deve surgir por estética. “Em 100 ms” só é requisito se stakeholder, workload e consequência justificarem esse número. No laboratório local, medidas de tempo são evidência do ambiente, não SLA de produção. Para modificabilidade, a medida pode ser estrutural: alterar a política sem editar CLI ou fake advisor, comprovado por diff e testes.</p>
 <div class="box warn"><span class="lbl">Anti-padrão · lista ISO como backlog</span><p>ISO/IEC 25010 fornece vocabulário e modelo de qualidade; não entrega requisitos prontos para o seu produto. Selecionar todas as características sem cenário, prioridade ou stakeholder produz cobertura aparente e nenhuma decisão.</p></div>
+<h4>Quando não usar</h4>
+<p>Cenário completo é para os poucos atributos que dirigem a arquitetura. Escreva dois ou três, não um por característica da lista ISO.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Transforme "a busca deve ser rápida" em um cenário de qualidade de seis partes
+(fonte, estímulo, ambiente, artefato, resposta, medida). Antes de escrever a medida,
+me pergunte o que eu sei sobre carga, usuários e consequência de lentidão.</code></pre>
+<p><strong>Como conferir:</strong> a IA deve perguntar antes de inventar números. Se entregar “300 ms” sem justificativa, peça de onde veio o limiar. Armadilha: medida como “rápido o suficiente”.</p>
+<pre><code>Tenho este cenário: [cole o seu]. Critique como revisor cético: qual parte é vaga,
+qual medida não é observável em teste e qual threshold não tem justificativa?</code></pre>
+<p><strong>Como conferir:</strong> cada crítica deve apontar uma das seis partes pelo nome. Crítica genérica (“seja mais específico”) não serve.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Atributo de qualidade sem cenário e medida permanece adjetivo.</li>
+<li>Seis partes: fonte, estímulo, ambiente, artefato, resposta, medida.</li>
+</ul>
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Cenário</td><td>Situação analisável com seis partes</td><td>Tabela de 2.2</td></tr>
+<tr><td>p95</td><td>Valor abaixo do qual ficam 95% das medidas</td><td>Quiz da aula</td></tr>
+<tr><td>Threshold</td><td>Limiar numérico entre aceitável e inaceitável</td><td>Teoria de 2.2</td></tr>
+</tbody>
+</table>
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O que falta em “o sistema deve responder em 200 ms”?
+<details><summary>Resposta</summary><p>Fonte e estímulo (quem pede o quê), ambiente (carga, cache, rede), artefato medido, a forma da medida (média ou percentil) e a justificativa do limiar. Sem isso o número não decide nada.</p></details></li>
+</ol>
+<h4>Leitura recomendada</h4>
+<p>Bass, Clements e Kazman, <em>Software Architecture in Practice</em> (SEI): origem do cenário de seis partes. ISO/IEC 25010: modelo de qualidade de produto. <em>Não abertas nesta sessão; verificação pendente.</em></p>
 
 <h3 id="sec-2-3-rfc-interna-abre-a-decisao-adr-registra-o-que-foi-decidido">2.3 RFC interna abre a decisão; ADR registra o que foi decidido <a class="section-link" href="#sec-2-3-rfc-interna-abre-a-decisao-adr-registra-o-que-foi-decidido" aria-label="Link para esta seção">#</a></h3>
-<p><strong>RFC interna</strong> é uma convenção de colaboração: apresenta problema ainda aberto, opções, perguntas, prazo e participantes. Não é um RFC da IETF, cujo processo e autoridade são próprios. <strong>ADR</strong> registra contexto, forças, alternativas viáveis, decisão, consequências, hipóteses e condição de revisão. O ADR não precisa repetir toda a discussão, mas precisa tornar a escolha contestável.</p>
+
+<h4>A história</h4>
+<p>Código antigo que ninguém entende. No arquivo de configuração do serviço, uma linha sozinha:</p>
+<pre><code>ADVISOR_ENABLED = False   # não mudar</code></pre>
+<p>Ana, recém-chegada, pergunta no canal: “Por quê?”. Três pessoas lembram que “teve uma discussão”, mas ninguém lembra das opções, do motivo nem de quando reabrir o assunto. Ana só pode obedecer ou mudar às cegas.</p>
+
+<h4>Cinco palavras antes de continuar</h4>
+<p><strong>RFC interna</strong> (request for comments): documento que apresenta um problema ainda aberto, opções, perguntas, prazo e participantes. É convenção de colaboração; não é um RFC da IETF (a entidade que padroniza a internet), cujo processo e autoridade são próprios. <strong>ADR</strong> (architecture decision record): registro curto de uma decisão: contexto, forças, alternativas viáveis, decisão, consequências, hipóteses e condição de revisão. <strong>Forças</strong> são as pressões em tensão (custo, prazo, risco). <strong>Status</strong> é o estado do ADR. <strong>Supersede</strong> é substituir uma decisão por outra mantendo a antiga no histórico. Como no livro-caixa, erro não se apaga: lança-se um estorno.</p>
+
+<h4>Tentativa 1: conversa e wiki reescrita</h4>
+<p>Decide-se no chat e, na melhor hipótese, anota-se numa página de wiki. Em semanas só resta o resultado. A página reescrita a cada mudança perde o contexto antigo e costuma registrar só a opção vencedora, o que a transforma em racionalização.</p>
+<h4>Tentativa 2: RFC antes, ADR ao decidir, novo ADR ao substituir</h4>
 <table><thead><tr><th>Artefato</th><th>Momento</th><th>Pergunta</th><th>Erro frequente</th></tr></thead><tbody>
 <tr><td>RFC interna</td><td>antes da decisão</td><td>quais opções e dúvidas precisam de contribuição?</td><td>publicar quando a escolha já é irreversível</td></tr>
 <tr><td>ADR</td><td>ao decidir</td><td>o que escolhemos, por quê e com quais consequências?</td><td>registrar somente a alternativa vencedora</td></tr>
 <tr><td>novo ADR</td><td>ao substituir</td><td>qual evidência mudou e o que sucede a decisão?</td><td>reescrever o passado e perder contexto</td></tr>
 </tbody></table>
-<p>Status comuns são <code>proposed</code>, <code>accepted</code>, <code>deprecated</code> e <code>superseded</code>. Vocabulário é convenção local; o contrato importante é preservar histórico e relação <code>supersedes</code>/<code>superseded-by</code>. Uma condição concreta — mudança de requisito, falha do corpus, custo acima do budget — é melhor que “revisar no futuro”.</p>
 
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="RFC aberta, ADR aceito e novo ADR que substitui o anterior"><title>Do RFC ao ADR e à substituição</title>
+<defs><marker id="b02a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-accent"/></marker></defs>
+<rect class="s-soft" x="20" y="40" width="170" height="58" rx="8"/><text x="105" y="64" text-anchor="middle" font-size="13" font-weight="700">RFC interna</text><text x="105" y="82" text-anchor="middle" font-size="11">opções em aberto</text>
+<rect class="s-box" x="235" y="40" width="170" height="58" rx="8"/><text x="320" y="64" text-anchor="middle" font-size="13" font-weight="700">ADR antigo</text><text x="320" y="82" text-anchor="middle" font-size="11">status: superseded</text>
+<rect class="s-box" x="450" y="40" width="170" height="58" rx="8"/><text x="535" y="64" text-anchor="middle" font-size="13" font-weight="700">ADR novo</text><text x="535" y="82" text-anchor="middle" font-size="11">status: accepted</text>
+<g class="s-line" fill="none" stroke-width="1.6" marker-end="url(#b02a3)"><path d="M190 69H233"/><path d="url(#b02a3)"/><path d="M450 69H407"/><path d="url(#b02a3)"/></g>
+<text x="105" y="128" text-anchor="middle" font-size="11">antes da decisão</text>
+<text x="320" y="128" text-anchor="middle" font-size="11">ao decidir</text>
+<text x="535" y="128" text-anchor="middle" font-size="11">ao substituir</text>
+<text x="428" y="30" text-anchor="middle" font-size="11">superseded-by</text></svg>
+<figcaption>O ADR antigo ganha o status superseded e aponta para o novo.</figcaption></figure>
+
+<h4>Teoria a fundo: o que torna o ADR contestável</h4>
+<p>O ADR não precisa repetir a discussão, mas precisa tornar a escolha contestável: quem discorda sabe qual evidência mudaria o resultado. Status comuns são <code>proposed</code>, <code>accepted</code>, <code>deprecated</code> e <code>superseded</code>. Vocabulário é convenção local; o contrato importante é preservar histórico e a relação <code>supersedes</code>/<code>superseded-by</code>. Uma condição concreta (mudança de requisito, falha do corpus, custo acima do budget) é melhor que “revisar no futuro”.</p>
+<p>O processo de PEPs do Python faz o mesmo em escala grande: o PEP 1 manda registrar as <em>Rejected Ideas</em> com o motivo, e um PEP substituído ganha o cabeçalho <code>Superseded-By</code> e vira documento histórico. Um esqueleto mínimo de ADR (exemplo ilustrativo):</p>
+<pre><code>ADR 0004: Advisor atrás de uma porta, com fallback determinístico
+Status: accepted
+Contexto: queremos sugestões de IA sem depender de rede nos testes (REQ-P0-003).
+Alternativas: (a) chamada direta ao provider; (b) porta Advisor com fake.
+Decisão: (b).
+Consequências: mais uma interface; a suíte roda offline.
+Revisar quando: o contrato do advisory mudar.</code></pre>
 <div class="box"><span class="lbl">Decisão e implementação</span><p>Um ADR registra contexto, alternativas e consequências. Configuração e regras de import podem aplicar parte da decisão, mas não explicam sozinhas por que ela foi tomada ou quando precisa ser revista.</p></div>
+<h4>Quando não usar</h4>
+<p>Decisão que se desfaz em minutos (nome de variável, formatação) não precisa de ADR, e RFC para ela é cerimônia. Reserve o par para decisões difíceis de reverter.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Escreva um ADR de 10 linhas para esta decisão: [descreva a sua]. Inclua duas
+alternativas viáveis, consequências negativas e uma condição de revisão concreta.
+Se faltar informação, pergunte antes.</code></pre>
+<p><strong>Como conferir:</strong> a condição de revisão deve ser observável (“quando o custo passar de X”), e as alternativas não podem ser espantalhos. Armadilha: a alternativa vencedora aparecer sem nenhuma consequência negativa.</p>
+<pre><code>Aqui está um ADR meu: [cole]. Atue como engenheira recém-chegada. Liste o que
+você não consegue responder só com este texto, por ordem de importância.</code></pre>
+<p><strong>Como conferir:</strong> as lacunas apontadas devem existir de fato no texto. Se a IA inventar ausências que o ADR já cobre, a crítica é ruído.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>RFC abre a discussão antes da decisão; ADR preserva decisão, consequência e revisão.</li>
+<li>Substituir é criar um novo ADR ligado ao antigo, nunca reescrever o passado.</li>
+</ul>
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>RFC interna</td><td>Proposta aberta a comentários antes da decisão; não é RFC da IETF</td><td>Tabela de 2.3</td></tr>
+<tr><td>ADR</td><td>Registro de decisão com contexto, alternativas e consequências</td><td>Esqueleto de 2.3</td></tr>
+</tbody>
+</table>
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Qual a diferença entre RFC interna e ADR?
+<details><summary>Resposta</summary><p>A RFC interna acontece antes, com o problema em aberto, e pede contribuição. O ADR acontece ao decidir e registra o que foi escolhido, por quê e com quais consequências. Nenhum dos dois é um RFC da IETF.</p></details></li>
+</ol>
+<h4>Leitura recomendada</h4>
+<p>PEP 1, PEP Purpose and Guidelines (peps.python.org/pep-0001): processo real de proposta, status e substituição. Michael Nygard, “Documenting Architecture Decisions” (2011): origem do formato de ADR. <em>PEP 1 verificado em 2026-12-20; Nygard não aberto.</em></p>
 
 <h3 id="sec-2-4-c4-e-mapa-por-audiencia-nao-arquitetura-executavel">2.4 C4 é mapa por audiência, não arquitetura executável <a class="section-link" href="#sec-2-4-c4-e-mapa-por-audiencia-nao-arquitetura-executavel" aria-label="Link para esta seção">#</a></h3>
-<p>O C4 organiza zooms: System Context mostra pessoas e sistemas; Container mostra aplicações ou data stores executáveis/deployáveis; Component detalha responsabilidades dentro de um container; Code é opcional. “Container” no C4 não significa Docker. Para o <code>work-intake</code>, Context e Container bastam inicialmente; Component só entra para explicar módulos e conferir o gate B03.</p>
-<p>ISO/IEC/IEEE 42010 distingue arquitetura da <em>descrição da arquitetura</em>. Um diagrama é uma representação para concerns e stakeholders, não a arquitetura inteira. Por isso o critério foi estreitado: um manifesto estruturado verifica somente propriedades objetivas — IDs, paths, processos esperados e relações que não contradizem imports. Ele não prova que o desenho capturou toda decisão relevante.</p>
+
+<h4>A história</h4>
+<p>Duas leituras do mesmo diagrama. Na reunião de arquitetura, o desenho tem uma caixa rotulada “Container: CLI”. Uma pessoa entende “imagem Docker”, outra entende “o programa que o analista executa”, e uma terceira pergunta por que há uma caixa “Fila” se o sistema não tem fila. O desenho é o mesmo; cada leitor projetou nele o que já tinha na cabeça.</p>
+
+<h4>Cinco palavras antes de continuar</h4>
+<p><strong>C4.</strong> Modelo de Simon Brown para descrever arquitetura em quatro zooms, do mais amplo ao mais fino. <strong>Container</strong>, no C4, é uma aplicação ou data store executável e implantável por conta própria (um processo CLI, um banco). Não tem relação com Docker. <strong>Componente</strong> é um agrupamento de responsabilidades dentro de um container, como um módulo Python. <strong>Concern</strong> é uma preocupação de um stakeholder (privacidade, contestabilidade). <strong>Manifesto</strong> é um arquivo estruturado (aqui JSON) que lista as partes do desenho para que um programa possa conferi-las.</p>
+
+<h4>Tentativa 1: um diagrama com tudo, ou desenhos livres</h4>
+<p>Uma folha com pessoas, serviços, módulos e filas serve a ninguém. Desenhos livres por audiência melhoram, mas sem regra: níveis se misturam, o futuro desejado se confunde com o que existe e o desenho envelhece sem aviso.</p>
+<h4>Tentativa 2: C4 por níveis, mais um manifesto conferível</h4>
+<p>O C4 organiza zooms: System Context mostra pessoas e sistemas; Container mostra aplicações ou data stores executáveis e deployáveis; Component detalha responsabilidades dentro de um container; Code é opcional. Para o <code>work-intake</code>, Context e Container bastam inicialmente; Component só entra para explicar módulos e conferir o gate (portão de verificação automática) do lote B03 do laboratório.</p>
+
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Quatro níveis do C4, do contexto ao código, com a audiência de cada um"><title>Níveis do C4 e sua audiência</title>
+<defs><marker id="b02a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="s-accent"/></marker></defs>
+<rect class="s-box" x="10" y="30" width="140" height="64" rx="8"/><text x="80" y="55" text-anchor="middle" font-size="13" font-weight="700">1 Context</text><text x="80" y="75" text-anchor="middle" font-size="11">pessoas e sistemas</text>
+<rect class="s-box" x="170" y="30" width="140" height="64" rx="8"/><text x="240" y="55" text-anchor="middle" font-size="13" font-weight="700">2 Container</text><text x="240" y="75" text-anchor="middle" font-size="11">o que executa</text>
+<rect class="s-box" x="330" y="30" width="140" height="64" rx="8"/><text x="400" y="55" text-anchor="middle" font-size="13" font-weight="700">3 Component</text><text x="400" y="75" text-anchor="middle" font-size="11">responsabilidades</text>
+<rect class="s-soft" x="490" y="30" width="140" height="64" rx="8"/><text x="560" y="55" text-anchor="middle" font-size="13" font-weight="700">4 Code</text><text x="560" y="75" text-anchor="middle" font-size="11">opcional</text>
+<g class="s-line" fill="none" stroke-width="1.6" marker-end="url(#b02a4)"><path d="M150 62H168"/><path d="url(#b02a4)"/><path d="M310 62H328"/><path d="url(#b02a4)"/><path d="M470 62H488"/><path d="url(#b02a4)"/></g>
+<text x="80" y="124" text-anchor="middle" font-size="11">gestão, outras equipes</text>
+<text x="240" y="124" text-anchor="middle" font-size="11">devs e operação</text>
+<text x="400" y="124" text-anchor="middle" font-size="11">quem mantém o código</text>
+<text x="560" y="124" text-anchor="middle" font-size="11">quase nunca desenhar</text></svg>
+<figcaption>Cada nível dá mais zoom e atende outra audiência.</figcaption></figure>
+
+<h4>Teoria a fundo: o desenho não é a arquitetura</h4>
+<p>ISO/IEC/IEEE 42010 distingue arquitetura da <em>descrição da arquitetura</em>. Um diagrama é uma representação para concerns e stakeholders, não a arquitetura inteira. Por isso o critério foi estreitado: um manifesto estruturado verifica somente propriedades objetivas: IDs, paths, processos esperados e relações que não contradizem os imports. Ele não prova que o desenho capturou toda decisão relevante.</p>
 <pre><code>{
   "people": [{"id": "analyst", "concerns": ["contestability", "privacy"]}],
   "containers": [{"id": "cli", "process": "work-intake", "path": "work_intake/adapters/cli.py"}],
@@ -57,11 +287,58 @@
   ]
 }</code></pre>
 <p>O exemplo é fragmento de contrato, não manifest executado. O laboratório deve validar schema, existência de paths/IDs e relações declaradas. Um modelo pode passar esse gate e continuar incompleto; a limitação entra na evidência.</p>
+<h4>Quando não usar</h4>
+<p>O nível Code do C4 quase nunca vale desenhar: o próprio código já o descreve. O nível Component só compensa quando há módulos suficientes para a conversa precisar dele. Diagrama que ninguém mantém é pior que nenhum.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique "container" no C4 contra "container" no Docker em 8 linhas, com um
+exemplo Python de 2 containers C4 rodando num único container Docker.</code></pre>
+<p><strong>Como conferir:</strong> a resposta deve tratar o container C4 como unidade executável da arquitetura, independente de empacotamento.</p>
+<pre><code>Gere um diagrama C4 em texto (elementos e relações) de um sistema de triagem, com
+3 erros plantados: elemento futuro desenhado como existente, nível misturado e
+relação sem justificativa. NÃO diga onde. Eu aponto e você confirma.</code></pre>
+<p><strong>Como conferir:</strong> tente achar cada erro com a regra “todo elemento tem requisito, path ou processo que o sustenta”. Se a IA não plantar os três, peça nova versão.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>C4 comunica por audiência: Context, Container, Component, Code (opcional).</li>
+<li>Container no C4 é unidade executável, não Docker.</li>
+<li>Manifesto testa propriedades objetivas e declara limites.</li>
+</ul>
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>C4</td><td>Modelo de quatro zooms para descrever arquitetura</td><td>Figura de 2.4</td></tr>
+<tr><td>Container (C4)</td><td>Aplicação ou data store executável e implantável</td><td>JSON de 2.4</td></tr>
+<tr><td>Manifesto</td><td>Arquivo estruturado conferível por programa</td><td>JSON de 2.4</td></tr>
+</tbody>
+</table>
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Container do C4 é um container Docker?
+<details><summary>Resposta</summary><p>Não. É uma aplicação ou data store executável e implantável, como um processo CLI ou um banco. Pode ou não rodar em Docker.</p></details></li>
+</ol>
+<h4>Leitura recomendada</h4>
+<p>c4model.com (Simon Brown): definição dos níveis. ISO/IEC/IEEE 42010: descrição de arquitetura, stakeholders e concerns. <em>Não abertas nesta sessão; verificação pendente.</em></p>
 
 <h3 id="sec-2-5-leitura-aplicada-da-intencao-a-uma-decisao-rastreavel">2.5 Leitura aplicada · Da intenção a uma decisão rastreável <a class="section-link" href="#sec-2-5-leitura-aplicada-da-intencao-a-uma-decisao-rastreavel" aria-label="Link para esta seção">#</a></h3>
+<p>Saída de um comando que ninguém deveria ver verde:</p>
+<pre><code>$ pytest tests/test_traceability.py
+1 passed</code></pre>
+<p>(Saída ilustrativa, não de uma execução real.)</p>
+<p>O requisito mudou, o ADR descreve a regra antiga e o teste passa, porque só procura se os arquivos existem. <strong>Rastreabilidade</strong> é a ligação explícita entre requisito, cenário, ADR, manifesto e teste; <strong>stale</strong> (obsoleto) é um artefato ligado a algo que mudou sem que ele fosse revisado; <strong>oráculo</strong> é a regra do teste que decide se o resultado está certo; <strong>gate</strong> é a verificação automática que barra o avanço.</p>
 <div class="box"><span class="lbl">Cadeia de decisão</span><p>O recorte liga requisitos P0/P1, cenários de qualidade, ADR e manifesto de arquitetura. O vínculo útil não é possuir quatro arquivos: é conseguir apontar a necessidade ou risco que iniciou a decisão, a medida que pode refutá-la e a condição que a torna obsoleta. O laboratório final executa os gates estruturais desse conjunto.</p></div>
 
 <div class="box warn"><span class="lbl">Falha semeada · drift</span><p>Altere o requisito para proibir persistência de advisory bruto, mas não atualize ADR, cenário, manifest ou teste. O teste deve marcar os artefatos impactados como stale. Se o gate apenas procura arquivos existentes, documentação antiga continuará “verde” e o oráculo é decorativo.</p></div>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique em 6 linhas por que um teste que só verifica a existência de arquivos de
+documentação não detecta drift, e proponha duas regras de gate que detectariam.</code></pre>
+<p><strong>Como conferir:</strong> as regras precisam comparar conteúdo ou versão (por exemplo, o ADR cita o ID do requisito e o requisito mudou depois do ADR), não só presença.</p>
+<pre><code>Dado o REQ-P0-003 e o ADR 0004 desta aula, proponha uma mudança no requisito e
+liste os artefatos que ficariam stale. Eu verifico a lista.</code></pre>
+<p><strong>Como conferir:</strong> a lista deve incluir ADR, cenário, manifesto e teste, cada um com o motivo.</p>
 
 <h3 id="sec-2-6-diagnostico">2.6 Diagnóstico <a class="section-link" href="#sec-2-6-diagnostico" aria-label="Link para esta seção">#</a></h3>
 <table><thead><tr><th>Sintoma</th><th>Hipótese</th><th>Evidência</th><th>Correção</th></tr></thead><tbody>
@@ -74,9 +351,10 @@
 
 <h3 id="sec-2-7-pratica-independente-e-recuperacao">2.7 Prática independente e recuperação <a class="section-link" href="#sec-2-7-pratica-independente-e-recuperacao" aria-label="Link para esta seção">#</a></h3>
 <div class="box practice"><span class="lbl">Tarefa independente</span><p>Uma área pede “microserviço com IA para priorizar incidentes”. Produza necessidade, dois requisitos, uma restrição, uma hipótese, um cenário de qualidade e esqueleto de ADR que mantenha pelo menos duas alternativas viáveis. Oráculo: remova toda menção à stack; necessidade e critérios continuam compreensíveis e testáveis.</p></div>
+<details><summary>Esboço de resposta para comparar depois</summary><p>Necessidade: o plantonista precisa saber qual incidente atacar primeiro. Requisito: incidente novo recebe prioridade e motivo legível em até 5 minutos. Restrição: dados não saem da empresa. Hipótese: o motivo legível reduz reclassificação manual. Cenário: estímulo, 50 incidentes em 1 minuto; medida, p95 de 5 minutos. ADR: regra fixa, modelo de IA ou híbrido; revisar se a reclassificação passar de um limite acordado.</p></details>
 <p><strong>Recuperação sem consulta:</strong> explique necessidade versus requisito; recite as seis partes de um cenário; diferencie RFC interna, RFC IETF e ADR; diga por que C4 Container não é Docker e por que manifest estruturado não prova completude arquitetural.</p>
-<p><strong>Transferência:</strong> em um sistema existente, escolha uma decisão escondida em configuração ou DI. Escreva o ADR que deveria existir e a condição que justificaria substituí-lo, sem propor migração de linguagem.</p>
-<div class="box ok"><span class="lbl">Síntese do B02</span><ul><li>Requisito descreve comportamento verificável; solução é decisão posterior.</li><li>Atributo de qualidade sem cenário e medida permanece adjetivo.</li><li>RFC abre discussão; ADR preserva decisão, consequência e revisão.</li><li>C4 comunica por audiência; manifesto testa propriedades estreitas e declara limites.</li><li>Documentação útil precisa falhar quando a realidade relevante muda.</li></ul></div>
+<p><strong>Transferência:</strong> em um sistema existente, escolha uma decisão escondida em configuração ou DI (injeção de dependências, visto no S01, aula 4). Escreva o ADR que deveria existir e a condição que justificaria substituí-lo, sem propor migração de linguagem.</p>
+<div class="box ok"><span class="lbl">Síntese da aula</span><ul><li>Requisito descreve comportamento verificável; solução é decisão posterior.</li><li>Atributo de qualidade sem cenário e medida permanece adjetivo.</li><li>RFC abre discussão; ADR preserva decisão, consequência e revisão.</li><li>C4 comunica por audiência; manifesto testa propriedades estreitas e declara limites.</li><li>Documentação útil precisa falhar quando a realidade relevante muda.</li></ul></div>
 <div class="quiz" data-answer="a"><span class="ix-title">Teste rápido</span>
 <p class="q">Qual destas é uma formulação utilizável como atributo de qualidade (cenário)?</p>
 <ol><li data-opt="a">"Com 200 req/s sustentados e cache frio, 95% das avaliações respondem em até 300 ms."</li><li data-opt="b">"O sistema deve ser rápido."</li><li data-opt="c">"Usar a stack mais moderna do mercado."</li><li data-opt="d">"Desempenho excelente em todos os casos."</li></ol>

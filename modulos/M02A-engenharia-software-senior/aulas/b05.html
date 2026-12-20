@@ -1,18 +1,123 @@
 <h2 id="b05">Aula 5 · Dados, transações e evolução de schema<span id="b5"></span></h2>
 
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 5 do
+módulo M02A ("Dados, transações e evolução de schema"): invariantes e ownership no
+modelo de dados, atomicidade, isolamento e locking no SQLite, idempotência por chave
+e hash da intenção, concorrência local com vencedor e conflito, índice e query plan
+(EXPLAIN QUERY PLAN) e migração como protocolo de mudança.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar (assuma que já vi SQL,
+transações e índices no F05); (2) explique um tópico por vez, com um exemplo curto em
+Python com sqlite3; (3) depois de cada tópico, me dê um cenário de falha para eu
+diagnosticar ANTES de mostrar a resposta; (4) se eu errar, dê uma pista, não a
+resposta; (5) sempre pergunte onde a garantia deixa de valer (outro banco, outro
+motor, efeito externo); (6) ao fim, faça 5 perguntas de entrevista e corrija com
+rubrica; (7) nunca invente fonte, versão ou saída de comando: se não souber, diga.
+Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para depois de cada cenário e espera a sua resposta. Se ele afirmar que "o banco resolve a concorrência" sem dizer qual motor e qual configuração, repita a regra 5.</p>
+</div>
 
 <h3 id="sec-orientacao-persistir-nao-e-apenas-gravar-uma-linha">Orientação: persistir não é apenas gravar uma linha <a class="section-link" href="#sec-orientacao-persistir-nao-e-apenas-gravar-uma-linha" aria-label="Link para esta seção">#</a></h3>
-<p>Dados carregam decisões que precisam sobreviver a processo, reinício e falha parcial. No <code>work-intake</code>, uma avaliação relaciona solicitação, advisory, decisão e auditoria. Gravar a solicitação e falhar antes da decisão cria um estado que parece ter sido processado, mas não possui resultado confiável. Esse é o problema que a transação resolve.</p>
-<p>O modelo começa por ownership. <code>work_requests</code> possui a identidade, tenant, intenção e chave de idempotência. <code>advisories</code> e <code>decisions</code> pertencem a uma solicitação e usam chave estrangeira. <code>audit_events</code> registra a consequência sem duplicar texto sensível da intenção. O schema físico não esgota o modelo de domínio; ele materializa as invariantes que precisam ser verificadas no armazenamento local.</p>
+
+<h4>A história</h4>
+<p>O teste de integração falhou de um jeito estranho. A requisição devolveu erro, mas a contagem das tabelas, impressa para depurar, mostrava isto:</p>
+<pre><code># exemplo ilustrativo: contagem das quatro tabelas após uma falha no meio da gravação
+{'work_requests': 1, 'advisories': 1, 'decisions': 0, 'audit_events': 0}</code></pre>
+<p>Existe uma solicitação e existe um parecer, mas não existe decisão nem auditoria. Quem consulta o estado vê uma avaliação que parece iniciada, não terminada e sem resultado confiável. O cliente repete a chamada, o sistema encontra a solicitação antiga e fica sem saber se deve reprocessar ou devolver uma decisão que nunca foi gravada. Esse é o problema que esta aula resolve.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Persistir.</strong> Guardar um dado de modo que sobreviva ao fim do processo, como anotar na agenda em vez de decorar.</p>
+<p><strong>Work-intake, advisory, decision, auditoria.</strong> O <code>work-intake</code> é o sistema do laboratório: recebe uma solicitação (<em>work request</em>), pede ao advisor um parecer (<em>advisory</em>: categoria, risco, confiança), aplica a política que produz a decisão (<em>decision</em>) e registra um evento de auditoria (<em>audit event</em>).</p>
+<p><strong>Transação.</strong> Um grupo de operações tratado como uma só, como um envelope lacrado: ou tudo que está dentro vale, ou nada vale (detalhe em 5.1). <strong>Invariante.</strong> Regra que precisa ser verdadeira antes e depois de cada operação, como o saldo que fecha num livro-caixa.</p>
+<p><strong>Ownership.</strong> Qual registro é dono de qual dado; o filho só existe enquanto o pai existe. <strong>Tenant.</strong> Cliente ou organização isolado no mesmo sistema, como o apartamento de um prédio.</p>
+<p><strong>Chave estrangeira</strong> é a coluna que aponta para uma linha existente de outra tabela, e <strong><code>UNIQUE</code></strong> é a restrição que impede dois valores iguais. Ambas foram vistas no F05; aqui são defesas que ficam no armazenamento, não no código.</p>
+
+<h4>Tentativa 1: gravar cada tabela por conta própria</h4>
+<p>Quatro <code>INSERT</code>s em sequência, cada um confirmado ao terminar (autocommit: cada instrução é sua própria transação). Se o processo cair no meio, o estado da história aparece. Código de limpeza só move o problema: a limpeza também pode falhar.</p>
+
+<h4>Tentativa 2: uma transação por avaliação, com restrições no banco</h4>
+<p>O laboratório agrupa os quatro inserts numa transação e declara no schema o que o banco verifica sozinho: chaves estrangeiras dos filhos para o pai e <code>UNIQUE</code> na chave de idempotência.</p>
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="work_requests é pai de advisories, decisions e audit_events"><title>work_requests possui as três tabelas filhas</title>
+<rect class="s-soft" x="20" y="55" width="190" height="80" rx="8"/><text x="115" y="85" text-anchor="middle" font-size="13">work_requests</text><text x="115" y="106" text-anchor="middle" font-size="11">identidade, tenant, intenção,</text><text x="115" y="122" text-anchor="middle" font-size="11">chave de idempotência</text>
+<rect class="s-box" x="400" y="10" width="220" height="42" rx="8"/><text x="510" y="36" text-anchor="middle" font-size="12">advisories (request_id)</text>
+<rect class="s-box" x="400" y="74" width="220" height="42" rx="8"/><text x="510" y="100" text-anchor="middle" font-size="12">decisions (request_id)</text>
+<rect class="s-box" x="400" y="138" width="220" height="42" rx="8"/><text x="510" y="164" text-anchor="middle" font-size="12">audit_events (request_id)</text>
+<path class="s-line" d="M210 85L400 31M210 95L400 95M210 105L400 159" fill="none" stroke-width="1.6"/></svg>
+<figcaption>Cada filha aponta para o pai por <code>request_id</code>. Sem pai não existe filha, e o rollback desfaz os quatro registros juntos.</figcaption></figure>
+
+<h4>Teoria a fundo: o schema é a parte do modelo que o banco consegue verificar</h4>
+<p>O schema físico não esgota o modelo de domínio: materializa as invariantes que precisam valer no armazenamento local. Cada uma tem um lugar de proteção e um limite:</p>
 <table><thead><tr><th>Invariante</th><th>Onde é protegida</th><th>Falha que evita</th><th>Limite</th></tr></thead><tbody>
 <tr><td>uma avaliação é completa ou inexistente</td><td><code>BEGIN IMMEDIATE</code>, inserts e commit únicos</td><td>request persistido sem decision/auditoria</td><td>não prova atomicidade entre bancos ou fila</td></tr>
 <tr><td>chave idempotente pertence a um tenant</td><td><code>UNIQUE (tenant_id, idempotency_key)</code></td><td>repetição cria duas avaliações</td><td>não resolve semântica de retries distribuídos</td></tr>
 <tr><td>tenant não consulta registro de outro</td><td>predicado com <code>tenant_id</code> no repositório</td><td>leitura cruzada acidental</td><td>não substitui autenticação/autorizações</td></tr>
 <tr><td>filhos não sobrevivem ao pai</td><td>foreign keys e rollback</td><td>advisory ou decision órfã</td><td>depende de foreign keys habilitadas na conexão</td></tr>
 </tbody></table>
+<p><code>BEGIN IMMEDIATE</code> é explicado em 5.1 e a chave idempotente em 5.2. "Retries distribuídos" são novas tentativas feitas por vários processos ou serviços que não compartilham o mesmo banco.</p>
+<p>No SQLite as chaves estrangeiras vêm desligadas em cada conexão nova, e o lab as liga com <code>PRAGMA foreign_keys = ON</code> em <code>_connect</code>. Uma conexão aberta sem o <code>PRAGMA</code> aceita filho órfão sem reclamar. Já o <code>tenant_id</code> no predicado impede a consulta cruzada por descuido, mas quem é o tenant que chama vem de autenticação e autorização, assunto de outro módulo.</p>
+
+<h4>Quando não usar</h4>
+<p>Regras que dependem de política mutável ou de contexto externo ficam no domínio, onde são testadas e versionadas; no schema, cada ajuste exigiria uma migração.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem só está revisando; útil para quem quer aprofundar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Tenho um sistema que recebe solicitações, grava um parecer, uma decisão e um evento
+de auditoria. Explique com um exemplo em Python e sqlite3 a diferença entre gravar
+cada tabela em autocommit e gravar as quatro dentro de uma transação. Mostre a
+contagem das tabelas após uma falha injetada nos dois casos.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa mostra linhas órfãs no autocommit e zero linhas após o rollback, e menciona <code>PRAGMA foreign_keys</code>. Desconfie se o exemplo não injetar a falha, porque então nada prova a diferença.</p>
+<pre><code>Vou colar um schema SQLite de três tabelas. Para cada invariante de negócio que eu
+listar, diga se ela fica protegida por chave estrangeira, UNIQUE, transação ou só
+por código da aplicação, e o que acontece se a conexão não ligar foreign_keys.
+[cole o schema e as invariantes]</code></pre>
+<p><strong>Como conferir:</strong> a resposta precisa apontar pelo menos uma invariante que o schema não cobre. Uma IA que declara tudo "garantido pelo banco" está bajulando o schema.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Persistir é preservar invariantes, não só guardar uma linha.</li>
+<li>Uma avaliação é um conjunto de quatro registros que valem juntos ou não valem.</li>
+<li>O banco protege o que consegue verificar localmente; política e identidade ficam no domínio.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Invariante</td><td>Regra que vale antes e depois de cada operação</td><td>Tabela de invariantes e 5.1 a 5.5</td></tr>
+<tr><td>Ownership</td><td>Qual registro é dono de qual dado; o filho depende do pai</td><td>Orientação e foreign keys</td></tr>
+<tr><td>Chave estrangeira</td><td>Coluna que aponta para uma linha existente de outra tabela</td><td>Schema do lab e 5.1</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que o schema físico não esgota o modelo de domínio?
+<details><summary>Resposta</summary><p>O schema materializa só as invariantes que o banco consegue verificar localmente (completude, unicidade, integridade referencial). Política de decisão, autorização e efeitos externos vivem no domínio e em outros sistemas; esperar que o banco as proteja dá uma falsa sensação de segurança.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<ul>
+<li>SQLite, "Foreign Key Support": por que as chaves estrangeiras são ligadas por conexão. Não verificado online (data pendente).</li>
+</ul>
 
 <h3 id="sec-5-1-atomicidade-isolamento-e-locking-sao-propriedades-distintas">5.1 Atomicidade, isolamento e locking são propriedades distintas <a class="section-link" href="#sec-5-1-atomicidade-isolamento-e-locking-sao-propriedades-distintas" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Atomicidade</strong> significa que o conjunto de efeitos é aplicado ou desfeito. <strong>Isolamento</strong> define quais efeitos intermediários ou concorrentes cada transação pode observar. <strong>Durabilidade</strong> fala sobre o que persiste após confirmação e falha de processo. ACID é vocabulário útil, mas não autoriza uma frase vaga como “o banco resolve concorrência”. A garantia depende do motor, configuração, instrução, topologia e acesso feito pela aplicação.</p>
+
+<h4>A história</h4>
+<p>Pergunta de entrevista: "Você usou transação, então a concorrência está resolvida, certo?". A resposta "sim, o banco cuida disso" parece segura e reprova. Ela junta três coisas diferentes numa só: o que acontece quando uma falha interrompe o trabalho, o que uma transação enxerga da outra e quem espera quem. Cada uma tem um mecanismo próprio, e a garantia só existe quando se diz qual motor, qual configuração e qual instrução.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Atomicidade.</strong> O conjunto de efeitos é aplicado inteiro ou desfeito inteiro, como um interruptor que não fica no meio. <strong>Commit</strong> confirma a transação; <strong>rollback</strong> descarta o que ela fez.</p>
+<p><strong>Isolamento.</strong> O que cada transação pode observar do trabalho intermediário das outras, como o formulário de um guichê que ninguém vê pela metade. <strong>Durabilidade.</strong> Depois do commit, o resultado sobrevive à queda do processo, como o recibo carimbado.</p>
+<p><strong>ACID.</strong> Sigla de atomicidade, consistência, isolamento e durabilidade. Consistência é levar o banco de um estado que respeita as invariantes a outro que também as respeita, só para o que está declarado como restrição.</p>
+<p><strong>Lock.</strong> Trava, como o cadeado de uma sala: quem chega com ela ocupada espera. <strong>MVCC</strong> é a técnica do PostgreSQL em que cada leitor vê uma versão consistente dos dados, como uma foto do quadro branco; o SQLite do lab permite um escritor por vez. <strong><code>BEGIN IMMEDIATE</code></strong> abre a transação já reservando o direito de escrever.</p>
+
+<h4>Tentativa 1: sem transação, ou com o lock pedido tarde</h4>
+<p>Quatro inserts em autocommit deixam o estado da orientação. Uma transação padrão resolve a atomicidade, mas o SQLite só pede o direito de escrita no primeiro comando que escreve, e a falha de lock pode aparecer no meio do trabalho.</p>
+
+<h4>Tentativa 2: <code>BEGIN IMMEDIATE</code> e uma única fronteira transacional</h4>
+<p>O adapter pede a escrita logo no começo, faz os quatro inserts e confirma uma vez; qualquer exceção cai no rollback.</p>
 <pre><code># Trecho conceitual do adapter SQLite: uma única fronteira transacional.
 connection.execute("BEGIN IMMEDIATE")
 try:
@@ -26,40 +131,426 @@ except BaseException:
     raise
 finally:
     connection.close()</code></pre>
-<p><code>BEGIN IMMEDIATE</code> pede a intenção de escrita cedo no SQLite. No experimento, isso torna a disputa observável: uma escrita prossegue; a outra espera pelo lock e, quando a primeira confirma uma chave única, encontra conflito. Não é uma receita universal. PostgreSQL usa MVCC e locks com semântica, planos e diagnósticos próprios; um broker, uma API externa e outro banco não entram na mesma transação local.</p>
+<figure><svg viewBox="0 0 640 175" role="img" aria-label="Quatro inserts dentro de uma transação, com rollback em caso de falha"><title>Uma transação envolve os quatro inserts; falha em qualquer ponto vai para rollback</title>
+<text x="40" y="22" font-size="12">BEGIN IMMEDIATE</text>
+<rect class="s-soft" x="20" y="30" width="470" height="62" rx="8"/>
+<rect class="s-box" x="34" y="44" width="96" height="34" rx="6"/><text x="82" y="66" text-anchor="middle" font-size="11">request</text>
+<rect class="s-box" x="146" y="44" width="96" height="34" rx="6"/><text x="194" y="66" text-anchor="middle" font-size="11">advisory</text>
+<rect class="s-box" x="258" y="44" width="96" height="34" rx="6"/><text x="306" y="66" text-anchor="middle" font-size="11">decision</text>
+<rect class="s-box" x="370" y="44" width="106" height="34" rx="6"/><text x="423" y="66" text-anchor="middle" font-size="11">audit_event</text>
+<path class="s-line" d="M130 61L146 61M242 61L258 61M354 61L370 61M490 61L530 61" fill="none" stroke-width="1.6"/>
+<rect class="s-soft" x="530" y="44" width="90" height="34" rx="6"/><text x="575" y="66" text-anchor="middle" font-size="12">commit</text>
+<path class="s-line" d="M255 92L255 122" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="95" y="122" width="320" height="38" rx="8"/><text x="255" y="146" text-anchor="middle" font-size="12" class="s-accent" stroke="none">falha em qualquer ponto: rollback, nenhuma linha</text></svg>
+<figcaption>As quatro gravações são um só evento: ou chegam ao commit juntas, ou o rollback as descarta juntas.</figcaption></figure>
+
+<h4>Teoria a fundo: três propriedades, três mecanismos</h4>
+<p>O repositório abre a conexão com <code>isolation_level=None</code>, que desliga a abertura implícita de transações do módulo <code>sqlite3</code>: o código emite <code>BEGIN IMMEDIATE</code>, <code>commit</code> e <code>rollback</code> de forma explícita, e a fronteira fica visível na leitura.</p>
+<p>O SQLite permite um escritor por vez. Com <code>BEGIN IMMEDIATE</code>, quem chega primeiro reserva a escrita e as outras esperam; o <code>timeout=5</code> do lab é essa espera em segundos, e se estourar o <code>sqlite3</code> levanta <code>OperationalError</code> ("database is locked"). A disputa fica observável: uma escrita prossegue e a outra espera pelo lock.</p>
+<p>O <code>except BaseException</code> com <code>raise</code> faz rollback em qualquer interrupção e relança o erro original. <code>test_transaction_rolls_back_every_record</code> injeta uma falha entre os inserts (<code>failure_hook</code>) e confere a contagem das quatro tabelas.</p>
+<p>ACID não autoriza a frase "o banco resolve concorrência": a garantia depende do motor, da configuração, da instrução e do acesso da aplicação. PostgreSQL usa MVCC e locks com semântica e diagnósticos próprios, retomados no M03. Um broker, uma API externa e outro banco não entram na mesma transação local.</p>
 <div class="box warn"><span class="lbl">Quase correto · rollback como tratamento de tudo</span><p>Rollback corrige efeitos dentro da transação aberta. Ele não desfaz e-mail já enviado, chamada de provider, mensagem publicada ou efeito visto por outro sistema. Para esses casos entram idempotência, outbox, compensação e desenho de fluxo, trabalhados depois. Fingir que a transação local abrange esses efeitos cria dados internamente consistentes e processo externamente incorreto.</p></div>
 
+<h4>Quando não usar</h4>
+<p>Não envolva em transação o que é lento e não precisa ser atômico com os inserts. No lab, a chamada ao advisor ocorre antes de <code>save</code> abrir a transação; uma chamada de rede dentro da fronteira seguraria o lock pelo tempo da rede, e as outras escritas esperariam.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique a diferença entre atomicidade, isolamento e durabilidade usando um exemplo
+em Python com sqlite3: quatro inserts em uma transação, uma falha injetada no meio
+e uma segunda conexão tentando escrever ao mesmo tempo. Diga qual propriedade cada
+parte do exemplo demonstra.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta separa as três propriedades e mostra a segunda conexão esperando pelo lock. Desconfie se ela chamar tudo de "ACID" sem apontar o mecanismo (rollback, lock, commit).</p>
+<pre><code>Vou colar um trecho de código que faz uma gravação no banco e depois envia um
+e-mail dentro do mesmo try. Diga o que o rollback desfaz e o que não desfaz, e
+proponha uma ordem ou um padrão para que o e-mail não saia sem a gravação.
+[cole o trecho]</code></pre>
+<p><strong>Como conferir:</strong> a resposta precisa dizer que o e-mail não é desfeito pelo rollback e sugerir enviar depois do commit ou usar um outbox (registro do envio na mesma transação). A armadilha é sugerir "tentar rollback do e-mail".</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Atomicidade desfaz o conjunto, isolamento limita o que as transações veem umas das outras, locking decide quem espera.</li>
+<li><code>BEGIN IMMEDIATE</code> pede a escrita cedo; no SQLite há um escritor por vez.</li>
+<li>Rollback só alcança o que está dentro da transação local.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Atomicidade</td><td>O conjunto de efeitos é aplicado ou desfeito inteiro</td><td>Adapter SQLite, <code>save</code></td></tr>
+<tr><td>Isolamento</td><td>O que uma transação pode observar das outras</td><td>Disputa em 5.3</td></tr>
+<tr><td>Lock</td><td>Trava que faz uma escrita esperar a outra</td><td><code>BEGIN IMMEDIATE</code>, <code>timeout=5</code></td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>"O banco resolve concorrência." Em que essa frase falha?
+<details><summary>Resposta</summary><p>Ela mistura atomicidade, isolamento e locking. Cada um depende do motor, do nível de isolamento configurado e da instrução usada. No SQLite com <code>BEGIN IMMEDIATE</code> há um escritor por vez; no PostgreSQL, MVCC e níveis de isolamento mudam o que cada transação enxerga. E nenhum deles inclui efeitos externos à transação.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<ul>
+<li>SQLite, "Transaction" (<code>lang_transaction.html</code>) e PostgreSQL, "Concurrency Control" (MVCC). Não verificados online (data pendente).</li>
+</ul>
+
 <h3 id="sec-5-2-idempotencia-transforma-repeticao-em-decisao-explicita">5.2 Idempotência transforma repetição em decisão explícita <a class="section-link" href="#sec-5-2-idempotencia-transforma-repeticao-em-decisao-explicita" aria-label="Link para esta seção">#</a></h3>
-<p>Uma operação é idempotente quando repetir uma intenção reconhecida produz o mesmo efeito observável, não quando “não dá erro”. O laboratório combina <code>tenant_id</code>, <code>idempotency_key</code> e hash da intenção. A mesma chave e o mesmo hash reutilizam a decisão sem chamar o advisor novamente. A mesma chave com intenção diferente falha: aceitar silenciosamente faria uma solicitação nova herdar o resultado de outra.</p>
+
+<h4>A história</h4>
+<p>Um cliente enviou uma solicitação. Na tabela há duas linhas, e o provedor do advisor cobrou duas chamadas. O que aconteceu: o primeiro POST demorou, o cliente estourou o timeout e tentou de novo, sem saber que o servidor já tinha processado a primeira. O número que não fecha (uma intenção, duas avaliações) é o sintoma clássico de uma operação que não sabe reconhecer a própria repetição.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Idempotência.</strong> Repetir uma intenção reconhecida produz o mesmo efeito observável; não é "não dá erro". É o botão do elevador: apertar duas vezes não chama dois. A RFC 9110 define <code>GET</code>, <code>PUT</code> e <code>DELETE</code> como idempotentes e <code>POST</code> como não idempotente, por isso uma criação por POST precisa de ajuda extra.</p>
+<p><strong>Chave de idempotência.</strong> Código que o cliente envia para dizer "esta é a mesma tentativa" (<code>idempotency_key</code>). <strong>Hash da intenção.</strong> Impressão digital do conteúdo: o mesmo conteúdo dá sempre o mesmo valor. No lab, <code>intent_hash</code> é o SHA-256 de um JSON canônico (tenant, intenção, prioridade, orçamento, prazo, versão do contrato, origem); <code>request_id</code> e chave ficam fora.</p>
+<p><strong>Namespace.</strong> Espaço onde um nome é único, como a gaveta de cada tenant. <strong>Exactly-once.</strong> Promessa de efeito exatamente uma vez, que a chave não entrega em rede. <strong>Janela de retenção.</strong> Por quanto tempo a chave é lembrada.</p>
+
+<h4>Tentativa 1: ignorar a repetição, ou devolver sempre o resultado antigo</h4>
+<p>Ignorar faz o timeout do cliente virar duas avaliações. Devolver sempre o resultado guardado resolve a duplicação, mas, se a mesma chave chega com outra intenção, o cliente recebe a decisão de outro pedido e acredita que o novo foi avaliado.</p>
+
+<h4>Tentativa 2: chave mais hash, com conflito explícito</h4>
+<p>O lab combina <code>tenant_id</code>, <code>idempotency_key</code> e o hash da intenção. Mesma chave e mesmo hash reutilizam a decisão sem chamar o advisor; mesma chave com intenção diferente falha, porque aceitar em silêncio faria uma solicitação nova herdar o resultado de outra.</p>
 <table><thead><tr><th>Chegada</th><th>Estado persistido</th><th>Resultado</th></tr></thead><tbody>
 <tr><td>primeira chave + intenção</td><td>nenhuma avaliação</td><td>executa, grava e devolve <code>reused=false</code></td></tr>
 <tr><td>mesma chave + mesmo hash</td><td>avaliação compatível</td><td>reutiliza resultado e evita nova chamada ao advisor</td></tr>
 <tr><td>mesma chave + outro hash</td><td>avaliação incompatível</td><td>conflito de idempotência</td></tr>
 <tr><td>mesma chave em outro tenant</td><td>namespace diferente</td><td>não encontra nem altera o registro anterior</td></tr>
 </tbody></table>
-<p>Essa chave não é um identificador universal de evento e não prova exactly-once em rede. É um contrato de aplicação sobre um namespace e uma janela de retenção que ainda precisam ser definidos em produção. O oráculo local demonstra duas coisas menores e importantes: repetição compatível não duplica efeito e colisão semântica não é mascarada.</p>
+<figure><svg viewBox="0 0 640 185" role="img" aria-label="Fluxo da chave de idempotência: busca por tenant e chave e três resultados possíveis"><title>A busca por tenant e chave leva a executar, reutilizar ou recusar por conflito</title>
+<rect class="s-box" x="15" y="65" width="140" height="56" rx="8"/><text x="85" y="90" text-anchor="middle" font-size="12">chegam</text><text x="85" y="108" text-anchor="middle" font-size="11">chave + hash</text>
+<rect class="s-soft" x="200" y="65" width="150" height="56" rx="8"/><text x="275" y="90" text-anchor="middle" font-size="12">busca por</text><text x="275" y="108" text-anchor="middle" font-size="11">(tenant, chave)</text>
+<rect class="s-box" x="410" y="10" width="220" height="40" rx="8"/><text x="520" y="35" text-anchor="middle" font-size="12">não existe: executa e grava</text>
+<rect class="s-soft" x="410" y="73" width="220" height="40" rx="8"/><text x="520" y="98" text-anchor="middle" font-size="12">mesmo hash: reutiliza</text>
+<rect class="s-box" x="410" y="136" width="220" height="40" rx="8"/><text x="520" y="161" text-anchor="middle" font-size="12" class="s-accent" stroke="none">outro hash: conflito</text>
+<path class="s-line" d="M155 93L200 93M350 85L410 30M350 93L410 93M350 101L410 156" fill="none" stroke-width="1.6"/></svg>
+<figcaption>A chave diz "esta é a mesma tentativa" e o hash diz "e o conteúdo é o mesmo".</figcaption></figure>
+
+<h4>Teoria a fundo: o que a chave promete e onde termina</h4>
+<p>No <code>service.py</code> do lab a ordem é buscar a avaliação por tenant e chave, comparar <code>intent_hash</code> e só então chamar o advisor. Existindo e coincidindo, devolve a decisão guardada com <code>reused=True</code> e <code>advisor_calls=0</code>; existindo e diferindo, levanta <code>IdempotencyConflict</code>.</p>
+<p>A busca antes do insert é uma resposta educada, não a defesa final: duas requisições simultâneas passam por ela antes de qualquer gravação. A defesa que não depende de timing é a <code>UNIQUE (tenant_id, idempotency_key)</code>, vista em 5.3.</p>
+<p>A chave não é um identificador universal de evento e não prova exactly-once em rede. É um contrato de aplicação sobre um namespace e uma janela de retenção que ainda precisam ser definidos em produção. O oráculo local (o teste cujo resultado esperado serve de referência) demonstra duas coisas menores e importantes: repetição compatível não duplica efeito e colisão semântica não é mascarada.</p>
+
+<h4>Quando não usar</h4>
+<p>Operação naturalmente idempotente (um <code>PUT</code> que define um campo, um <code>DELETE</code> por id) dispensa chave. Ela vale quando a operação cria algo novo ou dispara efeito caro, como a chamada ao advisor.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique idempotência com o exemplo de um POST repetido por timeout. Mostre, em
+Python, uma função que recebe (tenant_id, chave, intenção), usa um hash da intenção
+e devolve o resultado guardado, cria um novo ou levanta conflito. Descreva os 3
+casos em uma tabela.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa distingue "mesma chave, mesma intenção" de "mesma chave, outra intenção" e inclui o tenant no namespace. Desconfie se ela incluir o <code>request_id</code> no hash: ele muda a cada tentativa e faria toda repetição parecer outra intenção.</p>
+<pre><code>Escolhi esta política: "se a chave já existe, devolva sempre o resultado guardado,
+mesmo que o corpo da requisição seja outro". Critique, dê um cenário em que ela
+causa dano e diga o que eu mudaria. [cole sua política, se tiver outra]</code></pre>
+<p><strong>Como conferir:</strong> a resposta precisa citar o risco de um cliente com bug receber a decisão de outro pedido sem aviso. Uma IA que aceita a política sem apontar o cenário não está criticando.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Idempotente é "repetir não multiplica o efeito", não "não dá erro".</li>
+<li>Chave mais hash da intenção separa repetição legítima de colisão semântica.</li>
+<li>Repetição compatível reutiliza a decisão e não chama o advisor; colisão vira conflito.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Idempotência</td><td>Repetir a intenção reconhecida não multiplica o efeito</td><td>Tabela de chegadas</td></tr>
+<tr><td>Hash da intenção</td><td>Impressão digital do conteúdo da solicitação (SHA-256 de JSON canônico)</td><td><code>intent_hash</code> no domínio</td></tr>
+<tr><td>Namespace</td><td>Espaço onde a chave é única (aqui, o tenant)</td><td>Última linha da tabela</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que a chave de idempotência sozinha não basta?
+<details><summary>Resposta</summary><p>Porque a mesma chave pode chegar com outra intenção. Sem comparar o hash, o sistema devolveria a decisão de outro pedido. Com o hash, a repetição compatível reutiliza o resultado e a incompatível vira conflito explícito. E mesmo assim a chave não prova exactly-once: depende de namespace e de retenção definidos pelo contrato.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<ul>
+<li>RFC 9110, "HTTP Semantics", métodos idempotentes. Não verificado online (data pendente).</li>
+</ul>
 
 <h3 id="sec-5-3-concorrencia-local-vencedor-perdedor-e-a-informacao-que-a-falha-traz">5.3 Concorrência local: vencedor, perdedor e a informação que a falha traz <a class="section-link" href="#sec-5-3-concorrencia-local-vencedor-perdedor-e-a-informacao-que-a-falha-traz" aria-label="Link para esta seção">#</a></h3>
-<p>Duas requisições idênticas podem passar pela leitura inicial antes de qualquer uma gravar. O teste força essa janela com barreira entre duas threads e dois repositórios apontando para o mesmo arquivo SQLite. Um fluxo confirma; o outro recebe <code>sqlite3.IntegrityError</code> da restrição única. O teste não chama esse resultado de “alta concorrência”. Ele prova o vencedor e o conflito no modelo local atual.</p>
-<p>Uma aplicação de produção pode transformar o conflito em releitura e retorno do resultado já persistido, aplicar retry limitado ou usar um mecanismo diferente conforme o banco e o contrato. Cada opção altera latência, carga e semântica de falha. O adapter atual preserva o conflito para que a próxima decisão não seja escondida por um retry cego.</p>
+
+<h4>A história</h4>
+<p>Duas leituras do mesmo estado, no mesmo instante. A requisição A pergunta "existe a chave idem-001 para o tenant acme?" e recebe "não". A requisição B faz a mesma pergunta antes de A gravar e também recebe "não". Cada uma está correta no momento em que olhou, e ambas vão gravar. A verificação de 5.2 não tem como evitar isso: ela olha o passado.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Race condition.</strong> Defeito em que o resultado depende da ordem em que duas execuções se intercalam, como duas pessoas que olham o último assento livre do cinema e vão comprá-lo.</p>
+<p><strong>Thread</strong> é uma linha de execução dentro de um processo. <strong>Barreira (<code>threading.Barrier</code>)</strong> é um ponto de encontro: cada thread espera até que todas cheguem. Serve para forçar a janela da corrida em vez de torcer para que aconteça.</p>
+<p><strong><code>sqlite3.IntegrityError</code></strong> é a exceção para violação de restrição, como a <code>UNIQUE</code>. <strong>Retry limitado</strong> repete a operação com um número máximo de tentativas; o retry cego repete sem olhar o motivo.</p>
+
+<h4>Tentativa 1: confiar na verificação prévia</h4>
+<p>"Já verifiquei antes de gravar." A janela entre leitura e escrita é onde a corrida mora. Com tráfego baixo o defeito quase nunca aparece, e por isso chega à produção.</p>
+
+<h4>Tentativa 2: forçar a janela e deixar a restrição decidir</h4>
+<p>O teste do lab usa uma barreira dentro do advisor, que roda depois da verificação inicial e antes do <code>save</code>. Duas threads, cada uma com o seu repositório apontando para o mesmo arquivo SQLite, passam pela leitura, esperam uma pela outra e então disputam a gravação. A <code>UNIQUE</code> decide: um fluxo confirma, o outro recebe <code>sqlite3.IntegrityError</code>.</p>
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="Duas threads leem, esperam na barreira e disputam a gravação"><title>Duas threads passam pela leitura, esperam na barreira e uma vence a gravação</title>
+<text x="165" y="14" text-anchor="middle" font-size="11">barreira</text>
+<path class="s-line" d="M165 20L165 175" fill="none" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="12" y="45" font-size="12">A</text><text x="12" y="125" font-size="12">B</text>
+<rect class="s-box" x="30" y="28" width="120" height="36" rx="8"/><text x="90" y="50" text-anchor="middle" font-size="11">lê: não existe</text>
+<rect class="s-box" x="30" y="108" width="120" height="36" rx="8"/><text x="90" y="130" text-anchor="middle" font-size="11">lê: não existe</text>
+<rect class="s-soft" x="190" y="28" width="200" height="36" rx="8"/><text x="290" y="50" text-anchor="middle" font-size="11">BEGIN IMMEDIATE, grava, commit</text>
+<rect class="s-box" x="190" y="108" width="200" height="36" rx="8"/><text x="290" y="130" text-anchor="middle" font-size="11">espera o lock de escrita</text>
+<rect class="s-soft" x="430" y="28" width="195" height="36" rx="8"/><text x="527" y="50" text-anchor="middle" font-size="12">vencedor: resultado</text>
+<rect class="s-box" x="430" y="108" width="195" height="36" rx="8"/><text x="527" y="130" text-anchor="middle" font-size="11" class="s-accent" stroke="none">INSERT: IntegrityError</text>
+<path class="s-line" d="M150 46L190 46M150 126L190 126M390 46L430 46M390 126L430 126" fill="none" stroke-width="1.6"/></svg>
+<figcaption>As duas threads leem "não existe". A que entra primeiro no lock confirma; a outra espera e, ao gravar, encontra a chave já ocupada.</figcaption></figure>
+
+<h4>Tentativa 3: transformar o conflito numa política</h4>
+<p>Produção pode fazer mais do que repassar o erro. Três políticas comuns: reler e devolver o resultado já persistido (a segunda requisição passa a ser uma repetição compatível), retry limitado, ou um mecanismo diferente conforme o banco e o contrato. O adapter do lab não escolhe: preserva o conflito para a próxima decisão não ficar escondida atrás de um retry cego.</p>
+
+<h4>Teoria a fundo: o que o teste prova e o que não prova</h4>
+<p>A asserção confere um resultado, uma falha, a falha ser <code>sqlite3.IntegrityError</code> e uma linha em <code>work_requests</code>. O teste prova vencedor e conflito no modelo local atual e não o chama de "alta concorrência": são duas threads.</p>
+<p>Cada política muda um custo. A releitura troca um erro por uma consulta a mais e depende de a primeira gravação já estar visível (o commit garante). O retry limitado devolve latência ao cliente e multiplica carga se muitos falham juntos. O erro explícito é o mais simples e deixa a decisão a quem chamou. O mecanismo determinístico é a <code>UNIQUE</code>, não a barreira, que só garante que o teste exercita o caso difícil.</p>
+
+<h4>Quando não usar</h4>
+<p>Sem duas threads ou processos escrevendo a mesma chave, a barreira é cerimônia. Reserve-a para invariantes que dependem de timing; o resto cabe em testes sequenciais, determinísticos e baratos.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique o que é uma race condition entre "verificar se a chave existe" e "inserir a
+chave". Mostre em Python, com duas threads, sqlite3 e threading.Barrier, como forçar
+a janela, e diga qual exceção a segunda thread recebe e por quê.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta usa uma restrição <code>UNIQUE</code> como árbitro e cita <code>sqlite3.IntegrityError</code>. Desconfie se ela "resolver" com um <code>sleep</code> ou com um lock em Python: isso só vale dentro de um processo.</p>
+<pre><code>Dado este código de criação com verificação prévia e INSERT, liste três políticas
+para a segunda requisição quando o INSERT falha por chave duplicada (releitura, retry
+limitado, erro explícito) e compare latência, carga e semântica de cada uma.
+[cole o código]</code></pre>
+<p><strong>Como conferir:</strong> a resposta precisa comparar custos, não só listar. A armadilha é recomendar retry sem limite ou sem olhar o motivo do erro.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>A verificação prévia olha o passado; a restrição <code>UNIQUE</code> decide a corrida.</li>
+<li>A barreira força a janela, e o teste prova vencedor e conflito, não alta concorrência.</li>
+<li>O conflito é informação: releitura, retry limitado ou erro, cada um com um custo.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Race condition</td><td>Resultado que depende da intercalação de duas execuções</td><td>Janela entre leitura e gravação</td></tr>
+<tr><td>Barreira</td><td>Ponto em que todas as threads esperam antes de seguir</td><td>Teste de concorrência do lab</td></tr>
+<tr><td><code>IntegrityError</code></td><td>Exceção do <code>sqlite3</code> para violação de restrição</td><td>Perdedor da corrida</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Duas requisições idênticas chegam juntas. O que garante que só uma grava?
+<details><summary>Resposta</summary><p>A restrição <code>UNIQUE (tenant_id, idempotency_key)</code>, combinada com a escrita serializada do SQLite. A verificação prévia não basta, porque as duas podem passar por ela antes de qualquer gravação. O perdedor recebe <code>IntegrityError</code>, e a aplicação decide se relê, repete com limite ou devolve o conflito.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<ul>
+<li>docs.python.org: <code>sqlite3</code> e <code>threading.Barrier</code>. Não verificado online (data pendente).</li>
+</ul>
 
 <h3 id="sec-5-4-indice-e-hipotese-query-plan-e-evidencia-local">5.4 Índice é hipótese; query plan é evidência local <a class="section-link" href="#sec-5-4-indice-e-hipotese-query-plan-e-evidencia-local" aria-label="Link para esta seção">#</a></h3>
-<p>A consulta crítica recupera uma avaliação por <code>tenant_id</code> e <code>idempotency_key</code>. A restrição única cria um índice adequado a esse predicado no SQLite. O teste chama <code>EXPLAIN QUERY PLAN</code> e exige que o plano contenha busca indexada em <code>work_requests</code>. Medir apenas tempo não bastaria: cache, tamanho da tabela e máquina podem esconder uma varredura inteira.</p>
+
+<h4>A história</h4>
+<p>No comentário de um pull request: "Adicionei um índice em <code>(tenant_id, idempotency_key)</code> para acelerar a busca por chave". A revisora responde: "A restrição única já cria esse índice. Você mediu?". O autor não tinha medido. Ele tinha uma hipótese plausível e a tratou como fato, e o resultado seria um segundo índice igual ao primeiro, que custa espaço e escrita sem acelerar nada.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Índice.</strong> Estrutura auxiliar que permite achar linhas sem ler a tabela inteira, como o índice remissivo de um livro (visto no F05). <strong>Query plan</strong> é o roteiro que o banco escolheu para a consulta, e <strong><code>EXPLAIN QUERY PLAN</code></strong> é o comando do SQLite que o mostra sem executá-la. <strong><code>SEARCH ... USING INDEX</code></strong> vai direto às linhas; <strong><code>SCAN</code></strong> lê a tabela inteira.</p>
+<p><strong>Predicado.</strong> A condição do <code>WHERE</code>; o índice só ajuda se atende a ela. O <strong>otimizador</strong> escolhe o plano com base em estatísticas sobre os dados, que mudam com volume e versão.</p>
+
+<h4>Tentativa 1: afirmar que está otimizado porque o índice existe, ou medir o tempo</h4>
+<p>O nome do índice não prova que a consulta o usa, e cronometrar engana: cache, tamanho da tabela e máquina escondem uma varredura inteira.</p>
+
+<h4>Tentativa 2: declarar a consulta crítica, indexar o predicado e registrar o plano</h4>
+<p>A consulta crítica recupera uma avaliação por <code>tenant_id</code> e <code>idempotency_key</code>. A restrição única cria um índice adequado a esse predicado no SQLite, e o teste chama <code>EXPLAIN QUERY PLAN</code> e exige busca indexada em <code>work_requests</code>.</p>
 <pre><code>EXPLAIN QUERY PLAN
 SELECT request_id
   FROM work_requests
  WHERE tenant_id = ? AND idempotency_key = ?;</code></pre>
-<p>O plano não é uma promessa para todo volume ou todo motor. Estatísticas, distribuição de dados, versão do otimizador e formato da consulta importam. PostgreSQL tem comandos, estimativas e operadores próprios. A decisão transferível é simples: declare a consulta crítica, adicione o índice que atende seu predicado e registre um plano antes de afirmar que ela está otimizada.</p>
+<pre><code># exemplo variável: SQLite 3.53.1, work_requests com UNIQUE (tenant_id, idempotency_key)
+SEARCH work_requests USING INDEX sqlite_autoindex_work_requests_2 (tenant_id=? AND idempotency_key=?)
+
+# mesma tabela, consulta só por idempotency_key (sem tenant_id)
+SCAN work_requests</code></pre>
+<figure><svg viewBox="0 0 640 160" role="img" aria-label="Consulta com predicado completo usa o índice; sem o tenant, varre a tabela"><title>O predicado completo permite busca indexada; sem o tenant a consulta varre a tabela</title>
+<rect class="s-box" x="15" y="50" width="190" height="60" rx="8"/><text x="110" y="76" text-anchor="middle" font-size="11">WHERE tenant_id = ?</text><text x="110" y="94" text-anchor="middle" font-size="11">AND idempotency_key = ?</text>
+<rect class="s-soft" x="300" y="12" width="330" height="48" rx="8"/><text x="465" y="33" text-anchor="middle" font-size="11">SEARCH work_requests USING INDEX</text><text x="465" y="50" text-anchor="middle" font-size="11">vai direto às linhas</text>
+<rect class="s-box" x="300" y="100" width="330" height="48" rx="8"/><text x="465" y="121" text-anchor="middle" font-size="11">SCAN work_requests</text><text x="465" y="138" text-anchor="middle" font-size="11" class="s-accent" stroke="none">se faltar o tenant, lê a tabela inteira</text>
+<path class="s-line" d="M205 70L300 36M205 90L300 124" fill="none" stroke-width="1.6"/></svg>
+<figcaption>O índice composto só atende ao predicado que começa pelas colunas dele. Por isso o plano, e não o nome, é a evidência.</figcaption></figure>
+
+<h4>Teoria a fundo: por que um plano local não é uma promessa</h4>
+<p>O plano não vale para todo volume nem todo motor: estatísticas, distribuição dos dados, versão do otimizador e formato da consulta importam. PostgreSQL tem comandos, estimativas e operadores próprios. O teste do lab verifica uma propriedade ("o plano contém busca indexada") e não o texto inteiro, que muda com a versão.</p>
+<p>Todo índice cobra escrita e espaço. A decisão transferível: declare a consulta crítica, adicione o índice que atende ao predicado e registre um plano antes de afirmar que ela está otimizada.</p>
+
+<h4>Quando não usar</h4>
+<p>Em tabela pequena e de leitura rara, ou em consulta que lê a maior parte da tabela, o índice só aumenta o custo de escrita. Mostre a consulta e o plano atual antes de indexar.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique como ler uma saída de EXPLAIN QUERY PLAN do SQLite. Dê um exemplo com
+SEARCH ... USING INDEX e outro com SCAN, e mostre como a mesma consulta muda de um
+para outro ao remover a coluna inicial do predicado em um índice composto.</code></pre>
+<p><strong>Como conferir:</strong> rode os dois exemplos em <code>sqlite3</code> e compare com a saída que a IA mostrou. O texto exato pode variar por versão; a presença de <code>SEARCH</code> ou <code>SCAN</code> não deve variar.</p>
+<pre><code>Vou colar uma consulta, o schema e o plano de EXPLAIN QUERY PLAN. Diga se o plano
+mostra busca indexada ou varredura, se o índice existente atende ao predicado e que
+mudança (índice ou consulta) você testaria primeiro. [cole os três]</code></pre>
+<p><strong>Como conferir:</strong> a resposta precisa apontar a coluna que falta no predicado ou no índice. A armadilha é recomendar um índice novo sem checar se o existente já serve.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Índice é hipótese; o plano de consulta é a evidência, local e dependente de motor e versão.</li>
+<li>A restrição única já cria o índice que atende ao predicado do lab.</li>
+<li>Teste a propriedade do plano, não o texto.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Query plan</td><td>Roteiro escolhido pelo banco para executar a consulta</td><td><code>idempotency_query_plan</code> no repositório</td></tr>
+<tr><td><code>SEARCH</code> / <code>SCAN</code></td><td>Busca indexada / leitura da tabela inteira</td><td>Saída do <code>EXPLAIN QUERY PLAN</code></td></tr>
+<tr><td>Predicado</td><td>Condição do <code>WHERE</code> que o índice precisa atender</td><td>Consulta crítica</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você prova que uma consulta usa o índice?
+<details><summary>Resposta</summary><p>Com o plano de execução (<code>EXPLAIN QUERY PLAN</code> no SQLite, <code>EXPLAIN</code> no PostgreSQL), em dados de volume realista. Só tempo não basta: cache e tamanho da tabela escondem varredura. E o plano vale para aquele motor e aquela versão, não para outro ambiente.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<ul>
+<li>SQLite, "EXPLAIN QUERY PLAN" (<code>eqp.html</code>). Não verificado online (data pendente).</li>
+</ul>
 
 <h3 id="sec-5-5-evolucao-de-schema-e-protocolo-de-mudanca">5.5 Evolução de schema é protocolo de mudança <a class="section-link" href="#sec-5-5-evolucao-de-schema-e-protocolo-de-mudanca" aria-label="Link para esta seção">#</a></h3>
-<p>Migração não é “editar o DDL e subir”. Ela define pré-condições, ordem, compatibilidade entre versões de aplicação, rollback ou forward-fix, backfill, observabilidade e critério de conclusão. O laboratório mantém uma migração inicial idempotente para criar ambiente local. Ela não ensina ainda um histórico de múltiplas versões nem zero-downtime; esses cenários exigem infraestrutura e consumidores coexistentes que o recorte não possui.</p>
-<p>A separação ajuda a decidir: um campo nullable pode ser adicionado antes de produtores escreverem; uma coluna obrigatória com backfill exige etapas; remover ou renomear pode quebrar readers antigos. M03 usa PostgreSQL e Alembic para tratar migração como sequência evolutiva. Aqui, SQLite é escolhido para observar atomicidade, locking, integridade referencial e plano local sem alegar as garantias do banco canônico de produção.</p>
+
+<h4>A história</h4>
+<p>Numa sexta-feira, um deploy renomeou a coluna <code>risk</code> para <code>risk_level</code> na tabela de pareceres. A nova versão do serviço subiu e funcionou. As instâncias antigas, que ainda estavam atendendo durante a troca, começaram a falhar com "no such column: risk" e só pararam quando foram desligadas. Nenhum teste local pegou: o teste roda um único código contra um banco recém-criado, sem ninguém lendo o schema antigo.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Schema e DDL.</strong> O schema é a estrutura do banco; DDL são os comandos que a mudam (<code>CREATE TABLE</code>, <code>ALTER TABLE</code>). <strong>Migração.</strong> Mudança versionada do schema e, se preciso, dos dados. <strong>Backfill.</strong> Preencher a coluna nova nas linhas já existentes, como etiquetar as prateleiras antes de ligar o caixa novo.</p>
+<p><strong>Rollback ou forward-fix.</strong> Reverter a mudança ou corrigir para a frente. <strong>Zero-downtime.</strong> Mudar sem tirar o serviço do ar. <strong>Nullable.</strong> Coluna que aceita <code>NULL</code>; adicioná-la não quebra quem escreve sem ela.</p>
+
+<h4>Tentativa 1: editar o DDL e subir, ou parar tudo e migrar</h4>
+<p>Editar e subir é a história: funciona num banco novo e quebra num banco com dados e leitores antigos. Parar o serviço, migrar e subir elimina a coexistência de versões ao custo de indisponibilidade, e isso precisa ser decisão, não acidente.</p>
+
+<h4>Tentativa 2: mudança em etapas compatíveis</h4>
+<p>Cada etapa deixa o schema compatível com a versão de código anterior e com a seguinte. Um campo nullable pode ser adicionado antes de os produtores escreverem; uma coluna obrigatória com backfill exige etapas; remover ou renomear pode quebrar readers antigos.</p>
+<figure><svg viewBox="0 0 640 140" role="img" aria-label="Quatro etapas de uma mudança de schema compatível"><title>Expandir, preencher, trocar a leitura e contrair</title>
+<rect class="s-soft" x="15" y="30" width="135" height="70" rx="8"/><text x="82" y="55" text-anchor="middle" font-size="12">1 expandir</text><text x="82" y="75" text-anchor="middle" font-size="11">coluna nullable</text><text x="82" y="90" text-anchor="middle" font-size="11">nova</text>
+<rect class="s-box" x="180" y="30" width="135" height="70" rx="8"/><text x="247" y="55" text-anchor="middle" font-size="12">2 preencher</text><text x="247" y="75" text-anchor="middle" font-size="11">escreve nas duas,</text><text x="247" y="90" text-anchor="middle" font-size="11">backfill</text>
+<rect class="s-box" x="345" y="30" width="135" height="70" rx="8"/><text x="412" y="55" text-anchor="middle" font-size="12">3 trocar leitura</text><text x="412" y="75" text-anchor="middle" font-size="11">leitores passam</text><text x="412" y="90" text-anchor="middle" font-size="11">para a nova</text>
+<rect class="s-soft" x="510" y="30" width="115" height="70" rx="8"/><text x="567" y="55" text-anchor="middle" font-size="12">4 contrair</text><text x="567" y="75" text-anchor="middle" font-size="11">remove a</text><text x="567" y="90" text-anchor="middle" font-size="11">antiga</text>
+<path class="s-line" d="M150 65L180 65M315 65L345 65M480 65L510 65" fill="none" stroke-width="1.6"/></svg>
+<figcaption>Remover ou renomear só vem no fim, quando nenhuma versão em operação lê a coluna antiga.</figcaption></figure>
+
+<h4>Teoria a fundo: o protocolo e o recorte do laboratório</h4>
+<p>Migração não é "editar o DDL e subir". Ela define pré-condições, ordem, compatibilidade entre versões de aplicação, rollback ou forward-fix, backfill, observabilidade e critério de conclusão. As etapas da figura formam o padrão expandir e contrair (<em>expand and contract</em>).</p>
+<p>O laboratório mantém uma migração inicial idempotente (<code>001_initial.sql</code>, com <code>CREATE TABLE IF NOT EXISTS</code>) para criar o ambiente local; rodá-la duas vezes não muda o resultado. Ela não ensina ainda um histórico de múltiplas versões nem zero-downtime; esses cenários exigem infraestrutura e consumidores coexistentes que o recorte não possui.</p>
+<p>M03 usa PostgreSQL e Alembic para tratar migração como sequência evolutiva. Aqui, SQLite serve para observar atomicidade, locking, integridade referencial e plano local sem alegar as garantias do banco canônico de produção.</p>
+
+<h4>Quando não usar</h4>
+<p>O protocolo em etapas custa várias entregas, código transitório e backfill. Em banco de desenvolvimento, protótipo ou sistema que aceita janela de manutenção, a migração em um passo é mais simples. O rigor acompanha quem lê o schema ao mesmo tempo.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Quero renomear uma coluna de uma tabela em produção sem derrubar o serviço. Descreva
+as etapas do padrão expandir e contrair para esse caso, com o SQL de cada etapa,
+dizendo em cada uma quais versões do código (antiga e nova) funcionam.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta nunca tem um passo em que a versão antiga do código quebra. Desconfie de qualquer plano que renomeie a coluna num único <code>ALTER</code> com leitores antigos ainda no ar.</p>
+<pre><code>Vou colar uma migração. Diga qual versão do código (antiga ou nova) quebra em cada
+instrução, quais pré-condições faltam e se o rollback é possível ou só forward-fix.
+[cole a migração]</code></pre>
+<p><strong>Como conferir:</strong> a resposta precisa separar instruções seguras de instruções destrutivas (<code>DROP</code>, <code>RENAME</code>, <code>NOT NULL</code> sem default). A armadilha é considerar toda migração reversível.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Migração é protocolo: ordem, compatibilidade, backfill, reversão e critério de conclusão.</li>
+<li>Adicionar nullable é seguro; remover e renomear só no fim, em etapas.</li>
+<li>O lab tem só a migração inicial idempotente; histórico e zero-downtime ficam para o M03.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Migração</td><td>Mudança versionada de schema e dados</td><td><code>001_initial.sql</code></td></tr>
+<tr><td>Backfill</td><td>Preencher a coluna nova nas linhas já existentes</td><td>Etapa 2</td></tr>
+<tr><td>Forward-fix</td><td>Corrigir para a frente em vez de reverter</td><td>Protocolo de mudança</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você renomeia uma coluna sem derrubar o serviço?
+<details><summary>Resposta</summary><p>Adiciono a coluna nova (nullable), faço o código escrever nas duas e preencho o histórico com backfill, migro os leitores para a nova e só então removo a antiga, depois que nenhuma versão em operação a lê. Cada etapa deixa o schema compatível com o código anterior e com o seguinte.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<ul>
+<li>SQLite, "ALTER TABLE" (<code>lang_altertable.html</code>). Não verificado online (data pendente).</li>
+</ul>
 
 <h3 id="sec-5-6-panorama-de-pratica-vigente-relacional-continua-central-escolha-nao-e-votacao">5.6 Panorama de prática vigente: relacional continua central, escolha não é votação <a class="section-link" href="#sec-5-6-panorama-de-pratica-vigente-relacional-continua-central-escolha-nao-e-votacao" aria-label="Link para esta seção">#</a></h3>
-<p>A Developer Survey 2025 do Stack Overflow aponta PostgreSQL como banco mais desejado e admirado entre os respondentes da categoria. A pesquisa é auto-selecionada e não mede custo, requisitos regulatórios, volume, habilidade local ou adequação ao domínio. O dado orienta o que vale conhecer; não escolhe banco para um sistema.</p>
-<p>PostgreSQL, SQLite, MySQL, SQL Server, Redis e bancos orientados a documento materializam diferentes compromissos de transação, consulta, operação e modelo. O curso usa PostgreSQL a partir de M03. SQLite neste laboratório não é mini-PostgreSQL: é um adapter local para expor conceitos sem Docker, rede ou credencial.</p>
+
+<h4>A história</h4>
+<p>Duas leituras da mesma pesquisa. A primeira: "PostgreSQL é o banco mais desejado, então usamos PostgreSQL". A segunda: "a pesquisa mostra o que um grupo de respondentes diz preferir; e nós?". A primeira troca uma escolha de engenharia por um ranking. A segunda usa o ranking como mapa do que vale conhecer e continua pedindo os critérios do sistema.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Amostra auto-selecionada.</strong> Responde só quem quis, como uma enquete na porta do restaurante: retrata quem passou ali, não a cidade. <strong>Desejado e admirado</strong> são categorias da Stack Overflow Developer Survey: quem quer usar a tecnologia e quem a usou e quer continuar.</p>
+
+<h4>Tentativa 1: escolher pelo ranking</h4>
+<p>A pesquisa aponta PostgreSQL como banco mais desejado e admirado entre os respondentes da categoria. Ela não mede custo, requisitos regulatórios, volume, habilidade local ou adequação ao domínio, que são o que decide o projeto.</p>
+
+<h4>Tentativa 2: escolher pelo requisito, usando a pesquisa como contexto</h4>
+<p>Os requisitos vêm primeiro: consistência necessária, formato do dado, volume, operação disponível. A pesquisa orienta o que vale conhecer, e a decisão sai dos requisitos.</p>
+
+<h4>Teoria a fundo: bancos diferentes, compromissos diferentes</h4>
+<p>PostgreSQL, SQLite, MySQL, SQL Server, Redis e bancos orientados a documento materializam compromissos diferentes de transação, consulta, operação e modelo. O curso usa PostgreSQL a partir de M03. SQLite neste laboratório não é um mini-PostgreSQL: é um adapter local para expor conceitos sem Docker, rede ou credencial.</p>
+
+<h4>Quando não usar</h4>
+<p>Não use a pesquisa para justificar uma escolha já feita nem para vetar uma opção que atende aos requisitos. Ela serve para saber o que está em uso, e o que o time consegue operar pesa mais que o que está em alta.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Tenho um sistema com [descreva volume, tipo de dado e consistência necessária].
+Liste cinco perguntas de requisito que decidem entre PostgreSQL, SQLite e um banco
+de documentos, e diga qual resposta a cada pergunta favorece qual opção.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa fala de requisito (transação, consulta, operação), não de popularidade. Desconfie de qualquer resposta que escolha o banco antes de perguntar sobre o sistema.</p>
+<pre><code>Esta é a minha justificativa de escolha de banco: [cole]. Aponte onde ela usa
+popularidade como argumento e onde usa requisito, e diga que dado faltaria para
+fechar a decisão.</code></pre>
+<p><strong>Como conferir:</strong> a resposta precisa separar os dois tipos de argumento e apontar um dado concreto que falta (volume, custo, equipe). A armadilha é elogiar a justificativa sem pedir dado.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Pesquisa de popularidade orienta o que conhecer; não escolhe banco.</li>
+<li>Amostra auto-selecionada não mede custo, regulação, volume nem habilidade local.</li>
+<li>Cada motor materializa compromissos diferentes.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Amostra auto-selecionada</td><td>Respondem só quem quis responder</td><td>Developer Survey 2025</td></tr>
+<tr><td>Desejado / admirado</td><td>Quer usar / usou e quer continuar</td><td>Categorias da pesquisa</td></tr>
+<tr><td>Trade-off</td><td>O que um banco ganha e o que cede</td><td>Teoria a fundo</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Uma pesquisa mostra PostgreSQL como o banco mais admirado. Você escolhe PostgreSQL?
+<details><summary>Resposta</summary><p>Só se os requisitos apontarem para ele. A pesquisa tem amostra auto-selecionada e não mede custo, regulação, volume nem a habilidade do time. Eu a uso para saber o que vale conhecer e decido pelos requisitos do sistema.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<ul>
+<li>Stack Overflow Developer Survey 2025, seção de tecnologia. Não verificado online (data pendente).</li>
+</ul>
 
 <h3 id="sec-5-7-diagnostico">5.7 Diagnóstico <a class="section-link" href="#sec-5-7-diagnostico" aria-label="Link para esta seção">#</a></h3>
+<p>Use esta tabela depois do laboratório, ou quando um sintoma parecido aparecer no seu código. Cada linha vai do sintoma à hipótese, à evidência que a confirma e à correção.</p>
 <table><thead><tr><th>Sintoma</th><th>Hipótese</th><th>Evidência</th><th>Correção</th></tr></thead><tbody>
 <tr><td>request existe sem decision</td><td>efeitos não compartilharam transação</td><td>contagem das quatro tabelas após falha injetada</td><td>delimitar a transação ou redesenhar efeitos externos</td></tr>
 <tr><td>repetição chama advisor novamente</td><td>chave não foi persistida ou hash não foi comparado</td><td><code>advisor_calls</code> e índice único</td><td>definir namespace, intenção e resultado reutilizável</td></tr>
@@ -67,7 +558,7 @@ SELECT request_id
 <tr><td>índice “existe”, consulta continua lenta</td><td>índice não atende o predicado ou plano mudou</td><td><code>EXPLAIN QUERY PLAN</code> e workload representativo</td><td>revisar consulta, índice e dados; não confiar no nome</td></tr>
 <tr><td>teste SQLite passa, produção quebra</td><td>garantia local foi generalizada</td><td>diferenças de lock, isolamento, DDL e operação</td><td>reproduzir cenário no motor alvo antes de promover claim</td></tr>
 </tbody></table>
-<div class="box ok"><span class="lbl">Síntese do B05</span><ul><li>Modelo de dados protege ownership e invariantes, não apenas armazenamento.</li><li>Transação local fecha efeitos locais; não desfaz mundo externo.</li><li>Idempotência declara como repetição e colisão devem se comportar.</li><li>Concorrência precisa de vencedor, conflito e política explícitos.</li><li>Índice é hipótese; query plan fornece evidência contextual.</li></ul></div>
+<div class="box ok"><span class="lbl">Síntese da aula</span><ul><li>Modelo de dados protege ownership e invariantes, não apenas armazenamento.</li><li>Transação local fecha efeitos locais; não desfaz mundo externo.</li><li>Idempotência declara como repetição e colisão devem se comportar.</li><li>Concorrência precisa de vencedor, conflito e política explícitos.</li><li>Índice é hipótese; query plan fornece evidência contextual.</li></ul></div>
 <div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
 <p class="q">Um cliente repete um POST por timeout. Com idempotência bem desenhada, o que o servidor faz quando recebe a <em>mesma chave</em> com a <em>mesma intenção</em> e quando recebe a mesma chave com intenção <em>diferente</em>?</p>
 <ol><li data-opt="a">Sempre processa de novo; o cliente que cuide dos duplicados.</li><li data-opt="b">Mesma intenção: devolve a decisão já registrada, sem novo efeito. Intenção diferente: conflito explícito, não repetição.</li><li data-opt="c">Sempre devolve a decisão antiga, mesmo se a intenção mudou.</li><li data-opt="d">Ignora a chave e usa o horário da requisição.</li></ol>
