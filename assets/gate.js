@@ -3,7 +3,7 @@
    python tools/set_gate_password.py USUARIO SENHA */
 (function () {
   "use strict";
-  var HASH = "43dc059318cc7a57ecd3a10a303c757cd3dccf6728ce369a96b621c4faa45349";
+  var HASH = "ff150a88f62e4d8be84bc855c33097fb45e0ed0ce436587fda787d5aee6dc0c2";
   var KEY = "curso_gate_v1";
   var de = document.documentElement;
   try { if (localStorage.getItem(KEY) === HASH) return; } catch (e) {}
