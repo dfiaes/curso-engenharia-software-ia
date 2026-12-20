@@ -19,6 +19,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import gate
+
 ROOT = Path(__file__).resolve().parents[1]
 DIARIO = "diario"
 KNOWN_TAGS = [
@@ -447,6 +449,8 @@ def queue_html(md_text: str) -> str:
 
 
 def write_if_changed(path: Path, text: str) -> bool:
+    if path.suffix == ".html":
+        text = gate.inject(text, path)
     if path.is_file() and path.read_text(encoding="utf-8") == text:
         return False
     path.parent.mkdir(parents=True, exist_ok=True)

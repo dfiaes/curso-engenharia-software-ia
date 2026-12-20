@@ -11,6 +11,7 @@ import re
 from typing import Any
 
 import build_docs
+import gate
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -182,7 +183,7 @@ def main() -> int:
     args = parser.parse_args()
     manifest = build_manifest(allow_missing=args.allow_missing)
     manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
-    output_text = render(manifest)
+    output_text = gate.inject(render(manifest), OUTPUT)
     manifest_js = "window.COURSE_MANIFEST = " + json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + ";\n"
 
     if args.check:
