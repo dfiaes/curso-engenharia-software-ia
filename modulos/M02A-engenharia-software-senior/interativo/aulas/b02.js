@@ -1,4 +1,4 @@
-/* M02A · Bloco 2: requisitos, atributos de qualidade e decisões revisáveis. Fonte: M02A.html#b2. */
+/* M02A · Aula 2: requisitos, atributos de qualidade e decisões revisáveis. Fonte: M02A.html#b2. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

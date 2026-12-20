@@ -1,4 +1,4 @@
-/* M13 · Bloco 11: evals, métricas e gate de regressão. Fonte: M13.html#h-b11. Saídas do rode são a execução registrada no bloco (evidence/m13/B11). */
+/* M13 · Aula 11: evals, métricas e gate de regressão. Fonte: M13.html#h-b11. Saídas do rode são a execução registrada no bloco (evidence/m13/B11). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -53,7 +53,7 @@ def test_metrica_ausente_reprova():
     resumo: 'Avaliar uma vez e anunciar "funcionou" é anedota. Eval sério tem dataset versionado, métrica derivada da execução e um gate que compara com um baseline e lista as violações.',
     objetivo: 'Explicar as três partes duras de um eval, por que o veredito é derivado das métricas e nunca lido de um campo <code>passed</code>, e por que o baseline é artefato versionado.',
     revisao: [
-      { id: 'm13b11-partes', pergunta: 'Quais são as três partes duras de um eval sério neste bloco?',
+      { id: 'm13b11-partes', pergunta: 'Quais são as três partes duras de um eval sério nesta aula?',
         opcoes: [
           opc('a', 'Dataset versionado como dado, métrica derivada da execução e gate de regressão contra baseline', true, 'cada dataset tem <code>name</code>, <code>version</code> e <code>kind</code> validados na carga; o gate devolve a lista de violações.'),
           opc('b', 'Um juiz de LLM, um prompt e um relatório', false, 'o bloco não usa juiz de LLM: a rubrica é função pura.'),

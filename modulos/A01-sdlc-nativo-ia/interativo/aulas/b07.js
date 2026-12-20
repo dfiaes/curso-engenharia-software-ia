@@ -1,4 +1,4 @@
-/* A01 · Bloco 7 · Adotar em etapas: dependências, métricas, anti-padrões e roteiro de 90 dias. */
+/* A01 · Aula 7 · Adotar em etapas: dependências, métricas, anti-padrões e roteiro de 90 dias. */
 (function () {
   var T = function (cab, linhas) {
     return '<table><thead><tr>' + cab.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
@@ -13,7 +13,7 @@
     objetivo: 'Planejar uma adoção incremental das plays do SDLC nativo em IA: ondas e dependências, métricas líder e defasada, anti-padrões e um roteiro de 90 dias com critérios de saída.',
     revisao: [
       { id: 'a01b7-primeira', pergunta: 'Qual play adotar primeiro?', opcoes: [
-        { id: 'a', texto: 'A que alivia a restrição atual, respeitando as dependências', correta: true, porque: 'é o que o bloco 1 demonstrou: vazão é a da etapa mais lenta.' },
+        { id: 'a', texto: 'A que alivia a restrição atual, respeitando as dependências', correta: true, porque: 'é o que a aula 1 demonstrou: vazão é a da etapa mais lenta.' },
         { id: 'b', texto: 'Todas de uma vez, para ter o desenho completo', correta: false, porque: 'instalar tudo de uma vez é o erro de adoção mais caro.' },
         { id: 'c', texto: 'A mais nova do mercado', correta: false, porque: 'escolher pela ferramenta antes do invariante gera migração dolorosa.' } ] },
       { id: 'a01b7-tres', pergunta: 'Quais são os três movimentos de custo baixo que tiram a equipe do prompt manual?', opcoes: [
@@ -21,7 +21,7 @@
         { id: 'b', texto: 'Política gerenciada, agente de plantão e modo autônomo', correta: false, porque: 'são das ondas finais e dependem de hooks, evals e isolamento.' },
         { id: 'c', texto: 'Aumentar sessões paralelas, tokens e skills', correta: false, porque: 'são indicadores de atividade, não de processo melhor.' } ] },
       { id: 'a01b7-metrica', pergunta: 'Mudanças mergeadas por engenheiro subiram 40%. O que olhar antes de declarar sucesso?', opcoes: [
-        { id: 'a', texto: 'A defasada correspondente: retrabalho, taxa de falha de mudança e defeitos escapados', correta: true, porque: 'vazão sem qualidade é a armadilha do bloco 1.' },
+        { id: 'a', texto: 'A defasada correspondente: retrabalho, taxa de falha de mudança e defeitos escapados', correta: true, porque: 'vazão sem qualidade é a armadilha da aula 1.' },
         { id: 'b', texto: 'O consumo de tokens', correta: false, porque: 'tokens medem atividade.' },
         { id: 'c', texto: 'O número de skills criadas', correta: false, porque: 'também é atividade.' } ] },
       { id: 'a01b7-parada', pergunta: 'Para que serve o critério de parada?', opcoes: [
@@ -36,7 +36,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>O erro mais caro de adoção é tentar instalar o desenho inteiro de uma vez. O playbook avisa que a adoção é incremental: as plays podem ser adotadas em ordens diferentes, existe um grafo de dependências entre elas, e o ponto de partida é o prompt manual, que vira loop quando a atenção humana se concentra nos gates. Este bloco organiza as 19 plays em ondas, junta as métricas, nomeia os anti-padrões e propõe um roteiro de 90 dias.</p>' },
+          '<p>O erro mais caro de adoção é tentar instalar o desenho inteiro de uma vez. O playbook avisa que a adoção é incremental: as plays podem ser adotadas em ordens diferentes, existe um grafo de dependências entre elas, e o ponto de partida é o prompt manual, que vira loop quando a atenção humana se concentra nos gates. Esta aula organiza as 19 plays em ondas, junta as métricas, nomeia os anti-padrões e propõe um roteiro de 90 dias.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'O que é do playbook e o que é leitura do curso', html:
           'As plays, as métricas atribuídas ao playbook e o princípio incremental vêm do texto. As <strong>ondas</strong>, os pré-requisitos entre plays, os anti-padrões e o roteiro de 90 dias são <em>interpretação do curso</em> (o playbook publica um grafo de dependências próprio; consulte-o para a versão oficial). Métricas que o playbook não traz estão marcadas como proposta.' },
         { tipo: 'texto', html:
@@ -109,9 +109,9 @@
         ]) },
         { tipo: 'texto', html: '<h3>Anti-padrões (leitura do curso a partir do playbook)</h3>' },
         { tipo: 'texto', largo: true, html: T(['Anti-padrão', 'Por que falha', 'Em vez disso'], [
-          ['Acelerar Build e deixar o resto igual', 'A fila se muda de lugar (bloco 1)', 'Escolher a play da restrição atual'],
+          ['Acelerar Build e deixar o resto igual', 'A fila se muda de lugar (aula 1)', 'Escolher a play da restrição atual'],
           ['Política só em skill ou instrução', 'Consultiva; o modelo pode ignorar', 'Hook + pre-commit + check obrigatório'],
-          ['Ligar modo autônomo antes dos guardrails', 'O agente "termina" sem prova', 'Checklist de prontidão do bloco 3'],
+          ['Ligar modo autônomo antes dos guardrails', 'O agente "termina" sem prova', 'Checklist de prontidão da aula 3'],
           ['Copiar uma política gerenciada de exemplo', 'Bloqueia o que você precisa ou libera o que não deveria', 'Adaptar linha a linha ao seu fluxo'],
           ['O agente autor aprova o próprio PR', 'Erros correlacionados; ninguém responde', 'Revisor separado + code owner humano'],
           ['Arquivo de instruções gigante', 'Custo de contexto; nada é obedecido', 'Menos de uma página; correção no 2º erro'],

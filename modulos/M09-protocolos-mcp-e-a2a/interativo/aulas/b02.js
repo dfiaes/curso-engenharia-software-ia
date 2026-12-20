@@ -1,4 +1,4 @@
-/* M09 · Bloco 2: MCP por dentro. Fonte: M09.html#b02. Especificação MCP revisão 2026-07-28, verificada em 14/09/2026 (revalidar em até 90 dias). */
+/* M09 · Aula 2: MCP por dentro. Fonte: M09.html#b02. Especificação MCP revisão 2026-07-28, verificada em 14/09/2026 (revalidar em até 90 dias). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -215,7 +215,7 @@ def test_elicitacao_so_com_capacidade_declarada():
         { tipo: 'texto', html: '<h3>Anatomia de uma tool</h3>' },
         { tipo: 'codigo', linguagem: 'json', texto: toolJson },
         { tipo: 'texto', html:
-          '<p><code>outputSchema</code> permite saída <strong>estruturada e validável</strong>: o raciocínio do M05 bloco 2, agora na fronteira do protocolo. Para segurança, o mais importante: as <code>annotations</code> são <strong>dicas, não garantias</strong>. A especificação manda tratar descrições e annotations como <strong>não confiáveis</strong> a menos que venham de servidor confiável; um servidor malicioso pode declarar <code>readOnlyHint: true</code> numa ferramenta destrutiva. A annotation orienta a UI do host; não substitui autorização (bloco 7).</p>' },
+          '<p><code>outputSchema</code> permite saída <strong>estruturada e validável</strong>: o raciocínio do M05 aula 2, agora na fronteira do protocolo. Para segurança, o mais importante: as <code>annotations</code> são <strong>dicas, não garantias</strong>. A especificação manda tratar descrições e annotations como <strong>não confiáveis</strong> a menos que venham de servidor confiável; um servidor malicioso pode declarar <code>readOnlyHint: true</code> numa ferramenta destrutiva. A annotation orienta a UI do host; não substitui autorização (aula 7).</p>' },
         { tipo: 'takeaway', html: 'Quem controla decide a primitiva: <mark>modelo = tool</mark>, <mark>usuário/aplicação anexa = resource</mark>, <mark>usuário dispara = prompt</mark>; annotation é <mark>dica</mark>.' }
       ] },
 
@@ -231,7 +231,7 @@ def test_elicitacao_so_com_capacidade_declarada():
           '</tbody></table>' },
         { tipo: 'texto', html:
           '<h3>A mudança estrutural</h3>' +
-          '<p>Nas revisões anteriores o servidor podia <em>enviar</em> uma requisição ao cliente no meio de uma operação (um <code>elicitation/create</code>). Isso acabou. Na revisão 2026-07-28 o fluxo é sempre cliente para servidor: quando o servidor precisa de algo, responde com um <code>InputRequiredResult</code> e o cliente <strong>refaz a chamada</strong> trazendo as respostas. O padrão se chama <strong>MRTR (Multi Round-Trip Requests)</strong> e o bloco 3 o detalha.</p>' +
+          '<p>Nas revisões anteriores o servidor podia <em>enviar</em> uma requisição ao cliente no meio de uma operação (um <code>elicitation/create</code>). Isso acabou. Na revisão 2026-07-28 o fluxo é sempre cliente para servidor: quando o servidor precisa de algo, responde com um <code>InputRequiredResult</code> e o cliente <strong>refaz a chamada</strong> trazendo as respostas. O padrão se chama <strong>MRTR (Multi Round-Trip Requests)</strong> e a aula 3 o detalha.</p>' +
           '<p>Por quê: requisições iniciadas pelo servidor exigiam conexão com estado e <strong>afinidade de sessão</strong>, o que impede escalar atrás de um load balancer comum e obriga armazenamento compartilhado entre instâncias. Com MRTR cada requisição é autossuficiente. É REST stateless com JWT aplicado a protocolo de agente.</p>' +
           '<p>Compare as duas eras. O material de 2024-11-05 a 2025-11-25 não está errado para aquela revisão, mas não é o que se implementa hoje.</p>' },
         { tipo: 'rode', id: 'eras-rode', titulo: 'Sessão antiga × fluxo atual', terminalTitulo: 'tráfego',
@@ -273,7 +273,7 @@ def test_elicitacao_so_com_capacidade_declarada():
         { tipo: 'texto', html:
           '<h3>Utilidades e extensões</h3>' +
           '<p>Além das primitivas, o protocolo define utilidades: <strong>progresso</strong>, <strong>cancelamento</strong>, <strong>logging</strong>, <strong>paginação</strong> e <strong>subscriptions</strong> (avisos de mudança, como "a lista de ferramentas mudou"). E <strong>extensões opcionais</strong>, negociadas explicitamente:</p>' +
-          '<ul><li><strong>Tasks</strong>: execução assíncrona de operações longas, com polling, entrada no meio do caminho e identificadores duráveis; é o padrão 202+job do M05 bloco 4 padronizado no protocolo (ingerir um repositório leva minutos).</li>' +
+          '<ul><li><strong>Tasks</strong>: execução assíncrona de operações longas, com polling, entrada no meio do caminho e identificadores duráveis; é o padrão 202+job do M05 aula 4 padronizado no protocolo (ingerir um repositório leva minutos).</li>' +
           '<li><strong>Skills over MCP</strong>: instruções estruturadas para fluxos de trabalho, descobertas e consumidas via MCP; parente das skills do M00.</li>' +
           '<li><strong>MCP Apps</strong>: elementos de UI interativos (gráficos, formulários) renderizados dentro da conversa.</li></ul>' },
         { tipo: 'takeaway', html: 'Sem <mark>initialize</mark>, sem <mark>sessão</mark>: cada requisição traz seu <mark>_meta</mark>, e o servidor não pede o que o cliente não declarou.' }

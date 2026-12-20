@@ -1,4 +1,4 @@
-/* E05 · Bloco 4: evolução contínua. Fonte: E05.html#b04. Valores de CLT/PJ são aproximação didática; confirme com um contador. */
+/* E05 · Aula 4: evolução contínua. Fonte: E05.html#b04. Valores de CLT/PJ são aproximação didática; confirme com um contador. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -105,7 +105,7 @@
         { tipo: 'texto', html:
           '<ul><li><strong>Negocie o pacote:</strong> escopo e título, orçamento de estudo e conferências, tempo para open source, horas, revisão salarial por marcos, dias de folga.</li>' +
           '<li><strong>Escopo e nível:</strong> por escrito, o que a função decide, a quem responde e as métricas de sucesso dos primeiros 90 dias. Escopo vago vira atribuição infinita.</li>' +
-          '<li><strong>Ofertas de mercado:</strong> cite alternativas reais, nunca blefe; a pesquisa de anúncios do Bloco 1 é referência de função, não "valor de mercado" garantido.</li></ul>' },
+          '<li><strong>Ofertas de mercado:</strong> cite alternativas reais, nunca blefe; a pesquisa de anúncios do Aula 1 é referência de função, não "valor de mercado" garantido.</li></ul>' },
         { tipo: 'takeaway', html: 'Compare <mark>líquido anual</mark> dos dois lados e negocie o <mark>pacote inteiro</mark>, não só o número.' }
       ] },
 

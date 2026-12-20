@@ -1,4 +1,4 @@
-/* M04 · Bloco 4: manutenção automatizada, doc drift, linter e agente revisor. Fonte: M04.html#b04. O comando do agente no workflow depende do harness (claude/codex/opencode); o que importa é o contrato do prompt. A saída do "rode" vem da solução do exercício desta aula. */
+/* M04 · Aula 4: manutenção automatizada, doc drift, linter e agente revisor. Fonte: M04.html#b04. O comando do agente no workflow depende do harness (claude/codex/opencode); o que importa é o contrato do prompt. A saída do "rode" vem da solução do exercício desta aula. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -66,7 +66,7 @@
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
           '<h3>O segundo mês</h3>' +
-          '<p>Gerar documentação nunca foi o problema, e com IA ficou trivial. O problema é o segundo mês: o código andou, a doc não, e agora ela mente com a autoridade de um documento oficial. Isso tem nome, <strong>doc drift</strong>, e é o mecanismo pelo qual toda iniciativa de documentação morre. A solução é a do M01, bloco 2, transposta: se a regra é inegociável, ela vira mecanismo com <strong>exit code</strong>. Você não vai pedir educadamente que o time (ou o agente) atualize a doc; vai fazer o CI reprovar.</p>' },
+          '<p>Gerar documentação nunca foi o problema, e com IA ficou trivial. O problema é o segundo mês: o código andou, a doc não, e agora ela mente com a autoridade de um documento oficial. Isso tem nome, <strong>doc drift</strong>, e é o mecanismo pelo qual toda iniciativa de documentação morre. A solução é a do M01, aula 2, transposta: se a regra é inegociável, ela vira mecanismo com <strong>exit code</strong>. Você não vai pedir educadamente que o time (ou o agente) atualize a doc; vai fazer o CI reprovar.</p>' },
         { tipo: 'callout', tom: 'success', titulo: 'Mecânico primeiro, semântico depois', html:
           '<p>O linter determinístico cobra o que é verificável mecanicamente; o agente cobra o que exige semântica, e nunca o contrário, porque modelo de linguagem para contar seções é caro, lento e não determinístico.</p>' +
           '<p>A versão fraca que precede isso em muitos times é o aviso de compilador que só cobra existência de comentário ("todo membro público precisa de doc"): funciona por ser mecânico e falha porque todo mundo escreve prosa vazia para calar o aviso. O que muda agora é existir ferramenta capaz de julgar <em>veracidade</em>: o agente lendo diff e doc lado a lado.</p>' },
@@ -393,7 +393,7 @@
         ] },
         { tipo: 'texto', html:
           '<h3>A camada semântica</h3>' +
-          '<p>O linter não sabe que "lote de 100" virou 500; isso exige ler o diff e a doc juntos. A implementação é uma skill (M00, bloco 2) mais um job de CI (M03, bloco 7). O ponto de design: <strong>o agente não escreve a doc, ele acusa a divergência</strong>.</p>' },
+          '<p>O linter não sabe que "lote de 100" virou 500; isso exige ler o diff e a doc juntos. A implementação é uma skill (M00, aula 2) mais um job de CI (M03, aula 7). O ponto de design: <strong>o agente não escreve a doc, ele acusa a divergência</strong>.</p>' },
         { tipo: 'codigo', linguagem: 'yaml', texto: [
       '# .github/workflows/doc-drift.yml',
       'name: doc-drift',
@@ -484,7 +484,7 @@
         { tipo: 'callout', tom: 'info', titulo: 'Leitura aplicada: a suíte de docs como entrega', html:
           '<p>As quatro partes convergem numa entrega: gabarito de documentos (PRD, arquitetura com C4, ADRs, runbook, output-spec) mais verificador com exit code mais prompt de revisor versionado. No laboratório você monta a estrutura com front matter, instala o verificador e prova que ele morde, liga no CI e define o gabarito de saída.</p>' +
           '<p>O formato do <strong>runbook</strong> merece destaque: "sintoma, então o que fazer", com comandos executáveis em cada passo, nunca prosa para pensar. De madrugada ninguém pensa bem. E o que decide o valor do produto que gera docs: gerar C4 e grafo de dependências (deriváveis do código) é legítimo; <strong>inventar ADR retroativo como se fosse fato, não</strong>. O gerador pode propor "decisões aparentes" para o humano confirmar. Sem essa linha, o produto vira gerador de mentiras convincentes.</p>' +
-          '<p>Como exercício de transferência, estenda a fitness function de cobertura de decisão do laboratório: além de mencionar a área, exija que a menção inclua o custo de reversão, com allowlist explícita, porque nem toda pasta merece ADR (critério do bloco 3).</p>' },
+          '<p>Como exercício de transferência, estenda a fitness function de cobertura de decisão do laboratório: além de mencionar a área, exija que a menção inclua o custo de reversão, com allowlist explícita, porque nem toda pasta merece ADR (critério da aula 3).</p>' },
         { tipo: 'escolha', id: 'm04b4-escolha-1', titulo: 'Confira: quem detecta',
           pergunta: 'O doc diz "retenção de 30 dias" e o código agora usa 90. Quem deve detectar essa divergência?',
           opcoes: [

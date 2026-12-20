@@ -1,4 +1,4 @@
-/* M13 · Bloco 16: performance, capacidade e modo local. Fonte: M13.html#h-b16. Saídas do rode são a execução registrada no bloco (evidence/m13/B16). */
+/* M13 · Aula 16: performance, capacidade e modo local. Fonte: M13.html#h-b16. Saídas do rode são a execução registrada no bloco (evidence/m13/B16). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

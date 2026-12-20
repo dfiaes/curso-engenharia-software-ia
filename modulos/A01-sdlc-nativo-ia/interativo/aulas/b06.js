@@ -1,4 +1,4 @@
-/* A01 · Bloco 6 · Maintain: fechar o laço com detecção determinística, scans recorrentes e agente de plantão. */
+/* A01 · Aula 6 · Maintain: fechar o laço com detecção determinística, scans recorrentes e agente de plantão. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
 
@@ -122,7 +122,7 @@
           callout: 'Você viu o detector disparar por tier e gerar o rascunho de intent.' },
         { tipo: 'texto', html:
           '<p>Saída real do laboratório, executada em 12/10/2026. Três detalhes de projeto:</p>' +
-          '<ol><li>O arquivo passa no mesmo <code>validate_intent</code> do bloco 2: um incidente é uma ideia como outra qualquer.</li>' +
+          '<ol><li>O arquivo passa no mesmo <code>validate_intent</code> da aula 2: um incidente é uma ideia como outra qualquer.</li>' +
           '<li>O status é <code>draft</code> e há questões em aberto; o dono do serviço decide se vira spec.</li>' +
           '<li>O modo de operação (somente leitura; ou "pode propor o runbook X, humano autoriza") vem do tier, e não da inventividade do modelo.</li></ol>' +
           '<h3>O preço das regras: alarme falso</h3>' +
@@ -156,7 +156,7 @@
           '<p>A última play entra no canal de incidente. No playbook, o agente (Claude Tag, em beta público no Slack na data do texto) participa sob <strong>identidade própria</strong>, diagnostica, propõe correções, <strong>verifica que as métricas voltaram à linha de base</strong> e escreve o <strong>post-mortem num arquivo de lições versionado</strong>. Correções pequenas passam por revisão de PR; maiores viram <code>intent.md</code>; o canal é a trilha de auditoria. O invariante: um participante automatizado do incidente, identificável, com ferramentas de leitura, que deixa artefatos.</p>' +
           '<ul><li><strong>Peças agnósticas:</strong> uma conta de serviço no chat (Slack, Teams) acionada por menção; um agente headless com servidores MCP somente leitura (métricas, logs, histórico de deploy, runbooks); resposta no thread; arquivo <code>docs/lessons/AAAA-MM-DD-slug.md</code> por incidente.</li>' +
           '<li><strong>Verificação de recuperação:</strong> reutilize o detector. "Voltou ao normal" é "as regras de WE não disparam mais contra a linha de base anterior ao incidente", não "o agente acha que sim".</li>' +
-          '<li><strong>Fecho do laço:</strong> toda lição vira eval (bloco 4) e, quando generalizável, uma linha em <code>AGENTS.md</code> ou numa skill.</li></ul>' },
+          '<li><strong>Fecho do laço:</strong> toda lição vira eval (aula 4) e, quando generalizável, uma linha em <code>AGENTS.md</code> ou numa skill.</li></ul>' },
         { tipo: 'takeaway', html: 'A varredura por IA <mark>complementa</mark> o piso determinístico; o plantão verifica a recuperação com o <mark>detector</mark>, não com opinião.' }
       ] },
 

@@ -1,4 +1,4 @@
-/* E05 · Bloco 2: portfólio, o capstone como estudo de caso. Fonte: E05.html#b02. Números dos READMEs e do currículo são ilustrativos. */
+/* E05 · Aula 2: portfólio, o capstone como estudo de caso. Fonte: E05.html#b02. Números dos READMEs e do currículo são ilustrativos. */
 (function () {
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
   var L = function (kind, text) { return { kind: kind, text: text }; };

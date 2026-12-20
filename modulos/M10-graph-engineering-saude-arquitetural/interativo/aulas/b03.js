@@ -1,4 +1,4 @@
-/* M10 · Bloco 3: Persistência, checkpoint, threads, retomada e time travel. Fonte: M10.html#b03. PostgresSaver real é trilha externa; o exercício usa checkpointer em memória. */
+/* M10 · Aula 3: Persistência, checkpoint, threads, retomada e time travel. Fonte: M10.html#b03. PostgresSaver real é trilha externa; o exercício usa checkpointer em memória. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -139,7 +139,7 @@ def test_thread_concluida_nao_repete_nada():
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Tudo o que você viu no bloco 2 dava para escrever à mão em algumas centenas de linhas; <strong>persistência correta, não</strong>. E o checkpoint do módulo é literalmente o que o currículo cobra: <em>matar o processo no meio de uma execução e mostrar que ela retoma do último ponto sem repetir chamadas pagas</em>.</p>' },
+          '<p>Tudo o que você viu na aula 2 dava para escrever à mão em algumas centenas de linhas; <strong>persistência correta, não</strong>. E o checkpoint do módulo é literalmente o que o currículo cobra: <em>matar o processo no meio de uma execução e mostrar que ela retoma do último ponto sem repetir chamadas pagas</em>.</p>' },
         { tipo: 'texto', largo: true, html:
           '<h3>O modelo: thread, checkpoint, snapshot</h3>' +
           '<table><thead><tr><th>Conceito</th><th>O que é</th><th>Equivalente mental</th></tr></thead><tbody>' +

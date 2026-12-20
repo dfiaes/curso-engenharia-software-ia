@@ -1,4 +1,4 @@
-/* M13 · Bloco 20: lançamento, portfólio e defesa técnica. Fonte: M13.html#h-b20. */
+/* M13 · Aula 20: lançamento, portfólio e defesa técnica. Fonte: M13.html#h-b20. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -97,7 +97,7 @@ def test_controle_negativo_texto_limpo():
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
           '<h3>Marketing que não compila</h3>' +
-          '<p>O README diz "p95 de 12 ms" digitado à mão, e depois a medida muda. Landing page sem limitações vira marketing. O <strong>dossier</strong> é o documento público de release; neste bloco ele é gerado por código.</p>' +
+          '<p>O README diz "p95 de 12 ms" digitado à mão, e depois a medida muda. Landing page sem limitações vira marketing. O <strong>dossier</strong> é o documento público de release; nesta aula ele é gerado por código.</p>' +
           '<h3>Modelo mental</h3>' +
           '<ul><li><strong>Versão derivada:</strong> <code>resolve_version()</code> usa <code>git describe --tags --always --dirty</code>, com fallback para <code>__version__</code>. Nunca hardcoded.</li>' +
           '<li><strong>Métrica com evidência:</strong> cada <code>MetricRef</code> tem nome, valor e um caminho que precisa existir. <code>build_dossier()</code> falha com <code>ValueError</code> se algum não existir.</li>' +

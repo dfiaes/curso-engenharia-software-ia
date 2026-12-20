@@ -1,4 +1,4 @@
-/* M07 · Bloco 5: Reranking e transformação de query. Fonte: M07.html#b05. Contagens do funil e exemplos de terminal são didáticos (sem modelo real). */
+/* M07 · Aula 5: Reranking e transformação de query. Fonte: M07.html#b05. Contagens do funil e exemplos de terminal são didáticos (sem modelo real). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -11,7 +11,7 @@
         L('hint', 'nada disso pode ir ao prompt: custo, latência e context rot')] },
       { id: 'acl', nome: 'Filtro de ACL', descricao: 'tenant e escopo, antes de ordenar', tom: 'tcp', ms: 50000, linhas: [
         L('info', 'filtro: tenant_id, repo_id, visibilidade, status, versao'),
-        L('hint', 'depois deste ponto, nada proibido existe no pipeline (bloco 6)')] },
+        L('hint', 'depois deste ponto, nada proibido existe no pipeline (aula 6)')] },
       { id: 'hibrido', nome: 'Híbrido', descricao: '50 candidatos por método', tom: 'tls', ms: 100, linhas: [
         L('in', 'léxico: 50 candidatos   vetorial: 50 candidatos'),
         L('hint', 'barato e de recall alto: o identificador vem do léxico, o conceito do vetor')] },
@@ -24,7 +24,7 @@
         L('hint', 'caro, mas só nos 20 pares: precisão no topo')] },
       { id: 'limiar', nome: 'Limiar', descricao: 'abstém se nada passa', tom: 'ink', ms: 5, linhas: [
         L('out', 'contexto: 5 chunks acima do limiar'),
-        L('hint', 'abaixo do limiar: "não encontrei", com motivo (bloco 6)')] }
+        L('hint', 'abaixo do limiar: "não encontrei", com motivo (aula 6)')] }
     ];
   };
 
@@ -41,7 +41,7 @@
         opcoes: [
           opc('a', 'O bi-encoder codifica pergunta e documento separados (vetores pré-computados); o cross-encoder lê o par junto e roda ao vivo, por isso só nos candidatos', true, 'o par é a entrada, então nada se pré-computa: uma inferência por candidato.'),
           opc('b', 'O cross-encoder é uma versão mais rápida do bi-encoder', false, 'é o contrário em custo: o cross-encoder é o caro.'),
-          opc('c', 'O bi-encoder só funciona com BM25', false, 'bi-encoder é o modelo de embedding do bloco 1; BM25 é léxico.')] },
+          opc('c', 'O bi-encoder só funciona com BM25', false, 'bi-encoder é o modelo de embedding da aula 1; BM25 é léxico.')] },
       { id: 'm07b5-trunc', pergunta: 'O rerank não melhorou o recall@5 em chunks de cerca de 1.500 tokens. Qual a hipótese mais provável?',
         opcoes: [
           opc('a', 'Truncamento silencioso: a janela do cross-encoder (512 tokens é comum) corta o chunk e ele pontua só o pedaço que sobrou', true, 'soluções: reranker de janela maior ou pontuar o resumo/cabeça do chunk.'),
@@ -68,7 +68,7 @@
         { tipo: 'texto', html:
           '<p>Até aqui, pergunta e documento foram transformados em vetores <strong>separadamente</strong>, e a comparação é geométrica. O <strong>reranker</strong> faz o contrário: coloca pergunta e documento <em>juntos</em> na mesma passagem de um modelo, que avalia a relação entre eles. É a diferença entre comparar dois resumos e ler os dois textos lado a lado. Por isso o reranking é o maior ganho por linha de código de todo o pipeline, e a razão é arquitetural, não mágica.</p>' +
           '<h3>Bi-encoder × cross-encoder</h3>' +
-          '<p>O modelo de embedding do bloco 1 é um <strong>bi-encoder</strong>: codifica pergunta e documento independentemente e compara por distância. É isso que permite pré-computar os vetores do corpus inteiro; sem isso não haveria busca vetorial.</p>' +
+          '<p>O modelo de embedding da aula 1 é um <strong>bi-encoder</strong>: codifica pergunta e documento independentemente e compara por distância. É isso que permite pré-computar os vetores do corpus inteiro; sem isso não haveria busca vetorial.</p>' +
           '<p>Um <strong>cross-encoder</strong> recebe o par <code>(pergunta, documento)</code> numa única entrada e devolve <em>um número</em>: o quanto aquele documento responde àquela pergunta. Ele enxerga a interação termo a termo: quem é o sujeito da pergunta, se o documento trata do mesmo caso, se há negação. A contrapartida é o custo: <strong>não dá para pré-computar</strong>, porque o resultado depende do par. É preciso rodar o modelo para cada candidato, na hora da consulta.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'Filtrar barato, decidir caro', html:
           '<p>Não se aplica a regra cara em todo o corpus: filtra-se barato por índice e decide-se caro só nos candidatos. O bi-encoder (barato, pré-computado) traz candidatos; o cross-encoder (caro, ao vivo) reordena e devolve 5. Cada etapa reduz a quantidade e aumenta o custo unitário. <strong>Recall se ganha embaixo; precisão, em cima.</strong></p>' },
@@ -106,7 +106,7 @@
           '<tr><td><strong>LLM como reranker</strong></td><td>Pedir ao modelo que ordene ou pontue os candidatos (structured output do M05)</td><td>O mais caro e lento</td><td>Critério específico do domínio que não cabe num reranker genérico ("priorize código de produção sobre teste")</td></tr>' +
           '</tbody></table>' },
         { tipo: 'texto', html:
-          '<p>O código de referência usa um modelo real e é trilha externa; o laboratório usa um rerank falso determinístico. O modelo é carregado uma vez por processo (o load é caro, a inferência não), pontua os pares, ordena e aplica o limiar de elegibilidade: melhor devolver 2 bons que 5 com 3 ruins (bloco 6).</p>' },
+          '<p>O código de referência usa um modelo real e é trilha externa; o laboratório usa um rerank falso determinístico. O modelo é carregado uma vez por processo (o load é caro, a inferência não), pontua os pares, ordena e aplica o limiar de elegibilidade: melhor devolver 2 bons que 5 com 3 ruins (aula 6).</p>' },
         { tipo: 'codigo', linguagem: 'python', texto: [
           '# rerank.py (exemplo com modelo real: trilha externa; o laboratório usa rerank falso determinístico)',
           '"""Reranking com cross-encoder local: candidatos -> os 5 melhores."""',
@@ -130,13 +130,13 @@
           '    scores = _modelo().predict(pares)                     # roda o modelo nos pares',
           '    pontuados = [replace(c, score_rerank=float(s)) for c, s in zip(candidatos, scores)]',
           '    pontuados.sort(key=lambda c: c.score_rerank, reverse=True)',
-          '    # limiar de elegibilidade: melhor devolver 2 bons que 5 com 3 ruins (bloco 6)',
+          '    # limiar de elegibilidade: melhor devolver 2 bons que 5 com 3 ruins (aula 6)',
           '    elegiveis = [c for c in pontuados if c.score_rerank >= limiar]',
           '    return elegiveis[:top_k]'].join('\n') },
         { tipo: 'abas', rotulo: 'Três armadilhas do reranker', itens: [
-          { rotulo: 'Truncamento', blocos: [{ tipo: 'texto', html: '<p><strong>Truncamento silencioso.</strong> Cross-encoders têm janela pequena (512 tokens é comum). Chunk maior que isso é cortado, e o modelo pontua o pedaço que sobrou. Se seus chunks são grandes (bloco 2), use um reranker de janela maior ou pontue um resumo ou a cabeça do chunk. <em>Sintoma: rerank não melhora nada em chunks longos.</em></p>' }] },
+          { rotulo: 'Truncamento', blocos: [{ tipo: 'texto', html: '<p><strong>Truncamento silencioso.</strong> Cross-encoders têm janela pequena (512 tokens é comum). Chunk maior que isso é cortado, e o modelo pontua o pedaço que sobrou. Se seus chunks são grandes (aula 2), use um reranker de janela maior ou pontue um resumo ou a cabeça do chunk. <em>Sintoma: rerank não melhora nada em chunks longos.</em></p>' }] },
           { rotulo: 'Latência do lote', blocos: [{ tipo: 'texto', html: '<p><strong>Latência escondida no lote.</strong> Rerankear 50 candidatos são 50 inferências. Local, em CPU, isso pode custar mais que a chamada de LLM que vem depois. Meça e ajuste o tamanho do lote: reduzir de 50 para 25 candidatos costuma custar pouco recall.</p>' }] },
-          { rotulo: 'Score', blocos: [{ tipo: 'texto', html: '<p><strong>Score não é probabilidade.</strong> A escala varia por modelo (alguns dão logits, outros valores em [0,1]). O limiar precisa ser calibrado no seu corpus, exatamente como o limiar de similaridade do bloco 1. Nunca copie um número de um blog.</p>' }] }
+          { rotulo: 'Score', blocos: [{ tipo: 'texto', html: '<p><strong>Score não é probabilidade.</strong> A escala varia por modelo (alguns dão logits, outros valores em [0,1]). O limiar precisa ser calibrado no seu corpus, exatamente como o limiar de similaridade da aula 1. Nunca copie um número de um blog.</p>' }] }
         ] },
         { tipo: 'takeaway', html: 'Três opções por custo (<mark>local, API, LLM</mark>) e três armadilhas: <mark>truncamento</mark>, <mark>latência do lote</mark> e <mark>score que não é probabilidade</mark>.' }
       ] },
@@ -153,7 +153,7 @@
           '<tr><td><strong>Iterativo</strong> (ITER-RETGEN e afins)</td><td>Busca, resposta parcial, nova busca com o que faltou</td><td>N chamadas</td><td>Investigação de várias etapas, mas isso já é agente (M08)</td></tr>' +
           '</tbody></table>' },
         { tipo: 'callout', tom: 'success', titulo: 'Roteamento: prefira a regra determinística', html:
-          '<p>Antes de gastar uma chamada de LLM classificando a intenção, veja quanto dá para decidir com <code>if</code>: a pergunta contém um identificador em PascalCase ou snake_case? Contém "o que quebra se", "quem chama", "quais dependem" (grafo, M10)? Contém número ou data (filtro estruturado)? Regra determinística é grátis, instantânea e testável, e é a alavanca nº 5 do M05 bloco 7 aplicada aqui. Use o LLM só para o resto.</p>' },
+          '<p>Antes de gastar uma chamada de LLM classificando a intenção, veja quanto dá para decidir com <code>if</code>: a pergunta contém um identificador em PascalCase ou snake_case? Contém "o que quebra se", "quem chama", "quais dependem" (grafo, M10)? Contém número ou data (filtro estruturado)? Regra determinística é grátis, instantânea e testável, e é a alavanca nº 5 do M05 aula 7 aplicada aqui. Use o LLM só para o resto.</p>' },
         { tipo: 'takeaway', html: 'Cinco técnicas, uma regra: o <mark>roteamento</mark> começa por <mark>if</mark>, e o LLM fica para o resto.' }
       ] },
 

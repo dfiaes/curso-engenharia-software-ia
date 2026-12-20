@@ -1,4 +1,4 @@
-/* E02 · Bloco 5: modelos de raciocínio e computação em tempo de teste. Fonte: E02.html#b05. Preços e acertos do exemplo são hipotéticos; nomes de parâmetros de esforço conforme levantamento de julho de 2026, verificado em 11/10/2026 (revalidar em até 90 dias). */
+/* E02 · Aula 5: modelos de raciocínio e computação em tempo de teste. Fonte: E02.html#b05. Preços e acertos do exemplo são hipotéticos; nomes de parâmetros de esforço conforme levantamento de julho de 2026, verificado em 11/10/2026 (revalidar em até 90 dias). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   var J = function (a) { return a.join('\n'); };
@@ -109,7 +109,7 @@
       { id: 'e02b5-mecanismo', pergunta: 'Por que mais tokens de pensamento podem melhorar a resposta?',
         opcoes: [
           opc('a', 'Cada token gerado é computação adicional condicionada nos anteriores; o modelo de raciocínio aprende por RL verificável a explorar, verificar e retroceder antes de responder', true, 'é computação em tempo de teste: gasta-se mais computação por consulta, em vez de só usar um modelo maior.'),
-          opc('b', 'Pensar mais cria fatos que o modelo não conhece', false, 'se o fato falta, pensar mais não o cria (RAG, bloco 1).'),
+          opc('b', 'Pensar mais cria fatos que o modelo não conhece', false, 'se o fato falta, pensar mais não o cria (RAG, aula 1).'),
           opc('c', 'O modelo fica mais seguro automaticamente', false, 'raciocinar mais não torna a resposta mais segura.')] },
       { id: 'e02b5-marginal', pergunta: 'Por que olhar o custo do acerto marginal e não o custo médio por acerto?',
         opcoes: [
@@ -131,13 +131,13 @@
       { rotulo: 'O mecanismo', blocos: [
         { tipo: 'texto', html:
           '<h3>Pensar é gastar computação por consulta</h3>' +
-          '<p>A observação de partida é a de Wei et al. (2022): pedir passos intermediários (<strong>chain of thought</strong>) melhora tarefas de múltiplos passos, porque cada token gerado é computação adicional condicionada nos anteriores. Um <strong>modelo de raciocínio</strong> internaliza isso pelo treino: após o pré-treino e o SFT, aplica-se RL com recompensa verificável (bloco 4), e o modelo aprende a gerar uma longa cadeia de pensamento (explorar, verificar, retroceder) antes da resposta final.</p>' +
+          '<p>A observação de partida é a de Wei et al. (2022): pedir passos intermediários (<strong>chain of thought</strong>) melhora tarefas de múltiplos passos, porque cada token gerado é computação adicional condicionada nos anteriores. Um <strong>modelo de raciocínio</strong> internaliza isso pelo treino: após o pré-treino e o SFT, aplica-se RL com recompensa verificável (aula 4), e o modelo aprende a gerar uma longa cadeia de pensamento (explorar, verificar, retroceder) antes da resposta final.</p>' +
           '<p>Em inferência isso é <strong>computação em tempo de teste</strong> (<em>test-time compute</em>): em vez de só usar um modelo maior, gasta-se mais computação por consulta. Snell et al. (2024) mostram que, para parte dos problemas, dar mais computação ao modelo menor em tempo de teste pode superar um modelo muito maior, e que o ganho depende da dificuldade da instância.</p>' +
           '<p>Há formas externas do mesmo princípio, que valem mesmo sem modelo de raciocínio: <strong>auto-consistência</strong> (amostrar n respostas e votar), <strong>best-of-n</strong> com um verificador ou juiz, e revisão/refinamento em ciclos. Para voto majoritário com respostas independentes e acerto individual p = 0,72, o acerto agregado é 80,9% com n=3, 86,2% com n=5 e 92,4% com n=9 (distribuição binomial). A independência é otimista: erros sistemáticos se correlacionam e o ganho real é menor.</p>' },
         { tipo: 'abas', rotulo: 'Quando ganham', itens: [
           { rotulo: 'Ganham', blocos: [{ tipo: 'texto', html:
             '<ul><li>Tarefas de múltiplos passos com solução verificável: matemática, código, planejamento com restrições, análise de contratos com cláusulas interdependentes.</li>' +
-            '<li>Quando a dificuldade é <strong>raciocínio</strong>, não conhecimento: se o fato falta, pensar mais não o cria (RAG, bloco 1).</li>' +
+            '<li>Quando a dificuldade é <strong>raciocínio</strong>, não conhecimento: se o fato falta, pensar mais não o cria (RAG, aula 1).</li>' +
             '<li>Agentes de longo horizonte, em que um erro de planejamento custa muitos passos.</li></ul>' }] },
           { rotulo: 'Não ganham', blocos: [{ tipo: 'texto', html:
             '<p>Extração, classificação simples, reescrita, perguntas factuais curtas, qualquer coisa em que o modelo comum já atinge o teto. Aí você paga mais por tokens que não mudam a resposta, e a latência piora sem benefício.</p>' }] }
@@ -185,7 +185,7 @@
           '<h3>Impacto em prompts e agentes</h3>' +
           '<ul><li><strong>Prompts mais curtos e orientados a objetivo.</strong> "Pense passo a passo" costuma ser redundante e às vezes prejudicial; descreva objetivo, restrições e critério de pronto.</li>' +
           '<li><strong>Amostragem.</strong> Alguns modelos de raciocínio fixam ou restringem temperatura e outros parâmetros; teste antes de assumir o comportamento do modelo comum.</li>' +
-          '<li><strong>Agentes (M08).</strong> Raciocínio entre chamadas de ferramenta pode melhorar o planejamento, e o histórico precisa carregar os blocos de raciocínio exigidos pela API entre turnos de ferramenta (ler a documentação do modelo). Cada passo fica mais caro e lento; revise o orçamento de passos e de tokens do loop e ajuste timeouts para não cortar o pensamento no meio.</li>' +
+          '<li><strong>Agentes (M08).</strong> Raciocínio entre chamadas de ferramenta pode melhorar o planejamento, e o histórico precisa carregar as aulas de raciocínio exigidos pela API entre turnos de ferramenta (ler a documentação do modelo). Cada passo fica mais caro e lento; revise o orçamento de passos e de tokens do loop e ajuste timeouts para não cortar o pensamento no meio.</li>' +
           '<li><strong>Streaming e UX.</strong> A latência até o primeiro token visível cresce: indicadores de progresso ou execução em segundo plano.</li></ul>' },
         { tipo: 'callout', tom: 'info', titulo: 'Parâmetros de esforço · levantamento de julho de 2026, verificado em 11/10/2026', html:
           '<p>O controle de esforço varia por fornecedor e muda. Segundo um levantamento de julho de 2026 (praticante, complemento): <code>reasoning_effort</code> (níveis baixo, médio e alto) na OpenAI; <code>thinking.budget_tokens</code> (mínimo de 1.024 tokens, limitado por <code>max_tokens</code>) em extended thinking da Anthropic; <code>thinkingLevel</code> no Gemini 3. Confirme na documentação do modelo que você usa e esconda a diferença atrás do gateway do M05, com uma noção própria de "esforço". Revalidar em até 90 dias.</p>' },
@@ -218,7 +218,7 @@
           },
           callout: 'Você decidiu por latência e custo marginal, e validou antes de implantar.' },
         { tipo: 'callout', tom: 'danger', titulo: 'Armadilha que pega sênior: raciocinar mais não é mais seguro', html:
-          '<p>Mais tokens de pensamento melhoram a competência e o uso estratégico de ferramentas, e também a capacidade de seguir longas instruções injetadas ou de racionalizar uma ação indevida. Um agente de raciocínio com acesso a ações irreversíveis exige as mesmas barreiras do agente comum (bloco 6, M12). E "o modelo pensou e decidiu" não é registro de auditoria: registre a entrada, a decisão e as evidências.</p>' },
+          '<p>Mais tokens de pensamento melhoram a competência e o uso estratégico de ferramentas, e também a capacidade de seguir longas instruções injetadas ou de racionalizar uma ação indevida. Um agente de raciocínio com acesso a ações irreversíveis exige as mesmas barreiras do agente comum (aula 6, M12). E "o modelo pensou e decidiu" não é registro de auditoria: registre a entrada, a decisão e as evidências.</p>' },
         { tipo: 'takeaway', html: 'Prompt de <mark>objetivo</mark>, <mark>max_tokens</mark> cobrindo o pensamento e as mesmas <mark>barreiras</mark> do agente comum.' }
       ] }
     ]

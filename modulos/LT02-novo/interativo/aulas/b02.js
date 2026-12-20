@@ -1,4 +1,4 @@
-/* LT02 · Bloco 2: filas, streams, entrega, ordenação e backpressure. Fonte: LT02.html#b02. RabbitMQ só como demo externa (fontes de fornecedor consultadas em 14/08/2026, risco alto, revalidar em até 90 dias). */
+/* LT02 · Aula 2: filas, streams, entrega, ordenação e backpressure. Fonte: LT02.html#b02. RabbitMQ só como demo externa (fontes de fornecedor consultadas em 14/08/2026, risco alto, revalidar em até 90 dias). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

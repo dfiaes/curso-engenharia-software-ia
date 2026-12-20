@@ -12,7 +12,7 @@
 <div class="wrap">
 <h1>P01 · Deploy real em nuvem: um serviço com LLM no Azure</h1>
 <p class="meta">Estado e fase: <a href="../../STATUS.md">STATUS</a> · <a href="../../CURRICULO.md">Currículo</a></p>
-<p class="meta"><span class="badge">FASE 3</span> &nbsp; 6 blocos · carga estimada ≈ 12 h · pré-requisitos: <a href="../LT03-novo/LT03.html">LT03</a> (IaC e plataforma em geral) e <a href="../M05-llm-pratica-gateway-cache/M05.html">M05</a> (chamada de LLM, gateway, custo) · próximo: <a href="../LT04-novo/LT04.html">LT04</a> · <strong>do repositório ao endpoint, sem segredo no caminho</strong></p>
+<p class="meta"><span class="badge">FASE 3</span> &nbsp; 6 aulas · carga estimada ≈ 12 h · pré-requisitos: <a href="../LT03-novo/LT03.html">LT03</a> (IaC e plataforma em geral) e <a href="../M05-llm-pratica-gateway-cache/M05.html">M05</a> (chamada de LLM, gateway, custo) · próximo: <a href="../LT04-novo/LT04.html">LT04</a> · <strong>do repositório ao endpoint, sem segredo no caminho</strong></p>
 
 <div class="box">
 <span class="lbl">O que muda ao final deste módulo</span>
@@ -27,7 +27,7 @@
 </div>
 
 <h2>Diagnóstico rápido</h2>
-<p>Responda de cabeça, sem consultar. Se acertar todas com segurança (mecanismo, não só o nome do serviço), leia apenas o "Em resumo" de cada bloco, faça o <a href="#checkpoint-p01">Checkpoint P01</a> e siga para o LT04. Qualquer resposta hesitante marca o bloco que vale ler inteiro.</p>
+<p>Responda de cabeça, sem consultar. Se acertar todas com segurança (mecanismo, não só o nome do serviço), leia apenas o "Em resumo" de cada aula, faça o <a href="#checkpoint-p01">Checkpoint P01</a> e siga para o LT04. Qualquer resposta hesitante marca a aula que vale ler inteiro.</p>
 <ol>
 <li><strong>(Aula 1)</strong> Seu serviço recebe rajadas de 0 a 50 req/s, cada resposta faz streaming por 20 a 90 segundos e o gargalo é esperar o provedor de modelo. Por que Container Apps costuma encaixar melhor que Functions ou AKS, e qual métrica deve comandar o escalonamento?
 <details><summary>Resposta</summary><p>O trabalho é de E/S: cada réplica atende muitas requisições simultâneas esperando o provedor, então o sinal de carga é <strong>concorrência de requisições</strong> por réplica, não CPU (que fica baixa). Container Apps entrega isso (regra HTTP com <code>concurrentRequests</code>, escala a partir de zero, ingresso e revisões prontos) sem cluster para operar. Functions é um modelo por gatilho e invocação, com limites de duração por execução, pior para um servidor ASGI com streams longos. AKS resolve, mas você passa a operar o plano de dados do Kubernetes (versões, nós, ingress) sem precisar de nada que ele ofereça a mais.</p></details></li>
@@ -105,7 +105,7 @@
 <p>O Azure Container Apps é uma plataforma de contêineres sem cluster visível. Por baixo há Kubernetes, KEDA (escala por evento), Envoy (ingresso) e, opcionalmente, Dapr; você não recebe <code>kubectl</code> nem CRDs. Para a forma de carga acima, as peças que importam são:</p>
 <ul>
 <li><strong>Ambiente (<code>managedEnvironments</code>)</strong>: a fronteira de rede e de logs; vários apps compartilham um ambiente.</li>
-<li><strong>Revisões</strong>: cada mudança de <code>template</code> (imagem, variáveis, escala) cria uma revisão imutável e nomeada <code>&lt;app&gt;--&lt;sufixo&gt;</code>. No modo <em>múltiplo</em> várias ficam ativas e você divide o tráfego por porcentagem; no modo <em>único</em> (o padrão) a plataforma só troca para a nova depois que ela passa nas probes. Esse é o mecanismo de canário e rollback do <a href="#b06">bloco 6</a>.</li>
+<li><strong>Revisões</strong>: cada mudança de <code>template</code> (imagem, variáveis, escala) cria uma revisão imutável e nomeada <code>&lt;app&gt;--&lt;sufixo&gt;</code>. No modo <em>múltiplo</em> várias ficam ativas e você divide o tráfego por porcentagem; no modo <em>único</em> (o padrão) a plataforma só troca para a nova depois que ela passa nas probes. Esse é o mecanismo de canário e rollback do <a href="#b06">aula 6</a>.</li>
 <li><strong>Escala</strong>: de 0 a 1.000 réplicas por revisão; os padrões, quando você não define regra, são mínimo 0, máximo 10 e a regra HTTP com 10 requisições simultâneas por réplica. Escalar a zero não cobra uso enquanto parado.</li>
 <li><strong>Cobrança por consumo</strong>: o plano Consumption cobra vCPU e memória por segundo, com preço menor para réplica ociosa, mais uma franquia mensal por assinatura (na página oficial: 180.000 vCPU-segundos, 360.000 GiB-segundos e 2 milhões de requisições). Os valores unitários mudam por região e data; <strong>trate qualquer número de preço neste módulo como exemplo</strong>.</li>
 <li><strong>Integrações nativas</strong>: identidade gerenciada, referência a segredo no Key Vault, pull de imagem do ACR por identidade, logs para o Log Analytics.</li>
@@ -211,7 +211,7 @@ CMD ["uvicorn", "--factory", "llm_service.app:create_app_from_env", "--host", "0
 <li><strong>Duas sincronizações.</strong> A primeira instala só as dependências (<code>--no-install-project</code>), numa camada que muda raramente; a segunda instala o projeto depois de copiar <code>src</code>. Sem isso, qualquer edição de código invalida a camada de dependências e o build refaz tudo. <code>--mount=type=cache</code> mantém o cache de downloads entre builds sem que ele entre na imagem.</li>
 <li><strong><code>UV_COMPILE_BYTECODE=1</code></strong> compila <code>.pyc</code> no build, reduzindo o tempo de partida a frio (que importa ao escalar a partir de zero). <code>UV_LINK_MODE=copy</code> evita hardlinks entre o cache montado e o venv. <code>--no-editable</code> instala o pacote de verdade no venv, para o estágio final não depender de <code>/app/src</code>.</li>
 <li><strong>Usuário numérico e sem shell.</strong> <code>USER 10001:10001</code> usa UID numérico: políticas como <code>runAsNonRoot</code> do Kubernetes não conseguem verificar um nome simbólico. Criar o usuário como sistema, sem home e com <code>nologin</code>, tira do invasor um shell de graça. O venv é copiado com <code>--chown</code> para o processo conseguir ler; ele não precisa <em>escrever</em> em nada da imagem.</li>
-<li><strong>Variáveis de ambiente.</strong> <code>PYTHONUNBUFFERED=1</code> faz os logs saírem na hora (sem isso, buffer pode perder as últimas linhas num crash); <code>PYTHONDONTWRITEBYTECODE=1</code> evita escrita em disco que o usuário não privilegiado nem teria permissão de fazer. Observe o que <em>não</em> está lá: nenhuma credencial, nenhum endpoint de produção. Configuração entra na plataforma (bloco 3).</li>
+<li><strong>Variáveis de ambiente.</strong> <code>PYTHONUNBUFFERED=1</code> faz os logs saírem na hora (sem isso, buffer pode perder as últimas linhas num crash); <code>PYTHONDONTWRITEBYTECODE=1</code> evita escrita em disco que o usuário não privilegiado nem teria permissão de fazer. Observe o que <em>não</em> está lá: nenhuma credencial, nenhum endpoint de produção. Configuração entra na plataforma (aula 3).</li>
 <li><strong><code>CMD</code> em forma de lista (exec form).</strong> O uvicorn vira o PID 1 e recebe <code>SIGTERM</code> direto. Em forma de shell (<code>CMD uvicorn ...</code>), o <code>/bin/sh</code> seria o PID 1 e engoliria o sinal, e a plataforma esperaria o fim da janela de término antes de matar à força, cortando streams em andamento.</li>
 </ul>
 
@@ -228,7 +228,7 @@ CMD ["uvicorn", "--factory", "llm_service.app:create_app_from_env", "--host", "0
 <p>A regra que evita incidentes em cascata: <strong>liveness não consulta dependências</strong>. Se <code>/healthz</code> chamasse o provedor de modelo e ele ficasse lento, todas as réplicas falhariam a liveness ao mesmo tempo, seriam reiniciadas juntas e transformariam uma degradação externa em indisponibilidade total. O <code>/healthz</code> do lab só responde <code>{"status":"ok"}</code>; o <code>/readyz</code> verifica configuração e adapter prontos, também <em>sem chamada de rede</em>. Verificar a conectividade real com o provedor é papel de um teste sintético externo, com alerta, não de uma probe que reinicia.</p>
 
 <h3>Registro e tags imutáveis</h3>
-<p>O Azure Container Registry (ACR) guarda as imagens. O Bicep do lab cria o SKU <code>Basic</code> com <code>adminUserEnabled: false</code>: a conta de administrador é uma senha compartilhada de longa vida, exatamente o que o módulo evita. Quem puxa a imagem é a <em>identidade</em> do app, com o papel <code>AcrPull</code> (bloco 4); quem envia é o pipeline, com identidade própria (bloco 6).</p>
+<p>O Azure Container Registry (ACR) guarda as imagens. O Bicep do lab cria o SKU <code>Basic</code> com <code>adminUserEnabled: false</code>: a conta de administrador é uma senha compartilhada de longa vida, exatamente o que o módulo evita. Quem puxa a imagem é a <em>identidade</em> do app, com o papel <code>AcrPull</code> (aula 4); quem envia é o pipeline, com identidade própria (aula 6).</p>
 <p>Uma tag é um ponteiro mutável: <code>app:v1</code> hoje e <code>app:v1</code> amanhã podem ser imagens diferentes se alguém reenviar. Para que "o que foi testado é o que roda" valha, três camadas:</p>
 <ol>
 <li><strong>Tag derivada do commit</strong>: o pipeline publica <code>llm-service:${{ github.sha }}</code>. Um commit, uma imagem, rastreável do pod ao código.</li>
@@ -296,7 +296,7 @@ docker stop svc                                     # deve encerrar em segundos:
 
 <div class="box net">
 <span class="lbl">Terraform em uma caixa</span>
-<p>Terraform (provedor <code>azurerm</code>, ou <code>azapi</code> para recursos novos) resolve o mesmo problema com outro modelo: guarda o <strong>estado</strong> num arquivo (no Azure, tipicamente num container de Storage com bloqueio), compara <em>código × estado × realidade</em> no <code>plan</code> e aplica no <code>apply</code>. Vantagens: mesma linguagem para vários provedores (a tabela de equivalentes do bloco 1 vira módulos do mesmo repositório), ecossistema de módulos e <code>plan</code> maduro. Custos: o estado é um ativo sensível que precisa de backend, bloqueio e controle de acesso, e recursos Azure muito novos podem demorar a aparecer no provedor. Bicep ganha em simplicidade e em cobertura imediata de qualquer recurso Azure; Terraform ganha em multi-nuvem e em equipes que já o dominam. Para o aluno vindo de .NET/Azure, Bicep é o caminho mais curto; os conceitos de plano, estado e drift que você aprende no LT03 se transferem.</p>
+<p>Terraform (provedor <code>azurerm</code>, ou <code>azapi</code> para recursos novos) resolve o mesmo problema com outro modelo: guarda o <strong>estado</strong> num arquivo (no Azure, tipicamente num container de Storage com bloqueio), compara <em>código × estado × realidade</em> no <code>plan</code> e aplica no <code>apply</code>. Vantagens: mesma linguagem para vários provedores (a tabela de equivalentes da aula 1 vira módulos do mesmo repositório), ecossistema de módulos e <code>plan</code> maduro. Custos: o estado é um ativo sensível que precisa de backend, bloqueio e controle de acesso, e recursos Azure muito novos podem demorar a aparecer no provedor. Bicep ganha em simplicidade e em cobertura imediata de qualquer recurso Azure; Terraform ganha em multi-nuvem e em equipes que já o dominam. Para o aluno vindo de .NET/Azure, Bicep é o caminho mais curto; os conceitos de plano, estado e drift que você aprende no LT03 se transferem.</p>
 </div>
 
 <h3>O mapa do que o lab cria</h3>
@@ -427,20 +427,20 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (!empty(image)) {
 <p>Para ler o arquivo inteiro e compilá-lo, veja o <a href="#lab-guiado">laboratório</a>. O resultado de <code>bicep build</code> com a CLI 0.48.1 foi um JSON ARM com 14 recursos e nenhum aviso.</p>
 
 <h3>Antes de aplicar: <code>what-if</code></h3>
-<p><code>az deployment group what-if</code> pede ao ARM a lista de mudanças que a implantação causaria, sem executá-la. Cada recurso vem com um símbolo: <code>+</code> criar, <code>~</code> modificar (com o diff por propriedade), <code>-</code> excluir, <code>=</code> sem mudança, <code>*</code> ignorado (recurso fora do escopo do template, por exemplo em modo incremental), <code>!</code> implantado sem previsão (o ARM não consegue prever). O pipeline do bloco 6 roda o <code>what-if</code> antes do <code>create</code> e o registra no log do job; em ambientes sensíveis ele vira etapa de aprovação.</p>
+<p><code>az deployment group what-if</code> pede ao ARM a lista de mudanças que a implantação causaria, sem executá-la. Cada recurso vem com um símbolo: <code>+</code> criar, <code>~</code> modificar (com o diff por propriedade), <code>-</code> excluir, <code>=</code> sem mudança, <code>*</code> ignorado (recurso fora do escopo do template, por exemplo em modo incremental), <code>!</code> implantado sem previsão (o ARM não consegue prever). O pipeline da aula 6 roda o <code>what-if</code> antes do <code>create</code> e o registra no log do job; em ambientes sensíveis ele vira etapa de aprovação.</p>
 <p>Leia o diff procurando o que <em>não deveria</em> estar ali: uma exclusão, uma troca de SKU, <code>publicNetworkAccess</code> mudando, uma identidade sendo recriada (o que invalida os papéis atribuídos a ela). Três limites que sustentam a pergunta 3 do diagnóstico: (1) há ruído, pois a API normaliza propriedades e aparecem modificações que são no-ops; (2) ele não prevê falhas decididas na hora pelo provedor do recurso, como cota, política de região ou nome já usado; (3) ele não prevê o que depende de outro recurso ainda inexistente, e marca como "implantado" sem detalhar.</p>
 
 <h3>Exemplo trabalhado: o primeiro deploy, passo a passo</h3>
 <ol>
 <li><strong>Base.</strong> <code>az deployment group create -g rg-p01 -f infra/main.bicep -p prefix=p01lab image=''</code> cria registro, identidade, cofre, conta e implantação do modelo, ambiente e logs. Não cria o app. Saídas: <code>acrName</code>, <code>acrLoginServer</code>, <code>identityClientId</code>.</li>
-<li><strong>Imagem.</strong> Build e push para <code>&lt;acr&gt;.azurecr.io/llm-service:&lt;sha&gt;</code> (bloco 2).</li>
+<li><strong>Imagem.</strong> Build e push para <code>&lt;acr&gt;.azurecr.io/llm-service:&lt;sha&gt;</code> (aula 2).</li>
 <li><strong>App.</strong> O mesmo comando, agora com <code>image=&lt;acr&gt;.azurecr.io/llm-service:&lt;sha&gt;</code> e <code>revisionSuffix=&lt;sha7&gt;</code>. As atribuições de papel já existem (criadas no passo 1), então o pull da imagem e a chamada ao modelo funcionam desde a primeira revisão.</li>
-<li><strong>Deploys seguintes.</strong> Só o passo 3, com <code>stableRevision</code> e <code>canaryPercent</code> (bloco 6).</li>
+<li><strong>Deploys seguintes.</strong> Só o passo 3, com <code>stableRevision</code> e <code>canaryPercent</code> (aula 6).</li>
 </ol>
 
 <div class="box warn">
 <span class="lbl">Armadilha que pega sênior</span>
-<p><strong>Segredo em saída ou em parâmetro sem <code>@secure()</code>.</strong> O histórico de implantações do grupo de recursos guarda parâmetros e saídas em texto legível por quem tem leitura no grupo. Uma <code>output</code> com chave ou string de conexão vira credencial exposta a todo leitor. Parâmetros sensíveis levam <code>@secure()</code>; saídas nunca carregam segredo (devolva o <em>nome</em> do cofre e leia o valor em tempo de execução). O lab não tem nenhum parâmetro secreto porque nada precisa de um: é o objetivo do bloco 4.</p>
+<p><strong>Segredo em saída ou em parâmetro sem <code>@secure()</code>.</strong> O histórico de implantações do grupo de recursos guarda parâmetros e saídas em texto legível por quem tem leitura no grupo. Uma <code>output</code> com chave ou string de conexão vira credencial exposta a todo leitor. Parâmetros sensíveis levam <code>@secure()</code>; saídas nunca carregam segredo (devolva o <em>nome</em> do cofre e leia o valor em tempo de execução). O lab não tem nenhum parâmetro secreto porque nada precisa de um: é o objetivo da aula 4.</p>
 </div>
 
 <div class="box warn">
@@ -607,7 +607,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (!empty(image)) {
 <h2 id="b05">Aula 5 · Observabilidade e custo: OpenTelemetry, Application Insights, tokens, alertas, orçamento e escala</h2>
 
 <h3>Por que isso importa</h3>
-<p>Em produção você não depurará com um depurador; depurará com o que o serviço emitiu antes de falhar. E em um serviço com LLM há duas contas correndo ao mesmo tempo: a de latência e erro (a que o SRE vê) e a de tokens (a que o financeiro vê). Uma mudança de prompt que dobra os tokens de entrada não derruba nada, não dispara nenhum alerta clássico e dobra a fatura. O <a href="../M06-evals-observabilidade/M06.html">M06</a> trata a observabilidade de qualidade (evals, traces de agentes); este bloco trata o que o <em>deploy</em> precisa entregar: sinais operacionais e de custo, ligados ao Azure.</p>
+<p>Em produção você não depurará com um depurador; depurará com o que o serviço emitiu antes de falhar. E em um serviço com LLM há duas contas correndo ao mesmo tempo: a de latência e erro (a que o SRE vê) e a de tokens (a que o financeiro vê). Uma mudança de prompt que dobra os tokens de entrada não derruba nada, não dispara nenhum alerta clássico e dobra a fatura. O <a href="../M06-evals-observabilidade/M06.html">M06</a> trata a observabilidade de qualidade (evals, traces de agentes); esta aula trata o que o <em>deploy</em> precisa entregar: sinais operacionais e de custo, ligados ao Azure.</p>
 
 <h3>Três sinais, uma linguagem: OpenTelemetry</h3>
 <p>OpenTelemetry (OTel) é o padrão aberto para <strong>traces</strong> (a história de uma requisição), <strong>métricas</strong> (números agregados) e <strong>logs</strong>. A vantagem para quem opera em nuvem é a separação entre <em>instrumentar</em> (no código, neutro de fornecedor) e <em>exportar</em> (configuração, trocável). O Azure Monitor oferece uma distribuição OTel para Python, o pacote <code>azure-monitor-opentelemetry</code>, que liga a exportação para o Application Insights lendo a variável <code>APPLICATIONINSIGHTS_CONNECTION_STRING</code>. O Application Insights atual é <em>baseado em workspace</em>: guarda os dados no mesmo Log Analytics onde ficam os logs de console, o que permite consultar tudo com uma linguagem só (KQL).</p>
@@ -632,7 +632,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (!empty(image)) {
 
 
 <h3>Consultar o que o serviço emitiu</h3>
-<p>Com a configuração de diagnóstico do bloco 3, os logs do contêiner caem em tabelas do workspace (no formato dedicado, <code>ContainerAppConsoleLogs</code> e <code>ContainerAppSystemLogs</code>). Como cada linha é JSON, o KQL abre o campo e agrega por modelo:</p>
+<p>Com a configuração de diagnóstico da aula 3, os logs do contêiner caem em tabelas do workspace (no formato dedicado, <code>ContainerAppConsoleLogs</code> e <code>ContainerAppSystemLogs</code>). Como cada linha é JSON, o KQL abre o campo e agrega por modelo:</p>
 <pre><code>ContainerAppConsoleLogs
 | where TimeGenerated &gt; ago(1h)
 | extend e = parse_json(Log)                      // a coluna do texto da linha pode ter outro nome no seu esquema
@@ -650,7 +650,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (!empty(image)) {
 <table>
 <thead><tr><th>Alerta</th><th>Sinal</th><th>Primeira ação</th></tr></thead>
 <tbody>
-<tr><td>Disponibilidade</td><td>taxa de 5xx &gt; limiar por 5 min, ou teste sintético de <code>/v1/complete</code> falhando</td><td>revisão nova? rollback por tráfego (bloco 6).</td></tr>
+<tr><td>Disponibilidade</td><td>taxa de 5xx &gt; limiar por 5 min, ou teste sintético de <code>/v1/complete</code> falhando</td><td>revisão nova? rollback por tráfego (aula 6).</td></tr>
 <tr><td>Provedor limitando</td><td>fração de 429/<code>unavailable</code> acima do normal</td><td>cota do modelo (TPM), retentativa em cascata, quem está consumindo.</td></tr>
 <tr><td>Latência percebida</td><td>p95 do <code>ttft_ms</code> acima do SLO</td><td>região do modelo, tamanho do prompt, saturação de réplicas.</td></tr>
 <tr><td>Queima de tokens</td><td>tokens/hora acima de N× a média do mesmo horário</td><td>prompt mudou? cliente em laço? chave de parceiro vazada?</td></tr>
@@ -672,8 +672,8 @@ por mês (30 dias): 21.60</code></pre>
 <p>A regra HTTP do lab (<code>concurrentRequests: '10'</code>) adiciona uma réplica quando a média de requisições simultâneas por réplica passa de 10, medida em janelas de 15 segundos. O valor certo vem de medir: quantas conexões uma réplica de 0,5 vCPU sustenta antes de a latência subir? O que importa entender:</p>
 <ul>
 <li><strong><code>maxReplicas</code> é um disjuntor financeiro.</strong> Um laço de cliente com mil requisições simultâneas escala até o teto e para. O padrão da plataforma é 10 réplicas e o máximo configurável é 1.000: subir o teto "por segurança" para centenas transforma o próximo incidente de tráfego em incidente de fatura.</li>
-<li><strong>Mais réplicas não criam mais cota de modelo.</strong> A cota (tokens por minuto da implantação, o <code>modelCapacity</code> do Bicep) é do recurso de modelo. Se ela é o gargalo, escalar o serviço aumenta o número de requisições recebendo 429, e as retentativas amplificam a carga. O sintoma é "mais réplicas, mais erros". O remédio é cota, fila, limite por chamador ou um gateway com fallback entre implantações (<a href="../M05-llm-pratica-gateway-cache/M05.html#b06">M05, bloco 6</a>), não mais contêineres.</li>
-<li><strong>Escala a zero versus <code>minReplicas: 1</code></strong> (bloco 1): o custo de uma réplica ociosa contra a latência da primeira requisição.</li>
+<li><strong>Mais réplicas não criam mais cota de modelo.</strong> A cota (tokens por minuto da implantação, o <code>modelCapacity</code> do Bicep) é do recurso de modelo. Se ela é o gargalo, escalar o serviço aumenta o número de requisições recebendo 429, e as retentativas amplificam a carga. O sintoma é "mais réplicas, mais erros". O remédio é cota, fila, limite por chamador ou um gateway com fallback entre implantações (<a href="../M05-llm-pratica-gateway-cache/M05.html#b06">M05, aula 6</a>), não mais contêineres.</li>
+<li><strong>Escala a zero versus <code>minReplicas: 1</code></strong> (aula 1): o custo de uma réplica ociosa contra a latência da primeira requisição.</li>
 <li><strong>Encerramento de réplica com streams em voo.</strong> Ao reduzir réplicas, a plataforma envia <code>SIGTERM</code> e espera a janela de término; streams mais longos que ela são cortados. Se isso ocorre, o cliente precisa saber repetir a requisição; um stream cortado no meio não é uma resposta parcial utilizável.</li>
 </ul>
 
@@ -881,12 +881,12 @@ az containerapp revision deactivate -g rg-p01 -n p01lab-app \
 
 <div class="box net">
 <span class="lbl">Alternativas e trade-offs</span>
-<p><strong>Canário percentual versus blue-green.</strong> O percentual expõe pouca gente cedo, mas mistura versões no mesmo usuário (sessões, caches, formatos de resposta diferentes) e exige compatibilidade entre as duas. Blue-green troca tudo de uma vez com rollback igualmente rápido e testa a nova com tráfego sintético antes; custa o dobro de réplicas durante a troca. <strong>Pipeline imperativo versus GitOps.</strong> O workflow acima <em>empurra</em> mudanças para o Azure; em GitOps um agente dentro do ambiente <em>puxa</em> o estado desejado do repositório e o reconcilia (LT03, bloco 5), o que remove a necessidade de credenciais de escrita fora do ambiente. No Container Apps o modelo comum é o empurrado.</p>
+<p><strong>Canário percentual versus blue-green.</strong> O percentual expõe pouca gente cedo, mas mistura versões no mesmo usuário (sessões, caches, formatos de resposta diferentes) e exige compatibilidade entre as duas. Blue-green troca tudo de uma vez com rollback igualmente rápido e testa a nova com tráfego sintético antes; custa o dobro de réplicas durante a troca. <strong>Pipeline imperativo versus GitOps.</strong> O workflow acima <em>empurra</em> mudanças para o Azure; em GitOps um agente dentro do ambiente <em>puxa</em> o estado desejado do repositório e o reconcilia (LT03, aula 5), o que remove a necessidade de credenciais de escrita fora do ambiente. No Container Apps o modelo comum é o empurrado.</p>
 </div>
 
 <div class="box warn">
 <span class="lbl">Armadilha que pega sênior</span>
-<p><strong>O smoke test que não testa o que quebra.</strong> <code>/readyz</code> valida configuração e adapter, sem chamar o modelo (de propósito, pela regra do bloco 2). Logo, um deploy com o papel de dados ausente passa no smoke, recebe 10% do tráfego e devolve 502 para um décimo dos usuários. O canário só protege se algo <em>decide</em> com base nos sinais: neste lab o passo de promoção é incondicional após o smoke. O próximo degrau, que o LT04 desenvolve, é uma chamada sintética real ao modelo (com prompt barato e <code>max_tokens</code> baixo) e uma consulta ao Application Insights que compare erro e TTFT da revisão nova com a estável antes de promover.</p>
+<p><strong>O smoke test que não testa o que quebra.</strong> <code>/readyz</code> valida configuração e adapter, sem chamar o modelo (de propósito, pela regra da aula 2). Logo, um deploy com o papel de dados ausente passa no smoke, recebe 10% do tráfego e devolve 502 para um décimo dos usuários. O canário só protege se algo <em>decide</em> com base nos sinais: neste lab o passo de promoção é incondicional após o smoke. O próximo degrau, que o LT04 desenvolve, é uma chamada sintética real ao modelo (com prompt barato e <code>max_tokens</code> baixo) e uma consulta ao Application Insights que compare erro e TTFT da revisão nova com a estável antes de promover.</p>
 </div>
 
 <div class="box warn">
@@ -958,7 +958,7 @@ cd /tmp/p01-xxxx          # o caminho impresso
 uv sync --frozen</code></pre>
 <p>O conteúdo do lab: <code>src/llm_service/</code> (o serviço), <code>src/deploycheck/</code> (um módulo por artefato: <code>dockerfile.py</code>, <code>bicep.py</code>, <code>workflow.py</code>, mais <code>secrets.py</code> e <code>cli.py</code>), <code>Dockerfile</code>, <code>infra/main.bicep</code>, <code>ci/deploy.yml</code> e <code>tests/</code>.</p>
 
-<div class="step"><span class="n">1</span><strong>Suba o serviço e exercite os endpoints (blocos 2 e 5).</strong>
+<div class="step"><span class="n">1</span><strong>Suba o serviço e exercite os endpoints (aulas 2 e 5).</strong>
 <p><em>Objetivo:</em> ver liveness e readiness separados, a resposta com uso de tokens, o stream SSE e o log estruturado por requisição, tudo contra o LLM fake.</p>
 <pre><code>$ uv run uvicorn --factory llm_service.app:create_app_from_env --port 8765 &amp;
 $ curl -s -i localhost:8765/healthz | head -1; curl -s localhost:8765/healthz; echo
@@ -985,18 +985,18 @@ data: {"usage": {"input_tokens": 2, "output_tokens": 3}}</code></pre>
 {"ts":"2026-10-11T22:01:55.531+00:00","level":"INFO","event":"request","request_id":"48d0062698bf4e0d9226c1700687c30f","method":"POST","path":"/v1/stream","status":200,"duration_ms":31.0,"model":"fake-echo","input_tokens":2,"output_tokens":3,"ttft_ms":0.1}</code></pre>
 <p><em>Diagnóstico:</em> porta ocupada → troque <code>--port</code>. O <code>request_id</code> da resposta é o mesmo do cabeçalho <code>x-request-id</code> e da linha de log: é o fio que liga o cliente ao Log Analytics. Encerre o servidor (<code>kill %1</code>) antes de seguir.</p></div>
 
-<div class="step"><span class="n">2</span><strong>Falha de configuração é na partida, e legível (bloco 3).</strong>
+<div class="step"><span class="n">2</span><strong>Falha de configuração é na partida, e legível (aula 3).</strong>
 <pre><code>$ LLM_BACKEND=azure uv run python -c "from llm_service.app import create_app_from_env; create_app_from_env()" 2&gt;&amp;1 | tail -1
 llm_service.config.ConfigError: AZURE_OPENAI_ENDPOINT deve começar com https:// quando LLM_BACKEND=azure; AZURE_OPENAI_DEPLOYMENT é obrigatório quando LLM_BACKEND=azure</code></pre>
 <p><em>Por quê:</em> todos os problemas aparecem de uma vez e o contêiner nem passa na probe de startup, em vez de falhar na primeira requisição de um usuário. Com o extra instalado, <code>uv run --extra azure python -c "import azure.monitor.opentelemetry as m, azure.identity.aio as i; print(hasattr(m,'configure_azure_monitor'), hasattr(i,'get_bearer_token_provider'), hasattr(i,'DefaultAzureCredential'))"</code> imprime <code>True True True</code>: as três APIs que o código usa existem nas versões travadas.</p></div>
 
-<div class="step"><span class="n">3</span><strong>Rode a suíte (blocos 4 e 5).</strong>
+<div class="step"><span class="n">3</span><strong>Rode a suíte (aulas 4 e 5).</strong>
 <pre><code>$ uv run pytest -q
 ....................................................................................   [100%]
 84 passed, 1 warning in 0.80s</code></pre>
 <p>O aviso é uma depreciação do Starlette sobre o cliente de teste com <code>httpx</code>; não é do lab. A distribuição: 13 testes do serviço (health/ready, erros 413/422/502/503 com <code>Retry-After</code>, SSE, keepalive, <strong>cancelamento do provedor quando o cliente desconecta</strong>, log sem prompt, métricas), 10 do adapter Azure (Bearer sem <code>api-key</code>, 429/5xx/timeout retentáveis, 401/403 não retentável, stream), 11 de configuração, custo e telemetria, e 50 do <code>deploycheck</code>.</p></div>
 
-<div class="step"><span class="n">4</span><strong>Valide os artefatos reais com o deploycheck (blocos 2, 3 e 6).</strong>
+<div class="step"><span class="n">4</span><strong>Valide os artefatos reais com o deploycheck (aulas 2, 3 e 6).</strong>
 <pre><code>$ uv run deploycheck --strict --dockerfile Dockerfile --bicep infra/main.bicep --workflow ci/deploy.yml
 0 erro(s), 0 aviso(s)
 $ echo $?
@@ -1019,7 +1019,7 @@ $ echo $?
 </tbody>
 </table></div>
 
-<div class="step"><span class="n">5</span><strong>Quebre de propósito e veja a ferramenta apontar (blocos 2 a 6).</strong>
+<div class="step"><span class="n">5</span><strong>Quebre de propósito e veja a ferramenta apontar (aulas 2 a 6).</strong>
 <p>Em uma cópia de trabalho, faça cinco estragos: remova o <code>USER</code>, troque a base final por <code>python:latest</code>, injete <code>OPENAI_API_KEY=sk-...</code> num <code>ENV</code>, erre o nome <code>AZURE_OPENAI_DEPLOYMENT</code> no Bicep e o caminho do readiness, e no workflow troque <code>id-token: write</code> por <code>none</code> e <code>actions/checkout@v4</code> por <code>@main</code>.</p>
 <pre><code>$ uv run deploycheck --dockerfile Dockerfile --bicep infra/main.bicep --workflow ci/deploy.yml
 Dockerfile:18: error XR001 estágio final sem USER: o container roda como root
@@ -1035,7 +1035,7 @@ $ echo $?
 1</code></pre>
 <p><em>Diagnóstico:</em> as linhas do Dockerfile e do Bicep são as do arquivo editado (os números dependem do seu estrago). A mensagem do XR007 aparece duas vezes porque há dois usos (um por job), cada um com a sua linha. As regras do Bicep são por varredura de texto, não um parser: <code>az bicep build</code> continua sendo o juiz da sintaxe, o <code>deploycheck</code> o juiz das <em>propriedades de produção</em>.</p></div>
 
-<div class="step"><span class="n">6</span><strong>O teste morde? Mutação no verificador (todos os blocos).</strong>
+<div class="step"><span class="n">6</span><strong>O teste morde? Mutação no verificador (todas as aulas).</strong>
 <p>Um verificador que aprova tudo é pior do que nenhum. Em <code>src/deploycheck/dockerfile.py</code>, troque <code>if name in {"root", "0"}:</code> por <code>if name in {"root"}:</code> (esquece o UID 0) e rode a suíte do verificador:</p>
 <pre><code>$ uv run pytest -q tests/test_deploycheck.py
 FAILED tests/test_deploycheck.py::test_xr001_explicit_root[0] - AssertionErro...
@@ -1043,7 +1043,7 @@ FAILED tests/test_deploycheck.py::test_xr001_explicit_root[0:0] - AssertionEr...
 2 failed, 48 passed in 0.08s</code></pre>
 <p>Reverta a mudança e a suíte volta a 84 verdes. <em>Por quê:</em> o teste parametrizado cobre <code>root</code>, <code>0</code>, <code>0:0</code> e <code>ROOT</code>; é o controle negativo que prova que a regra reprova o que diz reprovar. Outros controles negativos do lab: o próprio Dockerfile/Bicep/workflow passam <em>limpos</em> (positivo), segredo dentro de comentário é ignorado, <code>USER</code> no estágio de build não vale para o final, e um arquivo ausente vira achado <code>XR000</code> em vez de exceção.</p></div>
 
-<div class="step"><span class="n">7</span><strong>Compile o Bicep (bloco 3).</strong>
+<div class="step"><span class="n">7</span><strong>Compile o Bicep (aula 3).</strong>
 <p>Se tiver a Bicep CLI (<code>az bicep install</code> ou o binário do GitHub):</p>
 <pre><code>$ bicep build infra/main.bicep --outfile /tmp/main.json; echo "rc=$?"
 rc=0
@@ -1051,7 +1051,7 @@ $ bicep build-params infra/main.bicepparam --outfile /tmp/p.json; echo "rc=$?"
 rc=0</code></pre>
 <p>Sem avisos (versão 0.48.1). Uma execução anterior apontou dois avisos úteis, que o arquivo atual já corrigiu: <code>no-unnecessary-dependson</code> (dependência já implícita) e <code>BCP318</code> (acesso a propriedade de um recurso condicional que pode ser nulo, resolvido com <code>app.?properties... ?? ''</code>). Compilar não prova que a implantação vai passar; prova que o arquivo é válido e tipado contra os esquemas da API.</p></div>
 
-<div class="step"><span class="n">8</span><strong>Meça o custo antes de implantar (bloco 5).</strong>
+<div class="step"><span class="n">8</span><strong>Meça o custo antes de implantar (aula 5).</strong>
 <pre><code>$ uv run python -m llm_service.cost --requests-per-day 2000 --input-tokens 1200 --output-tokens 300 --price-in 0.15 --price-out 0.60
 por chamada: 0.000360
 por mês (30 dias): 21.60
@@ -1104,7 +1104,7 @@ FQDN=$(jq -r '.appFqdn.value' &lt;(az deployment group show -g rg-p01 -n main --
 curl -s "https://$FQDN/readyz"
 curl -s -X POST "https://$FQDN/v1/complete" -H 'content-type: application/json' -d '{"prompt":"diga olá"}'
 az containerapp logs show -g rg-p01 -n p01lab-app --follow --tail 20</code></pre>
-<p>Experimentos que valem a conta: (a) tire o papel <code>Cognitive Services OpenAI User</code> e observe o 502 do serviço com o motivo "RBAC" no log (<code>az role assignment delete</code>), depois devolva e meça quanto demora a propagar; (b) implante uma segunda revisão com <code>stableRevision</code> e <code>canaryPercent=10</code> e veja <code>az containerapp revision list</code> dividindo o tráfego; (c) reaponte 100% para a primeira e meça o tempo de rollback; (d) consulte o KQL do bloco 5 e compare os tokens por modelo com a fatura do dia seguinte.</p>
+<p>Experimentos que valem a conta: (a) tire o papel <code>Cognitive Services OpenAI User</code> e observe o 502 do serviço com o motivo "RBAC" no log (<code>az role assignment delete</code>), depois devolva e meça quanto demora a propagar; (b) implante uma segunda revisão com <code>stableRevision</code> e <code>canaryPercent=10</code> e veja <code>az containerapp revision list</code> dividindo o tráfego; (c) reaponte 100% para a primeira e meça o tempo de rollback; (d) consulte o KQL da aula 5 e compare os tokens por modelo com a fatura do dia seguinte.</p>
 <pre><code># LIMPEZA - não esqueça
 az group delete -n rg-p01 --yes --no-wait
 # o Key Vault (proteção contra purga) e a conta do modelo ficam em exclusão suave:
@@ -1181,23 +1181,23 @@ az cognitiveservices account purge -g rg-p01 -l &lt;região&gt; -n &lt;nome-da-c
 <table>
 <thead><tr><th>Fonte</th><th>Uso</th><th>Tipo</th><th>Verificada em</th></tr></thead>
 <tbody>
-<tr><td><a href="https://learn.microsoft.com/azure/container-apps/overview">Azure Container Apps: visão geral</a></td><td>modelo da plataforma (bloco 1)</td><td>oficial</td><td>11/10/2026</td></tr>
-<tr><td><a href="https://learn.microsoft.com/azure/container-apps/revisions">Container Apps: revisões</a> e <a href="https://learn.microsoft.com/azure/container-apps/ingress-overview">ingresso</a></td><td>modos de revisão, sufixo, tráfego, timeout de 240 s (blocos 1, 3, 6)</td><td>oficial</td><td>11/10/2026</td></tr>
-<tr><td><a href="https://learn.microsoft.com/azure/container-apps/scale-app">Container Apps: escala</a></td><td>padrões 0/10 réplicas, regra HTTP, 10 requisições (bloco 5)</td><td>oficial</td><td>11/10/2026</td></tr>
-<tr><td><a href="https://learn.microsoft.com/azure/container-apps/manage-secrets">Container Apps: segredos</a></td><td>referência ao Key Vault, versão e atualização (bloco 4)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://learn.microsoft.com/azure/container-apps/overview">Azure Container Apps: visão geral</a></td><td>modelo da plataforma (aula 1)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://learn.microsoft.com/azure/container-apps/revisions">Container Apps: revisões</a> e <a href="https://learn.microsoft.com/azure/container-apps/ingress-overview">ingresso</a></td><td>modos de revisão, sufixo, tráfego, timeout de 240 s (aulas 1, 3, 6)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://learn.microsoft.com/azure/container-apps/scale-app">Container Apps: escala</a></td><td>padrões 0/10 réplicas, regra HTTP, 10 requisições (aula 5)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://learn.microsoft.com/azure/container-apps/manage-secrets">Container Apps: segredos</a></td><td>referência ao Key Vault, versão e atualização (aula 4)</td><td>oficial</td><td>11/10/2026</td></tr>
 <tr><td><a href="https://azure.microsoft.com/en-us/pricing/details/container-apps/">Preços do Container Apps</a></td><td>franquia mensal; valores unitários variam e não são citados como fato</td><td>oficial</td><td>11/10/2026</td></tr>
-<tr><td><a href="https://learn.microsoft.com/azure/ai-foundry/openai/how-to/managed-identity">Azure OpenAI/Foundry: managed identity</a> e <a href="https://learn.microsoft.com/azure/developer/ai/keyless-connections">keyless connections</a></td><td>papel de dados, escopo do token, endpoint <code>/openai/v1/</code> (bloco 4)</td><td>oficial</td><td>11/10/2026</td></tr>
-<tr><td><a href="https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/security">Papéis internos: segurança</a>, <a href="https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/ai-machine-learning">IA e ML</a> e <a href="https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/containers">contêineres</a></td><td>GUIDs de Key Vault Secrets User, OpenAI User e AcrPull (bloco 4)</td><td>oficial</td><td>11/10/2026</td></tr>
-<tr><td><a href="https://learn.microsoft.com/azure/azure-resource-manager/bicep/overview">Bicep</a> e <a href="https://learn.microsoft.com/azure/azure-resource-manager/templates/deploy-what-if">what-if</a></td><td>linguagem, modos de implantação, símbolos do diff (bloco 3)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://learn.microsoft.com/azure/ai-foundry/openai/how-to/managed-identity">Azure OpenAI/Foundry: managed identity</a> e <a href="https://learn.microsoft.com/azure/developer/ai/keyless-connections">keyless connections</a></td><td>papel de dados, escopo do token, endpoint <code>/openai/v1/</code> (aula 4)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/security">Papéis internos: segurança</a>, <a href="https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/ai-machine-learning">IA e ML</a> e <a href="https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/containers">contêineres</a></td><td>GUIDs de Key Vault Secrets User, OpenAI User e AcrPull (aula 4)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://learn.microsoft.com/azure/azure-resource-manager/bicep/overview">Bicep</a> e <a href="https://learn.microsoft.com/azure/azure-resource-manager/templates/deploy-what-if">what-if</a></td><td>linguagem, modos de implantação, símbolos do diff (aula 3)</td><td>oficial</td><td>11/10/2026</td></tr>
 <tr><td><a href="https://github.com/Azure/bicep/releases">Bicep: releases</a></td><td>CLI 0.48.1 usada nos testes de compilação</td><td>oficial</td><td>11/10/2026</td></tr>
-<tr><td><a href="https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs">Provedor azurerm (Terraform)</a></td><td>alternativa ao Bicep (bloco 3)</td><td>oficial</td><td>11/10/2026</td></tr>
-<tr><td><a href="https://learn.microsoft.com/azure/azure-monitor/app/opentelemetry-enable">Azure Monitor OpenTelemetry</a> e <a href="https://pypi.org/project/azure-monitor-opentelemetry/">azure-monitor-opentelemetry</a></td><td>distro, connection string, <code>configure_azure_monitor</code> (bloco 5)</td><td>oficial</td><td>11/10/2026</td></tr>
-<tr><td><a href="https://opentelemetry.io/docs/specs/semconv/gen-ai/">OpenTelemetry: convenções semânticas de GenAI</a></td><td>nomes das métricas de tokens e duração (bloco 5); em evolução</td><td>padrão aberto</td><td>11/10/2026 (índice)</td></tr>
-<tr><td><a href="https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets">Cost Management: orçamentos</a></td><td>orçamento e alertas (bloco 5)</td><td>oficial</td><td>11/10/2026</td></tr>
-<tr><td><a href="https://learn.microsoft.com/azure/developer/github/connect-from-azure-openid-connect">Azure: conectar-se do GitHub com OIDC</a> e <a href="https://github.com/Azure/login">azure/login</a></td><td>federação, <code>id-token: write</code>, entradas da action (bloco 6)</td><td>oficial</td><td>11/10/2026</td></tr>
-<tr><td><a href="https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect">GitHub: OIDC em Actions</a></td><td>claims e formatos de subject (bloco 6)</td><td>oficial</td><td>11/10/2026</td></tr>
-<tr><td><a href="https://docs.astral.sh/uv/guides/integration/docker/">uv: integração com Docker</a></td><td>padrão do Dockerfile (bloco 2)</td><td>oficial</td><td>11/10/2026</td></tr>
-<tr><td><a href="https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html">AWS App Runner: mudança de disponibilidade</a> e <a href="https://cloud.google.com/run/docs">Cloud Run</a></td><td>equivalentes AWS/GCP (bloco 1)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs">Provedor azurerm (Terraform)</a></td><td>alternativa ao Bicep (aula 3)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://learn.microsoft.com/azure/azure-monitor/app/opentelemetry-enable">Azure Monitor OpenTelemetry</a> e <a href="https://pypi.org/project/azure-monitor-opentelemetry/">azure-monitor-opentelemetry</a></td><td>distro, connection string, <code>configure_azure_monitor</code> (aula 5)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://opentelemetry.io/docs/specs/semconv/gen-ai/">OpenTelemetry: convenções semânticas de GenAI</a></td><td>nomes das métricas de tokens e duração (aula 5); em evolução</td><td>padrão aberto</td><td>11/10/2026 (índice)</td></tr>
+<tr><td><a href="https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets">Cost Management: orçamentos</a></td><td>orçamento e alertas (aula 5)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://learn.microsoft.com/azure/developer/github/connect-from-azure-openid-connect">Azure: conectar-se do GitHub com OIDC</a> e <a href="https://github.com/Azure/login">azure/login</a></td><td>federação, <code>id-token: write</code>, entradas da action (aula 6)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect">GitHub: OIDC em Actions</a></td><td>claims e formatos de subject (aula 6)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://docs.astral.sh/uv/guides/integration/docker/">uv: integração com Docker</a></td><td>padrão do Dockerfile (aula 2)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html">AWS App Runner: mudança de disponibilidade</a> e <a href="https://cloud.google.com/run/docs">Cloud Run</a></td><td>equivalentes AWS/GCP (aula 1)</td><td>oficial</td><td>11/10/2026</td></tr>
 </tbody>
 </table>
 <p>As saídas de terminal vêm de execução real em 11/10/2026 (Python 3.14.7, uv 0.11.32, Bicep 0.48.1). <strong>Não foram verificados por execução</strong>: o build da imagem (sem Docker no ambiente), qualquer implantação (sem assinatura Azure), o <code>what-if</code> e o fluxo de OIDC. Nomes de produto, escopos de token, versões de modelo, cotas e preços de nuvem são de alto risco: revalidar em até 90 dias, e sempre antes de uma implantação real.</p>

@@ -1,4 +1,4 @@
-/* P01 · Bloco 6: Pipeline com OIDC, revisões, tráfego e rollback. Fonte: P01.html#b06. Saídas do deploycheck são execuções reais do laboratório, com a edição indicada em cada falha. */
+/* P01 · Aula 6: Pipeline com OIDC, revisões, tráfego e rollback. Fonte: P01.html#b06. Saídas do deploycheck são execuções reais do laboratório, com a edição indicada em cada falha. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -254,7 +254,7 @@
           tutorDepois: 'O rollback automático não entra na fila: ele roda só em <code>failure()</code>, depois de qualquer passo que falhe.',
           callout: 'Você montou a máquina de estados: estável 100%, canário 10/90, nova 100%.' },
         { tipo: 'callout', tom: 'danger', titulo: 'Armadilha que pega sênior: o smoke test que não testa o que quebra', html:
-          '<p><code>/readyz</code> valida configuração e adapter, sem chamar o modelo (de propósito, pela regra do bloco 2). Logo, um deploy com o papel de dados ausente passa no smoke, recebe 10% do tráfego e devolve 502 para um décimo dos usuários. O canário só protege se algo <em>decide</em> com base nos sinais: neste lab o passo de promoção é incondicional após o smoke.</p>' +
+          '<p><code>/readyz</code> valida configuração e adapter, sem chamar o modelo (de propósito, pela regra da aula 2). Logo, um deploy com o papel de dados ausente passa no smoke, recebe 10% do tráfego e devolve 502 para um décimo dos usuários. O canário só protege se algo <em>decide</em> com base nos sinais: neste lab o passo de promoção é incondicional após o smoke.</p>' +
           '<p>O próximo degrau, que o LT04 desenvolve, é uma chamada sintética real ao modelo (com prompt barato e <code>max_tokens</code> baixo) e uma consulta ao Application Insights que compare erro e TTFT da revisão nova com a estável antes de promover.</p>' },
         { tipo: 'takeaway', html: 'O que é <mark>revisado</mark> (<mark>tag por SHA</mark>, <mark>what-if</mark>) é o que é <mark>implantado</mark>; o canário só protege se algo <mark>decide</mark> pelos sinais.' }
       ] },
@@ -311,7 +311,7 @@
           callout: 'Você viu três enfraquecimentos do pipeline barrados e o workflow íntegro passar.' },
         { tipo: 'callout', tom: 'info', titulo: 'Alternativas e trade-offs', html:
           '<p><strong>Canário percentual versus blue-green.</strong> O percentual expõe pouca gente cedo, mas mistura versões no mesmo usuário (sessões, caches, formatos de resposta diferentes) e exige compatibilidade entre as duas. Blue-green troca tudo de uma vez com rollback igualmente rápido e testa a nova com tráfego sintético antes; custa o dobro de réplicas durante a troca.</p>' +
-          '<p><strong>Pipeline imperativo versus GitOps.</strong> O workflow acima <em>empurra</em> mudanças para o Azure; em GitOps um agente dentro do ambiente <em>puxa</em> o estado desejado do repositório e o reconcilia (LT03, bloco 5), o que remove a necessidade de credenciais de escrita fora do ambiente. No Container Apps o modelo comum é o empurrado.</p>' },
+          '<p><strong>Pipeline imperativo versus GitOps.</strong> O workflow acima <em>empurra</em> mudanças para o Azure; em GitOps um agente dentro do ambiente <em>puxa</em> o estado desejado do repositório e o reconcilia (LT03, aula 5), o que remove a necessidade de credenciais de escrita fora do ambiente. No Container Apps o modelo comum é o empurrado.</p>' },
         { tipo: 'callout', tom: 'danger', titulo: 'Armadilha que pega sênior: rollback de código não é rollback de estado', html:
           '<p>Voltar o tráfego restaura o comportamento do serviço; não desfaz uma migração de banco já aplicada, mensagens já consumidas, e-mails enviados, nem uma mudança de implantação de modelo ou de prompt versionado fora da imagem. Faça migrações em duas fases compatíveis com a versão anterior (expandir, migrar, contrair), de modo que "voltar uma revisão" seja sempre seguro por construção.</p>' +
           '<p>Um caso do próprio lab: se o runner morrer entre o canário e a promoção, nenhuma revisão tem 100% e o próximo deploy vê a estável vazia, comportamento que o pipeline não trata. Em produção, trate esse estado com um passo explícito de reconciliação antes do deploy.</p>' },

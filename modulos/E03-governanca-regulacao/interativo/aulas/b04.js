@@ -1,4 +1,4 @@
-/* E03 · Bloco 4: Frameworks e artefatos. Fonte: E03.html#b04. Verificado em 11/10/2026 (itens com * vêm de fonte secundária). Saídas do aigov são execuções reais do laboratório. */
+/* E03 · Aula 4: Frameworks e artefatos. Fonte: E03.html#b04. Verificado em 11/10/2026 (itens com * vêm de fonte secundária). Saídas do aigov são execuções reais do laboratório. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

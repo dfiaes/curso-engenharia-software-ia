@@ -1,4 +1,4 @@
-/* E03 · Bloco 5: Governança no dia a dia. Fonte: E03.html#b05. Saídas do aigov são execuções reais do laboratório (11/10/2026; 55 testes). */
+/* E03 · Aula 5: Governança no dia a dia. Fonte: E03.html#b05. Saídas do aigov são execuções reais do laboratório (11/10/2026; 55 testes). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

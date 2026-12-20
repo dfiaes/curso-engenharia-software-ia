@@ -343,7 +343,7 @@
   function confirmReset(unit, opener) {
     var dlg = el("dialog", { "class": "c-dialog", "aria-labelledby": "c-reset-title" });
     dlg.innerHTML = '<h2 id="c-reset-title">Recomeçar ' + unit.code + '?</h2>' +
-      '<p>Isto apaga neste navegador os blocos concluídos, as respostas de quiz, os checklists e as ordenações de <b>' + unit.code + ' · ' + unit.title + '</b>. Outros módulos e o tema não mudam.</p>' +
+      '<p>Isto apaga neste navegador os aulas concluídas, as respostas de quiz, os checklists e as ordenações de <b>' + unit.code + ' · ' + unit.title + '</b>. Outros módulos e o tema não mudam.</p>' +
       '<div class="c-dialog-actions"><button type="button" class="ix-btn" data-act="cancel">Cancelar</button>' +
       '<button type="button" class="ix-btn primary" data-act="ok">Apagar e recomeçar</button></div>';
     document.body.appendChild(dlg);
@@ -401,7 +401,7 @@
       var nextH = heads[idx + 1];
       var wrap = el("div", { "class": "c-mark" });
       var btn = el("button", { type: "button", "aria-pressed": state.blocks[id] === "completed" ? "true" : "false" });
-      function label() { btn.textContent = btn.getAttribute("aria-pressed") === "true" ? "✓ Bloco concluído" : "Marcar bloco como concluído"; }
+      function label() { btn.textContent = btn.getAttribute("aria-pressed") === "true" ? "✓ Aula concluída" : "Marcar aula como concluída"; }
       label();
       btn.addEventListener("click", function () {
         var s = loadState(), on = btn.getAttribute("aria-pressed") !== "true";

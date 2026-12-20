@@ -1,4 +1,4 @@
-/* M08 · Bloco 6: Memória e multi-agente. Fonte: M08.html#b06. Exemplo condutor: o agente investigador e a tabela fatos_agente. */
+/* M08 · Aula 6: Memória e multi-agente. Fonte: M08.html#b06. Exemplo condutor: o agente investigador e a tabela fatos_agente. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -126,10 +126,10 @@ def test_invalidar_nao_apaga_o_historico():
         { tipo: 'texto', html:
           '<p>Dois assuntos que o mercado trata como sinônimo de sofisticação e que, mal aplicados, só adicionam custo e modos de falha. A regra que atravessa o bloco: <strong>memória e multi-agente resolvem problemas específicos; se você não consegue nomear o problema, não precisa deles</strong>.</p>' +
           '<h3>O vocabulário de "memória"</h3>' +
-          '<p>A palavra cobre pelo menos quatro coisas. <strong>Curto prazo</strong> é a janela de contexto: não é memória, é escopo de trabalho. <strong>Longo prazo</strong> é persistência entre sessões, o assunto deste bloco. <strong>Semântica × episódica</strong> vem da psicologia cognitiva: fatos sobre o mundo × registros de eventos vividos. <strong>Procedimental</strong> é como fazer, e na prática mora no prompt e nas skills. Bibliotecas como mem0, Zep/Graphiti e os módulos dos frameworks implementam recortes diferentes disso, quase sempre combinando um banco de fatos com recuperação vetorial. Adotar uma sem dizer qual dos quatro tipos você precisa, e o que invalida cada item, é comprar um cache sem política de invalidação.</p>' },
+          '<p>A palavra cobre pelo menos quatro coisas. <strong>Curto prazo</strong> é a janela de contexto: não é memória, é escopo de trabalho. <strong>Longo prazo</strong> é persistência entre sessões, o assunto desta aula. <strong>Semântica × episódica</strong> vem da psicologia cognitiva: fatos sobre o mundo × registros de eventos vividos. <strong>Procedimental</strong> é como fazer, e na prática mora no prompt e nas skills. Bibliotecas como mem0, Zep/Graphiti e os módulos dos frameworks implementam recortes diferentes disso, quase sempre combinando um banco de fatos com recuperação vetorial. Adotar uma sem dizer qual dos quatro tipos você precisa, e o que invalida cada item, é comprar um cache sem política de invalidação.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Tipo</th><th>O que guarda</th><th>Vive onde</th><th>No Capstone</th></tr></thead><tbody>' +
-          '<tr><td>De trabalho (curto prazo)</td><td>o estado da tarefa atual</td><td>janela de contexto + notas do bloco 4</td><td>fatos estabelecidos durante uma investigação</td></tr>' +
+          '<tr><td>De trabalho (curto prazo)</td><td>o estado da tarefa atual</td><td>janela de contexto + notas da aula 4</td><td>fatos estabelecidos durante uma investigação</td></tr>' +
           '<tr><td>Episódica</td><td>o que aconteceu em sessões anteriores</td><td>banco: histórico de execuções, perguntas feitas</td><td>"você já perguntou isso ontem; a resposta foi X"</td></tr>' +
           '<tr><td>Semântica (conhecimento durável)</td><td>fatos sobre o mundo/domínio que valem além da sessão</td><td>banco/índice: o corpus indexado (M07) e, no M10, o grafo</td><td>"a tabela PEDIDO é acessada por 12 classes"</td></tr>' +
           '<tr><td>Procedimental</td><td>como fazer as coisas aqui</td><td>system prompt, skills, AGENTS.md</td><td>"ao investigar impacto, comece pela definição"</td></tr>' +
@@ -142,7 +142,7 @@ def test_invalidar_nao_apaga_o_historico():
           '<li><strong>Preferência do usuário</strong>: "este cliente quer o relatório em português, sem jargão". Vale até ele mudar de ideia. Vira memória, com origem declarada.</li></ul>' +
           '<p>Se você não consegue dizer quando um item deixa de valer, ele não deveria estar lá. Todo fato durável precisa de <strong>evidência</strong> (de onde veio) e de <strong>gatilho de invalidação</strong> (o commit mudou, o fato sobre o código pode ter morrido). O M10 formaliza isso com grafo temporal.</p>' },
         { tipo: 'callout', tom: 'danger', titulo: 'Memória é cache, e cache velho mente com confiança', html:
-          '<p>As mesmas perguntas do cache (M05 bloco 5): qual a chave? qual o TTL? o que invalida? qual o custo de servir dado velho? A diferença é que aqui servir dado velho não gera erro: gera uma <strong>afirmação confiante e errada</strong>, que é pior.</p>' },
+          '<p>As mesmas perguntas do cache (M05 aula 5): qual a chave? qual o TTL? o que invalida? qual o custo de servir dado velho? A diferença é que aqui servir dado velho não gera erro: gera uma <strong>afirmação confiante e errada</strong>, que é pior.</p>' },
         { tipo: 'takeaway', html: 'Sem saber <mark>quando o item deixa de valer</mark>, ele não é fato durável: é <mark>observação</mark>.' }
       ] },
 
@@ -182,9 +182,9 @@ def test_invalidar_nao_apaga_o_historico():
           callout: 'Invalidação montada: marca em vez de apagar, só nos fatos vigentes que citam o arquivo alterado.' },
         { tipo: 'texto', html:
           '<h3>Multi-agente: quando compensa</h3>' +
-          '<p>Multi-agente é o orchestrator-workers do bloco 2 levado a sério, com duas justificativas legítimas:</p>' +
-          '<ul><li><strong>Isolamento de contexto.</strong> Um subagente explora 50 mil tokens de código e devolve 1.500 de resumo; o coordenador nunca vê os 50 mil. É o motivo mais forte e o mais frequentemente correto (bloco 4).</li>' +
-          '<li><strong>Paralelismo real.</strong> Três investigações independentes simultâneas reduzem a latência total, desde que sejam mesmo independentes (M01 bloco 4: interseção vazia).</li></ul>' +
+          '<p>Multi-agente é o orchestrator-workers da aula 2 levado a sério, com duas justificativas legítimas:</p>' +
+          '<ul><li><strong>Isolamento de contexto.</strong> Um subagente explora 50 mil tokens de código e devolve 1.500 de resumo; o coordenador nunca vê os 50 mil. É o motivo mais forte e o mais frequentemente correto (aula 4).</li>' +
+          '<li><strong>Paralelismo real.</strong> Três investigações independentes simultâneas reduzem a latência total, desde que sejam mesmo independentes (M01 aula 4: interseção vazia).</li></ul>' +
           '<p>Os custos que quase ninguém contabiliza: <strong>multiplicação de tokens</strong> (cada subagente repete instruções e contexto base), <strong>perda de informação na fronteira</strong> (o resumo descarta o que o coordenador precisaria), <strong>depuração</strong> (agora são N traces) e <strong>coordenação</strong> (decompor mal custa N execuções ruins em vez de uma).</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'O teste honesto antes de partir para multi-agente', html:
           '<ol><li>As subtarefas são realmente independentes, ou uma depende do resultado da outra? Se dependem, é sequencial e dispensa multi-agente.</li>' +
@@ -201,7 +201,7 @@ def test_invalidar_nao_apaga_o_historico():
           '<tr><td>Supervisor</td><td>um coordenador delega a especialistas e sintetiza</td><td>o mais comum e o mais previsível</td><td>coordenador vira gargalo e ponto único de erro de decomposição</td></tr>' +
           '<tr><td>Hierárquico</td><td>supervisores de supervisores</td><td>tarefas realmente grandes (raro)</td><td>custo e latência explodem; depuração inviável</td></tr>' +
           '<tr><td>Rede (peer-to-peer)</td><td>agentes conversam sem hierarquia</td><td>quase nunca em produto</td><td>não termina; custo imprevisível; sem ponto de controle</td></tr>' +
-          '<tr><td>Pipeline de especialistas</td><td>saída de um é entrada do outro, em ordem fixa</td><td>quando a ordem é conhecida</td><td>nenhum relevante, mas isso é um workflow (bloco 1), não multi-agente</td></tr>' +
+          '<tr><td>Pipeline de especialistas</td><td>saída de um é entrada do outro, em ordem fixa</td><td>quando a ordem é conhecida</td><td>nenhum relevante, mas isso é um workflow (aula 1), não multi-agente</td></tr>' +
           '</tbody></table>' +
           '<p>Metade do que o mercado chama de "sistema multi-agente" é um workflow com agentes nos nós. É bom: previsível e depurável. Só não chame de autonomia.</p>' },
         { tipo: 'python', id: 'b6-python-memoria', titulo: 'Escreva a memória de fatos', obrigatorio: false,

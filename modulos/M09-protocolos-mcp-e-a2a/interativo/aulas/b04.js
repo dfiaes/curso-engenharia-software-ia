@@ -1,4 +1,4 @@
-/* M09 · Bloco 4: Construindo o servidor. Fonte: M09.html#b04. Especificação MCP revisão 2026-07-28, verificada em 14/09/2026 (revalidar em até 90 dias). Exemplos FastMCP são trilha externa; o exercício usa só dicts. */
+/* M09 · Aula 4: Construindo o servidor. Fonte: M09.html#b04. Especificação MCP revisão 2026-07-28, verificada em 14/09/2026 (revalidar em até 90 dias). Exemplos FastMCP são trilha externa; o exercício usa só dicts. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -363,7 +363,7 @@ def chamar(args, ctx, mid=1):
           opc('c', 'Não é necessário se houver rate limit', false, 'rate limit não impede uma única chamada enorme.')] },
       { id: 'm09b4-testar', pergunta: 'O que a suíte de testes em memória do servidor MCP cobre?',
         opcoes: [
-          opc('a', 'O contrato (lista de ferramentas), o comportamento (definição primeiro) e as fronteiras (erro útil, limite imposto), sem processo, rede ou chave de API', true, 'é a pirâmide do M02 bloco 6 aplicada à superfície do protocolo.'),
+          opc('a', 'O contrato (lista de ferramentas), o comportamento (definição primeiro) e as fronteiras (erro útil, limite imposto), sem processo, rede ou chave de API', true, 'é a pirâmide do M02 aula 6 aplicada à superfície do protocolo.'),
           opc('b', 'Só se o Claude Code estiver aberto', false, 'servidor MCP é testável como qualquer código.'),
           opc('c', 'Apenas o transporte HTTP', false, 'o núcleo é testado sem transporte.')] }
     ],
@@ -371,7 +371,7 @@ def chamar(args, ctx, mid=1):
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
           '<p>Agora o servidor de verdade: o que expõe o índice e o grafo do sistema legado, usável pelo Claude Code, por outro assistente e pelo seu próprio agente. A versão genérica dele (expor um sistema corporativo a assistentes de IA) é serviço com demanda real.</p>' +
-          '<p><strong>FastMCP</strong> é o framework Python de fato para servidores MCP; o nome ecoa o FastAPI e a ergonomia é a mesma: você decora funções e ele cuida do schema a partir dos type hints, da validação, do transporte, da autenticação e da compatibilidade de protocolo. Cobre <strong>servidores</strong>, <strong>clientes</strong> (úteis em testes) e <strong>apps</strong> (UI na conversa). Diferente do caso dos agentes (M08 bloco 7), aqui o framework vale: <strong>protocolo é commodity e muda rápido</strong>, então deixar a conformidade com a revisão para a biblioteca é a divisão de trabalho certa. Mantenha-o atualizado e leia o changelog. Os exemplos FastMCP desta aula são trilha externa; o laboratório implementa o mesmo princípio sem SDK, com registros, schema e descrição.</p>' +
+          '<p><strong>FastMCP</strong> é o framework Python de fato para servidores MCP; o nome ecoa o FastAPI e a ergonomia é a mesma: você decora funções e ele cuida do schema a partir dos type hints, da validação, do transporte, da autenticação e da compatibilidade de protocolo. Cobre <strong>servidores</strong>, <strong>clientes</strong> (úteis em testes) e <strong>apps</strong> (UI na conversa). Diferente do caso dos agentes (M08 aula 7), aqui o framework vale: <strong>protocolo é commodity e muda rápido</strong>, então deixar a conformidade com a revisão para a biblioteca é a divisão de trabalho certa. Mantenha-o atualizado e leia o changelog. Os exemplos FastMCP desta aula são trilha externa; o laboratório implementa o mesmo princípio sem SDK, com registros, schema e descrição.</p>' +
           '<p>Em frameworks de servidor MCP, decoradores e assinatura tipada geram o contrato, e a <strong>docstring é parte funcional da API</strong>, porque quem a lê é um modelo.</p>' +
           '<h3>Granularidade, antes da primeira linha</h3>' },
         { tipo: 'texto', largo: true, html:
@@ -381,7 +381,7 @@ def chamar(args, ctx, mid=1):
           '<tr><td>"analisar impacto de mudança", "revisar plano de modernização"</td><td><strong>prompt</strong></td><td>fluxo pronto que o usuário dispara (slash command no cliente)</td></tr>' +
           '</tbody></table>' },
         { tipo: 'callout', tom: 'info', titulo: 'Poucas tools, não doze', html:
-          '<p>A decisão que mais economiza contexto. Uma <code>repo_impacto_de_mudanca</code> que faz internamente busca + leitura + travessia vale mais que expor as três operações separadas: o modelo gasta menos passos e você controla o algoritmo (M08 bloco 3: construa para fluxos, não para endpoints). A fonte fala em "quatro tools" (as quatro operações da primeira linha da tabela); o código-exemplo implementa três delas, e a lista esperada nos testes tem três nomes. O ponto é a ordem de grandeza.</p>' },
+          '<p>A decisão que mais economiza contexto. Uma <code>repo_impacto_de_mudanca</code> que faz internamente busca + leitura + travessia vale mais que expor as três operações separadas: o modelo gasta menos passos e você controla o algoritmo (M08 aula 3: construa para fluxos, não para endpoints). A fonte fala em "quatro tools" (as quatro operações da primeira linha da tabela); o código-exemplo implementa três delas, e a lista esperada nos testes tem três nomes. O ponto é a ordem de grandeza.</p>' },
         { tipo: 'texto', html: '<h3>O servidor (exemplo com framework)</h3>' },
         { tipo: 'codigo', linguagem: 'python', texto: serverPy },
         { tipo: 'codigo', linguagem: 'python', texto: outrosPy },
@@ -392,10 +392,10 @@ def chamar(args, ctx, mid=1):
         { tipo: 'texto', html: '<p><code>_escopo_da_requisicao</code> é a peça de segurança do servidor e é curta de propósito.</p>' },
         { tipo: 'codigo', linguagem: 'python', texto: escopoPy },
         { tipo: 'texto', html:
-          '<p>Note o que <strong>não</strong> existe aqui: nenhum caminho pelo qual um argumento de ferramenta influencie o escopo. Essa ausência é a defesa contra o <strong>confused deputy</strong> do bloco 7, e só é barata se decidida no primeiro desenho.</p>' +
+          '<p>Note o que <strong>não</strong> existe aqui: nenhum caminho pelo qual um argumento de ferramenta influencie o escopo. Essa ausência é a defesa contra o <strong>confused deputy</strong> da aula 7, e só é barata se decidida no primeiro desenho.</p>' +
           '<h3>Quatro detalhes que são decisão de segurança, não estilo</h3>' +
-          '<ul><li><strong>O escopo vem do runtime, nunca de argumento.</strong> Se <code>tenant_id</code> fosse parâmetro, o modelo (ou um documento malicioso que o instrua) poderia trocá-lo. Em stdio vem da configuração do processo; em HTTP, do token autenticado. É o M07 bloco 6 na fronteira do protocolo.</li>' +
-          '<li><strong>Erro como <code>ToolError</code> com texto acionável.</strong> Vai ao modelo como observação, não como stack trace (M08 bloco 3). No sentido inverso: exceção comum pode vazar detalhe interno (caminho absoluto, string de conexão); use o tipo próprio e controle a mensagem.</li>' +
+          '<ul><li><strong>O escopo vem do runtime, nunca de argumento.</strong> Se <code>tenant_id</code> fosse parâmetro, o modelo (ou um documento malicioso que o instrua) poderia trocá-lo. Em stdio vem da configuração do processo; em HTTP, do token autenticado. É o M07 aula 6 na fronteira do protocolo.</li>' +
+          '<li><strong>Erro como <code>ToolError</code> com texto acionável.</strong> Vai ao modelo como observação, não como stack trace (M08 aula 3). No sentido inverso: exceção comum pode vazar detalhe interno (caminho absoluto, string de conexão); use o tipo próprio e controle a mensagem.</li>' +
           '<li><strong><code>readOnlyHint</code> e <code>openWorldHint</code> declarados.</strong> Ajudam o host a decidir o consentimento, mas são dicas: a garantia é o seu código não escrever numa ferramenta marcada como leitura.</li>' +
           '<li><strong>Limites nos parâmetros</strong> (<code>le=50</code>, <code>max_length=500</code>). O schema é a validação e roda antes do seu código; sem isso, <code>limite=100000</code> vira consumo de contexto e de banco.</li></ul>' },
         { tipo: 'rode', id: 'srv-rode', titulo: 'Quatro chamadas ao servidor', terminalTitulo: 'servidor do exercício',

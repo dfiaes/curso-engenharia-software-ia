@@ -1,4 +1,4 @@
-/* M01 · Bloco 3: estado, controle e 12-Factor Agents sob crítica. Fonte: M01.html#b03. Traço do rode: execução real de reduce_state/CheckpointStore do lab. 12-Factor Agents (HumanLayer, 2025) é guia de practitioner, não norma. Fontes verificadas em 14/08/2026. */
+/* M01 · Aula 3: estado, controle e 12-Factor Agents sob crítica. Fonte: M01.html#b03. Traço do rode: execução real de reduce_state/CheckpointStore do lab. 12-Factor Agents (HumanLayer, 2025) é guia de practitioner, não norma. Fontes verificadas em 14/08/2026. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -184,7 +184,7 @@ def test_funcao_pura_nao_altera_o_estado_anterior():
           opc('c', 'Prova que mais agentes pequenos é sempre melhor', false, 'o fator 10 pode reduzir contexto, mas aumenta coordenação: compare qualidade, retrabalho e tempo total.')] },
       { id: 'm01b3-fatores', pergunta: 'Quais quatro fatores o módulo destaca para esta fase do curso?',
         opcoes: [
-          opc('a', '2 (own your prompts), 3 (own your context window), 8 (own your control flow) e 10 (small, focused agents)', true, 'são os que já trabalham no SDD, no M00 e no bloco 4.'),
+          opc('a', '2 (own your prompts), 3 (own your context window), 8 (own your control flow) e 10 (small, focused agents)', true, 'são os que já trabalham no SDD, no M00 e na aula 4.'),
           opc('b', '1, 5, 9 e 13', false, 'o fator 13 é só honorable mention.'),
           opc('c', 'Todos os doze, na ordem, como checklist de aprovação', false, 'doze é lista demais para reter de uma vez, e os fatores são perguntas de auditoria.')] },
       { id: 'm01b3-ledger', pergunta: 'A queda do processo acontece entre o efeito externo e o registro no ledger. O que ainda pode acontecer na retomada?',
@@ -197,7 +197,7 @@ def test_funcao_pura_nao_altera_o_estado_anterior():
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
           '<h3>Estado, efeitos, retomada e supervisão</h3>' +
-          '<p>Os blocos 1 e 2 deram método e controles. Agora o tema é o que acontece <em>entre</em> as chamadas: quem guarda o estado, quem decide o próximo passo e como um workflow volta de onde parou sem repetir um efeito. O <strong>12-Factor Agents</strong>, da HumanLayer, serve para organizar essas perguntas. É um guia de practitioner, não uma norma, certificação nem consenso universal: cada fator só é aceito quando houver artefato, teste ou telemetria que o sustente, e você registra os contrapontos.</p>' },
+          '<p>Os aulas 1 e 2 deram método e controles. Agora o tema é o que acontece <em>entre</em> as chamadas: quem guarda o estado, quem decide o próximo passo e como um workflow volta de onde parou sem repetir um efeito. O <strong>12-Factor Agents</strong>, da HumanLayer, serve para organizar essas perguntas. É um guia de practitioner, não uma norma, certificação nem consenso universal: cada fator só é aceito quando houver artefato, teste ou telemetria que o sustente, e você registra os contrapontos.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'O que é o 12-Factor Agents', html:
           '<p>O repositório foi publicado por Dex Horthy/HumanLayer em 2025 e reúne experiência prática. A tese, combinar software determinístico com passos probabilísticos estreitos, é consistente com o laboratório, mas continua sendo uma posição de engenharia a testar no seu contexto.</p>' +
           '<p>"Stateless" aqui <strong>não</strong> significa "sem estado": significa estado explícito e externalizado. O fator 13, <em>pre-fetch</em>, é só <em>honorable mention</em>: pré-carregar dependência conhecida e pequena pode ajudar, enquanto descoberta incerta deve ficar sob demanda, para reduzir custo e ruído.</p>' },
@@ -217,7 +217,7 @@ def test_funcao_pura_nao_altera_o_estado_anterior():
             '<tr><td>5</td><td>Unify execution state and business state</td><td>Evite dois estados paralelos ("onde o agente está" × "onde o pedido está") que dessincronizam. Um estado só, inspecionável, de preferência no banco que você já audita.</td><td>A lição das sagas: o estado do workflow mora no mesmo lugar do estado do negócio, ou você passa a vida reconciliando os dois.</td></tr>' +
             '<tr><td>6</td><td>Launch/Pause/Resume with simple APIs</td><td>Agente de produção é interrompível: lança, pausa (esperando aprovação humana, webhook, madrugada) e retoma do ponto exato, sem perder o meio.</td><td>Durable Functions / Hangfire: checkpoint e retomada. Se o agente não sobrevive a um restart do pod, não é de produção.</td></tr>' +
             '<tr><td>7</td><td>Contact humans with tool calls</td><td>"Perguntar ao humano" é uma ferramenta como qualquer outra (<code>request_approval</code>, <code>ask_clarification</code>): estruturada, roteável, auditável, não texto solto no chat.</td><td>O passo de aprovação manual do release pipeline, como primitiva do sistema. O M12 vira isso em camada de política.</td></tr>' +
-            '<tr><td>8</td><td>Own your control flow</td><td>O SEU código decide o que roda a seguir: loops, ifs, máquina de estados. O LLM decide dentro dos pontos que você abriu, não o fluxo inteiro.</td><td>A tese central com número: código determinístico no volante, LLM nas decisões semânticas. É o "Pare." do bloco 1, promovido a arquitetura.</td></tr>' +
+            '<tr><td>8</td><td>Own your control flow</td><td>O SEU código decide o que roda a seguir: loops, ifs, máquina de estados. O LLM decide dentro dos pontos que você abriu, não o fluxo inteiro.</td><td>A tese central com número: código determinístico no volante, LLM nas decisões semânticas. É o "Pare." da aula 1, promovido a arquitetura.</td></tr>' +
             '</tbody></table>' }] },
           { rotulo: '9 a 12: erro, agentes, gatilho, reducer', blocos: [{ tipo: 'texto', largo: true, html:
             '<table><thead><tr><th>#</th><th>Fator</th><th>O que significa</th><th>Aplicação no workflow</th></tr></thead><tbody>' +
@@ -233,9 +233,9 @@ def test_funcao_pura_nao_altera_o_estado_anterior():
           '<h3>Os quatro fatores que mais importam agora</h3>' +
           '<p>Doze é lista demais para reter de uma vez. Quatro já trabalham nesta fase do curso:</p>' +
           '<ul><li><strong>Fator 2 (own your prompts):</strong> suas skills do M00 são prompts versionados no repositório. Mantenha o padrão quando aparecerem frameworks com abstração "mágica" (o M08 volta a isso).</li>' +
-          '<li><strong>Fator 3 (own your context window):</strong> é o bloco 1 do M00 com outro nome, e o tema central do M08.</li>' +
-          '<li><strong>Fator 8 (own your control flow):</strong> o SDD do bloco 1 é você possuindo o fluxo: o <code>plan.md</code> é o controle, e o agente executa dentro dele.</li>' +
-          '<li><strong>Fator 10 (small, focused agents):</strong> seus subagentes do M00 já seguem isso; o bloco 4 escala o princípio para paralelismo.</li></ul>' },
+          '<li><strong>Fator 3 (own your context window):</strong> é a aula 1 do M00 com outro nome, e o tema central do M08.</li>' +
+          '<li><strong>Fator 8 (own your control flow):</strong> o SDD da aula 1 é você possuindo o fluxo: o <code>plan.md</code> é o controle, e o agente executa dentro dele.</li>' +
+          '<li><strong>Fator 10 (small, focused agents):</strong> seus subagentes do M00 já seguem isso; a aula 4 escala o princípio para paralelismo.</li></ul>' },
         { tipo: 'takeaway', html: 'Os fatores são <mark>perguntas de auditoria</mark>, não dogma; "stateless" quer dizer estado <mark>externalizado</mark>, não ausente.' }
       ] },
 

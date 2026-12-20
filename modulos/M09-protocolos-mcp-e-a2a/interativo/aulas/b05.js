@@ -1,4 +1,4 @@
-/* M09 · Bloco 5: distribuição, consumo e extensões. Fonte: M09.html#b05 (verificado em 14/09/2026). */
+/* M09 · Aula 5: distribuição, consumo e extensões. Fonte: M09.html#b05 (verificado em 14/09/2026). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -122,7 +122,7 @@
           '# stdio: sem EXPOSE, sem porta; o cliente fala pelo stdin/stdout do container',
           'ENTRYPOINT ["python", "-m", "capstone.mcp.server"]'].join('\n') },
         { tipo: 'texto', html:
-          '<p>Tudo do M03 bloco 5 vale igual (multi-stage, não-root, cache de camadas). A diferença: em stdio não há porta, e o cliente inicia o container com <code>-i</code> e conversa pelos streams padrão. O detalhe que mais confunde: o container precisa enxergar o código do cliente, então o <strong>volume</strong> é parte da configuração, não opcional.</p>' +
+          '<p>Tudo do M03 aula 5 vale igual (multi-stage, não-root, cache de camadas). A diferença: em stdio não há porta, e o cliente inicia o container com <code>-i</code> e conversa pelos streams padrão. O detalhe que mais confunde: o container precisa enxergar o código do cliente, então o <strong>volume</strong> é parte da configuração, não opcional.</p>' +
           '<h3>Instalação indolor ou desinstalação</h3>' +
           '<p>Distribuir servidor local é o problema de distribuir ferramenta de dev: instalação simples, versionamento, configuração compartilhável pelo repositório. A regra de ouro: atualização tem que ser indolor, porque servidor que quebra a cada versão é desinstalado.</p>' },
         { tipo: 'takeaway', html: 'Produto é <mark>instalar em um comando</mark>, versionar e <mark>atualizar sem dor</mark>; em stdio o container não tem porta, mas precisa de <mark>volume</mark>.' }
@@ -202,15 +202,15 @@
 
       { rotulo: 'Custo, auth e extensões', blocos: [
         { tipo: 'callout', tom: 'danger', titulo: 'O custo escondido de conectar servidores de terceiros', html:
-          '<p>Cada servidor conectado despeja as definições dele no contexto de toda chamada (bloco 1). Conectar quatro servidores genéricos pode custar <strong>5 a 10 mil tokens por requisição</strong> e degradar a seleção de ferramentas (M08 bloco 3: acima de ~15 ferramentas a precisão cai). "Conectei 12 MCPs" não é conquista, é dívida de contexto.</p>' },
+          '<p>Cada servidor conectado despeja as definições dele no contexto de toda chamada (aula 1). Conectar quatro servidores genéricos pode custar <strong>5 a 10 mil tokens por requisição</strong> e degradar a seleção de ferramentas (M08 aula 3: acima de ~15 ferramentas a precisão cai). "Conectei 12 MCPs" não é conquista, é dívida de contexto.</p>' },
         { tipo: 'texto', html:
-          '<p>Três mitigações: (1) <strong>conectar por tarefa</strong>, não sempre (carregue o servidor do Jira só quando a tarefa envolve Jira); (2) <strong>filtrar</strong> quais ferramentas de cada servidor entram; (3) <strong>delegar a subagente</strong> com contexto próprio (M08 bloco 6).</p>' +
+          '<p>Três mitigações: (1) <strong>conectar por tarefa</strong>, não sempre (carregue o servidor do Jira só quando a tarefa envolve Jira); (2) <strong>filtrar</strong> quais ferramentas de cada servidor entram; (3) <strong>delegar a subagente</strong> com contexto próprio (M08 aula 6).</p>' +
           '<h3>Autenticação em HTTP</h3>' +
           '<p>Servidor local herda o usuário; servidor remoto precisa provar quem está chamando. O caminho padrão do ecossistema é <strong>OAuth 2.1</strong>, com o servidor MCP agindo como resource server: o host obtém um token do provedor de identidade e o envia no <code>Authorization</code>. Para o produto, três níveis, em ordem de esforço:</p>' +
           '<ul><li><strong>Chave de API por tenant</strong>, no header. Simples, suficiente para começar e o que a maioria dos servidores corporativos usa hoje. Exige rotação e escopo por chave.</li>' +
           '<li><strong>OAuth 2.1</strong> com o provedor do cliente. É o que empresa grande vai pedir; permite consentimento por usuário e revogação central.</li>' +
           '<li><strong>mTLS</strong> em ambiente corporativo fechado.</li></ul>' +
-          '<p>Em todos, vale a regra do M07 bloco 6: o token define o escopo, e o escopo entra na consulta. Some as exigências do bloco 3: validar <code>Origin</code> e não expor em <code>0.0.0.0</code>.</p>' +
+          '<p>Em todos, vale a regra do M07 aula 6: o token define o escopo, e o escopo entra na consulta. Some as exigências da aula 3: validar <code>Origin</code> e não expor em <code>0.0.0.0</code>.</p>' +
           '<h3>Extensões: o que dá para construir a mais</h3>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Extensão</th><th>O que resolve</th><th>Uso no Capstone</th></tr></thead><tbody>' +

@@ -1,4 +1,4 @@
-/* M03 · Bloco 5: imagens, Compose e ambiente reproduzível. Fonte: M03.html#b05. Fontes consultadas em 21/08/2026 (revalidar em até 90 dias). Execução real exige Docker Engine; esta aula não executa Docker, o python modela o cache de camadas. */
+/* M03 · Aula 5: imagens, Compose e ambiente reproduzível. Fonte: M03.html#b05. Fontes consultadas em 21/08/2026 (revalidar em até 90 dias). Execução real exige Docker Engine; esta aula não executa Docker, o python modela o cache de camadas. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -185,7 +185,7 @@
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
           '<p>Testes que passam na máquina de quem escreveu e quebram em qualquer outro lugar custam caro, e banco de desenvolvimento instalado à mão, com versão e configuração desconhecidas, é uma fonte clássica dessa divergência. O Docker resolve a embalagem: aplicação, runtime e dependências do sistema viajam numa <strong>imagem</strong> imutável, e o ambiente inteiro (API, banco, rede, volume) viaja num arquivo <strong>Compose</strong> versionado. O laboratório usa os dois para que PostgreSQL, migrations e suíte executem no mesmo ambiente em qualquer máquina com Docker Engine.</p>' },
-        { tipo: 'callout', tom: 'info', titulo: 'Pré-requisitos e limite', html: '<p>Blocos 1 a 4 (app HTTP em camadas). A construção e a execução de containers exigem Docker Engine; sem ele, os oráculos estáticos do lab verificam os artefatos e a execução fica marcada como bloqueada. Esta aula não executa Docker.</p>' },
+        { tipo: 'callout', tom: 'info', titulo: 'Pré-requisitos e limite', html: '<p>Aulas 1 a 4 (app HTTP em camadas). A construção e a execução de containers exigem Docker Engine; sem ele, os oráculos estáticos do lab verificam os artefatos e a execução fica marcada como bloqueada. Esta aula não executa Docker.</p>' },
         { tipo: 'texto', html: '<h3>Vocabulário: imagem, camada, container, registry</h3>' },
         { tipo: 'abas', rotulo: 'Termo', itens: [
           { rotulo: 'Imagem', blocos: [{ tipo: 'texto', html: '<p>O pacote <strong>imutável</strong> com aplicação, bibliotecas e arquivos necessários à execução, identificada por tag (<code>postgres:16</code>).</p>' }] },
@@ -335,7 +335,7 @@
             { id: 'c', texto: 'Trocar o healthcheck por um <code>sleep 10</code>.', correta: false, porque: 'o problema é o host, não a espera.' },
             { id: 'd', texto: 'Rodar a API como root.', correta: false, porque: 'não tem relação com resolução de nomes.' }
           ], tutorDepois: 'Serviço é hostname.' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do Docker (multi-stage builds, build context, Compose startup order). Consultadas em 21/08/2026; documentação de ferramenta deve ser revalidada em até 90 dias.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes desta aula: documentação do Docker (multi-stage builds, build context, Compose startup order). Consultadas em 21/08/2026; documentação de ferramenta deve ser revalidada em até 90 dias.</p>' },
         { tipo: 'takeaway', html: 'O ambiente inteiro é um <mark>arquivo versionado</mark>: mesma API, mesmo banco, mesma rede em qualquer máquina com Docker, e <mark>segredo nunca entra na imagem</mark>.' }
       ] }
     ]

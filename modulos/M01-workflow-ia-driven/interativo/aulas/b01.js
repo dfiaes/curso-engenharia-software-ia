@@ -1,4 +1,4 @@
-/* M01 · Bloco 1: da intenção ao contrato (SDD e drift bidirecional). Fonte: M01.html#b01. Saídas do rode: execução real do lab (validate). Fontes técnicas verificadas em 14/08/2026; panorama industrial (Octoverse 2025) a revalidar até 18/11/2026. */
+/* M01 · Aula 1: da intenção ao contrato (SDD e drift bidirecional). Fonte: M01.html#b01. Saídas do rode: execução real do lab (validate). Fontes técnicas verificadas em 14/08/2026; panorama industrial (Octoverse 2025) a revalidar até 18/11/2026. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -207,7 +207,7 @@ def test_classificar_nunca_autoriza_mutacao():
           '<ol><li><strong>Pesquisar.</strong> Antes de especificar, investigue o terreno: que código já existe, que padrões o repositório usa, que restrições reais há. Saída: um resumo de contexto. Pular esta fase produz specs que contradizem o código existente, e o agente obedece à spec e quebra o sistema.</li>' +
           '<li><strong>Planejar.</strong> Escrever ou atualizar PRD, spec e plan, nessa ordem, cada nível derivando do anterior, com revisão antes de avançar. Revisar duas páginas de spec custa 10 minutos; revisar 40 arquivos de diff gerado custa uma tarde, e você só passa o olho.</li>' +
           '<li><strong>Implementar.</strong> O agente executa o <code>plan.md</code> etapa por etapa, uma por vez, com o gate de verificação rodando entre elas.</li>' +
-          '<li><strong>Verificar.</strong> Mecanicamente (testes, type check, lint, o harness do bloco 2) e semanticamente (o diff faz o que a spec pede? é revisão sua). Divergência volta ao passo 2, não vira remendo no chat.</li></ol>' },
+          '<li><strong>Verificar.</strong> Mecanicamente (testes, type check, lint, o harness da aula 2) e semanticamente (o diff faz o que a spec pede? é revisão sua). Divergência volta ao passo 2, não vira remendo no chat.</li></ol>' },
         { tipo: 'ordene', id: 'm01b1-ordene', titulo: 'Ordene o ciclo do SDD', enunciado: 'Use os botões para pôr as seis ações na ordem do ciclo e confira.',
           itens: [
             { id: 'plan', texto: 'Planejar o <code>plan.md</code>: etapas pequenas, read/write sets, gate e evidência esperada' },
