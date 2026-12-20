@@ -1,33 +1,201 @@
 <h2 id="b11">Aula 11 · Complexidade, estruturas de dados, performance e custo</h2>
-<p>Do B10 para cá, o sistema mede se a decisão continua boa — mas ainda não pergunta quanto cada decisão custa nem onde ela entorta sob carga. SLO diz “estamos dentro do alvo”; esta aula diz “qual representação sustenta o alvo, a partir de qual carga ela satura e quanto custa cada avaliação”. A primeira metade é estimativa: complexidade e estrutura de dados escolhidas pelo padrão de acesso, antes de qualquer cronômetro. A segunda é experimento: hipótese declarada, workload local, amostras brutas persistidas e saturação localizada sem threshold universal nem ranking entre máquinas. A forma executável fica no recorte B11-L do roteiro final; aqui ficam decisão, mecanismo, limite e contrato.</p>
-<div class="box"><span class="lbl">Contraste-guia</span><p>“Complexidade menor sempre vence” e “a latência caiu, logo está melhor” parecem conclusão e são apenas metade dela. Uma busca O(1) com constante alta e cache frio perde para um O(n) curto no volume real; uma latência média menor com cauda pior quebra exatamente o usuário que o SLO deveria proteger. O bloco troca cada frase por mecanismo testável: representação escolhida pelo padrão de acesso do workload; hipótese escrita antes da medição; latência, throughput, utilização e saturação lidos juntos; e decisão de capacidade amarrada a custo unitário e outcome, nunca a número isolado.</p></div>
+
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Cada tópico também tem prompts em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 11
+do módulo M02A ("Complexidade, estruturas de dados, performance e custo"):
+complexidade e notação O, escolha de estrutura pelo padrão de acesso (list, set,
+dict, deque), hipótese e oráculo antes de medir, latência p50/p95, throughput,
+utilização e saturação (método USE), fila M/M/1, workload, warm-up, amostras
+brutas, seed e digest, capacidade como joelho da curva, cache com invalidação e
+teto, custo unitário ligado a outcome.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto em Python; (3) depois de cada conceito, me
+dê um trecho de código ou uma tabela de medidas para eu diagnosticar ANTES de
+mostrar a resposta; (4) se eu errar, dê uma pista, não a resposta; (5) quando eu
+pedir um número (latência, ganho, capacidade), diga se é cálculo de modelo ou
+medida e peça que eu meça no meu ambiente; (6) ao fim, faça 5 perguntas de
+entrevista e corrija com rubrica; (7) nunca invente fonte, versão ou número: se
+não souber, diga. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera o seu diagnóstico. Se ele afirmar "set é X vezes mais rápido" sem dizer o tamanho de <code>n</code> e a operação medida, aplique a regra 5.</p>
+</div>
+
+<p>Da aula 10 para cá, o sistema já mede se a decisão continua boa: o SLO (<em>service level objective</em>, a meta de nível de serviço) diz "estamos dentro do alvo". Falta perguntar quanto cada decisão custa e em que carga ela entorta. Esta aula responde em duas metades. A primeira é <strong>estimativa</strong>: complexidade e estrutura de dados escolhidas pelo padrão de acesso, antes de qualquer cronômetro. A segunda é <strong>experimento</strong>: hipótese declarada, carga local, amostras brutas guardadas e saturação localizada, sem número mágico universal nem ranking entre máquinas.</p>
+<p>O caso é o <code>work-intake</code>, o projeto contínuo do módulo (a CLI que tria solicitações, apresentada na aula 1). A forma executável desta aula mora no recorte B11-L do laboratório. Aqui ficam decisão, mecanismo, limite e contrato.</p>
+<p><strong>Pré-requisitos.</strong> Esta aula retoma, sem reensinar, três coisas: estruturas de dados básicas e <code>list</code>/<code>dict</code>/<code>set</code> (F03), o que um índice de banco evita (F05) e funções puras com testes (S01). Percentil, fila limitada e backpressure aparecem de novo aqui com definição curta, porque as aulas 6 e 10 só os usaram.</p>
+<div class="box"><span class="lbl">Contraste-guia</span><p>Duas frases parecem conclusão e são metade dela: "complexidade menor sempre vence" e "a latência caiu, logo está melhor". Uma busca O(1) com custo fixo alto perde para uma varredura O(n) curta no volume real. Uma latência média menor com cauda pior quebra justamente o usuário que o SLO deveria proteger. A aula troca cada frase por mecanismo testável: representação escolhida pelo padrão de acesso do workload, hipótese escrita antes da medição, latência, throughput, utilização e saturação lidos juntos, e decisão de capacidade amarrada a custo por avaliação e a resultado.</p></div>
+
 <h3 id="sec-11-1-complexidade-pelo-padrao-de-acesso">11.1 Complexidade pelo padrão de acesso <a class="section-link" href="#sec-11-1-complexidade-pelo-padrao-de-acesso" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Complexidade</strong> descreve como o custo cresce quando a entrada cresce — tempo e memória em função de <code>n</code>, não segundos de uma máquina específica. Estimar antes de medir significa responder três perguntas sobre o workload real do <code>work-intake</code>: qual operação domina (procura por chave, varredura ordenada, pertinência, inserção), quantas vezes ela roda por avaliação e como <code>n</code> evolui (dezenas de advisories ou milhões de eventos). A estrutura de dados segue o padrão de acesso: procura por chave e pertinência repetida pedem tabela hash (<code>dict</code>, <code>set</code>); varredura ordenada e prefixo pedem sequência ordenada; inserção e remoção nas pontas com ordem de chegada pedem fila. Escolher pela operação dominante evita o erro clássico de otimizar a estrutura para o acesso raro e pagar o acesso comum a cada request.</p>
-<p>A estimativa usa a tabela de complexidades do CPython como referência de implementação, não como lei da computação: pertinência em <code>set</code> custa O(1) médio, em lista custa O(n); cada alternativa carrega constante, memória e pior caso diferentes. Colisão de hash degradada, lista curta com localidade de cache e ordenação mantida à força são os três casos em que a notação sozinha mente — por isso a estimativa termina em hipótese testável (“trocar a lista de reason codes por <code>set</code> reduz o custo de pertinência de O(n) para O(1) no volume do corpus”), nunca em veredito.</p>
-<p class="small">Trecho conceitual — comparar representação no mesmo workload (forma executável no recorte B11-L, em <code>application/capacidade.py</code> sobre o corpus local):</p>
+
+<h4>A história</h4>
+<p>Um comentário de revisão num pull request do <code>work-intake</code>:</p>
+<pre><code>regras.py:42
+    if codigo in CODIGOS_BLOQUEIO:   # lista com 10 itens
+
+revisor: troque por set. É O(1); lista é O(n).
+autora:  quantas vezes isso roda por avaliação?
+revisor: não medi, mas O(1) vence.</code></pre>
+<p>A autora tem razão em perguntar. O revisor citou uma propriedade verdadeira (a busca em <code>set</code> custa menos à medida que a coleção cresce) e a aplicou a uma lista de 10 itens consultada uma vez por avaliação. Ninguém escreveu qual operação pesa, quantas vezes ela roda nem quanto <code>n</code> vai crescer. Sem esses três dados, "O(1) vence" é um palpite com notação.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Complexidade.</strong> Como o custo (tempo ou memória) cresce quando a entrada cresce. Pense em procurar um nome numa lista telefônica impressa sem ordem: se a lista dobra, o trabalho dobra. Não é "quantos segundos", é "como o custo muda com o tamanho".</p>
+<p><strong><code>n</code>.</strong> O tamanho da entrada: quantos itens a coleção tem, quantos eventos chegam.</p>
+<p><strong>Notação O.</strong> Escreve a forma do crescimento e ignora o resto. <strong>O(1)</strong> é custo que não muda com <code>n</code>; <strong>O(n)</strong> dobra quando <code>n</code> dobra; <strong>O(log n)</strong> cresce devagar, porque dobrar <code>n</code> soma só um passo (como procurar uma palavra num dicionário abrindo ao meio e descartando metade a cada vez).</p>
+<p><strong>Constante.</strong> O custo fixo por passo, que a notação omite. Subir dois andares de escada ganha de esperar o elevador, mesmo o elevador sendo "mais eficiente" por andar: a espera fixa pesa mais que o trajeto.</p>
+<p><strong>Tabela hash.</strong> Estrutura que calcula, a partir do próprio item, o número da "gaveta" onde ele fica (esse número é o <em>hash</em>). Para achar o item, calcula-se de novo e abre-se a gaveta, sem percorrer as outras. Em Python, <code>dict</code> e <code>set</code> são tabelas hash. Quando dois itens caem na mesma gaveta há <em>colisão</em>, e a busca precisa comparar mais de um item.</p>
+<p><strong>Operação dominante.</strong> A operação que mais pesa no total: frequência por avaliação multiplicada pelo custo de cada vez. É ela que decide a estrutura, não a mais elegante.</p>
+<p><strong>Corpus, veredito e reason codes.</strong> Corpus é o conjunto fixo de solicitações de exemplo usado nos testes locais. Veredito é a decisão que a avaliação devolve. <em>Reason codes</em> são códigos curtos que o sistema devolve para justificar a decisão (por exemplo <code>prazo_vencido</code>; o nome é ilustrativo).</p>
+
+<h4>Tentativa 1: trocar tudo por <code>set</code> porque O(1) vence</h4>
+<p>A primeira ideia é a do revisor: onde houver <code>in</code> sobre lista, usar conjunto.</p>
+<p class="small">Trecho conceitual, comparar representação no mesmo workload (forma executável no recorte B11-L, em <code>application/capacidade.py</code> sobre o corpus local):</p>
 <pre><code>def pertinencia_lista(codigos, alvo):
     # O(n) por consulta: varre até encontrar; barato para poucos itens
     return alvo in codigos
 
 def pertinencia_conjunto(codigos, alvo):
-    # O(1) médio por consulta: hash direto; paga memória e construção
+    # hash direto, mas aqui o set é reconstruído a cada chamada:
+    # construir custa O(n), então esta versão é MAIS lenta que a lista
     return alvo in set(codigos)</code></pre>
+<p>A segunda função parece a "versão O(1)" e não é. Construir o <code>set</code> percorre os <code>n</code> itens, então cada chamada paga O(n) mais memória nova. O ganho do hash só existe quando o conjunto é construído uma vez (por exemplo <code>CODIGOS = frozenset(codigos)</code> no início do módulo) e consultado muitas vezes. Com 10 itens e uma consulta por avaliação, nem isso muda algo que o SLO enxergue, e sobra memória a manter.</p>
+
+<h4>Tentativa 2: escolher pela operação dominante</h4>
+<p>O passo certo é escrever o padrão de acesso antes de escolher a estrutura, e só então ler a tabela.</p>
 <table><thead><tr><th>Padrão de acesso dominante</th><th>Representação candidata</th><th>Custo a estimar</th></tr></thead><tbody>
 <tr><td>procura por chave e pertinência repetida</td><td><code>dict</code> / <code>set</code></td><td>O(1) médio por acesso; memória do índice mais pior caso de colisão</td></tr>
 <tr><td>varredura ordenada e intervalo</td><td>sequência ordenada</td><td>O(log n) na busca mais custo de manter a ordem na escrita</td></tr>
 <tr><td>ordem de chegada com descarte nas pontas</td><td>fila dedicada</td><td>O(1) nas pontas; varredura no meio continua O(n)</td></tr>
 <tr><td>poucos itens e workload pequeno</td><td>lista simples</td><td>O(n) com constante mínima; trocar só com hipótese e medida</td></tr>
 </tbody></table>
-<div class="box warn"><span class="lbl">Falha típica</span><p>A troca que mais mente é a feita sem workload: substituir lista por índice “porque O(1) vence” num caminho que roda poucas vezes por avaliação adiciona memória e construção sem mover nenhuma métrica do SLO. Se a operação dominante, a frequência por avaliação e o <code>n</code> esperado não estão escritos, a estimativa é palpite — e o palpite cobra complexidade sem retorno.</p></div>
+<figure><svg viewBox="0 0 640 250" role="img" aria-label="Custo por consulta em função de n para lista e set, com cruzamento em n pequeno"><title>Lista ganha com n pequeno e set ganha com n grande</title>
+<path class="s-line" d="M60 210L60 30M60 210L600 210" fill="none" stroke-width="1.4"/>
+<path class="s-line" d="M60 190L600 40" fill="none" stroke-width="2.2"/>
+<path class="s-accent" style="fill:none" d="M60 160L600 150" fill="none" stroke-width="2.2"/>
+<path class="s-line" d="M176 210L176 160" fill="none" stroke-width="1" stroke-dasharray="4 4"/>
+<circle class="s-accent" cx="176" cy="158" r="5"/>
+<text x="68" y="24" font-size="12">custo por consulta</text>
+<text x="598" y="28" font-size="12" text-anchor="end">lista: O(n), constante baixa</text>
+<text x="598" y="172" font-size="12" text-anchor="end">set: O(1) médio, constante maior</text>
+<text x="190" y="190" font-size="12">cruzamento</text>
+<text x="118" y="232" font-size="12" text-anchor="middle">n pequeno: lista ganha</text>
+<text x="390" y="232" font-size="12" text-anchor="middle">n grande: set ganha</text>
+<text x="598" y="246" font-size="12" text-anchor="end">n (itens) →</text></svg>
+<figcaption>A notação descreve a inclinação das retas; a constante decide onde elas se cruzam. O cruzamento é o ponto que só a medida revela. (Reta ilustrativa, sem escala.)</figcaption></figure>
+
+<h4>Teoria a fundo: o que cada estrutura faz por baixo</h4>
+<p>Uma <code>list</code> do CPython é um arranjo contíguo de referências. O operador <code>in</code> compara o alvo com cada elemento, em ordem, até achar ou terminar: O(n) no pior caso e, em média, metade do caminho quando o item existe. Como os itens ficam lado a lado na memória, o processador percorre listas curtas muito depressa (<em>localidade</em>: dados vizinhos já estão no cache do processador). É por isso que a constante da lista é baixa.</p>
+<p>Um <code>set</code> guarda os itens numa tabela hash. <code>alvo in conjunto</code> calcula o hash do alvo, vai direto à gaveta e compara ali. Isso é O(1) <em>médio</em>. No pior caso, com muitas colisões, vira O(n); a documentação de complexidade do CPython marca essa diferença entre médio e pior caso. O conjunto também ocupa mais memória que a lista dos mesmos itens e custa O(n) para ser construído.</p>
+<p>A conta que decide é a da amortização. Para <code>k</code> consultas sobre <code>n</code> itens, a lista paga cerca de <code>k·n</code> comparações no pior caso. O conjunto paga <code>n</code> para construir mais <code>k</code> consultas O(1). O conjunto compensa quando <code>k</code> passa de poucas unidades <em>e</em> o conjunto é reaproveitado entre as consultas. Por isso a pergunta do autor no comentário (quantas vezes isso roda?) é a pergunta certa.</p>
+<p>Para varredura ordenada e intervalos, a escolha é uma lista mantida em ordem com o módulo <code>bisect</code>: a busca binária é O(log n), mas inserir no meio desloca elementos, então a escrita custa O(n). Para ordem de chegada com descarte nas pontas, <code>collections.deque</code> faz <code>append</code> e <code>popleft</code> em O(1); já <code>list.pop(0)</code> é O(n), porque desloca todos os itens. Os números vêm da tabela de complexidade do CPython, que é referência de implementação, não lei da computação.</p>
+<p>A notação sozinha mente em três casos: colisão de hash em excesso, lista curta com boa localidade e ordenação mantida à força. Por isso a estimativa termina numa <strong>hipótese testável</strong> (afirmação que uma medida pode refutar): "trocar a lista de reason codes por <code>set</code> reduz o custo de pertinência de O(n) para O(1) no volume do corpus", nunca num veredito. A próxima seção ensina como testar essa hipótese.</p>
+<div class="box warn"><span class="lbl">Falha típica</span><p>A troca que mais mente é a feita sem workload: substituir lista por índice "porque O(1) vence" num caminho que roda poucas vezes por avaliação adiciona memória e construção sem mover nenhuma métrica do SLO. Se a operação dominante, a frequência por avaliação e o <code>n</code> esperado não estão escritos, a estimativa é palpite, e o palpite cobra complexidade sem retorno.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Não otimize estrutura em caminho que roda poucas vezes por avaliação, nem quando <code>n</code> tem teto pequeno e conhecido (10 códigos que não crescem). Também não aposte em hash quando você precisa de ordem ou de intervalo: aí a representação certa é outra.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem faz leitura rápida de revisão. Cole em um agente de IA, um por vez.</p>
+<pre><code>Explique, com um exemplo de 12 linhas em Python, por que "alvo in set(lista)" dentro
+de uma função chamada várias vezes é pior que "alvo in lista" para 10 itens. Mostre
+quantos itens são percorridos em cada versão e em que ponto vale construir o set uma vez.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta separa o custo de construir (O(n)) do custo de consultar (O(1) médio) e fala em reaproveitar o conjunto. Desconfie de resposta que dê um tempo em microssegundos sem dizer a máquina nem o <code>n</code>: meça você mesmo com <code>timeit</code>.</p>
+<pre><code>Invente 4 trechos de um serviço de triagem, cada um com uma operação dominante
+diferente (pertinência repetida, varredura ordenada, fila, poucos itens), sem
+dizer qual é qual. Eu escolho a estrutura e justifico; você corrige a justificativa.</code></pre>
+<p><strong>Como conferir:</strong> para cada trecho, a resposta correta cita frequência, <code>n</code> e operação dominante, não só "O(1)". Se a IA aprovar uma troca sem pedir esses três dados, ela repetiu o erro do revisor.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Complexidade descreve como o custo cresce com <code>n</code>; a constante decide onde as curvas se cruzam.</li>
+<li><code>set</code> e <code>dict</code> dão O(1) médio por acesso, mas custam memória e O(n) para construir.</li>
+<li>Escolha a estrutura pela operação dominante: frequência por avaliação, custo de cada vez e <code>n</code> esperado.</li>
+<li>A estimativa termina em hipótese testável, não em veredito.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Complexidade</td><td>Como o custo cresce com o tamanho da entrada</td><td>Estimativa antes da medida</td></tr>
+<tr><td>Notação O</td><td>Forma do crescimento, sem constantes (O(1), O(log n), O(n))</td><td>Tabela de padrão de acesso</td></tr>
+<tr><td>Tabela hash</td><td>Estrutura que localiza o item pelo hash; base de <code>dict</code> e <code>set</code></td><td>Pertinência repetida</td></tr>
+<tr><td>Operação dominante</td><td>A que mais pesa no total (frequência × custo)</td><td>Hipótese da estrutura</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Num PR, alguém troca uma lista de 10 itens por <code>set</code> "porque O(1) vence O(n)". O que você responde?
+<details><summary>Resposta</summary><p>Peço a operação dominante, quantas vezes ela roda por avaliação e o <code>n</code> esperado. Com 10 itens e uma consulta, a constante e a localidade da lista podem ganhar, e o <code>set</code> cobra memória e construção. Se a coleção for reaproveitada em muitas consultas ou crescer, a troca passa a valer, e eu a registro como hipótese com medida.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Documentação oficial do Python, "Data Structures" (tutorial), e a página comunitária "TimeComplexity" da wiki do CPython, que lista o custo médio e de pior caso das operações de <code>list</code>, <code>dict</code> e <code>set</code>. <em>Fontes não abertas nesta sessão; a página da wiki é comunitária e descreve o CPython, não a linguagem; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
 <h3 id="sec-11-2-hipotese-latencia-throughput-utilizacao-saturacao">11.2 Hipótese antes de medir: latência, throughput, utilização e saturação <a class="section-link" href="#sec-11-2-hipotese-latencia-throughput-utilizacao-saturacao" aria-label="Link para esta seção">#</a></h3>
-<p>Medir sem hipótese produz número à procura de história: qualquer variação vira “melhora” ou “regressão” conforme o humor do observador. <strong>Hipótese</strong> é a frase escrita antes do cronômetro — qual mudança, em qual caminho, com qual efeito esperado e qual oráculo decide. “Trocar a representação de reason codes reduz o p95 da avaliação no corpus local sem alterar vereditos” é hipótese; “deixar mais rápido” não é. O oráculo decide antes: mesmos vereditos no corpus, p50/p95/erro/throughput derivados das amostras brutas, saturação localizada na varredura de carga.</p>
-<p>Quatro medidas andam juntas e nenhuma delas sozinha conta a história. <strong>Latência</strong> é o tempo de uma avaliação — p50 para o caso típico, p95 para a cauda que o usuário sente. <strong>Throughput</strong> é quantas avaliações concluem por segundo. <strong>Utilização</strong> é a fração do recurso ocupada. <strong>Saturação</strong> é trabalho enfileirado à espera — fila que cresce, latência de cauda que dispara enquanto a média parece calma. O método USE organiza a leitura: para cada recurso, utilization, saturation e errors antes de qualquer conclusão. Confundir utilização alta com saturação leva a comprar recurso quando o problema é fila; confundir latência média boa com sistema saudável esconde a cauda que estoura o budget do B10.</p>
+
+<h4>A história</h4>
+<p>O painel do <code>work-intake</code> mostra, para a última janela de 10 minutos:</p>
+<pre><code>janela=10min  n=12000  media=22ms  p50=15ms  p95=210ms  p99=640ms
+fila_media=3  fila_max=41   cpu=78%   reclamacoes_de_lentidao=7</code></pre>
+<p>A média de 22 ms parece ótima, e sete pessoas reclamaram de lentidão. Os dois fatos são verdadeiros. A média mistura as avaliações rápidas (a maioria) com as lentas (poucas) e entrega um número que nenhuma pessoa viveu. Quem reclamou caiu na cauda. Os números da linha acima são ilustrativos; o padrão (média calma, cauda longa, fila que oscila) é o que se repete.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Hipótese.</strong> A frase escrita antes do cronômetro: qual mudança, em qual caminho, com qual efeito esperado. "Trocar a representação de reason codes reduz o p95 da avaliação no corpus local sem alterar vereditos" é hipótese; "deixar mais rápido" não é. É como apostar antes do jogo: sem aposta registrada, qualquer resultado vira "previsto".</p>
+<p><strong>Oráculo.</strong> O critério que decide se a hipótese passou, escrito antes de rodar. Pense no gabarito da prova, feito antes de corrigir. Aqui o oráculo tem duas partes: os vereditos do corpus não mudam, e as medidas derivam das amostras brutas.</p>
+<p><strong>Latência.</strong> O tempo de uma avaliação, da chegada à conclusão (inclui a espera na fila). <strong>Percentil.</strong> Imagine as avaliações ordenadas da mais rápida à mais lenta: o <strong>p50</strong> é o tempo da que está no meio (o caso típico) e o <strong>p95</strong> é o tempo abaixo do qual ficam 95% delas. Uma em cada vinte é pior que o p95. É a "cauda" que o usuário sente. O p95 foi usado como critério no cenário de qualidade da aula 2.</p>
+<p><strong>Throughput.</strong> Quantas avaliações terminam por segundo. É o número de clientes atendidos por minuto no caixa do mercado.</p>
+<p><strong>Utilização.</strong> A fração do tempo (ou do recurso) que está ocupada. O caixa que atende 45 minutos a cada hora tem 75% de utilização.</p>
+<p><strong>Saturação.</strong> Trabalho que chegou e está esperando. É o tamanho da fila no caixa. Pode haver utilização alta com fila vazia (todo mundo sendo atendido sem esperar) e fila longa com utilização "só" de 90%.</p>
+<p><strong>Método USE.</strong> Roteiro de leitura: para cada recurso (CPU, fila, conexão, thread), ler <em>utilization</em>, <em>saturation</em> e <em>errors</em> antes de concluir. Foi proposto por Brendan Gregg.</p>
+
+<h4>Tentativa 1: olhar a média</h4>
+<p>"Média de 22 ms, está bom." A história acima mostra por que quebra: a média esconde a cauda, e o SLO é cobrado na cauda. Um agregado sem as amostras também não permite refazer a conta.</p>
+
+<h4>Tentativa 2: olhar a utilização e comprar recurso</h4>
+<p>"CPU a 78%, vamos aumentar." Quebra de outra forma. Utilização diz que o recurso está ocupado, não que alguém está esperando. Se o gargalo é uma fila que cresce por causa de rajadas, mais CPU pode não mudar o p95; se a CPU está a 98% e a fila é curta, o sistema ainda dá conta. Utilização sem saturação leva a comprar o que não resolve.</p>
+
+<h4>Tentativa 3: hipótese primeiro, quatro medidas juntas</h4>
+<p>O que funciona é escrever a hipótese e o oráculo, rodar o workload e ler as quatro medidas no mesmo experimento, recurso por recurso (USE). A figura mostra onde cada uma é lida num sistema simples com fila e um servidor.</p>
+<figure><svg viewBox="0 0 640 200" role="img" aria-label="Fila e servidor com as quatro medidas indicadas"><title>Onde ficam latência, saturação, utilização e throughput</title>
+<path class="s-line" d="M20 100L120 100" fill="none" stroke-width="1.6"/><path class="s-line" d="M112 94L122 100L112 106" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="130" y="75" width="170" height="50" rx="8"/>
+<rect class="s-soft" x="142" y="88" width="24" height="24" rx="4"/><rect class="s-soft" x="172" y="88" width="24" height="24" rx="4"/><rect class="s-soft" x="202" y="88" width="24" height="24" rx="4"/><rect class="s-soft" x="232" y="88" width="24" height="24" rx="4"/>
+<path class="s-line" d="M300 100L340 100" fill="none" stroke-width="1.6"/><path class="s-line" d="M332 94L342 100L332 106" fill="none" stroke-width="1.6"/>
+<rect class="s-soft" x="345" y="75" width="110" height="50" rx="8"/><text x="400" y="104" text-anchor="middle" font-size="13">servidor</text>
+<path class="s-line" d="M455 100L535 100" fill="none" stroke-width="1.6"/><path class="s-line" d="M527 94L537 100L527 106" fill="none" stroke-width="1.6"/>
+<text x="70" y="90" text-anchor="middle" font-size="12">chegam</text>
+<text x="495" y="90" text-anchor="middle" font-size="12">concluem</text>
+<text x="215" y="68" text-anchor="middle" font-size="12">fila</text>
+<path class="s-accent" style="fill:none" d="M20 44L535 44M20 38L20 50M535 38L535 50" fill="none" stroke-width="1.4"/>
+<text x="278" y="34" text-anchor="middle" font-size="12">latência: da chegada à conclusão</text>
+<text x="215" y="152" text-anchor="middle" font-size="12">saturação: tamanho da fila</text>
+<text x="400" y="152" text-anchor="middle" font-size="12">utilização: tempo ocupado</text>
+<path class="s-line" d="M495 108L495 166" fill="none" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="495" y="182" text-anchor="middle" font-size="12">throughput: concluídas por segundo</text></svg>
+<figcaption>A latência soma espera e serviço. A saturação mede só a espera. A utilização mede só o servidor. O throughput conta o que saiu.</figcaption></figure>
+
+<h4>Teoria a fundo: por que a fila explode perto de 100%</h4>
+<p>Quatro medidas andam juntas e nenhuma conta a história sozinha. A tabela mostra o que cada uma responde e a leitura errada mais comum.</p>
 <table><thead><tr><th>Medida</th><th>Pergunta que responde</th><th>Leitura errada comum</th></tr></thead><tbody>
-<tr><td>latência p50/p95</td><td>quanto espera o típico e quanto espera a cauda</td><td>média baixa “prova” saúde enquanto o p95 estoura o SLO</td></tr>
+<tr><td>latência p50/p95</td><td>quanto espera o típico e quanto espera a cauda</td><td>média baixa "prova" saúde enquanto o p95 estoura o SLO</td></tr>
 <tr><td>throughput</td><td>quantas avaliações concluem por segundo</td><td>vazão alta com erro alto conta como capacidade</td></tr>
 <tr><td>utilização</td><td>que fração do recurso está ocupada</td><td>ocupação alta exige mais recurso sem checar fila</td></tr>
-<tr><td>saturação</td><td>quanto trabalho espera em fila</td><td>fila crescente tratada como “pico passageiro” sem ponto de dobra</td></tr>
+<tr><td>saturação</td><td>quanto trabalho espera em fila</td><td>fila crescente tratada como "pico passageiro" sem ponto de dobra</td></tr>
 </tbody></table>
+<p>O mecanismo que liga utilização a latência é a fila. Se as chegadas são aleatórias e o servidor leva em média <code>S</code> milissegundos por avaliação, a utilização é <code>ρ</code> (a fração do tempo ocupado, de 0 a 1). Quando duas chegadas caem juntas, uma espera; quanto mais ocupado o servidor, maior a chance de ele ainda estar terminando a anterior. No modelo mais simples (fila <strong>M/M/1</strong>: chegadas aleatórias independentes, tempos de serviço aleatórios com a mesma média, um servidor, ordem de chegada), a latência média é:</p>
+<pre><code>W = S / (1 - ρ)          latência média (espera + serviço)
+L = ρ / (1 - ρ)          itens no sistema, em média
+p95 ≈ W · ln(20) ≈ 3·W   percentil 95 da latência neste modelo</code></pre>
+<p>As duas primeiras fórmulas se ligam pela relação de Little (<code>L = λ·W</code>, com <code>λ</code> a taxa de chegada, que aqui vale <code>ρ/S</code>). O que importa é a forma. Com <code>S = 20 ms</code> (valores do modelo, não medidas):</p>
+<table><thead><tr><th>Utilização ρ</th><th>Latência média W</th><th>p95 ≈ 3·W</th></tr></thead><tbody>
+<tr><td>50%</td><td>40 ms</td><td>cerca de 120 ms</td></tr>
+<tr><td>70%</td><td>67 ms</td><td>cerca de 200 ms</td></tr>
+<tr><td>90%</td><td>200 ms</td><td>cerca de 600 ms</td></tr>
+<tr><td>98%</td><td>1000 ms</td><td>cerca de 3000 ms</td></tr>
+</tbody></table>
+<p>Passar de 90% para 98% de utilização multiplica a latência por cinco, sem que o serviço tenha ficado mais lento. É por isso que um sistema "parece calmo" até perto da saturação e depois degrada de uma vez. O simulador abaixo desenha a curva.</p>
 <div class="box"><span class="lbl">Decisão</span><p>Escreva a hipótese com mudança, caminho, efeito e oráculo antes de rodar o workload; leia as quatro medidas juntas no mesmo experimento. Patamares de latência e vazão citados nesta aula são exemplo variável: o que torna a evidência reproduzível é amostra bruta persistida com seed e digest, não o número impresso nesta página.</p></div>
 <div class="ix"><span class="ix-title">Simulador: utilização, fila e latência de cauda</span>
 <p>Modelo simplificado de uma fila M/M/1 (chegadas aleatórias, um servidor). Mostra por que o sistema "parece calmo" até perto da saturação.</p>
@@ -50,28 +218,194 @@ def pertinencia_conjunto(codigos, alvo):
   }
   si.addEventListener('input', render); ri.addEventListener('input', render); render();
 });</script>
+<p>O modelo supõe um único servidor e tempos de serviço aleatórios simples. Serviços com tempo muito variável pioram a espera média; serviços de tempo quase constante a melhoram. Por isso o simulador serve para formar a hipótese sobre a forma da curva, e o número real vem da medida no workload (seção 11.3).</p>
+
+<h4>Quando não usar</h4>
+<p>Não use a fórmula M/M/1 para prever a latência do seu serviço: ela dá a forma do problema, não o valor. Também não aplique o USE a um recurso sem fila ou sem limite medido (por exemplo, uma função pura sem I/O): ali a pergunta útil é de custo por chamada (seção 11.4), não de saturação. E não escreva hipótese depois de ver os números: ela passa a descrever o resultado, não a prever.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique de outro jeito a diferença entre utilização e saturação usando a analogia
+de um caixa de mercado. Dê um exemplo numérico com utilização de 95% e fila quase
+vazia, e outro com utilização de 80% e fila longa. Diga o que muda na decisão de
+comprar mais recurso em cada caso.</code></pre>
+<p><strong>Como conferir:</strong> a resposta precisa ligar a fila longa a rajadas ou a tempo de serviço variável, e dizer que utilização alta com fila vazia pode ser saudável. Armadilha comum: a IA tratar os dois como a mesma coisa.</p>
+<pre><code>Vou colar uma hipótese de otimização escrita por mim. Critique em 4 pontos: está
+escrita antes da medida? diz qual mudança e em qual caminho? tem efeito esperado
+mensurável? tem oráculo que decide? Depois reescreva só o que falhar.
+[cole a hipótese]</code></pre>
+<p><strong>Como conferir:</strong> a boa crítica aponta onde falta oráculo (o que decide) e onde o efeito é vago ("mais rápido"). Se a IA reescrever a hipótese sem pedir o caminho dominante, volte à seção 11.1.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>A hipótese e o oráculo vêm antes da medida; sem eles o número vira história.</li>
+<li>Latência (p50/p95), throughput, utilização e saturação se leem juntas, por recurso (USE).</li>
+<li>Perto de 100% de utilização a latência cresce sem limite; a média esconde a cauda.</li>
+<li>Utilização alta não é saturação; comprar recurso quando o problema é fila é o erro clássico.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Hipótese e oráculo</td><td>Previsão escrita antes; critério que decide se passou</td><td>Antes de rodar o workload</td></tr>
+<tr><td>Latência p50 / p95</td><td>Tempo típico e tempo abaixo do qual ficam 95% das avaliações</td><td>Painel, SLO, oráculo</td></tr>
+<tr><td>Throughput</td><td>Avaliações concluídas por segundo</td><td>Varredura de carga</td></tr>
+<tr><td>Utilização</td><td>Fração do recurso ocupada</td><td>Leitura USE</td></tr>
+<tr><td>Saturação</td><td>Trabalho esperando em fila</td><td>Joelho de capacidade (11.4)</td></tr>
+<tr><td>Método USE</td><td>Utilization, Saturation, Errors lidos por recurso</td><td>Diagnóstico de gargalo</td></tr>
+<tr><td>Fila M/M/1</td><td>Modelo de um servidor com chegadas aleatórias</td><td>Simulador desta seção</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>A latência média está ótima, o p95 é cinco vezes maior e a fila cresce. Qual é a sua leitura?
+<details><summary>Resposta</summary><p>Há saturação: a média esconde a cauda que o usuário sente, e a fila crescendo é o sinal. Eu leio latência, throughput, utilização e saturação juntas por recurso. Antes de comprar capacidade, localizo se o gargalo é fila (rajada, serviço variável) ou ocupação, e só então escrevo a hipótese da correção com oráculo.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Brendan Gregg, "The USE Method": o roteiro de utilização, saturação e erros por recurso. Para o modelo de fila, Leonard Kleinrock, <em>Queueing Systems, vol. 1</em> (1975), define a fila M/M/1; a relação <code>L = λ·W</code> é de J. D. C. Little (<em>Operations Research</em>, 1961). Para a cauda de latência, Dean e Barroso, "The Tail at Scale" (<em>CACM</em>, 2013). <em>Fontes não abertas nesta sessão; os detalhes do modelo vêm de memória do autor da aula e devem ser conferidos no livro; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
 
 <h3 id="sec-11-3-workload-warm-up-amostras-e-limitacoes">11.3 Workload, warm-up, amostras e limitações <a class="section-link" href="#sec-11-3-workload-warm-up-amostras-e-limitacoes" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Workload</strong> é a carga que representa o uso real: no <code>work-intake</code>, avaliações request→decision sobre o corpus local, com mistura de vereditos e reason codes próxima da operação, não microbenchmark de função isolada. <strong>Warm-up</strong> são as execuções iniciais descartadas — imports, caches frios e alocação inicial distorcem as primeiras amostras e precisam sair da estatística. <strong>Amostras brutas</strong> são cada duração e cada resultado individual, persistidos com seed, configuração e digest; p50, p95, erro e throughput derivam delas por cálculo reproduzível, nunca por anotação manual. Publicar só o agregado sem as amostras impede qualquer rechecagem: sem bruto não há p95 confiável, sem seed não há repetição, sem digest não há prova de que o cálculo leu aqueles dados.</p>
-<p>O experimento honesto declara o que não prova. Workload local, sem rede e sem concorrência externa, não mede produção: ele compara representações e localiza saturação do recorte, sem threshold universal (“p95 abaixo de X milissegundos é bom”) e sem ranking entre máquinas (“implementação A é 2× melhor”). Limitações típicas do recorte: corpus fixo em vez de tráfego real, hardware único, ausência de contenção com outros processos e janela curta. Cada uma entra no registro do experimento; número sem limite declarado é marketing, não engenharia.</p>
-<p class="small">Trecho conceitual — derivar estatística de amostras brutas (forma executável no recorte B11-L, em <code>application/capacidade.py</code> com <code>statistics.quantiles</code>):</p>
+
+<h4>A história</h4>
+<p>Duas pessoas medem a mesma pertinência (lista contra <code>set</code>) e publicam, cada uma, a sua leitura:</p>
+<pre><code>Ana    1 execução, notebook A:       set 41 ms   lista 18 ms   "lista ganha"
+Bruno  média de 5, notebook B:       set  3 ms   lista 14 ms   "set é 4x melhor"</code></pre>
+<p>Os números são ilustrativos, e o desencontro é típico. A primeira execução da Ana inclui a largada fria (importar módulos, preencher caches). A média do Bruno esconde se alguma das cinco foi ruim, e a máquina é outra. Nenhuma das duas leituras pode ser refeita por um terceiro, porque nenhuma guardou as amostras, a configuração nem a semente que as gerou.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Workload.</strong> A carga que representa o uso real. É o teste de estrada de um carro: ruas de verdade, e não só o motor numa bancada. No <code>work-intake</code> são avaliações completas request→decision sobre o corpus local, com mistura de vereditos e reason codes próxima da operação. Um microbenchmark de função isolada mede um pedaço, não a avaliação.</p>
+<p><strong>Warm-up.</strong> As primeiras execuções, descartadas. Como o atleta que se aquece antes da prova: imports, caches frios e alocação inicial distorcem as primeiras amostras.</p>
+<p><strong>Amostra bruta.</strong> Cada duração e cada resultado individual, e não só o agregado. É a nota de cada aluno, e não só a média da turma.</p>
+<p><strong>Seed (semente).</strong> O valor inicial de um gerador de números aleatórios. Com a mesma semente, <code>random.Random(seed)</code> reproduz a mesma sequência, então a mesma mistura de carga pode ser regerada.</p>
+<p><strong>Digest.</strong> Impressão digital de um arquivo, calculada por uma função de hash como SHA-256: mudando um byte, muda o digest. Prova que o cálculo leu exatamente aqueles dados.</p>
+<p><strong><code>perf_counter</code>.</strong> Relógio do Python (<code>time.perf_counter()</code>) de alta resolução e monotônico (nunca anda para trás), próprio para medir durações.</p>
+
+<h4>Tentativa 1: cronometrar uma vez</h4>
+<pre><code>import time
+t0 = time.perf_counter()
+avaliar(solicitacao)
+duracao = time.perf_counter() - t0</code></pre>
+<p>Uma amostra inclui largada fria, interrupção do sistema e sorte. Não dá nem média nem cauda, e dois colegas com uma amostra cada discordam como a Ana e o Bruno.</p>
+
+<h4>Tentativa 2: repetir e tirar a média</h4>
+<p>Repetir cinco vezes e publicar a média reduz o ruído, mas mantém os problemas centrais: a largada fria continua dentro da conta, a média esconde a cauda (seção 11.2) e o agregado sozinho não permite recalcular nada. Sem o bruto não há p95 confiável; sem semente não há repetição; sem digest não há prova de que o cálculo leu aqueles dados.</p>
+
+<h4>Tentativa 3: protocolo de experimento</h4>
+<p>O protocolo tem quatro passos e um registro: gerar o workload com semente fixa, descartar o warm-up (registrando quantas saíram), persistir as amostras brutas com configuração e digest, e derivar p50, p95, erro e throughput <em>desse arquivo</em>, por cálculo reproduzível.</p>
+<figure><svg viewBox="0 0 640 130" role="img" aria-label="Pipeline do experimento: corpus e seed, warm-up descartado, amostras brutas, estatísticas derivadas"><title>Do corpus às estatísticas, passando pelas amostras brutas</title>
+<rect class="s-box" x="15" y="20" width="130" height="52" rx="8"/><text x="80" y="42" text-anchor="middle" font-size="12">corpus fixo</text><text x="80" y="60" text-anchor="middle" font-size="12">+ seed</text>
+<rect class="s-box" x="178" y="20" width="130" height="52" rx="8"/><text x="243" y="42" text-anchor="middle" font-size="12">warm-up</text><text x="243" y="60" text-anchor="middle" font-size="12">descartado</text>
+<rect class="s-soft" x="341" y="20" width="130" height="52" rx="8"/><text x="406" y="42" text-anchor="middle" font-size="12">amostras</text><text x="406" y="60" text-anchor="middle" font-size="12">brutas</text>
+<rect class="s-box" x="504" y="20" width="121" height="52" rx="8"/><text x="564" y="42" text-anchor="middle" font-size="12">p50, p95, erro,</text><text x="564" y="60" text-anchor="middle" font-size="12">throughput</text>
+<path class="s-line" d="M145 46L178 46M308 46L341 46M471 46L504 46" fill="none" stroke-width="1.6"/>
+<path class="s-line" d="M170 40L178 46L170 52M333 40L341 46L333 52M496 40L504 46L496 52" fill="none" stroke-width="1.6"/>
+<text x="406" y="100" text-anchor="middle" font-size="12">guardadas com seed, config e digest</text>
+<text x="574" y="100" text-anchor="middle" font-size="12">recalculáveis</text></svg>
+<figcaption>O que se publica é o arquivo de amostras. As estatísticas são derivadas dele e podem ser refeitas por qualquer pessoa.</figcaption></figure>
+
+<h4>Teoria a fundo: por que cada peça do protocolo existe</h4>
+<p>O warm-up existe porque a primeira execução não representa a rotina. O CPython 3.11 em diante usa um interpretador adaptativo que especializa as instruções depois de algumas execuções (PEP 659), então o código fica mais rápido depois de "esquentar". Somam-se a isso imports preguiçosos e caches do sistema e do processador. Comparar largada fria de uma versão com largada quente de outra mede o aquecimento, não a mudança que você quer avaliar.</p>
+<p>A amostra bruta existe porque percentil não se recupera de média. O <code>statistics.quantiles(dados, n=100)</code> devolve 99 pontos de corte, e o p95 é o de índice 94 da lista. A estimativa do p95 depende de quantas amostras ficam acima dele: com 20 amostras, o p95 é praticamente a maior delas; para ser estável, precisa de centenas.</p>
+<p class="small">Trecho conceitual, derivar estatística de amostras brutas (forma executável no recorte B11-L, em <code>application/capacidade.py</code> com <code>statistics.quantiles</code>):</p>
 <pre><code>def resumir(amostras):
     # amostras: durações brutas em segundos, warm-up já removido;
     # p50/p95 derivam do bruto persistido, nunca de anotação
     import statistics
-    p50 = statistics.median(amostras)
-    (p25, p75, p95) = statistics.quantiles(amostras, n=100, method="exclusive")[24::25]
-    return {"p50": p50, "p95": p95, "n": len(amostras)}</code></pre>
+    cortes = statistics.quantiles(amostras, n=100, method="exclusive")
+    # 99 cortes: cortes[i] é o percentil i+1, então p95 = cortes[94]
+    return {"p50": statistics.median(amostras), "p95": cortes[94], "n": len(amostras)}</code></pre>
+<p>A semente e o digest fecham o ciclo: a semente permite regerar a mesma carga e o digest garante que o p95 publicado foi calculado sobre aquele arquivo.</p>
+<p>O experimento honesto também declara o que <em>não</em> prova. Workload local, sem rede e sem concorrência externa, não mede produção. Ele compara representações e localiza a saturação do recorte, sem threshold universal ("p95 abaixo de X milissegundos é bom") e sem ranking entre máquinas ("a implementação A é 2x melhor"). As limitações típicas entram no registro: corpus fixo em vez de tráfego real, hardware único, ausência de contenção com outros processos e janela curta. Número sem limite declarado é marketing, não engenharia.</p>
 <table><thead><tr><th>Elemento do experimento</th><th>Mecanismo no work-intake</th><th>O que invalida</th></tr></thead><tbody>
 <tr><td>workload representativo (ES26-043)</td><td>avaliações completas sobre o corpus local com mistura declarada</td><td>microbenchmark isolado tratado como custo da avaliação</td></tr>
 <tr><td>warm-up descartado</td><td>primeiras execuções fora da estatística, quantidade registrada</td><td>incluir largada fria e comparar com largada quente</td></tr>
 <tr><td>amostras brutas</td><td>durações e resultados persistidos com seed, config e digest</td><td>publicar só agregado sem bruto recalculável</td></tr>
 <tr><td>limitações declaradas</td><td>hardware, corpus, janela e ausência de rede no registro</td><td>threshold universal ou ranking entre máquinas</td></tr>
 </tbody></table>
+
+<h4>Quando não usar</h4>
+<p>Não monte o protocolo completo para um script de uma execução, nem para decidir entre duas formas equivalentes num caminho que não aparece no SLO. A disciplina vale quando a decisão tem custo (trocar estrutura, dimensionar capacidade) e o número será citado por outras pessoas. Para curiosidade, o <code>timeit</code> da biblioteca padrão basta, rotulado como curiosidade e não como evidência.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Escreva um exemplo de 15 linhas em Python que mede uma função 500 vezes, descarta
+as 20 primeiras, grava as durações brutas em um arquivo JSON Lines com a seed usada
+e calcula p50 e p95 a partir do arquivo. Explique cada decisão em uma frase.</code></pre>
+<p><strong>Como conferir:</strong> rode o código. A boa resposta lê o p95 do arquivo gravado (e não de variável em memória) e usa <code>cortes[94]</code> ou equivalente. Armadilha comum: pegar o índice errado de <code>quantiles</code> ou calcular o p95 sobre a lista que ainda contém o warm-up.</p>
+<pre><code>Vou colar o relato de um benchmark ("set é 3x mais rápido que lista"). Liste o que
+falta para refazer o experimento e o que ele não prova. [cole o relato]</code></pre>
+<p><strong>Como conferir:</strong> a tabela deve citar workload, warm-up, amostras brutas, seed, digest, hardware e janela. Se a IA aceitar o "3x" como fato transferível, ela caiu no ranking entre máquinas.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Workload é a carga que representa o uso real, não uma função isolada.</li>
+<li>Warm-up é descartado e registrado; amostras brutas são persistidas com seed, config e digest.</li>
+<li>p50, p95, erro e throughput derivam do arquivo bruto, nunca de anotação.</li>
+<li>O recorte local localiza saturação e compara representações; não dá threshold universal nem ranking entre máquinas.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Workload</td><td>Carga que representa o uso real</td><td>Avaliações sobre o corpus</td></tr>
+<tr><td>Warm-up</td><td>Execuções iniciais descartadas</td><td>Antes do cálculo</td></tr>
+<tr><td>Amostra bruta</td><td>Duração e resultado de cada execução, guardados</td><td>Arquivo do experimento</td></tr>
+<tr><td>Seed</td><td>Semente que regera a mesma carga</td><td>Registro do experimento</td></tr>
+<tr><td>Digest</td><td>Impressão digital (hash) do arquivo de amostras</td><td>Registro do experimento</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Um colega publica "a nova implementação é 2x mais rápida", com um número só. O que você pede?
+<details><summary>Resposta</summary><p>As amostras brutas com seed, configuração e digest, o warm-up declarado, o workload usado e as limitações (hardware, corpus, janela). Sem isso não dá para refazer o p95 nem saber se a largada fria entrou na conta. E explico que o "2x" vale para aquele recorte, não é um ranking entre máquinas.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Documentação oficial do Python para <code>time.perf_counter</code>, <code>timeit</code> e <code>statistics.quantiles</code>, e a PEP 659 (interpretador adaptativo) para entender por que o código esquenta. <em>PEP 659 aberta em peps.python.org em 20/12/2026 (documento histórico; a documentação canônica é a do interpretador adaptativo); as páginas de docs.python.org não foram abertas nesta sessão.</em></p>
+
 <h3 id="sec-11-4-capacidade-cache-custo-unitario-e-outcome">11.4 Capacidade, cache e custo unitário ligado a outcome <a class="section-link" href="#sec-11-4-capacidade-cache-custo-unitario-e-outcome" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Capacidade</strong> é a carga máxima útil: o ponto da varredura em que throughput para de crescer e a fila começa a acumular — o joelho da curva, não um número chutado na especificação. <strong>Saturação localizada</strong> é esse joelho observado no workload crescente: antes dele, mais carga vira mais vazão; depois, vira espera. Backpressure é a resposta honesta após o joelho — recusar ou degradar explicitamente em vez de enfileirar sem limite, como o B06 já impõe na fila bounded. Sem a varredura, capacidade é desejo; com ela, vira decisão: operar abaixo do joelho com margem, ou aceitar fila com consequência declarada.</p>
-<p><strong>Cache</strong> troca custo repetido por memória e staleness: guardar decisão ou advisory já calculado evita recomputação, ao preço de invalidação e de memória ocupada. O teste de um cache tem três perguntas — taxa de acerto no workload real, custo da invalidação quando a policy muda e teto de memória que impede crescimento sem limite. Cache sem invalidação declarada vira decisão congelada: a policy v2 do B12 existe exatamente para punir esse esquecimento. <strong>Custo unitário</strong> é o custo por avaliação — tempo de CPU, memória e operações por decisão — e só ganha sentido ligado a <strong>outcome</strong>: reduzir custo por avaliação mantendo veredito e SLO é eficiência; reduzir custo degradando decisão é corrosão medida em economia fictícia.</p>
-<p class="small">Trecho conceitual — cache com invalidação e teto (forma executável no recorte B11-L):</p>
+
+<h4>A história</h4>
+<p>Uma padaria tem um balcão que atende um cliente a cada 30 segundos: dois por minuto. Às 7h chegam 1,5 por minuto e a fila some. Às 8h chegam 2,5 por minuto, e a fila cresce todo minuto sem nunca voltar. Ninguém ficou mais lento; a carga passou do que o balcão suporta. O padeiro tenta resolver guardando pães prontos do dia anterior na vitrine: atende mais rápido, mas vende pão velho e a vitrine enche.</p>
+<p>O <code>work-intake</code> tem os dois problemas, com nomes de engenharia: onde está o ponto de virada da carga, e o que acontece quando guardamos uma decisão já calculada.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Capacidade.</strong> A carga máxima útil: o ponto em que mais carga deixa de virar mais throughput e passa a virar espera. No exemplo da padaria, são dois clientes por minuto.</p>
+<p><strong>Varredura de carga.</strong> Aumentar a carga em degraus e registrar throughput e latência em cada um. É como ir enchendo a padaria aos poucos para ver quando a fila aparece.</p>
+<p><strong>Joelho (saturação localizada).</strong> O ponto da varredura em que o throughput para de crescer e a fila começa a acumular. Chama-se joelho pelo formato da curva.</p>
+<p><strong>Backpressure.</strong> Visto na aula 6: quando o consumidor não acompanha, recusar ou frear quem produz, em vez de enfileirar sem limite. Na padaria: a placa "fila cheia, volte mais tarde".</p>
+<p><strong>Cache.</strong> Guardar o resultado de um cálculo para não repeti-lo. A vitrine da padaria. Três palavras acompanham: o <strong>teto</strong> (limite de tamanho; sem ele a vitrine ocupa a loja), a <strong>taxa de acerto</strong> (fração de consultas respondidas pela vitrine), a <strong><em>staleness</em></strong> (o quanto o guardado pode estar velho em relação à fonte) e <strong>invalidação</strong> (a regra que decide que o guardado não vale mais).</p>
+<p><strong>Custo unitário.</strong> O custo por avaliação: CPU, memória e operações por decisão. <strong>Outcome</strong> é o resultado observável que o trabalho deve causar (visto na aula 1); aqui, a decisão correta dentro do SLO.</p>
+
+<h4>Tentativa 1: capacidade por especificação</h4>
+<p>"O sistema aguenta 500 avaliações por segundo", dito por quem escreveu o código ou lido de uma ficha técnica. Quebra porque ninguém aumentou a carga para ver onde a fila aparece, e o número depende do hardware, do corpus e do tráfego. Capacidade sem varredura é desejo.</p>
+
+<h4>Tentativa 2: cache sem invalidação</h4>
+<p>Para reduzir custo, guarda-se a decisão por chave e responde-se do cache. O custo cai e a decisão congela: se a policy (o conjunto de regras da decisão) muda, o cache ainda devolve decisões da policy anterior. A policy v2 da aula 12 existe exatamente para punir esse esquecimento.</p>
+
+<h4>Tentativa 3: varredura, cache versionado com teto e custo ligado a outcome</h4>
+<p>A resposta tem três partes. Varrer a carga até localizar o joelho e operar abaixo dele com margem, com backpressure explícito. Fazer o cache valer só na policy vigente (a versão faz parte da validade) e com teto. E medir o custo por avaliação com o veredito e o SLO como condição de aceite.</p>
+<figure><svg viewBox="0 0 640 255" role="img" aria-label="Throughput sobe e satura no joelho; p95 dispara depois do joelho"><title>Joelho da curva de capacidade: antes, carga vira vazão; depois, vira fila</title>
+<path class="s-line" d="M60 210L60 30M60 210L600 210" fill="none" stroke-width="1.4"/>
+<path class="s-line" d="M60 210L330 90L600 90" fill="none" stroke-width="2.2"/>
+<path class="s-accent" style="fill:none" d="M60 200L200 196L300 186L330 176L380 140L430 90L470 36" fill="none" stroke-width="2.2"/>
+<path class="s-line" d="M330 210L330 36" fill="none" stroke-width="1" stroke-dasharray="4 4"/>
+<circle class="s-accent" cx="330" cy="176" r="5"/>
+<text x="330" y="26" text-anchor="middle" font-size="12">joelho</text>
+<text x="598" y="78" text-anchor="end" font-size="12">throughput</text>
+<text x="482" y="44" font-size="12">p95 (cauda)</text>
+<text x="195" y="232" text-anchor="middle" font-size="12">antes: carga vira vazão</text>
+<text x="465" y="232" text-anchor="middle" font-size="12">depois: carga vira fila</text>
+<text x="598" y="250" text-anchor="end" font-size="12">carga oferecida →</text></svg>
+<figcaption>A varredura de carga procura o ponto de dobra. Depois dele, mais carga não aumenta a vazão e a cauda de latência dispara. Curva ilustrativa.</figcaption></figure>
+
+<h4>Teoria a fundo: capacidade, cache e custo</h4>
+<p><strong>Capacidade.</strong> O joelho é observado, não calculado a partir da especificação. Antes dele, mais carga vira mais vazão; depois, vira espera, e a fila só para de crescer quando a carga volta abaixo da capacidade. Backpressure é a resposta honesta após o joelho: recusar ou degradar explicitamente, como a fila limitada da aula 6, em vez de aceitar tudo e estourar a cauda. Sem a varredura, capacidade é desejo; com ela, vira decisão: operar abaixo do joelho com margem, ou aceitar fila com consequência declarada.</p>
+<p><strong>Cache.</strong> O custo médio por consulta é, em primeira aproximação, o custo de olhar o cache mais <code>(1 - h) · c</code>, onde <code>h</code> é a taxa de acerto (de 0 a 1) e <code>c</code> o custo de recalcular. O cache só compensa quando <code>h · c</code> supera o custo de consultar, de manter a memória e do risco de dado velho. As três perguntas de teste de um cache são: qual a taxa de acerto no workload real, qual o custo da invalidação quando a policy muda e qual o teto de memória que impede crescimento sem limite. Cache sem invalidação declarada vira decisão congelada.</p>
+<p class="small">Trecho conceitual, cache com invalidação e teto (forma executável no recorte B11-L):</p>
 <pre><code>def buscar_com_cache(chave, versao_policy, cache):
     # acerto só vale na policy vigente; teto impede crescimento;
     # invalidação é troca de versão, nunca varredura manual
@@ -79,20 +413,63 @@ def pertinencia_conjunto(codigos, alvo):
     if entrada is not None and entrada["policy"] == versao_policy:
         return (entrada["valor"], True)
     return (None, False)</code></pre>
-<div class="box warn"><span class="lbl">Limite</span><p>Capacidade medida no recorte local vale para o recorte local: outro hardware, outro corpus ou tráfego real deslocam o joelho. Custo unitário sem outcome é vaidade — atividade ou volume nunca é aceito como resultado sem cadeia causal. Valores de carga, acerto e custo citados nesta aula são exemplo variável.</p></div>
+<p>A escrita no cache aplica o teto. Um <code>dict</code> do Python lembra a ordem de inserção, então o descarte do mais antigo (política FIFO, mais simples que LRU) cabe em poucas linhas:</p>
+<pre><code>def guardar_no_cache(chave, valor, versao_policy, cache, teto):
+    if len(cache) >= teto and chave not in cache:
+        cache.pop(next(iter(cache)))      # descarta a entrada mais antiga
+    cache[chave] = {"valor": valor, "policy": versao_policy}</code></pre>
+<p>Quando a função é pura (mesmos argumentos, mesmo resultado), a biblioteca padrão oferece <code>functools.lru_cache(maxsize=...)</code>, que já traz teto e descarte do menos recentemente usado. Para a invalidação por versão, passe <code>versao_policy</code> como argumento da função: a chave do cache passa a incluí-la, e uma versão nova nunca reaproveita o resultado antigo. O <code>cache_clear()</code> descarta tudo de uma vez.</p>
+<p><strong>Custo unitário.</strong> Só ganha sentido ligado a outcome. Reduzir o custo por avaliação mantendo veredito e SLO é eficiência; reduzir custo degradando decisão é corrosão: economia fictícia. Por isso o oráculo da seção 11.2 (vereditos iguais no corpus) é condição de aceite de qualquer otimização de custo.</p>
+<div class="box warn"><span class="lbl">Limite</span><p>Capacidade medida no recorte local vale para o recorte local: outro hardware, outro corpus ou tráfego real deslocam o joelho. Custo unitário sem outcome é vaidade: atividade ou volume nunca é aceito como resultado sem cadeia causal. Valores de carga, acerto e custo citados nesta aula são exemplo variável.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Não coloque cache em cálculo barato ou raro: a taxa de acerto baixa não paga a memória e a invalidação. Não use <code>lru_cache</code> em função que depende de estado externo que muda (relógio, banco), porque o resultado guardado fica velho sem aviso.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Tenho uma função pura de avaliação que recebe (solicitacao, versao_policy). Mostre
+como aplicar functools.lru_cache(maxsize=1024) de modo que mudar a versao_policy
+nunca reaproveite resultado antigo, e explique o que cache_clear() faz e quando eu
+deveria usá-lo.</code></pre>
+<p><strong>Como conferir:</strong> a resposta correta usa a versão como argumento (parte da chave) e avisa que os argumentos precisam ser hasheáveis. Rode duas versões com resultados diferentes e confirme que o cache não devolve o antigo.</p>
+<pre><code>Vou colar uma tabela de varredura de carga com carga oferecida, throughput e p95.
+Aponte onde está o joelho, justifique com os números e diga qual carga eu operaria
+e por quê. Depois diga o que essa tabela NÃO permite concluir. [cole a tabela]</code></pre>
+<p><strong>Como conferir:</strong> o joelho é onde o throughput para de subir e o p95 dispara; a margem é uma decisão que você justifica. A boa resposta lista os limites (hardware, corpus, janela). Armadilha: a IA recomendar operar exatamente no joelho.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Capacidade é o joelho observado numa varredura de carga, não um número de ficha técnica.</li>
+<li>Depois do joelho, a resposta honesta é backpressure explícito, não fila sem limite.</li>
+<li>Cache troca recomputação por memória e staleness; precisa de taxa de acerto medida, invalidação por versão e teto.</li>
+<li>Custo unitário só vale ligado a outcome: veredito igual e SLO mantido.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Capacidade</td><td>Carga máxima útil, antes de a fila acumular</td><td>Varredura de carga</td></tr>
+<tr><td>Joelho</td><td>Ponto em que o throughput satura e a espera começa</td><td>Figura desta seção</td></tr>
+<tr><td>Backpressure</td><td>Recusar ou frear explicitamente em vez de enfileirar sem limite</td><td>Aula 6, fila limitada</td></tr>
+<tr><td>Taxa de acerto</td><td>Fração de consultas respondidas pelo cache</td><td>Teste do cache</td></tr>
+<tr><td>Custo unitário</td><td>CPU, memória e operações por avaliação</td><td>Aceite de otimização</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você define a capacidade de um serviço e por que não basta a ficha técnica?
+<details><summary>Resposta</summary><p>Capacidade é o joelho da curva numa varredura de carga: o ponto em que o throughput para de crescer e a fila começa a acumular. A ficha técnica não conhece o meu hardware, o meu corpus nem o meu tráfego. Eu opero abaixo do joelho com margem e defino backpressure para o que passar disso.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Documentação oficial do Python para <code>functools.lru_cache</code> (parâmetros <code>maxsize</code> e <code>cache_clear</code>) e <code>collections.deque</code>, e o guia do método USE de Brendan Gregg para ler saturação por recurso. <em>Fontes não abertas nesta sessão; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
 <h3 id="sec-11-5-ponte-para-o-laboratorio-do-recorte-b11">11.5 Ponte para o laboratório do recorte B11 <a class="section-link" href="#sec-11-5-ponte-para-o-laboratorio-do-recorte-b11" aria-label="Link para esta seção">#</a></h3>
-<div class="box ok"><span class="lbl">Ponte para o laboratório do recorte B11</span><p>Plano em <code>work_intake</code>, sem rede: o contrato congelado do B11-L tem duas peças — <code>application/capacidade.py</code> com workload local sobre o corpus (comparação de representação no caminho real, warm-up descartado, amostras brutas persistidas com seed, configuração e digest, e varredura de carga crescente que localiza o joelho de saturação e o comportamento de backpressure) e os testes dos oráculos de desempenho (estatística p50/p95/erro/throughput recalculada do bruto persistido, saturação localizada sem threshold universal e sem ranking entre máquinas). Trechos acima são conceituais e rotulados; a forma executável, com seeds, amostras e digests, fica no roteiro final do recorte. Números de amostras, cargas e patamares são exemplo variável.</p></div>
-<h3 id="sec-fontes-do-b11">Fontes do B11 <a class="section-link" href="#sec-fontes-do-b11" aria-label="Link para esta seção">#</a></h3>
-<table><thead><tr><th>Fonte</th><th>Tipo e versão</th><th>Uso</th><th>Risco</th></tr></thead><tbody>
-<tr><td><a href="https://wiki.python.org/moin/TimeComplexity">CPython · Time Complexity</a></td><td>documentação comunitária do CPython</td><td>complexidade das operações de lista, dict e set na estimativa</td><td>médio; revalidar por release; estimativa, não garantia de pior caso</td></tr>
-<tr><td><a href="https://docs.python.org/3/tutorial/datastructures.html">Python Tutorial · Data Structures</a></td><td>documentação oficial, release 3.14</td><td>padrão de acesso e escolha de representação em Python</td><td>baixo; revalidar por release</td></tr>
-<tr><td><a href="https://docs.python.org/3/library/time.html">Python · time — perf_counter</a></td><td>documentação oficial, release 3.14</td><td>relógio monotônico para durações de amostra</td><td>baixo; revalidar por release</td></tr>
-<tr><td><a href="https://docs.python.org/3/library/timeit.html">Python · timeit</a></td><td>documentação oficial, release 3.14</td><td>disciplina de repetição e warm-up na medição</td><td>baixo; revalidar por release</td></tr>
-<tr><td><a href="https://docs.python.org/3/library/statistics.html">Python · statistics — quantiles</a></td><td>documentação oficial, release 3.14</td><td>p50/p95 derivados das amostras brutas</td><td>baixo; revalidar por release e método de quantil</td></tr>
-<tr><td><a href="https://docs.python.org/3/library/functools.html">Python · functools — lru_cache</a></td><td>documentação oficial, release 3.14</td><td>cache com teto e invalidação como mecanismo de capacidade</td><td>médio; revalidar por release; sem alegar adequação a todo workload</td></tr>
-<tr><td><a href="http://www.brendangregg.com/usemethod.html">Brendan Gregg · USE Method</a></td><td>guia practitioner/canônico</td><td>utilização, saturação e erros lidos por recurso antes de concluir</td><td>médio; revalidar por edição; recorte usa subconjunto didático</td></tr>
-</tbody></table>
-<div class="box ok"><span class="lbl">Síntese do B11</span><ul><li>Estimativa primeiro: operação dominante, frequência por avaliação e <code>n</code> esperado escolhem a representação; notação sem workload é palpite (ES26-041).</li><li>Hipótese escrita antes do cronômetro; latência, throughput, utilização e saturação lidos juntos pelo método USE (ES26-042).</li><li>Workload real com warm-up descartado, amostras brutas persistidas com seed e digest, limitações declaradas; sem threshold universal nem ranking (ES26-043).</li><li>Capacidade é o joelho observado na varredura; cache troca recomputação por memória e staleness com invalidação; custo unitário só vale ligado a outcome (ES26-044).</li><li>Recorte B11-L: <code>application/capacidade.py</code> plano em <code>work_intake</code>, sem rede; trechos acima conceituais, números exemplo variável.</li></ul></div>
+<p>As quatro seções anteriores se juntam num único laboratório: estimar, escrever a hipótese, medir com protocolo, localizar o joelho e decidir cache e custo. A ponte abaixo diz o que o laboratório entrega e o que ele não afirma.</p>
+<div class="box ok"><span class="lbl">Ponte para o laboratório do recorte B11</span><p>Plano em <code>work_intake</code>, sem rede: o contrato congelado do B11-L tem duas peças: <code>application/capacidade.py</code> com workload local sobre o corpus (comparação de representação no caminho real, warm-up descartado, amostras brutas persistidas com seed, configuração e digest, e varredura de carga crescente que localiza o joelho de saturação e o comportamento de backpressure) e os testes dos oráculos de desempenho (estatística p50/p95/erro/throughput recalculada do bruto persistido, saturação localizada sem threshold universal e sem ranking entre máquinas). Trechos acima são conceituais e rotulados; a forma executável, com seeds, amostras e digests, fica no roteiro final do recorte. Números de amostras, cargas e patamares são exemplo variável.</p></div>
+<div class="box ok"><span class="lbl">Síntese da aula 11</span><ul><li>Estimativa primeiro: operação dominante, frequência por avaliação e <code>n</code> esperado escolhem a representação; notação sem workload é palpite (ES26-041).</li><li>Hipótese escrita antes do cronômetro; latência, throughput, utilização e saturação lidos juntos pelo método USE (ES26-042).</li><li>Workload real com warm-up descartado, amostras brutas persistidas com seed e digest, limitações declaradas; sem threshold universal nem ranking (ES26-043).</li><li>Capacidade é o joelho observado na varredura; cache troca recomputação por memória e staleness com invalidação; custo unitário só vale ligado a outcome (ES26-044).</li><li>Recorte B11-L: <code>application/capacidade.py</code> plano em <code>work_intake</code>, sem rede; trechos acima conceituais, números exemplo variável.</li></ul></div>
+
 <h3 id="sec-11-6-diagnostico">11.6 Diagnóstico <a class="section-link" href="#sec-11-6-diagnostico" aria-label="Link para esta seção">#</a></h3>
 <table><thead><tr><th>Sintoma</th><th>Hipótese</th><th>Evidência</th><th>Correção</th></tr></thead><tbody>
 <tr><td>“otimização” sem efeito no SLO</td><td>troca fora do caminho dominante ou do padrão de acesso real</td><td>operação dominante e frequência por avaliação ausentes da hipótese</td><td>reescrever a hipótese pelo acesso dominante e medir no workload</td></tr>
@@ -103,9 +480,10 @@ def pertinencia_conjunto(codigos, alvo):
 <tr><td>custo cai e qualidade cai junto</td><td>custo unitário sem outcome amarrado</td><td>economia sem cadeia causal até veredito e SLO</td><td>ligar custo a outcome ou rejeitar a troca</td></tr>
 </tbody></table>
 <h3 id="sec-11-7-pratica-recuperacao-e-transferencia">11.7 Prática independente, recuperação e transferência <a class="section-link" href="#sec-11-7-pratica-recuperacao-e-transferencia" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Recuperação sem consulta:</strong> estime a complexidade de pertinência em lista e em conjunto e diga quando a constante vence a notação; diferencie latência, throughput, utilização e saturação com um exemplo de fila crescente e média calma; explique warm-up, amostra bruta e digest com o que cada um invalida quando ausente; defina capacidade como joelho observado e diga por que threshold universal e ranking entre máquinas são inválidos — e o que o recorte local não prova sem produção.</p>
+<p><strong>Recuperação sem consulta:</strong> estime a complexidade de pertinência em lista e em conjunto e diga quando a constante vence a notação; diferencie latência, throughput, utilização e saturação com um exemplo de fila crescente e média calma; explique warm-up, amostra bruta e digest com o que cada um invalida quando ausente; defina capacidade como joelho observado e diga por que threshold universal e ranking entre máquinas são inválidos, e o que o recorte local não prova sem produção.</p>
 <p><strong>Prática independente:</strong> compare duas representações no mesmo workload local com hipótese escrita antes; derive p50/p95/erro/throughput de amostras brutas persistidas; rode carga crescente até localizar saturação e registrar o joelho com backpressure; avalie um cache com taxa de acerto, invalidação por versão e teto, ligando custo unitário a outcome.</p>
-<p><strong>Transferência:</strong> num serviço legado com “número isolado” de benchmark e cache sem invalidação, proponha a ordem de fechamento — estimativa pelo acesso dominante, hipótese com oráculo, workload com bruto e digest, varredura até o joelho, cache versionado — mostrando qual elo cada passo religa e qual número permanece exemplo até ter amostra própria.</p>
+<p><strong>Transferência:</strong> num serviço legado com “número isolado” de benchmark e cache sem invalidação, proponha a ordem de fechamento: estimativa pelo acesso dominante, hipótese com oráculo, workload com bruto e digest, varredura até o joelho, cache versionado, mostrando qual elo cada passo religa e qual número permanece exemplo até ter amostra própria.</p>
+<h4>Checkpoint da aula</h4>
 <div class="quiz" data-answer="a"><span class="ix-title">Teste rápido</span>
 <p class="q">Alguém troca uma lista de 10 códigos por um <code>set</code> "porque O(1) vence O(n)", num caminho que roda uma vez por requisição. Qual é a crítica correta?</p>
 <ol><li data-opt="a">Sem workload escrito (operação dominante, frequência, n) é palpite: com n pequeno a constante e a localidade da lista podem ganhar, e o set cobra memória e construção.</li><li data-opt="b">Nenhuma: O(1) sempre vence.</li><li data-opt="c">Listas são sempre mais rápidas que sets.</li><li data-opt="d">A notação O() não serve para nada.</li></ol>

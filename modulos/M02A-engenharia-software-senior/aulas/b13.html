@@ -1,20 +1,164 @@
 <h2 id="b13">Aula 13 · Python sênior aplicado: produto instalável e diagnóstico</h2>
-<p>Do B12 para cá, a mudança atravessa um gate único com manifesto — mas o gate só vale se o objeto testado for o produto instalado, não o checkout do autor. Esta aula fecha essa lacuna: escolhas idiomáticas de Python avaliadas por responsabilidade, legibilidade e custo de execução; fronteiras tipadas que preservam a verdade de runtime; empacotamento e distribuição que permitem instalar e executar fora da árvore de código-fonte; e depuração com método para imports, memória, entrada e saída e concorrência, incluindo o diagnóstico cross-platform que separa defeito real de diferença de ambiente. A forma executável fica no recorte B13-L do roteiro final; aqui ficam decisão, mecanismo, limite e contrato.</p>
-<div class="box"><span class="lbl">Contraste-guia</span><p>“Funciona na minha máquina” e “o teste passou no checkout” parecem evidência e são apenas proximidade do código-fonte. O teste que importa executa o artefato instalado, a partir de outro diretório, sem enxergar o checkout por acidente; o diagnóstico que importa distingue defeito de produto de diferença de plataforma — quebra de linha, caixa de texto, separador de caminho — antes de culpar a lógica. O bloco troca cada frase por mecanismo testável: pacote declarado em <code>pyproject.toml</code> com pontos de entrada nomeados, distribuição em wheel instalada fora do source tree, oráculo que falha quando o checkout vaza para o teste e normalização explícita de newline, casing e paths com falha semeada nos dois sistemas.</p></div>
+
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 13
+do módulo M02A ("Python sênior aplicado: produto instalável e diagnóstico"):
+escolhas idiomáticas por responsabilidade, legibilidade e custo; fronteira tipada
+e verdade de runtime; empacotamento (pyproject.toml, ponto de entrada, wheel) e
+execução fora do checkout; depuração com método e diferenças entre plataformas
+(newline, casing, paths). Regras: (1) pergunte meu nível em 2 perguntas antes de
+começar; (2) explique um conceito por vez, com um exemplo curto em Python; (3) depois
+de cada conceito, me dê um trecho para eu diagnosticar ANTES de mostrar a resposta;
+(4) se eu errar, dê uma pista, não a resposta; (5) peça que eu rode o exemplo e
+descreva o que viu; (6) ao fim, faça 5 perguntas de entrevista e corrija com rubrica;
+(7) nunca invente fonte: se não souber, diga. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele despejar a aula inteira de uma vez, repita a regra 2.</p>
+</div>
+
+<p>A mudança do B12 atravessa um gate único com manifesto, mas o gate só vale se o objeto testado for o produto instalado, não o checkout de quem escreveu. Esta aula fecha essa lacuna em quatro frentes: escolhas idiomáticas de Python avaliadas por responsabilidade, legibilidade e custo; fronteiras tipadas que preservam a verdade de runtime; empacotamento que permite instalar e executar fora da árvore de código-fonte; e depuração com método, incluindo o diagnóstico entre plataformas que separa defeito real de diferença de ambiente. Pré-requisitos: S01 (design de código, em especial a aula de estilo funcional, onde aparecem <code>dataclass</code> e geradores), F05 (bancos relacionais, para a ideia de dado que entra por uma fronteira) e M02 (Python profissional). A forma executável fica no recorte B13-L do roteiro final; aqui ficam decisão, mecanismo, limite e contrato.</p>
+<div class="box"><span class="lbl">Contraste-guia</span><p>"Funciona na minha máquina" e "o teste passou no checkout" parecem evidência e são apenas proximidade do código-fonte. O teste que importa executa o artefato instalado, a partir de outro diretório, sem enxergar o checkout por acidente. O diagnóstico que importa distingue defeito de produto de diferença de plataforma (quebra de linha, caixa de texto, separador de caminho) antes de culpar a lógica. A aula troca cada frase por mecanismo testável: pacote declarado em <code>pyproject.toml</code> com pontos de entrada nomeados, distribuição em wheel instalada fora do source tree, oráculo que falha quando o checkout vaza para o teste e normalização explícita de newline, casing e paths com falha semeada nos dois sistemas.</p></div>
+
 <h3 id="sec-13-1-escolhas-idiomaticas-por-responsabilidade-legibilidade-e-custo">13.1 Escolhas idiomáticas por responsabilidade, legibilidade e custo <a class="section-link" href="#sec-13-1-escolhas-idiomaticas-por-responsabilidade-legibilidade-e-custo" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Idiomático</strong> não significa curto nem “pythônico” por gosto: significa a construção cuja responsabilidade, legibilidade e custo de execução já são conhecidos. <strong>Responsabilidade</strong> pergunta qual camada decide — domínio, aplicação ou adapter. <strong>Legibilidade</strong> pergunta quanto tempo um revisor leva para provar o comportamento sem executar. <strong>Custo de execução</strong> pergunta quanto tempo e memória a construção consome no volume real. Uma list comprehension que filtra e transforma numa passada pode vencer um laço explícito nas três dimensões; um gerador vence a lista quando o volume não cabe confortavelmente na memória e o consumidor processa item a item. Nenhuma das duas vence sempre: a decisão cita o volume, o consumidor e o limite observado.</p>
-<p>O erro sênior é otimizar sem oráculo. Trocar estrutura de dados ou algoritmo porque “é mais rápido” sem workload, sem amostra bruta e sem digest é o experimento sem threshold que o B11 já rejeitou: qualquer patamar citado nesta aula é exemplo variável, válido somente para seed, amostra e digest declarados. A matriz abaixo fixa o vocabulário de decisão; a medida fica no recorte B13-L e no workload do B11.</p>
+
+<h4>A história</h4>
+<p>Comentário de revisão num pull request: "Ficou lindo, uma linha só. Mas ela carrega os 2 milhões de linhas do arquivo na memória antes de somar?" A autora responde que a lista é descartada logo depois. O revisor insiste: descartada depois de existir inteira, e o job roda num contêiner com a memória justa. Nenhum dos dois estava errado sobre estilo. Os dois estavam errados em discutir estilo sem ter medido nada.</p>
+<p>A cena mostra o que quebra sem critério: a escolha é decidida por gosto, e gosto não tem oráculo. A pergunta certa é qual construção tem responsabilidade, legibilidade e custo já conhecidos para este volume e este consumidor.</p>
+
+<h4>Quatro palavras antes de continuar</h4>
+<p><strong>Idiomático.</strong> A construção que a comunidade da linguagem reconhece e cujo comportamento já é conhecido. Idiomático não significa curto nem "pythônico" por gosto. É como uma expressão corrente de um idioma: todo falante entende sem traduzir.</p>
+<p><strong>Responsabilidade.</strong> Qual camada decide o quê: domínio (a regra), aplicação (a orquestração) ou adapter (o contato com o mundo externo). Como a divisão de tarefas numa cozinha: quem corta não cobra a conta.</p>
+<p><strong>Legibilidade.</strong> Quanto tempo um revisor leva para provar o comportamento sem executar o código (custo de leitura, visto na aula 1 do S01).</p>
+<p><strong>Custo de execução.</strong> Tempo e memória que a construção consome no volume real. Uma comprehension (expressão que monta uma coleção a partir de outra numa só passada) e um gerador (expressão que entrega um item por vez, sem montar a coleção; visto no S01, estilo funcional) diferem justamente aqui. Analogia: a lista é a mesa posta com todos os pratos de uma vez; o gerador é o garçom que traz um prato quando o cliente pede.</p>
+
+<h4>Tentativa 1: escolher pelo estilo</h4>
+<p>"Comprehension é mais pythônico que laço." A regra de bolso funciona em exemplos pequenos e quebra no volume real, como no pull request acima: o código é limpo e aloca a coleção inteira.</p>
+<pre><code>total = sum([linha.valor for linha in ler_linhas(caminho)])   # materializa a lista inteira
+total = sum(linha.valor for linha in ler_linhas(caminho))     # um item por vez</code></pre>
+<p>As duas linhas dão o mesmo número. A primeira constrói a lista completa antes de somar; a segunda nunca guarda mais que um item. A diferença só aparece com medida.</p>
+
+<h4>Tentativa 2: escolher pelo que parece rápido</h4>
+<p>"Troco a estrutura de dados porque é mais rápido." Sem workload, sem amostra bruta e sem digest, a troca é o experimento sem threshold que o B11 já rejeitou. O ganho vira anedota, e a regressão não é detectável. A matriz abaixo fixa o vocabulário da decisão; a medida fica no recorte B13-L e no workload do B11.</p>
+
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Três critérios que decidem uma construção"><title>Responsabilidade, legibilidade e custo decidem a construção, com a medida como árbitro</title>
+<rect class="s-soft" x="20" y="20" width="150" height="40" rx="8"/><text x="95" y="45" text-anchor="middle" font-size="13">Responsabilidade</text>
+<rect class="s-soft" x="20" y="65" width="150" height="40" rx="8"/><text x="95" y="90" text-anchor="middle" font-size="13">Legibilidade</text>
+<rect class="s-soft" x="20" y="110" width="150" height="40" rx="8"/><text x="95" y="135" text-anchor="middle" font-size="13">Custo no volume real</text>
+<path class="s-line" d="M170 40L260 80M170 85L260 85M170 130L260 90" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="260" y="55" width="140" height="60" rx="8"/><text x="330" y="82" text-anchor="middle" font-size="13">Construção</text><text x="330" y="100" text-anchor="middle" font-size="13">escolhida</text>
+<path class="s-line" d="M400 85L460 85" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="460" y="45" width="160" height="80" rx="8"/><text x="540" y="72" text-anchor="middle" font-size="12">Medida: volume,</text><text x="540" y="90" text-anchor="middle" font-size="12">amostra e digest</text><text x="540" y="108" text-anchor="middle" font-size="12" class="s-accent" stroke="none">declarados</text></svg>
+<figcaption>Os três critérios alimentam a escolha, e a medida declarada decide. Sem volume, amostra e digest, o resultado é opinião.</figcaption></figure>
+
+<h4>Teoria a fundo: a decisão cita volume, consumidor e limite</h4>
+<p>Uma list comprehension que filtra e transforma numa passada pode vencer um laço explícito nas três dimensões. Um gerador vence a lista quando o volume não cabe confortavelmente na memória e o consumidor processa item a item. Nenhuma das duas vence sempre: a decisão cita o volume, o consumidor e o limite observado.</p>
+<p>O gerador cobra de outro jeito. Ele só pode ser percorrido uma vez, e a segunda passada não dá erro, dá resultado vazio:</p>
+<pre><code>g = (x * 2 for x in range(3))
+list(g)   # [0, 2, 4]
+list(g)   # []  (gerador esgotado, sem aviso)</code></pre>
+<p>Por isso medir o tamanho ou reiterar exige materializar, e quem recebe um gerador precisa saber que ele acaba. A <code>dataclass</code> (visto no S01) tem a mesma lógica de decisão: ela documenta a forma interna com campos conhecidos e invariantes locais, mas um dicionário tipado na fronteira não valida nada sozinho (tema da seção 13.2).</p>
+<p>O erro sênior é otimizar sem oráculo, isto é, sem uma checagem que possa falhar. Qualquer patamar citado nesta aula é exemplo variável, válido somente para seed, amostra e digest declarados.</p>
 <table><thead><tr><th>Escolha (ES26-049)</th><th>Quando ajuda</th><th>Quando cobra</th></tr></thead><tbody>
 <tr><td>comprehension sobre laço com append</td><td>transformação única, curta e sem efeito colateral</td><td>corpo longo com ramificações: vira enigma de uma linha</td></tr>
 <tr><td>gerador sobre lista materializada</td><td>consumo item a item em volume grande</td><td>reiterar ou medir tamanho exige materializar; gerador esgotado silenciosamente</td></tr>
 <tr><td><code>dataclass</code> sobre dicionário solto</td><td>forma interna com campos conhecidos e invariantes locais</td><td>fronteira externa sem validação: dicionário tipado não valida nada sozinho</td></tr>
 <tr><td>função pequena com nome de decisão</td><td>regra P0 com oráculo próprio e mutante que a mata</td><td>fragmentação que espalha a regra por dez helpers sem owner</td></tr>
 </tbody></table>
-<div class="box warn"><span class="lbl">Falha típica</span><p>A construção mais mentirosa é a elegante que esconde alocação: uma cadeia de transformações “limpas” que materializa a coleção inteira três vezes antes de descartar duas. Se o volume do B11 cabe na memória por acidente, o gate passa e a produção paga. Idiomático sem medida de memória e sem limite declarado é estilo, não engenharia.</p></div>
+<div class="box warn"><span class="lbl">Falha típica</span><p>A construção mais mentirosa é a elegante que esconde alocação: uma cadeia de transformações "limpas" que materializa a coleção inteira três vezes antes de descartar duas. Se o volume do B11 cabe na memória por acidente, o gate passa e a produção paga. Idiomático sem medida de memória e sem limite declarado é estilo, não engenharia.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Em coleção pequena e de tamanho conhecido, a lista é mais simples, permite indexar e iterar de novo, e o custo de memória é irrelevante. Fragmentar uma regra em muitos helpers só para "ficar pequeno" também falha: se a regra P0 perde o dono, ninguém a testa de ponta a ponta.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem já domina o tópico; útil para revisão rápida ou para aprofundar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Mostre, em Python, a mesma tarefa (somar um campo de 1 milhão de linhas de um
+arquivo) com laço e append, list comprehension e expressão geradora. Para cada
+versão, diga o que fica na memória durante a execução e o que acontece se o
+consumidor precisar percorrer duas vezes.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta diz que só a lista guarda tudo e que o gerador esgota na segunda passada. Rode as três versões com <code>tracemalloc</code> (biblioteca padrão) e compare o pico. Armadilha: respostas que citam "X vezes mais rápido" sem amostra são anedota.</p>
+<pre><code>Vou colar uma função minha que usa comprehension, gerador ou dataclass. Critique
+a escolha com três perguntas: qual camada decide aqui, quanto tempo um revisor
+leva para provar o comportamento, e o que acontece com 100 vezes mais dados.
+Diga o que mediria antes de mudar qualquer coisa. [cole a função]</code></pre>
+<p><strong>Como conferir:</strong> a crítica precisa propor uma medida (volume, tamanho de amostra, métrica) antes de propor reescrita. Se ela sugerir trocar a estrutura "porque é mais eficiente" sem medir, repita o pedido.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Idiomático é a construção de responsabilidade, legibilidade e custo conhecidos, não a mais curta.</li>
+<li>Gerador economiza memória e cobra reiteração; lista permite reiterar e cobra memória.</li>
+<li>Otimizar sem workload, amostra e digest é opinião, não engenharia.</li>
+<li>A decisão cita volume, consumidor e limite observado.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Idiomático</td><td>Construção reconhecida cujo comportamento já é conhecido</td><td>Revisão de código</td></tr>
+<tr><td>Comprehension</td><td>Expressão que monta uma coleção a partir de outra numa passada</td><td>Tabela de escolhas</td></tr>
+<tr><td>Gerador</td><td>Expressão que entrega um item por vez e só pode ser percorrida uma vez</td><td>Teoria a fundo</td></tr>
+<tr><td>Custo de execução</td><td>Tempo e memória no volume real</td><td>Decisão e medida</td></tr>
+<tr><td>Oráculo</td><td>Checagem objetiva que pode falhar e decide se algo está certo</td><td>Todo o módulo</td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Quando você prefere um gerador a uma lista?
+<details><summary>Resposta</summary><p>Quando o volume não cabe confortavelmente na memória e o consumidor processa item a item. Cito também o custo: gerador esgota na primeira passada, e medir tamanho ou reiterar exige materializar. A decisão vem com o volume e o limite medidos, não com a preferência.</p></details></li>
+<li>Como você revisa uma "otimização" num pull request?
+<details><summary>Resposta</summary><p>Peço o workload, a amostra bruta e o digest que provam o ganho, e o limite declarado. Sem isso, o ganho é anedota e a regressão passa despercebida.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>PEP 289 (expressões geradoras) e a documentação de <code>tracemalloc</code> em docs.python.org; ver a tabela "Fontes desta aula".</p>
+
 <h3 id="sec-13-2-fronteiras-tipadas-e-verdade-de-runtime">13.2 Fronteiras tipadas que preservam a verdade de runtime <a class="section-link" href="#sec-13-2-fronteiras-tipadas-e-verdade-de-runtime" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Anotação de tipo</strong> é declaração para leitor e verificador estático; <strong>verdade de runtime</strong> é o valor que realmente chega quando o processo executa. As duas andam separadas em Python: nada impede chamar uma função anotada com o tipo errado, e o interpretador não barra a chamada. <strong>Fronteira de confiança</strong> (<em>trust boundary</em>) é o ponto onde dado externo entra — CLI, arquivo, rede — e onde a validação precisa acontecer de verdade, em runtime. Dentro do domínio, <code>dataclass</code> e tipos próprios documentam a forma e o verificador cobra coerência; na fronteira, validação runtime (no curso, Pydantic v2) rejeita, coage ou normaliza antes que o valor toque a regra.</p>
-<p>A disciplina tem três limites que o material declara em vez de esconder. Primeiro, coerção ajuda e mente: converter texto em número na fronteira é conveniente, mas cada coerção aceita entradas que o domínio nunca desenhou — por isso o modo estrito existe onde a fronteira exige exatidão. Segundo, construção que contorna validação (como edificar o objeto sem passar pelo validador) produz valor “válido no tipo, inválido na regra”, e o teste precisa demonstrar esse caminho. Terceiro, mutação após validação invalida a garantia: objeto validado e depois alterado por dentro carrega carimbo vencido, e o desenho precisa dizer quem pode mutar, quando e com qual invariante rechecada.</p>
-<p class="small">Trecho conceitual — fronteira que valida, domínio que tipa (forma executável no recorte B13-L, em <code>work_intake/diagnostico.py</code>):</p>
+
+<h4>A história</h4>
+<p>Saída de um terminal, numa quinta-feira comum:</p>
+<pre><code>$ mypy --strict src/
+Success: no issues found in 14 source files
+$ python -c "from pedidos import total; print(total('3', 19.99))"
+Traceback (most recent call last):
+  ...
+TypeError: can't multiply sequence by non-int of type 'float'</code></pre>
+<p>O verificador está satisfeito e o programa quebra. A função está anotada como <code>total(qtd: int, preco: float)</code>. Quem chamou com <code>'3'</code> veio de um argumento de linha de comando, que o Python entrega como texto, e o interpretador não barrou a chamada. A anotação descreve a intenção; o valor que chegou é a verdade.</p>
+
+<h4>Termos antes do uso</h4>
+<p><strong>Anotação de tipo.</strong> Declaração, para o leitor e para o verificador estático (mypy), do tipo que um valor deve ter. É como o rótulo "frágil" numa caixa: orienta, mas não impede que alguém jogue a caixa.</p>
+<p><strong>Verdade de runtime.</strong> O valor que realmente chega quando o processo executa. As duas coisas andam separadas em Python: nada impede chamar uma função anotada com o tipo errado.</p>
+<p><strong>Fronteira de confiança</strong> (<em>trust boundary</em>). O ponto onde dado externo entra (CLI, arquivo, rede) e onde a validação precisa acontecer de verdade, em runtime. Como a portaria de um prédio: conferir o documento na entrada, não em cada andar.</p>
+<p><strong>Coerção.</strong> Converter o valor para o tipo esperado (texto <code>"3"</code> vira o inteiro 3). <strong>Modo estrito</strong> é recusar a conversão e exigir o tipo exato. No curso, a validação de fronteira usa Pydantic v2 (<code>BaseModel</code>, <code>model_validate</code>, <code>ConfigDict</code>).</p>
+
+<h4>Tentativa 1: confiar na anotação</h4>
+<p>Anotar tudo e deixar o mypy garantir. Quebra exatamente no exemplo da história: o verificador analisa o texto do programa, não os dados que chegarão. Dado vindo de fora nunca passa pelo mypy.</p>
+
+<h4>Tentativa 2: validar em todo lugar</h4>
+<p>Espalhar <code>isinstance</code> e checagens por cada função do domínio. A regra passa a viver em dez lugares, diverge entre eles, e o domínio fica ilegível. O ponto certo é um só: a fronteira.</p>
+
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Fronteira que valida e domínio que tipa"><title>Dado externo cruza a fronteira, é validado em runtime, e o domínio recebe valor admitido</title>
+<rect class="s-soft" x="20" y="45" width="130" height="50" rx="8"/><text x="85" y="68" text-anchor="middle" font-size="12">Dado externo</text><text x="85" y="84" text-anchor="middle" font-size="11">CLI, arquivo, rede</text>
+<path class="s-line" d="M150 70L215 70" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="215" y="30" width="170" height="80" rx="8"/><text x="300" y="58" text-anchor="middle" font-size="13">Fronteira</text><text x="300" y="76" text-anchor="middle" font-size="12">valida em runtime</text><text x="300" y="94" text-anchor="middle" font-size="12" class="s-accent" stroke="none">rejeita ou admite</text>
+<path class="s-line" d="M385 70L450 70" fill="none" stroke-width="1.6"/>
+<rect class="s-soft" x="450" y="45" width="170" height="50" rx="8"/><text x="535" y="68" text-anchor="middle" font-size="12">Domínio tipado</text><text x="535" y="84" text-anchor="middle" font-size="11">mypy cobra coerência</text>
+<text x="300" y="135" text-anchor="middle" font-size="12">validação aqui, uma vez; tipos aqui dentro</text></svg>
+<figcaption>Dado externo só entra no domínio depois de validado. Dentro, o verificador estático cobra a coerência entre tipos.</figcaption></figure>
+
+<h4>Teoria a fundo: três limites que o material declara</h4>
+<p>Dentro do domínio, <code>dataclass</code> e tipos próprios documentam a forma e o verificador cobra coerência. Na fronteira, validação em runtime rejeita, coage ou normaliza antes que o valor toque a regra. A disciplina tem três limites.</p>
+<p><strong>Primeiro, coerção ajuda e mente.</strong> Converter texto em número na fronteira é conveniente, mas cada coerção aceita entradas que o domínio nunca desenhou. Por isso o modo estrito existe onde a fronteira exige exatidão:</p>
+<pre><code>from pydantic import BaseModel, ConfigDict
+
+class Pedido(BaseModel):
+    model_config = ConfigDict(strict=True, frozen=True)
+    sku: str
+    quantidade: int
+
+Pedido.model_validate({"sku": "A1", "quantidade": "3"})   # ValidationError: "3" não é int (modo estrito)
+Pedido.model_validate({"sku": "A1", "quantidade": 3})     # admitido</code></pre>
+<p><strong>Segundo, construção que contorna a validação.</strong> No Pydantic v2, <code>model_construct</code> monta o objeto sem validar. O resultado é "válido no tipo, inválido na regra", e o teste precisa demonstrar esse caminho para provar que ele não chega ao domínio.</p>
+<p><strong>Terceiro, mutação após validação.</strong> Objeto validado e depois alterado por dentro carrega carimbo vencido: por padrão, atribuir a um campo de um <code>BaseModel</code> não revalida. O desenho precisa dizer quem pode mutar, quando e com qual invariante rechecada (<code>frozen=True</code>, como acima, é a resposta mais simples: proibir a mutação).</p>
+<p class="small">Trecho conceitual: fronteira que valida, domínio que tipa (forma executável no recorte B13-L, em <code>work_intake/diagnostico.py</code>):</p>
 <pre><code>def admitir_pedido(fronteira, dado_bruto):
     # fronteira conceitual: valida em runtime; domínio recebe valor já admitido (ES26-050)
     pedido = fronteira.validar(dado_bruto)
@@ -22,10 +166,104 @@
         return ("rejeitado", pedido.motivo)
     return ("admitido", pedido.valor)</code></pre>
 <div class="box"><span class="lbl">Decisão</span><p>Tipar tudo e validar só a fronteira: anotação ubíqua com verificador estrito no pacote inteiro, validação runtime somente onde dado não confiável entra. Validação espalhada pelo domínio duplica regra e diverge; domínio sem anotação empurra o erro para o teste que chega tarde.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Validação em runtime tem custo e vocabulário próprio; dentro de um módulo interno que só recebe valores já admitidos, repeti-la é ruído. Em script descartável sem fronteira externa, a anotação sozinha basta como documentação.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Escreva um modelo Pydantic v2 com dois campos e mostre três chamadas: uma com
+dado correto, uma com texto no lugar de número em modo padrão (coerção) e a mesma
+em modo estrito. Explique em uma frase por que o mypy não pega nenhuma das duas
+chamadas com dado vindo de fora do programa.</code></pre>
+<p><strong>Como conferir:</strong> rode o código. A resposta correta mostra a coerção de <code>"3"</code> para 3 no modo padrão e o erro no modo estrito. Armadilha: respostas que dizem que o mypy valida dados em execução.</p>
+<pre><code>Dado este modelo Pydantic, escreva três testes que um revisor exigiria: dado
+inválido rejeitado na fronteira, objeto criado com model_construct que viola a
+regra, e mutação depois da validação. Diga qual desses o código atual não
+protege. [cole o modelo]</code></pre>
+<p><strong>Como conferir:</strong> os três testes precisam falhar contra uma versão sem proteção e passar contra a protegida. Se todos passam nas duas, não testam nada.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Anotação é declaração; verdade de runtime é o valor que chegou.</li>
+<li>Valida-se uma vez, na fronteira de confiança; dentro, tipos e verificador estrito.</li>
+<li>Coerção, construção sem validador e mutação pós-validação são os três limites.</li>
+<li>Modo estrito e objeto imutável fecham os dois primeiros e o terceiro.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Anotação de tipo</td><td>Declaração do tipo esperado, para leitor e verificador</td><td>Assinaturas</td></tr>
+<tr><td>Verdade de runtime</td><td>Valor real que chega na execução</td><td>Fronteira</td></tr>
+<tr><td>Fronteira de confiança</td><td>Ponto onde dado externo entra e é validado</td><td>CLI, arquivo, rede</td></tr>
+<tr><td>Coerção</td><td>Conversão automática para o tipo esperado</td><td>Modo padrão do Pydantic</td></tr>
+<tr><td>Modo estrito</td><td>Recusa de coerção; exige o tipo exato</td><td><code>ConfigDict(strict=True)</code></td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Se o mypy passa, por que ainda validar dados?
+<details><summary>Resposta</summary><p>Porque o mypy analisa o texto do programa, não os valores de execução. Dado de CLI, arquivo ou rede chega sem passar por ele. A validação em runtime fica na fronteira de confiança; dentro dela, o verificador estático cobra coerência entre os tipos.</p></details></li>
+<li>Quais são os limites de uma validação de fronteira?
+<details><summary>Resposta</summary><p>Coerção que aceita entrada não desenhada (resolvida com modo estrito onde a exatidão importa), construção que contorna o validador (como <code>model_construct</code>) e mutação depois da validação (resolvida com objeto imutável ou invariante rechecada).</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação do Pydantic v2 (modelos, modo estrito, <code>model_construct</code>) e do mypy; ver a tabela "Fontes desta aula".</p>
+
 <h3 id="sec-13-3-empacotar-instalar-e-executar-fora-do-checkout">13.3 Empacotar, instalar e executar fora do checkout <a class="section-link" href="#sec-13-3-empacotar-instalar-e-executar-fora-do-checkout" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Empacotar</strong> é transformar o source tree em artefato instalável com identidade e metadados. O <strong>source tree</strong> (<em>checkout</em>) é o diretório com o código-fonte; o <strong>produto instalado</strong> é o pacote copiado para o ambiente de execução, descoberto pelo mecanismo de imports sem enxergar o checkout. Três peças sustentam o mecanismo. O <code>pyproject.toml</code> declara o projeto: nome, versão, dependências e o sistema de build. Os <strong>pontos de entrada</strong> (<em>entry points</em>, seção de scripts do projeto) declaram comandos instalados — cada nome de comando aponta para uma função Python do pacote, e a instalação cria o executável correspondente. O <strong>wheel</strong> é o formato binário de distribuição: um arquivo versionado pronto para instalar sem reconstruir o fonte a cada máquina.</p>
-<p>O oráculo exige a prova que o checkout não falsifica: API Python e CLI executadas a partir de outro diretório, com o checkout fora do caminho de imports, exercendo o código instalado. O defeito clássico é o import acidental — teste que passa porque o diretório corrente contém o fonte, não porque o artefato está correto. A defesa tem duas pernas: o teste fixa o diretório de trabalho fora do checkout e afirma a origem do módulo importado (o caminho aponta para o ambiente instalado, nunca para o source tree), e a CLI instalada responde pelo nome do ponto de entrada com os artefatos do wheel presentes. Sem essas duas amarras, “instalação limpa” é declaração, não evidência.</p>
-<p class="small">Trecho conceitual — oráculo de instalação limpa (forma executável no recorte B13-L, plano em <code>work_intake</code>):</p>
+
+<h4>A história</h4>
+<p>Diálogo na mensagem de um pull request:</p>
+<p>"Passou aqui." "Em qual diretório você rodou?" "Na raiz do repositório." "Então o teste importou o módulo da pasta de código, não o pacote. Instala o wheel num ambiente novo, entra em outra pasta e roda de novo." Dez minutos depois: <code>FileNotFoundError</code>. O arquivo de dados nunca tinha sido incluído no pacote, e a CLI só existia como script solto no checkout.</p>
+<p>Sem a prova de instalação, "funciona" quer dizer "funciona ao lado do código-fonte".</p>
+
+<h4>Termos antes do uso</h4>
+<p><strong>Empacotar.</strong> Transformar o código-fonte em artefato instalável, com identidade (nome, versão) e metadados. É como encaixotar uma peça para entrega: o cliente recebe a caixa, não a oficina.</p>
+<p><strong>Source tree</strong> (<em>checkout</em>). O diretório com o código-fonte. <strong>Produto instalado.</strong> O pacote copiado para o ambiente de execução e descoberto pelo mecanismo de imports sem enxergar o checkout.</p>
+<p><strong><code>pyproject.toml</code>.</strong> Arquivo que declara o projeto: nome, versão, dependências e o sistema de build (PEP 621 para os metadados, PEP 518 para o build). <strong>Ponto de entrada</strong> (<em>entry point</em>, seção <code>[project.scripts]</code>): cada nome de comando aponta para uma função Python do pacote, e a instalação cria o executável correspondente. <strong>Wheel.</strong> Formato binário de distribuição: um arquivo versionado (<code>.whl</code>), pronto para instalar sem reconstruir o fonte em cada máquina (PEP 517 define a interface entre quem chama o build e o backend que o executa).</p>
+
+<h4>Tentativa 1: testar no checkout</h4>
+<p>Rodar <code>pytest</code> na raiz do repositório. O diretório corrente entra no caminho de imports, e o teste passa porque o fonte está ao lado, não porque o pacote está correto. Esse é o <strong>import acidental</strong>.</p>
+
+<h4>Tentativa 2: copiar o diretório e chamar de distribuição</h4>
+<p>Funciona na máquina que já tem as dependências e o mesmo layout. Não tem versão, não declara dependências e não cria comando. Falta o artefato idêntico que atravessa ambientes.</p>
+
+<h4>Tentativa 3: declarar, construir, instalar fora e afirmar a origem</h4>
+<p>Exemplo ilustrativo de declaração (o backend de build é escolha do projeto):</p>
+<pre><code>[build-system]
+requires = ["setuptools&gt;=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "work-intake"
+version = "0.1.0"
+requires-python = "&gt;=3.14"
+
+[project.scripts]
+work-intake = "work_intake.cli:main"</code></pre>
+<p>E o ciclo de prova, com nomes ilustrativos (o roteiro executável do lab fica no recorte B13-L):</p>
+<pre><code>python -m build --wheel              # gera dist/*.whl (pacote "build" da PyPA)
+python -m venv /tmp/limpo            # ambiente novo
+/tmp/limpo/bin/pip install dist/*.whl
+cd /tmp                              # fora do checkout
+/tmp/limpo/bin/python -c "import work_intake; print(work_intake.__file__)"
+/tmp/limpo/bin/work-intake --help    # comando criado pelo ponto de entrada</code></pre>
+<p>No Windows, os executáveis do ambiente ficam em <code>Scripts\</code> em vez de <code>bin/</code>.</p>
+
+<figure><svg viewBox="0 0 640 160" role="img" aria-label="Do source tree ao produto instalado"><title>O wheel atravessa do checkout para um ambiente limpo, e o teste roda fora do checkout</title>
+<rect class="s-soft" x="20" y="50" width="120" height="50" rx="8"/><text x="80" y="72" text-anchor="middle" font-size="12">Checkout</text><text x="80" y="88" text-anchor="middle" font-size="11">pyproject.toml</text>
+<path class="s-line" d="M140 75L190 75" fill="none" stroke-width="1.6"/><text x="165" y="67" text-anchor="middle" font-size="11">build</text>
+<rect class="s-box" x="190" y="50" width="110" height="50" rx="8"/><text x="245" y="80" text-anchor="middle" font-size="13">Wheel</text>
+<path class="s-line" d="M300 75L350 75" fill="none" stroke-width="1.6"/><text x="325" y="67" text-anchor="middle" font-size="11">install</text>
+<rect class="s-soft" x="350" y="50" width="130" height="50" rx="8"/><text x="415" y="72" text-anchor="middle" font-size="12">Ambiente limpo</text><text x="415" y="88" text-anchor="middle" font-size="11">pacote instalado</text>
+<path class="s-line" d="M480 75L520 75" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="520" y="40" width="100" height="70" rx="8"/><text x="570" y="68" text-anchor="middle" font-size="12">Teste em</text><text x="570" y="84" text-anchor="middle" font-size="12">outro diretório</text><text x="570" y="100" text-anchor="middle" font-size="11" class="s-accent" stroke="none">origem afirmada</text></svg>
+<figcaption>O que atravessa os ambientes é o wheel. O teste só vale se executa o instalado, a partir de fora do checkout.</figcaption></figure>
+
+<h4>Teoria a fundo: o oráculo que o checkout não falsifica</h4>
+<p>O oráculo exige API Python e CLI executadas a partir de outro diretório, com o checkout fora do caminho de imports, exercendo o código instalado. O interpretador resolve <code>import</code> percorrendo uma lista de locais (<code>sys.path</code>), e o primeiro elemento é o diretório do script ou o diretório corrente; se o fonte estiver ali, ele vence o pacote instalado.</p>
+<p>A defesa tem duas pernas. A primeira: o teste fixa o diretório de trabalho fora do checkout e afirma a origem do módulo importado (o caminho aponta para o ambiente instalado, nunca para o source tree). A segunda: a CLI instalada responde pelo nome do ponto de entrada, com os artefatos do wheel presentes. Um layout com o pacote dentro de <code>src/</code> ajuda, porque a raiz do repositório deixa de conter um diretório importável com o nome do pacote. Sem as duas amarras, "instalação limpa" é declaração, não evidência.</p>
+<p class="small">Trecho conceitual: oráculo de instalação limpa (forma executável no recorte B13-L, plano em <code>work_intake</code>):</p>
 <pre><code>def instalacao_limpa(modulo_importado, checkout):
     # oráculo conceitual do AT-040: origem instalada, nunca o source tree
     origem = str(modulo_importado).replace("\\", "/")
@@ -34,15 +272,87 @@
 <table><thead><tr><th>Peça (ES26-051)</th><th>Decisão que toma</th><th>Erro clássico</th></tr></thead><tbody>
 <tr><td><code>pyproject.toml</code> com metadados e build</td><td>qual projeto, versão, dependências e builder produzem o artefato</td><td>metadado no instalador improvisado que ninguém recalcula</td></tr>
 <tr><td>pontos de entrada com comandos nomeados</td><td>qual função atende cada nome de CLI instalada</td><td>script solto que só existe no checkout e some no instalado</td></tr>
-<tr><td>wheel versionado</td><td>qual artefato idêntico atravessa ambientes</td><td>copiar diretório-fonte e chamar de “distribuição”</td></tr>
+<tr><td>wheel versionado</td><td>qual artefato idêntico atravessa ambientes</td><td>copiar diretório-fonte e chamar de "distribuição"</td></tr>
 <tr><td>oráculo fora do source tree</td><td>o instalado executa sem importar o checkout por acidente</td><td>teste verde só com o diretório corrente sobre o fonte</td></tr>
 </tbody></table>
 <div class="box warn"><span class="lbl">Limite</span><p>Wheel prova o recorte local instalável, não um release público: publicar num índice, assinar artefato e gerenciar versões concorrentes pertencem a outro estágio e têm oráculos próprios. Números de versão, tamanhos de artefato e tempos de instalação citados nesta aula são exemplo variável.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Script de uso único e protótipo que nunca sai da máquina de quem o escreveu não precisam de wheel. O empacotamento paga quando outra pessoa, outro ambiente ou um processo automático precisa instalar e executar o mesmo artefato.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique a diferença entre rodar um teste na raiz do repositório e rodar o mesmo
+teste contra um wheel instalado em ambiente limpo. Dê um exemplo concreto de
+bug que só aparece no segundo caso (arquivo de dados não incluído no pacote, por
+exemplo) e diga como detectá-lo.</code></pre>
+<p><strong>Como conferir:</strong> a resposta precisa citar <code>sys.path</code> ou o diretório corrente como causa do import acidental. Reproduza o bug num projeto mínimo seu. Armadilha: dizer que "instalar em modo editável" prova a instalação limpa; o modo editável aponta de volta para o fonte.</p>
+<pre><code>Aqui está meu pyproject.toml. Critique como um revisor: o ponto de entrada está
+correto? Falta algo para o wheel funcionar fora do checkout? Que teste você
+exigiria para provar a instalação limpa? [cole o arquivo]</code></pre>
+<p><strong>Como conferir:</strong> a crítica boa pede um teste que roda de outro diretório e afirma a origem do módulo. Verifique cada afirmação sobre campos do arquivo na documentação da PyPA antes de aceitar.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Source tree é onde se escreve; produto instalado é o que se entrega.</li>
+<li><code>pyproject.toml</code> declara o projeto, o ponto de entrada nomeia o comando, o wheel atravessa ambientes.</li>
+<li>O teste vale se roda fora do checkout e afirma a origem do módulo.</li>
+<li>Wheel local não é release público.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Source tree</td><td>Diretório do código-fonte</td><td>Checkout</td></tr>
+<tr><td>Produto instalado</td><td>Pacote copiado para o ambiente de execução</td><td>Ambiente limpo</td></tr>
+<tr><td><code>pyproject.toml</code></td><td>Arquivo que declara metadados e build</td><td>Raiz do projeto</td></tr>
+<tr><td>Ponto de entrada</td><td>Nome de comando mapeado para uma função do pacote</td><td><code>[project.scripts]</code></td></tr>
+<tr><td>Wheel</td><td>Distribuição binária versionada (<code>.whl</code>)</td><td><code>dist/</code></td></tr>
+<tr><td>Import acidental</td><td>Teste que importa o fonte do checkout em vez do instalado</td><td>Diretório corrente</td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você prova que o pacote funciona instalado, e não só no repositório?
+<details><summary>Resposta</summary><p>Construo o wheel, instalo em ambiente novo, rodo de outro diretório e afirmo que a origem do módulo importado está no ambiente e não no checkout. Também executo a CLI pelo nome do ponto de entrada.</p></details></li>
+<li>Por que o teste passava no repositório e falhou instalado?
+<details><summary>Resposta</summary><p>Import acidental: o diretório corrente continha o fonte, que venceu o pacote na resolução de imports. Arquivos não declarados no pacote também só existem no checkout.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>PyPA, Packaging User Guide; PEP 517, 518 e 621; documentação do sistema de imports; ver a tabela "Fontes desta aula".</p>
+
 <h3 id="sec-13-4-depurar-com-metodo-e-atravessar-plataformas">13.4 Depurar com método e atravessar plataformas <a class="section-link" href="#sec-13-4-depurar-com-metodo-e-atravessar-plataformas" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Depurar com método</strong> (ES26-052) é atravessar quatro perguntas na mesma ordem, com evidência em cada parada: imports — o nome resolve para o módulo pretendido; memória — o objeto vive onde deveria e morre quando deveria; entrada e saída — bytes, texto e prazos atravessam a fronteira sem perda; concorrência — timeout e cancelamento executam cleanup sem deixar tarefa órfã. Cada parada tem oráculo: origem do módulo afirmada, crescimento reproduzido com amostra fixa, corpus preservado byte a byte, cancelamento com descarte contabilizado. Sem oráculo por parada, o diagnóstico vira passeio.</p>
-<p>O diagnóstico cross-platform aplica o mesmo método às três diferenças que mais falsificam defeito. <strong>Newline</strong>: Windows escreve retorno de carro mais quebra de linha, Unix escreve só quebra, arquivos antigos podem trazer só retorno; o produto normaliza na entrada para um formato interno único antes de qualquer comparação. <strong>Casing</strong>: comparar texto por igualdade direta quebra diante de caixa mista e de regras Unicode — a normalização dobra a caixa com semântica Unicode antes de comparar, e nomes de arquivo nunca presumem sistema insensível a caixa. <strong>Paths</strong>: separador, raiz, nomes reservados e sensibilidade a caixa mudam entre sistemas — o produto constrói caminhos com <code>pathlib</code>, nunca concatenando texto com separador literal, e o teste semeia as três famílias de entrada nos dois sistemas.</p>
-<p>A concorrência fecha o bloco com os oráculos herdados: cancelamento externo executa cleanup e chega ao chamador e timeout não deixa tarefa órfã. O recorte B13-L exercita os dois em forma reduzida — operação possuída com prazo que cancela com cleanup e descarte contabilizado — e o B14 aprofunda a distinção entre sobrecarga, timeout, cancelamento cooperativo e término de processo com o que cada um não garante.</p>
-<p class="small">Trecho conceitual — normalização cross-platform antes de comparar (forma executável no recorte B13-L, em <code>work_intake/diagnostico.py</code>):</p>
+
+<h4>A história</h4>
+<p>Pergunta de entrevista: "A suíte passa em 100% no seu Linux e em 94% no Windows do colega, com o mesmo commit. O que você faz primeiro?" A resposta fraca é abrir o primeiro teste vermelho e ler a lógica. A resposta forte é não tocar na lógica até saber se os 6% dependem do sistema.</p>
+<p>A diferença entre as duas respostas é método. Sem ordem, a depuração vira passeio pelo código; com perguntas na mesma sequência e uma evidência por parada, ela termina.</p>
+
+<h4>Termos antes do uso</h4>
+<p><strong>Depurar com método.</strong> Percorrer perguntas sempre na mesma ordem, exigindo evidência em cada parada. Como um médico que segue a anamnese em vez de pedir todos os exames.</p>
+<p><strong>Newline.</strong> A marca de fim de linha: Windows costuma escrever retorno de carro mais quebra de linha (CRLF), Unix escreve só a quebra (LF), arquivos antigos podem trazer só o retorno (CR). <strong>Casing.</strong> A caixa das letras. <strong>Dobra de caixa</strong> (<em>case folding</em>): comparação sem diferenciar caixa, com regras Unicode (em Python, <code>str.casefold()</code>). <strong>Path.</strong> Caminho de arquivo; separador, raiz, nomes reservados e sensibilidade a caixa mudam entre sistemas. <code>pathlib</code> é o módulo da biblioteca padrão que modela caminhos como objetos.</p>
+
+<h4>Tentativa 1: culpar a lógica</h4>
+<p>Ler o código que falhou e mudar o que parece suspeito. Se a causa for o ambiente, a mudança conserta o sintoma local e deixa o defeito real intacto, ou introduz um novo.</p>
+
+<h4>Tentativa 2: tratar caso a caso</h4>
+<p>Um <code>if os.name == "nt"</code> aqui, um <code>.lower()</code> ali. A regra de domínio passa a conhecer o sistema operacional, e cada novo arquivo traz um caso novo. O defeito é de fronteira: o produto não normalizou na entrada.</p>
+
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Quatro paradas de depuração, cada uma com oráculo"><title>Imports, memória, entrada e saída e concorrência, cada parada com seu oráculo</title>
+<rect class="s-box" x="20" y="25" width="140" height="50" rx="8"/><text x="90" y="48" text-anchor="middle" font-size="13">1 Imports</text><text x="90" y="64" text-anchor="middle" font-size="11">origem afirmada</text>
+<rect class="s-box" x="180" y="25" width="140" height="50" rx="8"/><text x="250" y="48" text-anchor="middle" font-size="13">2 Memória</text><text x="250" y="64" text-anchor="middle" font-size="11">crescimento reproduzido</text>
+<rect class="s-box" x="340" y="25" width="140" height="50" rx="8"/><text x="410" y="48" text-anchor="middle" font-size="13">3 Entrada e saída</text><text x="410" y="64" text-anchor="middle" font-size="11">bytes preservados</text>
+<rect class="s-box" x="500" y="25" width="120" height="50" rx="8"/><text x="560" y="48" text-anchor="middle" font-size="13">4 Concorrência</text><text x="560" y="64" text-anchor="middle" font-size="11">cleanup contado</text>
+<path class="s-line" d="M160 50L180 50M320 50L340 50M480 50L500 50" fill="none" stroke-width="1.6"/>
+<rect class="s-soft" x="20" y="105" width="600" height="45" rx="8"/><text x="320" y="125" text-anchor="middle" font-size="12">Em paralelo, o diagnóstico entre plataformas separa defeito de produto de</text><text x="320" y="141" text-anchor="middle" font-size="12">diferença de ambiente: newline, casing e paths</text></svg>
+<figcaption>Quatro paradas em ordem fixa, cada uma com oráculo. As diferenças de plataforma entram como controle antes de culpar a lógica.</figcaption></figure>
+
+<h4>Teoria a fundo: perguntas em ordem e as três famílias de entrada</h4>
+<p>O método (ES26-052) atravessa quatro perguntas na mesma ordem. <strong>Imports:</strong> o nome resolve para o módulo pretendido (a origem pode ser consultada com <code>importlib.util.find_spec</code>). <strong>Memória:</strong> o objeto vive onde deveria e morre quando deveria (<code>tracemalloc</code> mostra o crescimento). <strong>Entrada e saída:</strong> bytes, texto e prazos atravessam a fronteira sem perda. <strong>Concorrência:</strong> timeout e cancelamento executam cleanup sem deixar tarefa órfã. Cada parada tem oráculo: origem do módulo afirmada, crescimento reproduzido com amostra fixa, corpus preservado byte a byte, cancelamento com descarte contabilizado. Sem oráculo por parada, o diagnóstico vira passeio.</p>
+<p>O diagnóstico entre plataformas aplica o mesmo método às três diferenças que mais falsificam defeito.</p>
+<p><strong>Newline.</strong> Em modo texto, o Python converte CRLF e CR em LF na leitura por padrão (newline universal). Mesmo assim, comparações sobre bytes ou arquivos escritos por outra ferramenta podem trazer a marca antiga, então o produto normaliza na entrada para um formato interno único antes de qualquer comparação.</p>
+<p><strong>Casing.</strong> Igualdade direta quebra diante de caixa mista e de regras Unicode (<code>"Straße".casefold() == "strasse"</code>, mas <code>.lower()</code> mantém o <code>ß</code>). A normalização dobra a caixa com semântica Unicode antes de comparar, e nomes de arquivo nunca presumem sistema insensível a caixa.</p>
+<p><strong>Paths.</strong> O produto constrói caminhos com <code>pathlib</code>, nunca concatenando texto com separador literal, e o teste semeia as três famílias de entrada nos dois sistemas. O mesmo vale para o texto: o encoding padrão de abertura de arquivo depende da plataforma (a partir do Python 3.15 o modo UTF-8 passa a ser o padrão, PEP 686; até lá, no 3.14, convém explicitar <code>encoding="utf-8"</code> nas fronteiras).</p>
+<p>A concorrência fecha a aula com os oráculos herdados: cancelamento externo executa cleanup e chega ao chamador, e timeout não deixa tarefa órfã. O recorte B13-L exercita os dois em forma reduzida, com operação possuída com prazo que cancela com cleanup e descarte contabilizado, e o B14 aprofunda a distinção entre sobrecarga, timeout, cancelamento cooperativo e término de processo com o que cada um não garante.</p>
+<p class="small">Trecho conceitual: normalização entre plataformas antes de comparar (forma executável no recorte B13-L, em <code>work_intake/diagnostico.py</code>):</p>
 <pre><code>def normalizar_entrada(texto, caminho):
     # normalização conceitual do AT-041: newline, casing e paths antes da regra
     plano = texto.replace("\r\n", "\n").replace("\r", "\n")
@@ -54,32 +364,67 @@
 <tr><td>paths: separadores, raiz e nomes reservados</td><td>construir com <code>pathlib</code> e comparar pela forma normalizada</td><td>concatenação com separador literal que só monta num sistema</td></tr>
 </tbody></table>
 <div class="box"><span class="lbl">Decisão</span><p>Normalizar na entrada, decidir no formato interno, formatar na saída: nenhuma regra de domínio compara texto bruto nem monta caminho com separador literal. Quem mistura as três fases ganha um defeito que só aparece na máquina alheia.</p></div>
-<h3 id="sec-13-5-ponte-para-o-laboratorio-do-recorte-b13">13.5 Ponte para o laboratório do recorte B13 <a class="section-link" href="#sec-13-5-ponte-para-o-laboratorio-do-recorte-b13" aria-label="Link para esta seção">#</a></h3>
-<div class="box ok"><span class="lbl">Ponte para o laboratório do recorte B13</span><p>Diagnóstico em <code>work_intake</code>, plano no pacote: o contrato congelado do B13-L tem duas peças — <code>diagnostico.py</code> plano no pacote, com diagnóstico de ambiente que registra sistema operacional, runtime, origem do módulo importado e forma normalizada das entradas, fronteira que valida em runtime antes do domínio tipado, oráculo de instalação limpa fora do source tree e normalização de newline, casing e paths — e os testes dos oráculos do produto (API Python e CLI do artefato instalado sem importar o checkout, portabilidade das três famílias de entrada nos dois sistemas, com os oráculos herdados de cleanup e timeout sem órfã e o registro de commit, sistema, runtimes, versões, seeds, digests e durações). Trechos acima são conceituais e rotulados; a forma executável, com seeds, amostras e digests, fica no roteiro final do recorte. Contagens de casos, volumes e tamanhos de amostra são exemplo variável.</p></div>
-<h3 id="sec-fontes-do-b13">Fontes do B13 <a class="section-link" href="#sec-fontes-do-b13" aria-label="Link para esta seção">#</a></h3>
-<table><thead><tr><th>Fonte</th><th>Tipo e versão</th><th>Uso</th><th>Risco</th></tr></thead><tbody>
-<tr><td><a href="https://packaging.python.org/">PyPA · Packaging User Guide</a></td><td>documentação oficial do empacotamento Python</td><td>projeto declarado, build, wheel e instalação fora do checkout</td><td>médio; revalidar por release em até 90 dias</td></tr>
-<tr><td><a href="https://peps.python.org/pep-0621/">PEP 621 · Storing project metadata in pyproject.toml</a></td><td>especificação oficial</td><td>metadados do projeto no <code>pyproject.toml</code></td><td>baixo; revalidar por revisão da PEP</td></tr>
-<tr><td><a href="https://peps.python.org/pep-0518/">PEP 518 · build-system requirements</a></td><td>especificação oficial</td><td>sistema de build declarado e reproduzível</td><td>baixo; revalidar por revisão da PEP</td></tr>
-<tr><td><a href="https://peps.python.org/pep-0517/">PEP 517 · build backend interface</a></td><td>especificação oficial</td><td>interface entre frontend de build e backend; wheel como artefato</td><td>baixo; revalidar por revisão da PEP</td></tr>
-<tr><td><a href="https://docs.python.org/3/reference/import-system.html">Python · The import system</a></td><td>documentação oficial, release 3.14</td><td>resolução de imports e import acidental do checkout</td><td>baixo; revalidar por release</td></tr>
-<tr><td><a href="https://docs.python.org/3/library/pathlib.html">Python · pathlib</a></td><td>documentação oficial, release 3.14</td><td>construção e normalização de paths cross-platform</td><td>baixo; revalidar por release</td></tr>
-<tr><td><a href="https://docs.python.org/3/library/stdtypes.html">Python · Text sequence types</a></td><td>documentação oficial, release 3.14</td><td>newline universal e dobra de caixa Unicode antes de comparar</td><td>baixo; revalidar por release</td></tr>
+
+<h4>Quando não usar</h4>
+<p>A normalização completa é exagero num produto que roda sempre no mesmo sistema, com entrada sob seu controle. Ela paga quando o dado ou o código atravessa máquinas, sistemas ou ferramentas que você não controla. O método de quatro paradas, por outro lado, serve em qualquer depuração.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Dê-me um trecho de Python de 15 linhas que compara nomes de arquivo e lê um texto
+e que funciona no Linux e falha no Windows, sem dizer onde está o defeito. Eu
+vou diagnosticar. Só depois mostre a causa (newline, casing, path ou encoding) e
+a correção.</code></pre>
+<p><strong>Como conferir:</strong> tente reproduzir a falha: se não tiver o outro sistema, simule com <code>PureWindowsPath</code> e com texto contendo <code>"\r\n"</code>. Armadilha: casos em que a falha descrita não ocorre de fato.</p>
+<pre><code>Meu diagnóstico de um bug de plataforma foi: [descreva]. Critique pelo método de
+quatro paradas (imports, memória, entrada e saída, concorrência): que evidência
+eu deixei de coletar antes de concluir, e que oráculo confirmaria a causa?</code></pre>
+<p><strong>Como conferir:</strong> a crítica boa aponta uma evidência faltante concreta (por exemplo, a origem do módulo ou o corpus em bytes), não aconselha "testar mais".</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Depurar é percorrer imports, memória, entrada e saída e concorrência, com oráculo em cada parada.</li>
+<li>Newline, casing e paths se normalizam na entrada, nunca na regra.</li>
+<li>Use <code>pathlib</code>, <code>casefold</code> e encoding explícito.</li>
+<li>Cancelamento e timeout exigem cleanup contabilizado (aprofundado no B14).</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Depurar com método</td><td>Perguntas em ordem fixa com evidência por parada</td><td>Diagnóstico</td></tr>
+<tr><td>Newline</td><td>Marca de fim de linha (LF, CRLF, CR)</td><td>Arquivos de texto</td></tr>
+<tr><td>Dobra de caixa</td><td>Comparação sem caixa, com regras Unicode (<code>casefold</code>)</td><td>Comparação de texto</td></tr>
+<tr><td>Path</td><td>Caminho de arquivo; varia entre sistemas</td><td><code>pathlib</code></td></tr>
+<tr><td>Tarefa órfã</td><td>Tarefa que sobrevive ao prazo ou ao cancelamento do dono</td><td>Concorrência</td></tr>
 </tbody></table>
-<div class="box ok"><span class="lbl">Síntese do B13</span><ul><li>Escolha idiomática decidida por responsabilidade, legibilidade e custo medido no volume real, nunca por gosto (ES26-049).</li><li>Fronteira que valida em runtime, domínio que tipa com verificador estrito; coerção, construção sem validador e mutação pós-validação com limites declarados (ES26-050).</li><li>Produto declarado em <code>pyproject.toml</code>, distribuído em wheel, executado fora do source tree com origem afirmada e CLI por ponto de entrada (ES26-051).</li><li>Depuração por imports, memória, I/O e concorrência com oráculo por parada; newline, casing e paths normalizados na entrada nos dois sistemas (ES26-052).</li><li>Recorte B13-L: <code>diagnostico.py</code> plano em <code>work_intake</code>; trechos acima conceituais, números exemplo variável.</li></ul></div>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Um teste falha só no Windows. Por onde você começa?
+<details><summary>Resposta</summary><p>Pelas diferenças de ambiente, antes da lógica: newline, casing, separador de caminho e encoding padrão. Reproduzo com corpus semeado, confirmo a origem do módulo e só então decido se o defeito é de produto ou de plataforma.</p></details></li>
+<li>Por que <code>casefold</code> e não <code>lower</code>?
+<details><summary>Resposta</summary><p><code>casefold</code> aplica a dobra de caixa Unicode, pensada para comparação (por exemplo, <code>ß</code> vira <code>ss</code>); <code>lower</code> só converte para minúsculas e não unifica esses casos.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação de <code>pathlib</code>, de tipos de texto (<code>str.casefold</code>) e PEP 686 (UTF-8 como padrão); ver a tabela "Fontes desta aula".</p>
+
+<h3 id="sec-13-5-ponte-para-o-laboratorio-do-recorte-b13">13.5 Ponte para o laboratório do recorte B13 <a class="section-link" href="#sec-13-5-ponte-para-o-laboratorio-do-recorte-b13" aria-label="Link para esta seção">#</a></h3>
+<div class="box ok"><span class="lbl">Ponte para o laboratório do recorte B13</span><p>Diagnóstico em <code>work_intake</code>, plano no pacote: o contrato congelado do B13-L tem duas peças. A primeira é <code>diagnostico.py</code> plano no pacote, com diagnóstico de ambiente que registra sistema operacional, runtime, origem do módulo importado e forma normalizada das entradas, fronteira que valida em runtime antes do domínio tipado, oráculo de instalação limpa fora do source tree e normalização de newline, casing e paths. A segunda são os testes dos oráculos do produto (API Python e CLI do artefato instalado sem importar o checkout, portabilidade das três famílias de entrada nos dois sistemas, com os oráculos herdados de cleanup e timeout sem órfã e o registro de commit, sistema, runtimes, versões, seeds, digests e durações). Trechos acima são conceituais e rotulados; a forma executável, com seeds, amostras e digests, fica no roteiro final do recorte. Contagens de casos, volumes e tamanhos de amostra são exemplo variável.</p></div>
+<div class="box ok"><span class="lbl">Síntese da aula 13</span><ul><li>Escolha idiomática decidida por responsabilidade, legibilidade e custo medido no volume real, nunca por gosto (ES26-049).</li><li>Fronteira que valida em runtime, domínio que tipa com verificador estrito; coerção, construção sem validador e mutação pós-validação com limites declarados (ES26-050).</li><li>Produto declarado em <code>pyproject.toml</code>, distribuído em wheel, executado fora do source tree com origem afirmada e CLI por ponto de entrada (ES26-051).</li><li>Depuração por imports, memória, I/O e concorrência com oráculo por parada; newline, casing e paths normalizados na entrada nos dois sistemas (ES26-052).</li><li>Recorte B13-L: <code>diagnostico.py</code> plano em <code>work_intake</code>; trechos acima conceituais, números exemplo variável.</li></ul></div>
+
 <h3 id="sec-13-6-diagnostico">13.6 Diagnóstico <a class="section-link" href="#sec-13-6-diagnostico" aria-label="Link para esta seção">#</a></h3>
 <table><thead><tr><th>Sintoma</th><th>Hipótese</th><th>Evidência</th><th>Correção</th></tr></thead><tbody>
 <tr><td>teste passa no checkout, falha instalado</td><td>import acidental do source tree</td><td>origem do módulo aponta para o checkout</td><td>fixar diretório fora do checkout e afirmar a origem instalada</td></tr>
 <tr><td>CLI instalada não existe ou abre o fonte errado</td><td>ponto de entrada ausente ou script solto fora do pacote</td><td>nome do comando ausente nos artefatos do wheel</td><td>declarar o script no projeto e redistribuir o wheel</td></tr>
 <tr><td>comparação falha só no outro sistema</td><td>newline ou casing não normalizado</td><td>corpus com CRLF/CR ou caixa mista quebra</td><td>normalizar na entrada para formato interno único</td></tr>
 <tr><td>caminho monta aqui, quebra lá</td><td>separador literal ou nome reservado</td><td>path concatenado como texto falha no outro sistema</td><td>construir com <code>pathlib</code> e comparar normalizado</td></tr>
-<tr><td>valor “tipado” viola a regra</td><td>construção sem validador ou mutação pós-validação</td><td>objeto válido no tipo, inválido na fronteira</td><td>validar na fronteira e declarar quem pode mutar e quando</td></tr>
+<tr><td>valor "tipado" viola a regra</td><td>construção sem validador ou mutação pós-validação</td><td>objeto válido no tipo, inválido na fronteira</td><td>validar na fronteira e declarar quem pode mutar e quando</td></tr>
 <tr><td>cancelamento deixa resto para trás</td><td>cleanup ausente ou tarefa sem owner</td><td>pendente sobrevive ao prazo</td><td>operação possuída com prazo, cleanup e descarte contabilizado</td></tr>
 </tbody></table>
+
 <h3 id="sec-13-7-pratica-recuperacao-e-transferencia">13.7 Prática independente, recuperação e transferência <a class="section-link" href="#sec-13-7-pratica-recuperacao-e-transferencia" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Recuperação sem consulta:</strong> diferencie source tree de produto instalado com o erro de confundir cada um; explique <code>pyproject.toml</code>, ponto de entrada e wheel com a decisão que cada peça toma; diga por que anotação sem validação na fronteira não é garantia de runtime; liste os oráculos do produto (instalação limpa, portabilidade, fronteira validada, cleanup com timeout) com o que cada um invalida quando ausente — e por que todo número desta aula permanece exemplo até ter seed e digest próprios.</p>
+<p><strong>Recuperação sem consulta:</strong> diferencie source tree de produto instalado com o erro de confundir cada um; explique <code>pyproject.toml</code>, ponto de entrada e wheel com a decisão que cada peça toma; diga por que anotação sem validação na fronteira não é garantia de runtime; liste os oráculos do produto (instalação limpa, portabilidade, fronteira validada, cleanup com timeout) com o que cada um invalida quando ausente, e por que todo número desta aula permanece exemplo até ter seed e digest próprios.</p>
 <p><strong>Prática independente:</strong> declare o pacote com metadados, pontos de entrada e build e instale o wheel fora do checkout; exercite a API e a CLI instaladas a partir de outro diretório afirmando a origem; semeie newline, casing e paths adversos e confira a normalização nos dois sistemas; provoque cancelamento e timeout e confira cleanup com descarte contabilizado.</p>
-<p><strong>Transferência:</strong> num produto que “passa no checkout” mas falha na máquina alheia, proponha a ordem de fechamento — diagnóstico de ambiente com origem afirmada, fronteira validada antes do domínio, wheel com pontos de entrada, oráculo fora do source tree, normalização cross-platform, operação possuída com prazo — mostrando qual elo cada passo religa e qual número permanece exemplo até ter gate próprio.</p>
+<p><strong>Transferência:</strong> num produto que "passa no checkout" mas falha na máquina alheia, proponha a ordem de fechamento (diagnóstico de ambiente com origem afirmada, fronteira validada antes do domínio, wheel com pontos de entrada, oráculo fora do source tree, normalização entre plataformas, operação possuída com prazo), mostrando qual elo cada passo religa e qual número permanece exemplo até ter gate próprio.</p>
 <div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
 <p class="q">O CLI funciona no Linux do dev e quebra no Windows do cliente ao ler um arquivo com acentos. Qual é a causa mais provável e a defesa?</p>
 <ol><li data-opt="a">O Python do Windows não suporta acentos.</li><li data-opt="b">Encoding padrão dependente da plataforma; a defesa é explicitar <code>encoding="utf-8"</code> (e o tratamento de newline) nas fronteiras de I/O.</li><li data-opt="c">O arquivo está corrompido por definição.</li><li data-opt="d">É preciso reinstalar o sistema.</li></ol>

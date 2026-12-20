@@ -1,14 +1,110 @@
 <h2 id="b14">Aula 14 · Compatibilidade Python: API em processo e CLI instalada decidem igual</h2>
-<p>Do B13 para cá, o produto já instala e executa fora do checkout — mas instalar não prova que os dois modos de usar o produto concordam. Esta aula fecha essa lacuna: a mesma decisão pela API Python em processo e pela CLI instalada em processo separado; reason codes e valores serializados idênticos nos dois caminhos, inclusive para entradas inválidas; corpus diferencial com casos golden que congela a equivalência; timeout, cancelamento cooperativo, sobrecarga e término de processo distinguidos por efeitos observáveis e cleanup; e troca de adapter no composition root sem tocar o consumidor. A forma executável fica no recorte B14-L do roteiro final; aqui ficam decisão, mecanismo, limite e contrato.</p>
-<div class="box"><span class="lbl">Contraste-guia</span><p>“A CLI chama a mesma função” parece garantia e é apenas intenção. Entre a chamada em processo e o comando instalado moram serialização, fronteira de validação, códigos de saída do sistema operacional e um processo separado que pode morrer sem avisar. O bloco troca a frase por mecanismo testável: o mesmo corpus percorre a API em processo e a CLI instalada fora do source tree, e a comparação acontece sobre decisão normalizada e motivo de rejeição — não sobre texto bruto da saída. Divergência é alarme: um dos dois caminhos quebrou o contrato, e o corpus registra qual.</p></div>
+
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 14
+do módulo M02A ("Compatibilidade Python: API em processo e CLI instalada decidem
+igual"): corpus diferencial com casos golden, normalização e tupla decisão-código-
+valores, reason codes, fronteira serializada, adapter e composition root, e a
+diferença entre sobrecarga, timeout, cancelamento cooperativo e término de processo.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto em Python; (3) depois de cada conceito, me dê
+um caso para eu diagnosticar ANTES de mostrar a resposta; (4) se eu errar, dê uma
+pista, não a resposta; (5) ao fim, faça 5 perguntas de entrevista e corrija com
+rubrica; (6) nunca invente fonte: se não souber, diga. Comece pelas duas perguntas.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele despejar a aula inteira de uma vez, repita a regra 2.</p>
+</div>
+
+<div class="box"><span class="lbl">Pré-requisitos desta aula</span><p>Composition root, <code>Protocol</code> e inversão de dependência: S01, aula 4. Contrato, serialização e preservação de tipos (decimal, timezone, UTF-8): aula 4 deste módulo. Fila limitada e <code>asyncio</code>: aula 6. Teste diferencial e seed: aula 8. Instalar e executar fora do checkout: aula 13. Cada ponto é retomado em uma frase onde aparece.</p></div>
+
+<p>A aula 13 deixou o produto instalado e executando fora do checkout. Instalar não prova que os dois modos de usar o produto concordam. Esta aula fecha essa lacuna: a mesma decisão pela API Python em processo e pela CLI instalada em processo separado; reason codes e valores serializados idênticos nos dois caminhos, inclusive para entradas inválidas; corpus diferencial com casos golden que congela a equivalência; timeout, cancelamento cooperativo, sobrecarga e término de processo distinguidos por efeitos observáveis e cleanup; e troca de adapter no composition root sem tocar o consumidor. A forma executável fica no recorte B14-L do roteiro final; aqui ficam decisão, mecanismo, limite e contrato.</p>
+<div class="box"><span class="lbl">Contraste-guia</span><p>“A CLI chama a mesma função” parece garantia e é apenas intenção. Entre a chamada em processo e o comando instalado moram serialização, fronteira de validação, códigos de saída do sistema operacional e um processo separado que pode morrer sem avisar. A aula troca a frase por mecanismo testável: o mesmo corpus percorre a API em processo e a CLI instalada fora do source tree, e a comparação acontece sobre decisão normalizada e motivo de rejeição, não sobre texto bruto da saída. Divergência é alarme: um dos dois caminhos quebrou o contrato, e o corpus registra qual.</p></div>
+
 <h3 id="sec-14-1-mesma-decisao-pelos-dois-caminhos">14.1 A mesma decisão pelos dois caminhos <a class="section-link" href="#sec-14-1-mesma-decisao-pelos-dois-caminhos" aria-label="Link para esta seção">#</a></h3>
-<p><strong>API em processo</strong> é a chamada de função Python no mesmo interpretador: o objeto entra, a decisão sai, sem texto no meio. <strong>CLI instalada</strong> é o ponto de entrada executado como comando do sistema operacional num processo separado: os argumentos viajam como texto (argumentos, entrada padrão), a resposta volta como texto na saída padrão e o desfecho aparece também no <strong>código de saída</strong> (<em>exit code</em>, número que o processo devolve ao sistema para dizer se terminou bem ou como falhou). Os dois caminhos precisam produzir a mesma decisão para a mesma entrada válida — é o oráculo. A comparação nunca usa a saída bruta: cada lado é normalizado para decisão canônica, orçamento, intenção, prazo e motivo antes de comparar.</p>
-<p>O instrumento é o <strong>corpus diferencial com casos golden</strong> (ES26-056). <strong>Golden</strong> é o subconjunto congelado herdado do B04: entradas com decisão conhecida que nunca mudam sem revisão explícita. Ao redor dele, entradas geradas com seed fixo ampliam a cobertura sem prometer o espaço inteiro. Cada entrada percorre os dois caminhos — API em processo, CLI instalada fora do checkout, com origem afirmada como — e o teste exige acordo total no subconjunto golden e acordo com motivo declarado no restante. Contagens de casos, seeds e tamanhos de amostra citados nesta aula são exemplo variável, válidos somente com seed, amostra e digest declarados.</p>
-<div class="box warn"><span class="lbl">Falha típica</span><p>O acordo falso mais comum é comparar texto em vez de decisão: a CLI formata um campo de um jeito, a API devolve de outro, e o teste acusa divergência onde o contrato concorda — ou, pior, o teste normaliza demais e esconde divergência real. A defesa é comparar valores normalizados pelo contrato, nunca a renderização, e manter pelo menos um caso inválido por família para provar que a normalização não apaga rejeição.</p></div>
+
+<h4>A história</h4>
+<p>Num comentário de revisão: "não precisa de teste de CLI, ela só chama <code>decidir()</code>". Dois dias depois, a mesma entrada recebe <code>expirado</code> pela API e <code>invalido</code> pela CLI. A função era a mesma. O que mudou foi o caminho até ela: a CLI recebeu texto e converteu por conta própria.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>API em processo</strong> é a chamada de função no mesmo interpretador: o objeto entra, a decisão sai. <strong>CLI instalada</strong> é o comando rodando num processo separado: argumentos e entrada padrão chegam como texto, a resposta volta como texto, e o <strong>código de saída</strong> (<em>exit code</em>, número que o processo devolve ao sistema: 0 para sucesso, outro valor para falha) resume o desfecho.</p>
+<p><strong>Oráculo</strong> é o critério que diz se o resultado está certo. Como dois caixas de supermercado: o total do mesmo carrinho tem de ser igual, e se compara o total, não o desenho do recibo. <strong>Corpus</strong> é o conjunto de entradas de teste. <strong>Golden</strong> é o subconjunto congelado, herdado da aula 4: entradas com decisão conhecida que não mudam sem revisão explícita.</p>
+
+<h4>Tentativas</h4>
+<p>Primeira: confiar na intenção ("a CLI chama a mesma função"). Quebra na fronteira, onde texto vira número, data e enum por regras que a API nunca atravessa. Segunda: duas suítes, uma por caminho. Cada uma passa, nenhuma compara, e a divergência fica invisível. A terceira é um corpus, dois caminhos e comparação depois de normalizar: cada resultado vira decisão canônica, orçamento, intenção, prazo e motivo, com origem afirmada (aula 13).</p>
+<figure><svg viewBox="0 0 680 170" role="img" aria-label="Um corpus percorre os dois caminhos, é normalizado e comparado"><title>Corpus, dois caminhos, normalização e comparação</title>
+<rect class="s-box" x="20" y="61" width="110" height="48" rx="8"/><text x="75" y="90" text-anchor="middle" font-size="13">Corpus</text>
+<rect class="s-soft" x="190" y="12" width="150" height="44" rx="8"/><text x="265" y="39" text-anchor="middle" font-size="13">API em processo</text>
+<rect class="s-soft" x="190" y="114" width="150" height="44" rx="8"/><text x="265" y="141" text-anchor="middle" font-size="13">CLI instalada</text>
+<rect class="s-box" x="395" y="61" width="110" height="48" rx="8"/><text x="450" y="90" text-anchor="middle" font-size="13">Normaliza</text>
+<rect class="s-soft" x="550" y="51" width="110" height="68" rx="8" stroke-width="2.4"/><text x="605" y="76" text-anchor="middle" font-size="12">compara</text><text x="605" y="92" text-anchor="middle" font-size="11">decisão, código,</text><text x="605" y="107" text-anchor="middle" font-size="11">valores</text>
+<path class="s-line" d="M130 80L190 38M130 90L190 136M340 36L395 76M340 136L395 94M505 85H550" fill="none" stroke-width="1.6"/></svg>
+<figcaption>As duas pontas recebem as mesmas entradas e só se encontram depois da normalização.</figcaption></figure>
+
+<h4>Teoria a fundo: o que a comparação prova e o que não prova</h4>
+<p>A comparação é uma tupla: decisão, reason code, valores. No golden o acordo é total. Nos casos gerados por <strong>seed</strong> (semente fixa de um gerador pseudoaleatório, que repete a mesma sequência a cada execução) o acordo vem com motivo e seed registrados. Contagens, seeds e amostras desta aula são exemplo variável, válidos só com seed, amostra e digest declarados.</p>
+<p>Dois caminhos podem concordar no erro. Por isso o golden traz decisão conhecida de antemão, um oráculo independente, e o diferencial cobre o resto. O risco oposto é normalizar demais e apagar a rejeição: a defesa é manter ao menos um caso inválido por família.</p>
+<div class="box warn"><span class="lbl">Falha típica</span><p>O acordo falso mais comum é comparar texto em vez de decisão: a CLI formata um campo de um jeito, a API devolve de outro, e o teste acusa divergência onde o contrato concorda, ou, pior, normaliza demais e esconde divergência real. A defesa é comparar valores normalizados pelo contrato, nunca a renderização, e manter pelo menos um caso inválido por família para provar que a normalização não apaga rejeição.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Com um único caminho de entrada não há o que comparar: o golden basta.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique, com 20 linhas de Python, por que comparar a saída bruta de uma CLI com o
+retorno de uma função dá falso alarme, e qual tupla comparar no lugar.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta separa renderização (espaços, ordem de chaves) de valor. Desconfie se a tupla incluir texto formatado.</p>
+<pre><code>Invente 6 entradas para um validador de orçamento, 2 inválidas e 1 em que API e CLI
+poderiam discordar por coerção de texto. Não diga qual. Eu aponto e você corrige.</code></pre>
+<p><strong>Como conferir:</strong> a entrada de discórdia envolve texto virando número ou data. Se só vierem entradas válidas, falta o caso que prova que a normalização não apaga rejeição.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Compara-se decisão, código e valores depois de normalizar; golden dá o oráculo, a seed declarada reproduz os gerados.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Código de saída</td><td>Número que o processo devolve ao sistema</td><td>Caminho da CLI</td></tr>
+<tr><td>Golden</td><td>Entradas congeladas com decisão conhecida</td><td>Oráculo do corpus</td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que suítes separadas para API e CLI não bastam?
+<details><summary>Resposta</summary><p>Ninguém roda a mesma entrada pelos dois lados, e a divergência vive na fronteira (coerção, texto, código de saída). O corpus compartilhado com comparação normalizada torna "decidem igual" verificável.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>W. M. McKeeman, "Differential Testing for Software", Digital Technical Journal, 1998: compara duas implementações sobre as mesmas entradas. <em>Fonte original; não aberta nesta sessão, verificação pendente.</em></p>
+
 <h3 id="sec-14-2-valores-e-erros-identicos-inclusive-invalidos">14.2 Valores e erros idênticos, inclusive nos inválidos <a class="section-link" href="#sec-14-2-valores-e-erros-identicos-inclusive-invalidos" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Atravessar a fronteira serializada</strong> (ES26-053) significa converter o objeto Python em representação transportável — no recorte, JSON em texto — e reconstruir do outro lado sem perder nem inventar significado. O oráculo exige que <strong>reason codes</strong> (códigos curtos e estáveis que nomeiam o motivo da decisão ou da rejeição) e valores serializados coincidam entre chamada em processo e CLI instalada. A exigência cobre entradas inválidas: o inválido não pode ser “aceito de um lado e recusado do outro”, nem recusado com motivos diferentes. Uma entrada sem prazo expira com o mesmo código nos dois caminhos; um orçamento malformado recebe a mesma rejeição tipada nos dois.</p>
-<p>A preservação de tipos do B04 continua valendo como herança: decimal, timezone, UTF-8 e enums preservam semântica (já forte no slice local). O B14 não re-prova essa preservação isolada; ele exige que os dois caminhos a preservem <em>do mesmo jeito</em>. A divergência clássica que o corpus caça: a CLI coage texto em número na fronteira enquanto a API recebe o objeto já tipado — e cada lado aceita um universo diferente de entradas sem que ninguém tenha declarado a coerção.</p>
-<p class="small">Trecho conceitual — comparação diferencial sobre valores normalizados (forma executável no recorte B14-L):</p>
+
+<h4>A história</h4>
+<p>Duas execuções da mesma entrada, uma data sem prazo, saída de exemplo variável:</p>
+<pre><code>api  -> decisao=rejeitada codigo=PRAZO_AUSENTE
+cli  -> decisao=expirada  codigo=PRAZO_EXPIRADO   (exit 0)</code></pre>
+<p>Cada linha é razoável sozinha. Juntas, mostram que o chamador receberia um motivo diferente conforme o caminho que escolheu, e que o registro de auditoria diria duas coisas.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Serializar</strong> é converter o objeto Python em representação transportável, no recorte JSON em texto, e reconstruí-lo do outro lado sem perder nem inventar significado. Como embalar uma mudança em caixas e conferir, ao abrir, que nada se quebrou. <strong>Reason code</strong> é um código curto e estável que nomeia o motivo de uma decisão ou rejeição; o texto da mensagem pode mudar, o código não. <strong>Coerção</strong> é a conversão automática de um tipo em outro, como o texto <code>"10"</code> virando número.</p>
+
+<h4>Tentativas</h4>
+<p>Primeira: exigir identidade só nas entradas válidas. O inválido passa a ser aceito de um lado e recusado do outro, ou recusado com motivos diferentes, e é justamente o inválido que a CLI recebe de um usuário real. Segunda: comparar a mensagem de erro. Quebra a cada reformulação de texto. A certa é comparar o reason code e o valor serializado, nos dois caminhos e nas duas categorias de entrada.</p>
+<figure><svg viewBox="0 0 700 170" role="img" aria-label="Dois caminhos até a decisão, com coerção só na CLI"><title>Coerção declarada só de um lado da fronteira</title>
+<rect class="s-box" x="20" y="20" width="120" height="44" rx="8"/><text x="80" y="47" text-anchor="middle" font-size="12">objeto tipado</text>
+<rect class="s-soft" x="300" y="20" width="110" height="44" rx="8"/><text x="355" y="47" text-anchor="middle" font-size="12">validação</text>
+<rect class="s-box" x="450" y="20" width="160" height="44" rx="8"/><text x="530" y="47" text-anchor="middle" font-size="12">decisão e código</text>
+<rect class="s-box" x="20" y="106" width="120" height="44" rx="8"/><text x="80" y="133" text-anchor="middle" font-size="12">texto (JSON)</text>
+<rect class="s-soft" x="170" y="106" width="110" height="44" rx="8" stroke-width="2.4"/><text x="225" y="133" text-anchor="middle" font-size="12">coerção</text>
+<rect class="s-soft" x="300" y="106" width="110" height="44" rx="8"/><text x="355" y="133" text-anchor="middle" font-size="12">validação</text>
+<rect class="s-box" x="450" y="106" width="160" height="44" rx="8"/><text x="530" y="133" text-anchor="middle" font-size="12">decisão e código</text>
+<path class="s-line" d="M140 42H300M410 42H450M140 128H170M280 128H300M410 128H450M630 64V106" fill="none" stroke-width="1.6"/><text x="640" y="90" font-size="11">iguais?</text></svg>
+<figcaption>A API não passa pela coerção; se ela decide em silêncio, cada lado aceita um universo de entradas diferente.</figcaption></figure>
+
+<h4>Teoria a fundo: a fronteira como fonte de divergência</h4>
+<p>A preservação de tipos da aula 4 (decimal, timezone, UTF-8, enums) continua valendo como herança e não é re-provada aqui. O que esta aula exige é que os dois caminhos a preservem do mesmo jeito. A divergência clássica: a CLI coage texto em número na fronteira, enquanto a API recebe o objeto já tipado, e ninguém declarou a coerção.</p>
+<p>O oráculo cobre os inválidos porque eles são a entrada mais sensível à fronteira: uma entrada sem prazo expira com o mesmo código nos dois caminhos, e um orçamento malformado recebe a mesma rejeição tipada nos dois.</p>
+<p class="small">Trecho conceitual: comparação diferencial sobre valores normalizados (forma executável no recorte B14-L):</p>
 <pre><code>def comparar_caminhos(entradas, api_em_processo, cli_instalada):
     # comparação conceitual do AT-006/010: normaliza antes de comparar, inclui inválidos
     for entrada in entradas:
@@ -16,37 +112,171 @@
         b = cli_instalada.decidir(entrada).normalizada()
         assert (a.decisao, a.codigo, a.valores) == (b.decisao, b.codigo, b.valores)</code></pre>
 <div class="box"><span class="lbl">Decisão</span><p>Normalizar pelo contrato, comparar por tupla decisão–código–valores: acordo total nos golden, desacordo com motivo declarado e seed nos gerados. Saída bruta, formatação e ordem de chaves ficam fora da comparação; reason code e valor serializado ficam dentro, inclusive no caminho de erro.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Reason code estável é custo: cada código vira contrato. Em erros internos que ninguém trata por código, uma exceção com mensagem basta.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Mostre em Python um caso em que a CLI coage "10,50" para Decimal e a API recebe o
+Decimal já pronto, e como as duas aceitam entradas diferentes sem querer.</code></pre>
+<p><strong>Como conferir:</strong> a resposta deve mostrar um valor que um caminho aceita e o outro recusa. Desconfie de exemplos que só mudam a formatação.</p>
+<pre><code>Segue meu mapa de erros (reason code para exit code). Aponte códigos ambíguos, dois
+motivos com o mesmo código e entradas inválidas que não têm código. [cole]</code></pre>
+<p><strong>Como conferir:</strong> cada problema apontado deve citar a linha do mapa. Se a IA propor trocar códigos já publicados sem avisar da quebra de contrato, descarte.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Reason code e valor serializado coincidem nos dois caminhos, nos válidos e nos inválidos.</li>
+<li>A coerção na fronteira é a fonte clássica de divergência e precisa ser declarada.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Serializar</td><td>Objeto Python vira texto transportável (JSON)</td><td>Fronteira da CLI</td></tr>
+<tr><td>Reason code</td><td>Código estável do motivo da decisão</td><td>Tupla comparada</td></tr>
+<tr><td>Coerção</td><td>Conversão automática de tipo</td><td>Entrada da CLI</td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que os inválidos entram no acordo entre API e CLI?
+<details><summary>Resposta</summary><p>Porque são os mais sensíveis à fronteira: uma validação ausente ou uma coerção diferente faz um lado aceitar o que o outro recusa, ou recusar com outro motivo. Sem eles, a normalização pode esconder a rejeição.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>RFC 9457, "Problem Details for HTTP APIs": formato de erro interoperável com tipo estável, como contraste para o reason code. <em>Fonte normativa; não aberta nesta sessão, verificação pendente. Documentação do módulo <code>json</code> (docs.python.org) também não aberta.</em></p>
+
 <h3 id="sec-14-3-trocar-adapter-sem-tocar-o-consumidor">14.3 Trocar o adapter sem tocar o consumidor <a class="section-link" href="#sec-14-3-trocar-adapter-sem-tocar-o-consumidor" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Adapter</strong> é a peça que traduz o contrato interno para o mundo externo — um avaliador, um leitor de arquivo, um provedor. O <strong>consumidor</strong> enxerga somente o contrato, declarado como <code>Protocol</code>: um tipo que descreve métodos esperados sem prender a implementação. O <strong>composition root</strong> é o único ponto autorizado a escolher qual implementação concreta atende cada contrato e a ligá-las na inicialização. Trocar o adapter no composition root (ES26-054) significa substituir a implementação — avaliador fake por record-replay, por exemplo — sem alterar uma linha do consumidor, da política ou da CLI: o corpus diferencial continua verde porque o contrato não se moveu.</p>
-<p>O limite é comportamental, não nominal: adapter que fortalece precondição (recusa entrada que o contrato promete aceitar) ou altera semântica (muda a decisão para a mesma entrada) falha no teste de contrato mesmo tipando corretamente. Por isso a troca vem acompanhada do mesmo corpus: a suíte comportamental única passa no fake e no substituto, e qualquer divergência aponta para o adapter, nunca para o consumidor.</p>
-<p class="small">Trecho conceitual — ligação única no composition root (forma executável no recorte B14-L):</p>
+
+<h4>A história</h4>
+<p>Quem viaja leva um adaptador de tomada. A tomada muda de país, o carregador não, e ninguém o reabre para trocar o plugue. O avaliador de regras também vai mudar (fake no teste, record-replay depois, provedor real mais tarde), e a política que o usa não deveria ser reaberta a cada troca.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Adapter</strong> é a peça que traduz o contrato interno para o mundo externo: um avaliador, um leitor de arquivo, um provedor. O <strong>consumidor</strong> é o código que usa o adapter e enxerga somente o contrato, declarado como <code>Protocol</code>, um tipo que descreve os métodos esperados sem prender a implementação (visto no S01, aula 4). O <strong>composition root</strong> é o único ponto autorizado a escolher qual implementação concreta atende cada contrato e a ligá-las na inicialização.</p>
+
+<h4>Tentativas</h4>
+<p>Primeira: o consumidor importa a classe concreta. Trocar a implementação exige editar o consumidor, e a política, a CLI e a API herdam a mudança. Segunda: <code>if</code> por ambiente no consumidor, que passa a conhecer todas as implementações. A certa é ligar tudo uma vez, na raiz, contra o <code>Protocol</code>, e provar a troca com a mesma suíte.</p>
+<figure><svg viewBox="0 0 720 190" role="img" aria-label="Composition root escolhe o adapter que atende o Protocol usado pelo consumidor"><title>Composition root escolhe o adapter; o consumidor só conhece o Protocol</title>
+<rect class="s-box" x="20" y="88" width="140" height="44" rx="8"/><text x="90" y="115" text-anchor="middle" font-size="13">Consumidor</text>
+<rect class="s-soft" x="230" y="88" width="160" height="44" rx="8" stroke-width="2.4"/><text x="310" y="115" text-anchor="middle" font-size="13">Protocol</text>
+<rect class="s-soft" x="480" y="8" width="150" height="34" rx="8"/><text x="555" y="30" text-anchor="middle" font-size="12">composition root</text>
+<rect class="s-soft" x="480" y="64" width="150" height="40" rx="8"/><text x="555" y="89" text-anchor="middle" font-size="12">adapter fake</text>
+<rect class="s-soft" x="480" y="124" width="150" height="40" rx="8"/><text x="555" y="149" text-anchor="middle" font-size="12">record-replay</text>
+<path class="s-line" d="M160 110H230M480 84L390 105M480 144L390 115" fill="none" stroke-width="1.6"/>
+<path class="s-line" d="M630 25H655V144H630" fill="none" stroke-width="1.4" stroke-dasharray="4 3"/><text x="661" y="90" font-size="11">só aqui</text>
+<text x="90" y="156" text-anchor="middle" font-size="11">não importa concreto</text></svg>
+<figcaption>Trocar o adapter é mudar uma ligação na raiz. O consumidor e o Protocol ficam onde estão.</figcaption></figure>
+
+<h4>Teoria a fundo: o limite é comportamental</h4>
+<p class="small">Trecho conceitual: ligação única no composition root (forma executável no recorte B14-L):</p>
 <pre><code>def compor(avaliador):
     # composition root conceitual (ES26-054): consumidor recebe contrato, nunca concreto
     politica = Politica(avaliador=avaliador)
     return (ApiEmProcesso(politica), CliInstalada(politica))</code></pre>
-<div class="box warn"><span class="lbl">Limite</span><p>Não existe ponte .NET nesta aula. Sem runtime .NET instalado no recorte, qualquer comparação com outra linguagem seria declaração sem oráculo. Uma ponte com outra stack, se existir um dia, é trilha externa com corpus e ambiente próprios — o B14 não cria adapter .NET, não exige outra linguagem e não transfere aprovação para ela.</p></div>
+<p>Trocar o adapter no composition root (ES26-054) substitui a implementação sem alterar uma linha do consumidor, da política ou da CLI: o corpus continua verde porque o contrato não se moveu. O limite é comportamental, não nominal. Um adapter que fortalece a precondição (recusa entrada que o contrato promete aceitar) ou altera a semântica (muda a decisão para a mesma entrada) falha no teste de contrato mesmo tipando corretamente. Por isso a troca vem com o mesmo corpus: a suíte comportamental única passa no fake e no substituto, e qualquer divergência aponta para o adapter, nunca para o consumidor.</p>
+<div class="box warn"><span class="lbl">Limite</span><p>Não existe ponte .NET nesta aula. Sem runtime .NET instalado no recorte, qualquer comparação com outra linguagem seria declaração sem oráculo. Uma ponte com outra stack, se existir um dia, é trilha externa com corpus e ambiente próprios: esta aula não cria adapter .NET, não exige outra linguagem e não transfere aprovação para ela.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Uma só implementação, sem troca nem fake no teste, dispensa o <code>Protocol</code>.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Escreva um Protocol de 3 métodos para um avaliador de regras, dois adapters (um fake e
+um que lê JSON) e um compor() que escolhe entre eles. O consumidor não pode importar
+nenhum adapter.</code></pre>
+<p><strong>Como conferir:</strong> procure <code>import</code> de adapter dentro do consumidor; se existir, a resposta falhou. Rode o mesmo teste nos dois adapters.</p>
+<pre><code>Dê um adapter que passa no mypy e quebra o contrato por mudar a decisão de uma
+entrada. Não diga como. Eu escrevo o teste que o pega.</code></pre>
+<p><strong>Como conferir:</strong> o defeito deve ser de comportamento (precondição mais forte ou decisão diferente), não de tipo. Se o mypy o pega, o exemplo não ilustra o limite.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Só o composition root conhece os concretos; a troca é segura enquanto a mesma suíte passa; tipar não basta.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Adapter</td><td>Traduz o contrato interno para o mundo externo</td><td>Avaliador fake, record-replay</td></tr>
+<tr><td>Protocol</td><td>Tipo que descreve métodos esperados</td><td>Contrato do consumidor</td></tr>
+<tr><td>Composition root</td><td>Ponto único que liga implementações</td><td>Função <code>compor</code></td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Um adapter novo passa no mypy e quebra a CLI. Onde procura?
+<details><summary>Resposta</summary><p>No comportamento: precondição fortalecida ou decisão alterada para a mesma entrada. Roda o corpus nele; a divergência aponta o adapter, não o consumidor.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>PEP 544, "Protocols: Structural subtyping (static duck typing)": a especificação do <code>Protocol</code>. <em>Fonte oficial; página aberta em peps.python.org em 20/12/2026; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
 <h3 id="sec-14-4-sobrecarga-timeout-cancelamento-e-morte-de-processo">14.4 Sobrecarga, timeout, cancelamento cooperativo e morte de processo <a class="section-link" href="#sec-14-4-sobrecarga-timeout-cancelamento-e-morte-de-processo" aria-label="Link para esta seção">#</a></h3>
-<p>Quatro eventos parecem “a operação não terminou” e têm efeitos observáveis diferentes (ES26-055). <strong>Sobrecarga</strong> é recusa na admissão: a fila limitada devolve resultado explícito e a tarefa nem nasce — processo vivo, nada para limpar. <strong>Timeout</strong> é prazo estourado numa operação já admitida: a operação possuída é cancelada, o cleanup executa e o descarte é contabilizado, sem tarefa órfã. <strong>Cancelamento cooperativo</strong> é pedido externo que só efetiva em ponto de verificação: o código precisa alcançar o ponto, executar o <code>finally</code> e propagar o cancelamento ao chamador. <strong>Término de processo</strong> é o sistema operacional encerrando o processo da CLI: sem ponto de verificação, sem <code>finally</code> garantido, sem flush garantido.</p>
+
+<h4>A história</h4>
+<p>Pergunta de entrevista: "o job estourou o prazo e, mesmo assim, o arquivo de saída ficou pela metade. O que aconteceu?". A resposta ruim é "deu timeout". A boa pergunta de volta é: o prazo cancelou uma tarefa num ponto de verificação, ou o processo foi encerrado de fora? Os dois parecem "não terminou" e deixam rastros opostos (ES26-055).</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Fila limitada</strong> é uma fila com capacidade máxima (aula 6): quando enche, recusa em vez de aceitar sem fim. <strong>Admissão</strong> é o momento em que o sistema decide aceitar ou recusar uma tarefa. <strong>Ponto de verificação</strong> é o lugar do código onde um pedido de cancelamento pode ser entregue; em <code>asyncio</code>, é um <code>await</code>, onde a tarefa recebe <code>CancelledError</code>. <strong>Cleanup</strong> é a limpeza que o código garante ao sair, normalmente num <code>finally</code>. Num restaurante: lotação cheia é recusa na porta, prazo do cliente libera e limpa a mesa, queda de luz não limpa nada.</p>
+
+<h4>Tentativas</h4>
+<p>Primeira: tratar tudo como timeout. A fila cheia vira "lento", e a capacidade nunca é diagnosticada. Segunda: assumir que cancelar sempre limpa. Só vale onde o ponto de verificação é alcançado: código bloqueante ou limitado por CPU não responde ao pedido. A certa é nomear quatro eventos pelo efeito observável.</p>
+<figure><svg viewBox="0 0 600 200" role="img" aria-label="Onde cada evento atua na vida de uma tarefa"><title>Sobrecarga na admissão, timeout e cancelamento na execução, término em todo o processo</title>
+<rect class="s-box" x="20" y="60" width="130" height="46" rx="8"/><text x="85" y="88" text-anchor="middle" font-size="13">Admissão</text>
+<rect class="s-soft" x="210" y="60" width="170" height="46" rx="8"/><text x="295" y="88" text-anchor="middle" font-size="13">Execução</text>
+<rect class="s-box" x="440" y="60" width="120" height="46" rx="8"/><text x="500" y="88" text-anchor="middle" font-size="13">Resultado</text>
+<path class="s-line" d="M150 83H210M380 83H440" fill="none" stroke-width="1.6"/>
+<text x="85" y="40" text-anchor="middle" font-size="12">sobrecarga: recusa</text><text x="295" y="40" text-anchor="middle" font-size="12">timeout, cancelamento</text>
+<text x="295" y="132" text-anchor="middle" font-size="11">finally roda se há ponto de verificação</text>
+<path class="s-line" d="M20 160H560" fill="none" stroke-width="1.6"/><text x="290" y="184" text-anchor="middle" font-size="12">término do processo: sem finally, sem flush</text></svg>
+<figcaption>Sobrecarga age antes de a tarefa existir. Timeout e cancelamento agem durante. O término do processo corta tudo.</figcaption></figure>
+
+<h4>Teoria a fundo: quatro eventos, quatro efeitos</h4>
+<p><strong>Sobrecarga</strong> é recusa na admissão: a tarefa nem nasce, o processo segue vivo, nada a limpar. <strong>Timeout</strong> é prazo estourado numa operação já admitida: a operação possuída é cancelada, o cleanup executa e o descarte é contabilizado, sem tarefa órfã. <strong>Cancelamento cooperativo</strong> é pedido externo que só efetiva num ponto de verificação: o código precisa alcançá-lo, executar o <code>finally</code> e propagar o cancelamento ao chamador. <strong>Término de processo</strong> é o sistema operacional encerrando a CLI: sem ponto de verificação, sem <code>finally</code> garantido, sem flush garantido.</p>
 <table><thead><tr><th>Evento</th><th>Efeito observável</th><th>O que o cleanup garante</th></tr></thead><tbody>
 <tr><td>sobrecarga na admissão</td><td>recusa explícita com motivo de capacidade; processo segue vivo</td><td>nada para limpar: a tarefa não foi criada e a fila segue limitada</td></tr>
 <tr><td>timeout da operação</td><td>operação possuída cancelada dentro do prazo; sem órfã</td><td>cleanup executa e descarte é contabilizado nos dois caminhos</td></tr>
 <tr><td>cancelamento cooperativo</td><td>pedido externo propaga ao chamador após os pontos de verificação</td><td><code>finally</code> executa onde o ponto foi alcançado; fora dele, nada é prometido</td></tr>
 <tr><td>término do processo da CLI</td><td>código de saída anormal; resposta pode nunca chegar</td><td>nenhuma garantia: <code>finally</code>, flush e escrita parcial podem não acontecer</td></tr>
 </tbody></table>
-<p>O teste demonstra os três primeiros nos dois caminhos com cleanup observado e declara explicitamente o quarto como não-garantia: encerrar o processo não é cancelamento com cleanup, é perda de efeito com código de saída. O corpus diferencial registra qual evento cada entrada provoca para que sobrecarga nunca seja lida como timeout, nem morte de processo como “cancelamento lento”.</p>
+<p>O teste demonstra os três primeiros nos dois caminhos com cleanup observado e declara o quarto como não-garantia: encerrar o processo não é cancelamento com cleanup, é perda de efeito com código de saída (em POSIX, <code>subprocess</code> informa <code>returncode</code> negativo quando o filho morre por sinal). O corpus registra qual evento cada entrada provoca, para que sobrecarga nunca seja lida como timeout, nem morte de processo como "cancelamento lento".</p>
+
+<h4>Quando não usar</h4>
+<p>Num script curto, sem fila nem prazo, a distinção não paga.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Escreva em asyncio uma tarefa com timeout e finally que registra o descarte, e uma
+variante que ignora o cancelamento por não ter nenhum await. Mostre o que cada uma
+imprime.</code></pre>
+<p><strong>Como conferir:</strong> a segunda variante não pode ser interrompida pelo timeout. Rode as duas.</p>
+<pre><code>Para cada situação, diga qual dos quatro eventos é e o que posso garantir de cleanup:
+(a) fila cheia recusa; (b) prazo de 2s estoura; (c) kill -9 na CLI; (d) Ctrl-C num loop
+com await. Eu respondo primeiro.</code></pre>
+<p><strong>Como conferir:</strong> (c) não tem garantia nenhuma. Se a IA prometer <code>finally</code> ali, a resposta está errada.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Quatro eventos, quatro efeitos: recusa, timeout, cancelamento no ponto, perda de efeito.</li>
+<li>Término de processo não é cancelamento: a garantia de cleanup acaba.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Admissão</td><td>Decisão de aceitar ou recusar a tarefa</td><td>Fila limitada</td></tr>
+<tr><td>Ponto de verificação</td><td>Onde o cancelamento é entregue (<code>await</code>)</td><td>Tarefa asyncio</td></tr>
+<tr><td>Cleanup</td><td>Limpeza garantida ao sair, em <code>finally</code></td><td>Timeout e cancelamento</td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O job tem timeout e, ainda assim, o arquivo ficou pela metade. Por quê?
+<details><summary>Resposta</summary><p>Ou o processo foi encerrado de fora (sem <code>finally</code> nem flush), ou o código nunca alcançou um ponto de verificação. O remédio é retomada segura, não mais timeout.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Documentação oficial do <code>asyncio</code>, "Coroutines and Tasks" (docs.python.org/3.14): timeouts e cancelamento de tarefas. <em>Fonte oficial; não aberta nesta sessão, verificação pendente.</em></p>
+
 <h3 id="sec-14-5-ponte-para-o-laboratorio-do-recorte-b14">14.5 Ponte para o laboratório do recorte B14 <a class="section-link" href="#sec-14-5-ponte-para-o-laboratorio-do-recorte-b14" aria-label="Link para esta seção">#</a></h3>
 <div class="box ok"><span class="lbl">Ponte para o laboratório do recorte B14</span><p>Compatibilidade em <code>work_intake</code>, plano no pacote: o contrato congelado do B14-L tem o corpus diferencial golden mais gerados percorrendo a API em processo e a CLI instalada fora do source tree com origem afirmada, os testes dos oráculos de mesma decisão em fixture válida, reason codes e valores serializados idênticos incluindo inválidos (com a preservação herdada do B04), recusa por capacidade, timeout e cancelamento cooperativo com resultados distintos, cleanup observado e não-garantia de término de processo declarada, e a instalação limpa exercida pelos dois caminhos com troca de adapter no composition root sem tocar o consumidor. Trechos acima são conceituais e rotulados; a forma executável, com seeds, amostras e digests, fica no roteiro final do recorte. Contagens de casos, volumes e tamanhos de amostra são exemplo variável.</p></div>
-<h3 id="sec-fontes-do-b14">Fontes do B14 <a class="section-link" href="#sec-fontes-do-b14" aria-label="Link para esta seção">#</a></h3>
-<table><thead><tr><th>Fonte</th><th>Tipo e versão</th><th>Uso</th><th>Risco</th></tr></thead><tbody>
-<tr><td><a href="https://docs.python.org/3.14/library/argparse.html">Python · argparse</a></td><td>documentação oficial, release 3.14</td><td>CLI instalada: argumentos, saída e código de saída por caminho</td><td>baixo; revalidar por release</td></tr>
-<tr><td><a href="https://docs.python.org/3.14/library/json.html">Python · json</a></td><td>documentação oficial, release 3.14</td><td>fronteira serializada entre objeto Python e texto da CLI</td><td>baixo; revalidar por release</td></tr>
-<tr><td><a href="https://docs.python.org/3.14/library/subprocess.html">Python · subprocess</a></td><td>documentação oficial, release 3.14</td><td>CLI em processo separado: saída, erro e término sem garantia de cleanup</td><td>baixo; revalidar por release</td></tr>
-<tr><td><a href="https://docs.python.org/3.14/library/asyncio-task.html">Python · asyncio tasks e cancelamento</a></td><td>documentação oficial, release 3.14</td><td>timeout, cancelamento cooperativo, pontos de verificação e cleanup</td><td>baixo; revalidar por release</td></tr>
-<tr><td><a href="https://peps.python.org/pep-0544/">PEP 544 · Protocols</a></td><td>especificação oficial</td><td>contrato do consumidor e troca de adapter no composition root</td><td>baixo; revalidar por revisão da PEP</td></tr>
-<tr><td><a href="https://json-schema.org/draft/2020-12">JSON Schema 2020-12</a></td><td>especificação aberta</td><td>contrato e evolução da representação que atravessa os dois caminhos</td><td>médio; revalidar em até 90 dias quando ativo</td></tr>
-<tr><td><a href="https://www.rfc-editor.org/rfc/rfc9457.html">RFC 9457 · Problem Details</a></td><td>normativa</td><td>contraste para erro interoperável com motivo tipado nos dois caminhos</td><td>baixo; revalidar por RFC</td></tr>
-</tbody></table>
-<div class="box ok"><span class="lbl">Síntese do B14</span><ul><li>Mesma decisão pela API em processo e pela CLI instalada fora do checkout, comparada sobre valores normalizados no corpus diferencial golden mais gerados (ES26-056).</li><li>Reason codes e valores serializados idênticos nos dois caminhos, inclusive para entradas inválidas; preservação de tipos herdada do B04 exigida do mesmo jeito nos dois lados (ES26-053).</li><li>Adapter substituído no composition root sem alterar consumidor, política ou CLI, com a mesma suíte comportamental verde nos dois (ES26-054).</li><li>Sobrecarga, timeout e cancelamento cooperativo com resultados distintos e cleanup observado; término de processo declarado como não-garantia de cleanup (ES26-055).</li><li>Instalação limpa exercida pelos dois caminhos com origem afirmada; sem adapter .NET — ponte com outra stack é trilha externa.</li><li>Recorte B14-L: corpus diferencial mais testes dos dois caminhos; trechos acima conceituais, números exemplo variável.</li></ul></div>
+<div class="box ok"><span class="lbl">Síntese da aula 14</span><ul><li>Mesma decisão pela API em processo e pela CLI instalada fora do checkout, comparada sobre valores normalizados no corpus diferencial golden mais gerados (ES26-056).</li><li>Reason codes e valores serializados idênticos nos dois caminhos, inclusive para entradas inválidas; preservação de tipos herdada do B04 exigida do mesmo jeito nos dois lados (ES26-053).</li><li>Adapter substituído no composition root sem alterar consumidor, política ou CLI, com a mesma suíte comportamental verde nos dois (ES26-054).</li><li>Sobrecarga, timeout e cancelamento cooperativo com resultados distintos e cleanup observado; término de processo declarado como não-garantia de cleanup (ES26-055).</li><li>Instalação limpa exercida pelos dois caminhos com origem afirmada; sem adapter .NET; ponte com outra stack é trilha externa.</li><li>Recorte B14-L: corpus diferencial mais testes dos dois caminhos; trechos acima conceituais, números exemplo variável.</li></ul></div>
 <h3 id="sec-14-6-diagnostico">14.6 Diagnóstico <a class="section-link" href="#sec-14-6-diagnostico" aria-label="Link para esta seção">#</a></h3>
 <table><thead><tr><th>Sintoma</th><th>Hipótese</th><th>Evidência</th><th>Correção</th></tr></thead><tbody>
 <tr><td>golden diverge num caminho só</td><td>coerção declarada só de um lado da fronteira</td><td>mesma entrada decide diferente na API e na CLI</td><td>alinhar validação e coerção na fronteira dos dois caminhos</td></tr>
@@ -57,9 +287,9 @@
 <tr><td>CLI morre e o teste espera cleanup</td><td>término de processo tratado como cancelamento</td><td>saída anormal sem <code>finally</code> nem flush</td><td>declarar não-garantia e observar só código de saída e ausência de resposta</td></tr>
 </tbody></table>
 <h3 id="sec-14-7-pratica-recuperacao-e-transferencia">14.7 Prática independente, recuperação e transferência <a class="section-link" href="#sec-14-7-pratica-recuperacao-e-transferencia" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Recuperação sem consulta:</strong> explique por que dois caminhos precisam do mesmo corpus em vez de duas suítes separadas; diga o que entra na tupla comparada e o que fica fora — e por que inválidos entram no acordo; diferencie sobrecarga, timeout, cancelamento cooperativo e término de processo pelo efeito observável e pelo cleanup garantido; diga onde o adapter pode ser trocado sem tocar o consumidor — e por que o B14 não cria adapter .NET.</p>
+<p><strong>Recuperação sem consulta:</strong> explique por que dois caminhos precisam do mesmo corpus em vez de duas suítes separadas; diga o que entra na tupla comparada e o que fica fora, e por que inválidos entram no acordo; diferencie sobrecarga, timeout, cancelamento cooperativo e término de processo pelo efeito observável e pelo cleanup garantido; diga onde o adapter pode ser trocado sem tocar o consumidor, e por que a aula 14 não cria adapter .NET.</p>
 <p><strong>Prática independente:</strong> percorra o corpus golden pela API em processo e pela CLI instalada fora do checkout afirmando a origem; confira reason codes e valores serializados idênticos nos válidos e nos inválidos; troque o adapter no composition root e rode a mesma suíte; provoque sobrecarga, timeout e cancelamento nos dois caminhos com cleanup observado e registre o que o término de processo não garante.</p>
-<p><strong>Transferência:</strong> diante de uma divergência API contra CLI, proponha a ordem de fechamento — origem instalada afirmada, fronteira e coerção alinhadas, tupla decisão–código–valores comparada, adapter isolado pela troca na raiz, evento classificado entre sobrecarga, timeout, cancelamento e morte de processo — mostrando qual elo cada passo religa e qual número permanece exemplo até ter seed e digest próprios.</p>
+<p><strong>Transferência:</strong> diante de uma divergência API contra CLI, proponha a ordem de fechamento: origem instalada afirmada, fronteira e coerção alinhadas, tupla decisão–código–valores comparada, adapter isolado pela troca na raiz, evento classificado entre sobrecarga, timeout, cancelamento e morte de processo, mostrando qual elo cada passo religa e qual número permanece exemplo até ter seed e digest próprios.</p>
 <div class="quiz" data-answer="a"><span class="ix-title">Teste rápido</span>
 <p class="q">Por que a API em processo e o CLI instalado são testados contra o <em>mesmo corpus</em> de casos, inclusive os inválidos?</p>
 <ol><li data-opt="a">Para provar que decidem igual (valores e erros idênticos); divergências aparecem justamente em coerção, arredondamento, encoding e mensagens de erro de cada adapter.</li><li data-opt="b">Para o CLI rodar mais rápido que a API.</li><li data-opt="c">Porque o CLI não precisa de testes próprios.</li><li data-opt="d">Para esconder diferenças entre os dois caminhos.</li></ol>

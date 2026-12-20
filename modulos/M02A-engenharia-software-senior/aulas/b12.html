@@ -1,10 +1,50 @@
 <h2 id="b12">Aula 12 · Mudança incremental, entrega e reversibilidade</h2>
-<p>Do B11 para cá, o sistema mede custo e saturação de cada decisão — mas ainda não pergunta como cada mudança entra em produção sem travar o fluxo nem como ela sai quando dá errado. Complexidade diz “qual representação sustenta a carga”; esta aula diz “qual fatia muda por vez, por qual costura do legado ela passa e qual interruptor a reverte”. A primeira metade é fatiamento: mudanças pequenas, revisáveis e integráveis, com modernização incremental por costuras de mudança, strangler e expand-contract. A segunda é segurança de entrega: distinguir build, release, deploy e operação, decidir por trás de flags com rollback ensaiado e atravessar um gate único que roda offline e em mais de uma plataforma. A forma executável fica no recorte B12-L do roteiro final; aqui ficam decisão, mecanismo, limite e contrato.</p>
-<div class="box"><span class="lbl">Contraste-guia</span><p>“Entregar rápido é juntar tudo num lote grande” e “reverter é fazer deploy da versão antiga correndo” parecem velocidade e são apenas dívidas com juros. O lote grande mistura causas e impede revisão; a reversão improvisada descobre no incidente que dado migrou, flag não existia e o caminho de volta nunca foi ensaiado. O bloco troca cada frase por mecanismo testável: fatia pequena com risco, reversibilidade e rollback declarados antes de integrar; legado modernizado por costura observável, rota desviada aos poucos e contrato expandido antes de contraído; e entrega em quatro fases distintas com flag que desliga e manifesto que conta o que mudou.</p></div>
+
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 12
+do módulo M02A ("Mudança incremental, entrega e reversibilidade"): mudança
+pequena e revisável, gate de mudança, costura, strangler e expand-contract,
+build/release/deploy/operação, feature flag e rollback, gate único
+cross-platform e offline, manifesto e métricas DORA.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto; (3) depois de cada conceito, me dê um
+cenário para eu diagnosticar ANTES de você mostrar a resposta; (4) se eu errar,
+dê uma pista, não a resposta; (5) peça que eu escreva o plano de uma mudança
+(fatias, ordem, caminho de volta) e critique; (6) ao fim, faça 5 perguntas de
+entrevista e corrija com rubrica; (7) nunca invente fonte: se não souber, diga.
+Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele despejar a aula inteira de uma vez, repita a regra 2.</p>
+</div>
+
+<p>As aulas 10 e 11 deixaram o sistema medindo custo e saturação de cada decisão. Falta responder como cada mudança entra em produção sem travar o fluxo e como ela sai quando dá errado. A complexidade diz qual representação sustenta a carga; esta aula diz qual fatia muda por vez, por qual costura do legado ela passa e qual interruptor a reverte.</p>
+<p>A primeira metade trata do fatiamento: mudanças pequenas, revisáveis e integráveis, e a modernização de legado por costuras, strangler e expand-contract. A segunda trata da segurança da entrega: distinguir build, release, deploy e operação, decidir por trás de flags com rollback ensaiado e atravessar um gate único que roda offline e em mais de uma plataforma. A forma executável está no recorte B12-L do laboratório; aqui ficam decisão, mecanismo, limite e contrato. Os termos de gestão de risco vêm da aula 1, o corpus golden vem da aula 4 e os indicadores de operação, da aula 10.</p>
+<div class="box"><span class="lbl">Contraste-guia</span><p>"Entregar rápido é juntar tudo num lote grande" e "reverter é fazer deploy da versão antiga correndo" parecem velocidade e são dívidas com juros. O lote grande mistura causas e impede a revisão; a reversão improvisada descobre no incidente que o dado migrou, que a flag não existia e que o caminho de volta nunca foi ensaiado. A aula troca cada frase por um mecanismo testável: fatia pequena com risco, reversibilidade e rollback declarados antes de integrar; legado modernizado por costura observável, rota desviada aos poucos e contrato expandido antes de contraído; e entrega em quatro fases distintas, com flag que desliga e manifesto que conta o que mudou.</p></div>
+
 <h3 id="sec-12-1-mudancas-pequenas-revisaveis-e-integraveis">12.1 Mudanças pequenas, revisáveis e integráveis <a class="section-link" href="#sec-12-1-mudancas-pequenas-revisaveis-e-integraveis" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Mudança pequena</strong> é a fatia que um revisor entende de uma vez: um comportamento, um motivo, um rollback. <strong>Revisável</strong> significa que a descrição carrega risco, reversibilidade e caminho de volta — sem esses três campos, a revisão opina sobre estilo e deixa o risco passar. <strong>Integrável</strong> significa que a fatia entra no fluxo sem travar os demais: integra com frequência, resolve divergência cedo e nunca estaciona dias fora do ramo principal. No <code>work-intake</code>, “trocar a policy de avaliação inteira num lote” não é fatia; “adicionar o reason code novo atrás de flag, com v1 como padrão” é.</p>
-<p>O gate de mudança decide antes de integrar: libera a fatia reversível de risco baixo, contém a de risco alto (flag desligada, rollout parcial, observação) e bloqueia a irreversível sem rollback descrito. Risco aqui não é número mágico: é objetivo afetado, incerteza e evidência, impacto e detectabilidade — o vocabulário de risco do B01 aplicado a cada fatia. Fatia sem owner, sem trigger de revisão e sem caminho de volta falha no gate, exatamente como já se exige para riscos.</p>
-<p class="small">Trecho conceitual — gate de mudança por risco, reversibilidade e rollback (forma executável no recorte B12-L, em <code>application/mudanca.py</code>):</p>
+
+<h4>A história</h4>
+<p>O comentário de revisão num pull request diz, inteiro: "LGTM. São 1.180 linhas e não consegui ler tudo, mas os testes passaram." O autor agradece e integra.</p>
+<p>O PR trocava a policy de avaliação, rodava uma migração de dados e mudava o formato de resposta de um endpoint. Três dias depois, o percentual de pedidos classificados como P0 caiu pela metade. Ninguém sabia qual das três coisas tinha causado a queda, e desfazer a policy sem desfazer a migração deixava o sistema num estado que nunca tinha sido testado. A revisão não falhou por falta de boa vontade: ninguém lê 1.180 linhas com a mesma atenção da primeira à última.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Pull request (PR).</strong> O pedido para integrar um conjunto de alterações ao ramo principal, aberto para que outra pessoa o revise antes. <strong>Diff</strong> é a lista de linhas que o PR adiciona e remove; <strong>integrar</strong> (<em>merge</em>) é incorporar o PR ao ramo principal.</p>
+<p><strong>Fatia.</strong> Uma mudança cortada no tamanho em que cabe numa revisão, como uma fatia de pão: cada uma é comível, e a soma é o pão inteiro. <strong>Revisor</strong> é quem lê a fatia antes de ela entrar.</p>
+<p><strong>Reversibilidade e rollback.</strong> Uma mudança é reversível quando dá para desfazê-la sem cirurgia; o rollback é o caminho de volta, o conjunto de passos que a desfaz. Pense na tecla de desfazer: só vale se existir antes do erro.</p>
+<p><strong>Gate.</strong> O portão de embarque da mudança: uma verificação que decide, antes de integrar, quem passa. <strong>Flag</strong> é um interruptor que liga ou desliga um comportamento já instalado, sem reinstalar nada; a 12.3 detalha. <strong>Oráculo</strong> é a verificação que diz se algo está certo, em geral um teste com resultado esperado fixado, como o corpus golden da aula 4 (um conjunto de entradas com a saída vigente registrada).</p>
+<p>Os exemplos usam o <code>work-intake</code>, o projeto do módulo, que avalia pedidos de trabalho. A <strong>policy</strong> é o conjunto de regras que decide o veredito de cada pedido, e o <strong>reason code</strong> é o código do motivo que acompanha o veredito.</p>
+
+<h4>Tentativa 1: lote grande, revisão cuidadosa</h4>
+<p>A primeira ideia é juntar tudo o que pertence à mesma entrega e pedir uma revisão atenta. Quebra pelo mecanismo da própria leitura: a atenção do revisor cai ao longo do diff, e as três mudanças do exemplo ficam misturadas. Se algo falha depois, há três suspeitos e nenhum modo de desfazer um sem os outros.</p>
+
+<h4>Tentativa 2: limite de linhas</h4>
+<p>A correção seguinte é uma regra: PR de no máximo 200 linhas. Resolve a leitura e deixa o risco passar. Doze linhas que alteram a semântica do veredito, migram um dado e mudam um contrato ao mesmo tempo cabem na regra e continuam sendo a pior mudança da semana. O tamanho em linhas mede o esforço de ler, não o efeito.</p>
+
+<h4>Tentativa 3: fatia com risco, reversibilidade e rollback declarados</h4>
+<p>O que sobra é exigir, na descrição de cada fatia, o que a revisão precisa para julgar: o motivo, o risco, se é reversível e qual é o caminho de volta. Um gate confere essas declarações antes de integrar. Uma fatia típica do <code>work-intake</code> não é "trocar a policy de avaliação inteira num lote"; é "adicionar o reason code novo atrás de flag, com v1 como padrão".</p>
+<p>O gate libera a fatia reversível de risco baixo, contém a de risco alto (flag desligada, rollout parcial, observação) e bloqueia a irreversível sem rollback descrito. Risco aqui não é número mágico: é o vocabulário da aula 1 (objetivo afetado, incerteza e evidência, impacto e detectabilidade) aplicado a cada fatia. Fatia sem owner, sem trigger de revisão e sem caminho de volta falha no gate, como já se exige para riscos.</p>
+<p class="small">Trecho conceitual: gate de mudança por risco, reversibilidade e rollback (forma executável no recorte B12-L, em <code>application/mudanca.py</code>):</p>
 <pre><code>def avaliar_mudanca(*, risco, reversivel, rollback_descrito):
     # gate conceitual: libera, contém ou bloqueia antes de integrar
     if not reversivel or not rollback_descrito:
@@ -12,16 +52,110 @@
     if risco == "alto":
         return "conter"
     return "liberar"</code></pre>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Gate de mudança com três saídas"><title>A fatia declarada passa pelo gate, que libera, contém ou bloqueia</title>
+<rect class="s-box" x="10" y="45" width="190" height="60" rx="8"/><text x="105" y="70" text-anchor="middle" font-size="13">Fatia (PR)</text><text x="105" y="90" text-anchor="middle" font-size="11">risco, volta e rollback declarados</text>
+<rect class="s-soft" x="260" y="45" width="130" height="60" rx="8"/><text x="325" y="80" text-anchor="middle" font-size="13">Gate de mudança</text>
+<rect class="s-box" x="450" y="8" width="180" height="34" rx="8"/><text x="540" y="30" text-anchor="middle" font-size="12">liberar: risco baixo</text>
+<rect class="s-box" x="450" y="58" width="180" height="34" rx="8"/><text x="540" y="80" text-anchor="middle" font-size="12">conter: risco alto</text>
+<rect class="s-box" x="450" y="108" width="180" height="34" rx="8"/><text x="540" y="130" text-anchor="middle" font-size="12">bloquear: sem volta</text>
+<path class="s-line" d="M200 75L260 75M390 75L420 75M420 25L420 125M420 25L450 25M420 75L450 75M420 125L450 125" fill="none" stroke-width="1.6"/></svg>
+<figcaption>O gate lê declarações e decide antes da integração. O mesmo corte de risco vale para qualquer fatia.</figcaption></figure>
 <table><thead><tr><th>Campo da fatia</th><th>Pergunta que responde</th><th>Fatia típica no work-intake</th></tr></thead><tbody>
 <tr><td>tamanho e motivo (ES26-045)</td><td>o revisor entende de uma vez por que existe</td><td>um reason code novo atrás de flag, não a policy inteira</td></tr>
 <tr><td>risco declarado</td><td>objetivo, impacto e detectabilidade estão escritos</td><td>“muda veredito P0; detectável no corpus golden”</td></tr>
 <tr><td>reversibilidade</td><td>dá para desfazer sem cirurgia</td><td>flag desliga; sem migração destrutiva junto</td></tr>
 <tr><td>rollback descrito</td><td>o caminho de volta foi ensaiado</td><td>desativar v2 restaura v1, com oráculo</td></tr>
 </tbody></table>
-<div class="box warn"><span class="lbl">Falha típica</span><p>A fatia que mais mente é a “pequena no diff, grande no efeito”: poucas linhas que alteram semântica de veredito, migram dado e mudam contrato ao mesmo tempo. Se risco, reversibilidade e rollback não estão na descrição, o tamanho em linhas prova nada — e a integração cobra o que a revisão não leu.</p></div>
+
+<h4>Teoria a fundo: por que a fatia pequena e declarada vence o lote</h4>
+<p>Há três mecanismos separados, e cada um sozinho já justificaria o hábito.</p>
+<p><strong>Revisão.</strong> O revisor só consegue opinar sobre o que cabe na cabeça de uma vez. Uma fatia com um comportamento, um motivo e um rollback permite perguntar "isso faz o que diz?" em vez de "isso parece razoável?". Sem os campos de risco e de volta, a revisão discute estilo e deixa o risco passar.</p>
+<p><strong>Isolamento de causa.</strong> Se uma fatia entra por vez e algo quebra, o suspeito é aquela fatia. O Git ajuda a localizar o commit culpado por busca binária (<code>git bisect</code>), mas só funciona bem quando cada commit é uma mudança com uma causa. Num lote de três causas, a busca aponta o lote inteiro.</p>
+<p><strong>Integração frequente.</strong> Uma fatia que fica dias fora do ramo principal diverge dele: conflitos se acumulam, e a integração tardia vira uma segunda mudança, com risco próprio. Integrar cedo e em pedaços mantém a divergência pequena, e o gate roda a cada fatia em vez de uma vez, no fim, sobre tudo.</p>
+<p>O gate também tem limite: ele confere o que a fatia declara. "Rollback descrito" é uma declaração, e a prova de que o caminho de volta funciona é o ensaio da 12.3. Uma fatia pode declarar reversibilidade e estar errada; por isso o gate é a primeira barreira, não a única. O lab acrescenta ao gate os campos <code>owner</code> e <code>trigger_revisao</code>: uma fatia sem eles é bloqueada como se não tivesse caminho de volta.</p>
+<div class="box warn"><span class="lbl">Falha típica</span><p>A fatia que mais mente é a “pequena no diff, grande no efeito”: poucas linhas que alteram semântica de veredito, migram dado e mudam contrato ao mesmo tempo. Se risco, reversibilidade e rollback não estão na descrição, o tamanho em linhas prova nada, e a integração cobra o que a revisão não leu.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Uma correção de erro de digitação em documentação não precisa dos quatro campos nem de gate formal; o rigor cresce com o risco da fatia. Uma refatoração mecânica em massa, como renomear um símbolo em trezentos arquivos, é uma mudança grande legítima, desde que viva sozinha num PR, sem alteração de comportamento, e seja verificada pela suíte inteira. O que se evita é misturar tipos de mudança, não o tamanho em si.</p>
+
+<h4>Prática com a IA</h4>
+<p>Para quem quer aprofundar, ou para uma revisão rápida por conversa. Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Escreva a descrição de 3 pull requests fictícios do sistema work-intake (que avalia
+pedidos de trabalho). Cada descrição deve ter motivo, risco, reversibilidade e
+rollback. Em um deles, esconda um problema: poucas linhas no diff, mas com efeito
+grande (muda veredito, migra dado e muda contrato juntos). Não diga qual é. Eu vou
+apontar o problemático e justificar; depois você confirma.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa traz o problema escondido na combinação de efeitos e não no tamanho do diff. Armadilha comum: a IA apontar como suspeito o PR mais longo.</p>
+<pre><code>Vou colar a descrição de um PR meu. Avalie contra quatro campos: motivo, risco
+declarado, reversibilidade e rollback descrito. Para cada campo, diga "presente e
+verificável", "presente e vago" ou "ausente", e diga o que um revisor precisaria ver
+para confiar. Depois diga se o gate deveria liberar, conter ou bloquear. [cole a descrição]</code></pre>
+<p><strong>Como conferir:</strong> "rollback: reverter o commit" deve aparecer como vago se há migração junto. Se a IA liberar uma fatia irreversível sem rollback, ela errou a regra do gate.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Mudança pequena é a que o revisor entende de uma vez: um comportamento, um motivo, um rollback.</li>
+<li>Tamanho em linhas mede esforço de leitura; risco, reversibilidade e rollback medem efeito.</li>
+<li>O gate libera, contém ou bloqueia antes de integrar; a prova do rollback vem do ensaio.</li>
+<li>Misturar tipos de mudança num mesmo PR é o erro; mudança grande e homogênea é aceitável.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Fatia</td><td>Mudança cortada no tamanho que cabe numa revisão</td><td>PR, descrição de mudança</td></tr>
+<tr><td>Gate de mudança</td><td>Verificação que libera, contém ou bloqueia antes de integrar</td><td>CI, revisão</td></tr>
+<tr><td>Rollback</td><td>Caminho de volta ensaiado</td><td>Descrição da fatia</td></tr>
+<tr><td>Oráculo</td><td>Verificação com resultado esperado fixado</td><td>Testes, corpus golden</td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Git, Reference Manual (git-scm.com/docs): a página do <code>git bisect</code> descreve a busca binária do commit que introduziu um defeito. <em>Fonte oficial; não aberta nesta sessão, sem data de verificação; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Um PR tem 40 linhas e a revisão aprovou em dois minutos. Em produção, o veredito mudou. O que faltou?
+<details><summary>Resposta</summary><p>Faltou a declaração de risco, reversibilidade e rollback. Quarenta linhas podem mudar semântica, migrar dado e alterar contrato juntas. O revisor deveria ter exigido separar os três efeitos em fatias e ver o caminho de volta de cada uma. O gate bloquearia a fatia irreversível sem rollback.</p></details></li>
+<li>Por que um PR de 600 linhas de renomeação é aceitável e um de 100 linhas misturando renomeação e mudança de regra não é?
+<details><summary>Resposta</summary><p>A renomeação pura não muda comportamento: a suíte inteira passando é evidência suficiente e o revisor confere o padrão. Misturar com uma regra esconde a mudança de comportamento no meio do ruído mecânico. Uma causa por fatia é o critério, não o número de linhas.</p></details></li>
+</ol>
+
 <h3 id="sec-12-2-costuras-strangler-e-expand-contract">12.2 Modernização incremental: costuras, strangler e expand-contract <a class="section-link" href="#sec-12-2-costuras-strangler-e-expand-contract" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Costura de mudança</strong> (<em>change seam</em>) é o ponto onde o comportamento pode ser alterado sem reescrever o entorno: uma fronteira com teste que fixa o antes e observa o depois. No legado, a primeira tarefa nunca é reescrever — é abrir a costura: isolar o trecho atrás de interface, cobri-lo com o corpus golden do B04 e só então mexer. Sem costura com teste, “modernizar” é editar às cegas; com ela, cada fatia tem oráculo.</p>
-<p><strong>Strangler</strong> desvia o tráfego aos poucos: a rota nova atende parte das chamadas enquanto a legada segue viva, até a antiga secar e ser removida. <strong>Expand-contract</strong> (<em>parallel change</em>) evolui o contrato em três tempos — expande (aceita o novo sem quebrar o velho), migra os consumidores e contrai (remove o velho). Os dois padrões obedecem à mesma lei: em nenhum momento há salto sem volta; sempre existe um estado intermediário em que velho e novo coexistem e o gate decide quem atende.</p>
+
+<h4>A história</h4>
+<p>A conversa acontece numa sala de planejamento.</p>
+<p>Gerente: "O módulo de avaliação é um nó de regras de seis anos. Reescrevemos do zero em três meses e trocamos no fim."</p>
+<p>Sênior: "O que o módulo atual faz que ninguém escreveu em documento nenhum?"</p>
+<p>Gerente: "Nada. Faz o que está na especificação."</p>
+<p>Sênior: "Então por que há um <code>if</code> de 2021 que força P0 para pedidos de um cliente específico?"</p>
+<p>Ninguém soube responder. Esse <code>if</code> é comportamento observável de que algum cliente depende. A reescrita de três meses o perderia sem aviso, e a troca de uma vez só não teria como voltar.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Legado.</strong> Código em produção cujo comportamento ninguém consegue afirmar de cabeça e que não tem testes que o fixem. Pense numa casa velha em que ninguém sabe quais paredes seguram o telhado.</p>
+<p><strong>Costura de mudança</strong> (<em>change seam</em>). O ponto onde o comportamento pode ser alterado sem reescrever o entorno: uma fronteira com teste que fixa o antes e observa o depois. É como o ponto de uma peça de roupa onde se pode abrir e refazer sem rasgar o tecido ao redor. O teste que fixa o comportamento vigente, bug incluído, é o corpus golden da aula 4.</p>
+<p><strong>Strangler.</strong> O nome vem da figueira estranguladora, que cresce em volta de uma árvore até substituí-la. No software, a rota nova atende parte das chamadas enquanto a legada segue viva, até a antiga secar e ser removida.</p>
+<p><strong>Expand-contract</strong> (<em>parallel change</em>). A evolução de um contrato em três tempos: expandir (aceitar o novo sem quebrar o velho), migrar os consumidores e contrair (remover o velho). <strong>Consumidor</strong> é quem usa o contrato: outra aplicação, um job, um relatório. <strong>Backfill</strong> é preencher retroativamente o campo novo com os dados que já existem; <strong>escrita dupla</strong> é gravar nos dois campos durante a transição.</p>
+
+<h4>Tentativa 1: reescrever do zero e trocar no fim</h4>
+<p>É o plano do gerente da história. Quebra em dois pontos: o comportamento não documentado do legado desaparece sem que ninguém perceba, e a troca única não tem estado intermediário, de modo que, se algo está errado, a volta é refazer o legado inteiro.</p>
+
+<h4>Tentativa 2: reescrever em paralelo, num ramo longo</h4>
+<p>A correção é reescrever em outro ramo e manter o legado vivo. Piora a divergência: enquanto a nova versão cresce, o legado recebe correções que a nova não tem, e a comparação entre as duas depende de memória humana. Falta um ponto onde os dois comportamentos possam ser comparados lado a lado.</p>
+
+<h4>Tentativa 3: abrir a costura, desviar por fatias, expandir antes de contrair</h4>
+<p>No legado, a primeira tarefa nunca é reescrever: é abrir a costura. Isola-se o trecho atrás de uma interface (a porta, no vocabulário da aula 3), cobre-se com o corpus golden e só então se mexe. Sem costura com teste, modernizar é editar às cegas; com ela, cada fatia tem oráculo.</p>
+<p>Com a costura aberta, o strangler desvia o tráfego aos poucos. Para evoluir o contrato, o expand-contract acompanha. Os dois obedecem à mesma lei: em nenhum momento há salto sem volta. Sempre existe um estado intermediário em que velho e novo coexistem e o gate decide quem atende.</p>
+<figure><svg viewBox="0 0 640 180" role="img" aria-label="Strangler: roteador divide entre legada e nova"><title>Roteador desvia parte das chamadas para a rota nova enquanto a legada segue padrão</title>
+<rect class="s-box" x="10" y="55" width="120" height="40" rx="8"/><text x="70" y="80" text-anchor="middle" font-size="13">Chamadas</text>
+<rect class="s-soft" x="200" y="55" width="150" height="40" rx="8"/><text x="275" y="80" text-anchor="middle" font-size="13">Roteador (flag)</text>
+<rect class="s-box" x="450" y="15" width="180" height="40" rx="8"/><text x="540" y="40" text-anchor="middle" font-size="13">Policy legada (padrão)</text>
+<rect class="s-soft" x="450" y="95" width="180" height="40" rx="8"/><text x="540" y="120" text-anchor="middle" font-size="13">Policy nova (fatia)</text>
+<path class="s-line" d="M130 75L200 75M350 68L450 35M350 82L450 115" fill="none" stroke-width="1.6"/>
+<text x="400" y="38" text-anchor="middle" font-size="12">90%</text><text x="400" y="132" text-anchor="middle" font-size="12">10%</text>
+<text x="320" y="166" text-anchor="middle" font-size="12">A fatia da nova cresce só enquanto o veredito bate com o corpus</text></svg>
+<figcaption>Strangler: o percentual é exemplo variável. A legada continua como padrão até a nova provar equivalência.</figcaption></figure>
 <table><thead><tr><th>Padrão (ES26-046)</th><th>Mecanismo no work-intake</th><th>O que invalida</th></tr></thead><tbody>
 <tr><td>costura de mudança</td><td>trecho legado isolado atrás de porta com corpus golden fixando o antes</td><td>reescrita sem teste que capture o comportamento vigente</td></tr>
 <tr><td>strangler</td><td>policy nova atende parte das avaliações; a legada segue como padrão até secar</td><td>desligar a legada antes da nova provar veredito no corpus</td></tr>
@@ -35,31 +169,192 @@
 <div class="frame" data-caption="4. Todos os consumidores estão na v2: para de escrever na coluna antiga."><svg viewBox="0 0 640 190" role="img" aria-label="Expand e contract"><title>Etapas de expand-contract numa coluna de banco</title><text x="110" y="16" text-anchor="middle" font-size="12" font-weight="700">Banco (tabela cliente)</text><text x="470" y="16" text-anchor="middle" font-size="12" font-weight="700">Aplicações</text><rect class="s-box" x="20" y="26" width="180" height="34" rx="6"/><text x="110" y="48" text-anchor="middle" font-size="13">nome (sem escritas)</text><rect class="s-soft" x="20" y="68" width="180" height="34" rx="6"/><text x="110" y="90" text-anchor="middle" font-size="13">nome_completo</text><rect class="s-soft" x="300" y="26" width="340" height="34" rx="6"/><text x="470" y="48" text-anchor="middle" font-size="13">v2: lê e grava nome_completo</text><text x="320" y="176" text-anchor="middle" font-size="12">Ainda há volta: a coluna antiga existe e ficou atualizada até aqui.</text></svg></div>
 <div class="frame" data-caption="5. Contract: só agora remove a coluna antiga."><svg viewBox="0 0 640 190" role="img" aria-label="Expand e contract"><title>Etapas de expand-contract numa coluna de banco</title><text x="110" y="16" text-anchor="middle" font-size="12" font-weight="700">Banco (tabela cliente)</text><text x="470" y="16" text-anchor="middle" font-size="12" font-weight="700">Aplicações</text><rect class="s-soft" x="20" y="26" width="180" height="34" rx="6"/><text x="110" y="48" text-anchor="middle" font-size="13">nome_completo</text><rect class="s-soft" x="300" y="26" width="340" height="34" rx="6"/><text x="470" y="48" text-anchor="middle" font-size="13">v2: lê e grava nome_completo</text><text x="320" y="176" text-anchor="middle" font-size="12">Contrair antes de todo consumidor declarar a v2 é o erro típico.</text></svg></div>
 </div>
+<p>O passo a passo acima mostra o expand-contract aplicado a uma coluna de banco, que o F05 já apresentou como tabela relacional.</p>
 
-<h3 id="sec-12-3-build-release-deploy-operacao-flags-e-rollback">12.3 Build, release, deploy, operação — e o rollback que salva <a class="section-link" href="#sec-12-3-build-release-deploy-operacao-flags-e-rollback" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Build</strong> produz o artefato; <strong>release</strong> declara a versão disponível; <strong>deploy</strong> instala num ambiente; <strong>operação</strong> expõe aos usuários — e só a última muda comportamento observado. Confundir as quatro fases leva ao erro clássico: “fiz deploy, logo entreguei”, quando a versão instalada segue desligada — ou pior, “liberei, logo não dá mais para voltar”. <strong>Flag</strong> separa deploy de exposição: o código novo chega instalado e desligado, e a ativação é decisão operacional reversível, não reinstalação.</p>
-<p><strong>Rollback</strong> é o caminho de volta ensaiado: desativar a policy v2 defeituosa e ver a v1 restaurar o comportamento — sem reinstalar artefato, sem migrar dado de volta às pressas, sem torcer. O oráculo exige a restauração observada no corpus, não a intenção declarada no postmortem. Migração destrutiva acoplada à ativação invalida o rollback: se voltar exige cirurgia em dado, a mudança não era reversível e o gate deveria tê-la bloqueado na 12.1.</p>
-<p class="small">Trecho conceitual — flag com restauração da versão anterior (forma executável no recorte B12-L, em <code>application/mudanca.py</code>):</p>
+<h4>Teoria a fundo: o que cada padrão exige e onde quebra</h4>
+<p><strong>Costura.</strong> O teste que fixa o antes precisa capturar o comportamento vigente, inclusive o que parece bug. Preservar ou corrigir o <code>if</code> de 2021 é uma decisão explícita e separada: a modernização não muda comportamento por acidente. A costura em Python costuma ser uma interface (um <code>Protocol</code>, visto no S01) que o código chama em vez de chamar a implementação direta.</p>
+<p><strong>Strangler.</strong> Desviar a fatia exige critério de avanço: a nova só ganha mais tráfego quando o veredito bate com o legado no corpus. Duas decisões aparecem. A primeira é o roteamento determinístico: a mesma chamada cai sempre no mesmo caminho (o lab sorteia por semente e índice), o que torna as diferenças reproduzíveis. A segunda é a sombra opcional: executar a rota nova sem usar o resultado, só para comparar. Desligar a legada antes de a nova provar o veredito invalida o padrão.</p>
+<p><strong>Expand-contract.</strong> O motivo da ordem é a coexistência: durante um deploy gradual, instâncias antigas e novas da aplicação rodam ao mesmo tempo, e o banco precisa servir às duas. Renomear a coluna direto na migração quebra as instâncias antigas ainda no ar. Expandir primeiro mantém as duas versões funcionando; migrar os consumidores um a um dá uma volta em cada passo; contrair só depois de todos declararem a versão nova.</p>
+<p>O limite mais importante é a escrita dupla: gravar nas duas colunas pode divergir se uma das escritas falhar, e o backfill em tabela grande se faz em lotes, para não prender o banco. Convém uma checagem que compare as duas colunas antes de contrair. Só contraia depois de uma janela em que nenhum rollback da aplicação precise da coluna antiga.</p>
+
+<h4>Quando não usar</h4>
+<p>Um sistema pequeno, com testes e reescrita barata, pode ser mais seguro de reescrever do que de manter dois caminhos. O strangler cobra a rota intermediária e a decisão sobre quem atende; vale quando o legado é grande ou crítico. O expand-contract é desnecessário quando há um único consumidor sob seu controle e uma janela de manutenção aceita pelo negócio.</p>
+
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Explique expand-contract renomeando um campo JSON de uma API HTTP (de "nome" para
+"nome_completo") em vez de uma coluna de banco. Mostre o que o servidor aceita e
+devolve em cada etapa e quando o campo antigo pode ser removido.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa mantém os dois campos coexistindo até todo consumidor declarar o novo. Armadilha comum: a IA propor remover o campo antigo "no próximo release", sem checar consumidores.</p>
+<pre><code>Crie um plano de 6 passos para modernizar um módulo legado de avaliação usando
+costura, strangler e expand-contract, com exatamente UM erro de ordem escondido (por
+exemplo, contrair antes de migrar, ou desligar o legado antes da prova). Não diga qual
+é. Eu vou apontar o passo errado e dizer o que quebraria.</code></pre>
+<p><strong>Como conferir:</strong> confira se o erro é de ordem e não de redação. Se eu errar o passo, a resposta deve me dar uma pista antes de revelar.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Legado se moderniza abrindo a costura com teste, não reescrevendo.</li>
+<li>Strangler desvia tráfego aos poucos; a legada só sai depois da prova no corpus.</li>
+<li>Expand-contract coloca a coexistência antes da remoção: expande, migra todos, contrai.</li>
+<li>Escrita dupla e backfill têm limites reais: divergência e lotes em tabela grande.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Costura</td><td>Fronteira com teste onde o comportamento muda sem reescrever o entorno</td><td>Legado, refatoração</td></tr>
+<tr><td>Strangler</td><td>Desvio gradual de tráfego da rota legada para a nova</td><td>Roteador, flag</td></tr>
+<tr><td>Expand-contract</td><td>Evolução de contrato em três tempos, sem salto sem volta</td><td>Banco, API</td></tr>
+<tr><td>Backfill</td><td>Preenchimento retroativo de um campo novo</td><td>Migração de dados</td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Martin Fowler, "Strangler Fig Application" e "Parallel Change" (martinfowler.com): os textos canônicos dos dois padrões, o segundo também conhecido como expand-contract. <em>Fonte de praticante; não abertas nesta sessão, sem data de verificação; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que renomear a coluna direto na migração quebra o deploy mesmo quando o banco aceita o <code>RENAME</code>?
+<details><summary>Resposta</summary><p>Durante o deploy gradual, instâncias antigas ainda leem a coluna com o nome antigo. O banco aceita o rename, mas a aplicação antiga quebra. Expand-contract mantém as duas colunas até todos os consumidores declararem a nova e só então contrai.</p></details></li>
+<li>Seu plano de strangler já manda 50% do tráfego para a rota nova e o corpus mostra 2% de divergência. O que você faz?
+<details><summary>Resposta</summary><p>Contém o avanço e investiga as divergências: cada uma é bug da nova, bug preservado do legado ou comportamento a decidir. Não aumenta a fatia nem desliga a legada até o corpus bater ou as diferenças serem aceitas por escrito. O percentual é exemplo; o critério é equivalência provada.</p></details></li>
+</ol>
+
+<h3 id="sec-12-3-build-release-deploy-operacao-flags-e-rollback">12.3 Build, release, deploy, operação e o rollback que salva <a class="section-link" href="#sec-12-3-build-release-deploy-operacao-flags-e-rollback" aria-label="Link para esta seção">#</a></h3>
+
+<h4>A história</h4>
+<pre><code>deploy concluído: versao=v42
+alerta: vereditos P0 caíram de 8% para 0,4%
+rollback iniciado para v41
+ERRO: artefato v41 não encontrado (removido pela limpeza do registro)
+migração 0042 já aplicada; v41 espera a coluna "nome"</code></pre>
+<p>Esse log é de um incidente de exemplo. O time fez o que muita gente faz: considerou "reverter" sinônimo de "instalar a versão anterior". O artefato antigo tinha sido apagado pela limpeza do registro e a migração da v42 já tinha tirado a coluna de que a v41 depende. A volta nunca tinha sido ensaiada, e o incidente foi o primeiro ensaio.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Build</strong> produz o artefato: o pacote pronto para instalar (um wheel Python, uma imagem de contêiner). <strong>Release</strong> declara aquela versão como disponível, com identificação reproduzível; em Python, a PEP 440 define o formato (<code>2.1.0</code>, <code>2.1.0rc1</code>). <strong>Deploy</strong> instala o artefato num <strong>ambiente</strong> (teste, produção). <strong>Operação</strong> é a exposição aos usuários, e só ela muda o comportamento que alguém observa.</p>
+<p><strong>Flag</strong> (<em>feature flag</em>) é um interruptor de luz já instalado na parede: o código novo chega instalado e desligado, e ativá-lo é uma decisão de operação, não uma reinstalação. <strong>Rollback</strong> é o caminho de volta ensaiado; <strong>roll-forward</strong> é a alternativa de corrigir adiante, com uma versão nova, quando voltar não é possível.</p>
+
+<h4>Tentativa 1: deploy é entrega</h4>
+<p>"Fiz o deploy, logo entreguei." Quebra quando a versão instalada segue desligada, ou, pior, quando a exposição acontece no mesmo instante do deploy e não há como separar os dois eventos.</p>
+
+<h4>Tentativa 2: reverter é fazer deploy da versão antiga</h4>
+<p>É o caso do log. A reversão depende de o artefato antigo existir, de a migração ser compatível e de a configuração voltar. Cada dependência é uma suposição que só um ensaio comprova.</p>
+
+<h4>Tentativa 3: flag para exposição e rollback ensaiado</h4>
+<p>O código novo vai instalado e desligado. A ativação é gradual e reversível. O rollback é desativar a policy v2 defeituosa e ver a v1 restaurar o comportamento, sem reinstalar artefato, sem migrar dado de volta às pressas, sem torcer. O oráculo exige a restauração observada no corpus, não a intenção declarada no postmortem.</p>
+<p class="small">Trecho conceitual: flag com restauração da versão anterior (forma executável no recorte B12-L, em <code>application/mudanca.py</code>):</p>
 <pre><code>def decidir_policy(versao_ativa, v2_saudavel):
     # flag conceitual: v2 defeituosa desativa e v1 restaura (AT-039)
     if versao_ativa == "v2" and not v2_saudavel:
         return "v1"
     return versao_ativa</code></pre>
+<figure><svg viewBox="0 0 640 175" role="img" aria-label="Quatro fases e a flag entre deploy e operação"><title>Build, release, deploy e operação, com a flag separando instalação e exposição</title>
+<rect class="s-box" x="10" y="20" width="135" height="50" rx="8"/><text x="77" y="42" text-anchor="middle" font-size="13">Build</text><text x="77" y="59" text-anchor="middle" font-size="11">gera o artefato</text>
+<rect class="s-box" x="170" y="20" width="135" height="50" rx="8"/><text x="237" y="42" text-anchor="middle" font-size="13">Release</text><text x="237" y="59" text-anchor="middle" font-size="11">declara a versão</text>
+<rect class="s-box" x="330" y="20" width="135" height="50" rx="8"/><text x="397" y="42" text-anchor="middle" font-size="13">Deploy</text><text x="397" y="59" text-anchor="middle" font-size="11">instala no ambiente</text>
+<rect class="s-soft" x="490" y="20" width="140" height="50" rx="8"/><text x="560" y="42" text-anchor="middle" font-size="13">Operação</text><text x="560" y="59" text-anchor="middle" font-size="11">usuário vê o novo</text>
+<path class="s-line" d="M145 45L170 45M305 45L330 45M465 45L490 45M477 45L477 100" fill="none" stroke-width="1.6"/>
+<rect class="s-soft" x="387" y="100" width="180" height="34" rx="8"/><text x="477" y="122" text-anchor="middle" font-size="12">flag: liga e desliga</text>
+<text x="320" y="160" text-anchor="middle" font-size="12">Rollback: a flag desliga a v2 e a v1 volta, sem reinstalar</text></svg>
+<figcaption>Só a operação muda o que o usuário vê. A flag separa a instalação da exposição.</figcaption></figure>
 <table><thead><tr><th>Fase ou mecanismo (ES26-047)</th><th>Decisão que toma</th><th>Erro clássico</th></tr></thead><tbody>
 <tr><td>build e release</td><td>qual artefato e qual versão existem</td><td>versão sem identificação reproduzível no manifesto</td></tr>
 <tr><td>deploy</td><td>onde o artefato está instalado</td><td>instalado tratado como exposto</td></tr>
 <tr><td>operação por flag</td><td>quem observa o comportamento novo</td><td>ativação sem interruptor de desligamento</td></tr>
 <tr><td>rollback</td><td>como o comportamento anterior volta</td><td>volta que exige reinstalação ou cirurgia em dado</td></tr>
 </tbody></table>
-<div class="box warn"><span class="lbl">Limite</span><p>Flag desliga comportamento, não apaga história: dado escrito pela v2 antes do rollback continua existindo e precisa de plano próprio. Reversibilidade de decisão não equivale a reversão de dado — cada uma tem oráculo separado.</p></div>
+
+<h4>Teoria a fundo: o que torna um rollback real</h4>
+<p>Um rollback é real quando três condições valem ao mesmo tempo: a versão anterior continua disponível e instalável, o estado dos dados é compatível com ela, e a volta foi exercitada antes de precisar. O oráculo é um teste que ativa a v2, a desativa e compara a saída ao que a v1 produzia sobre o corpus.</p>
+<p>O trecho abaixo mostra o teste conceitual do rollback para a função de flag acima.</p>
+<pre><code>def test_rollback_restaura_v1():
+    # conceitual: v2 defeituosa desativa e a v1 volta (AT-039)
+    assert decidir_policy("v2", v2_saudavel=False) == "v1"
+    assert decidir_policy("v1", v2_saudavel=False) == "v1"</code></pre>
+<p>A flag em si tem custo. Cada flag é um ramo de código a mais, e <em>n</em> flags independentes geram até 2<sup><em>n</em></sup> combinações; flags esquecidas viram código morto. Por isso toda flag precisa de dono e de prazo de remoção. Martin Fowler, em "Feature Toggle", distingue tipos de flag (de lançamento, de experimento, operacionais, de permissão) com vida útil diferente; a de lançamento deve ser curta.</p>
+<p>Migração destrutiva acoplada à ativação invalida o rollback: se voltar exige cirurgia em dado, a mudança não era reversível e o gate deveria tê-la bloqueado na 12.1. A saída é o expand-contract da 12.2: a mudança de esquema vai antes, compatível com as duas versões, e a flag só cuida do comportamento.</p>
+<div class="box warn"><span class="lbl">Limite</span><p>Flag desliga comportamento, não apaga história: dado escrito pela v2 antes do rollback continua existindo e precisa de plano próprio. Reversibilidade de decisão não equivale a reversão de dado: cada uma tem oráculo separado.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Nem toda mudança merece flag. Uma refatoração interna sem mudança observável, coberta por teste, não precisa. Flag não protege migração destrutiva: ali a defesa é o expand-contract. E quando o dado já foi escrito pela v2 de forma irreversível, o caminho é o roll-forward, com uma versão nova que corrige, e essa escolha deve ser feita e registrada antes do incidente, não durante.</p>
+
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Mostre, com um exemplo em Python, a diferença entre build, release, deploy e
+operação para uma API interna. Em cada fase, diga o que existe, onde está e quem
+consegue observar. Depois, diga qual das quatro uma flag controla.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa diz que a flag controla a operação (a exposição), não o deploy. Armadilha comum: a IA confundir release com deploy.</p>
+<pre><code>Descreva um cenário em que um rollback por flag NÃO restaura o estado anterior
+(por exemplo, a v2 escreveu dados em formato novo antes de ser desligada). Eu vou
+propor o plano de recuperação e você critica: o que ele assume, o que falta ensaiar
+e se roll-forward seria melhor.</code></pre>
+<p><strong>Como conferir:</strong> a boa crítica separa reversão de decisão (a flag) de reversão de dado, que tem oráculo próprio. Armadilha comum: aceitar "desligar a flag" como plano completo.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Build produz o artefato, release declara a versão, deploy instala, operação expõe.</li>
+<li>A flag separa instalação de exposição; rollback vira desligar, não reinstalar.</li>
+<li>Rollback real exige versão anterior disponível, dado compatível e volta ensaiada.</li>
+<li>Flag desliga comportamento, não apaga dado; flags precisam de dono e prazo.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Artefato</td><td>Pacote pronto para instalar, produzido pelo build</td><td>Registro, CI</td></tr>
+<tr><td>Feature flag</td><td>Interruptor que liga ou desliga comportamento já instalado</td><td>Configuração, operação</td></tr>
+<tr><td>Rollback</td><td>Caminho de volta ensaiado ao comportamento anterior</td><td>Incidente, ensaio</td></tr>
+<tr><td>Roll-forward</td><td>Corrigir adiante com versão nova quando voltar não é possível</td><td>Incidente com dado</td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Martin Fowler, "Feature Toggle" (martinfowler.com), com a tipologia de flags e o custo de mantê-las; PEP 440 (peps.python.org), com o formato de identificação de versão. <em>PEP 440 aberta em 20/12/2026; o texto de Fowler não foi aberto nesta sessão; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O deploy da v2 foi feito há uma hora. Ela já foi entregue?
+<details><summary>Resposta</summary><p>Depende da flag. Deploy instala; operação expõe. Se a flag está desligada, a v2 está instalada e ninguém a vê. A entrega, no sentido de comportamento observado, começa quando a flag é ativada, e ela pode ser desativada sem novo deploy.</p></details></li>
+<li>Seu rollback por flag está ensaiado. Ainda há risco?
+<details><summary>Resposta</summary><p>Sim: o dado escrito pela v2 antes do rollback continua existindo e precisa de plano próprio. Reversibilidade de decisão não equivale a reversão de dado, e cada uma tem oráculo separado.</p></details></li>
+</ol>
+
 <h3 id="sec-12-4-gate-de-mudanca-e-dora-como-sistema">12.4 Gate de mudança e DORA como sistema <a class="section-link" href="#sec-12-4-gate-de-mudanca-e-dora-como-sistema" aria-label="Link para esta seção">#</a></h3>
-<p>O <strong>gate de mudança</strong> é a suíte única que toda fatia atravessa: produto instalado fora do checkout executa API Python e CLI sem importar o código-fonte por acidente; quebras de linha, caixa de texto e caminhos passam em Windows e Linux; a suíte obrigatória roda offline, sem credencial; e o manifesto registra commit, sistema operacional, runtimes, versões, seeds, digests e durações. “Único” e “cross-platform” são o ponto: se cada plataforma roda um gate diferente, nenhuma evidência é comparável; se o gate exige rede, a reprodução depende do que ninguém controla.</p>
-<p>As <strong>métricas DORA</strong> — frequência de deploy, lead time, taxa de falha de mudança e tempo de restauração — leem o sistema de entrega, nunca o ranking individual (ES26-048). Frequência alta com restauração lenta não é velocidade, é exposição; lead time baixo com taxa de falha alta não é eficiência, é rollback de rotina. O uso sênior amarra cada métrica a decisão operacional declarada: conter rollout, reordenar fatias, reforçar o gate — exatamente como o B10 amarra SLI a ação, e nunca a avaliação de pessoa.</p>
-<p class="small">Trecho conceitual — manifesto da mudança auditável (forma executável no recorte B12-L, em <code>application/mudanca.py</code>):</p>
+
+<h4>A história</h4>
+<p>Dois painéis, duas leituras do mesmo trimestre. O time A faz 30 deploys por semana e leva dois dias para restaurar o serviço depois de uma falha. O time B faz 3 deploys por semana e restaura em 20 minutos. Um diretor diz que A é o time rápido, porque entrega dez vezes mais. Um engenheiro diz que B é o time seguro. Ambos olham um número só e nenhum diz qual time entrega melhor. (Os números são exemplo variável.)</p>
+<p>Há um segundo problema, mais local. O gate do time A passa no notebook da autora e falha no CI do colega, em Windows. O motivo: o teste só rodava com o diretório do projeto no caminho de importação e baixava um arquivo da rede na hora.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>DORA</strong> (DevOps Research and Assessment) é um programa de pesquisa industrial que identificou quatro métricas de entrega: <strong>frequência de deploy</strong> (quantas vezes por período), <strong>lead time</strong> (tempo entre o commit e o código estar em produção), <strong>taxa de falha de mudança</strong> (fração dos deploys que causam falha) e <strong>tempo de restauração</strong> (quanto leva para se recuperar). As duas primeiras medem fluxo; as duas últimas, segurança.</p>
+<p><strong>Gate único</strong> é a suíte pela qual toda fatia passa, igual em qualquer plataforma. <strong>Instalação limpa</strong> é instalar o pacote num ambiente virtual novo e rodar a partir de fora do <strong>checkout</strong> (a cópia do repositório). <strong>Newline</strong> é o caractere de fim de linha: LF no Linux e macOS, CRLF no Windows. <strong>Offline</strong> é rodar sem rede nem credencial.</p>
+<p><strong>Manifesto</strong> é o registro auditável de uma execução: commit, sistema operacional, versões dos runtimes, <strong>seed</strong> (a semente que fixa a aleatoriedade), <strong>digest</strong> (a impressão digital de um conteúdo, por exemplo um SHA-256) e durações. Pense num lacre numerado: quem recalcula confere se nada foi trocado.</p>
+
+<h4>Tentativa 1: "funciona na minha máquina"</h4>
+<p>Cada autor roda a suíte onde quiser. Quebra porque a evidência não é comparável: nada garante que duas execuções testaram a mesma coisa, no mesmo ambiente.</p>
+
+<h4>Tentativa 2: um CI, numa plataforma, com rede</h4>
+<p>Centraliza a execução e ainda falha em três pontos: o teste só enxerga o código-fonte do checkout, o caminho <code>Dados\x.json</code> funciona em Windows e não em Linux (que diferencia maiúsculas e minúsculas), e uma queda de rede derruba o gate sem relação com a mudança.</p>
+
+<h4>Tentativa 3: gate único, cross-platform, offline, com manifesto</h4>
+<p>O gate é o mesmo em Windows e Linux. O produto instalado fora do checkout executa API Python e CLI sem importar o código-fonte por acidente. Quebras de linha, caixa de texto e caminhos passam nas duas plataformas. A suíte obrigatória roda offline e sem credencial. O manifesto registra o que foi executado, onde e com quê.</p>
+<p class="small">Trecho conceitual: manifesto da mudança auditável (forma executável no recorte B12-L, em <code>application/mudanca.py</code>):</p>
 <pre><code>def registrar_mudanca(manifesto, *, commit, so, semente, digest):
     # manifesto conceitual: AT-043 fixa quem, onde e com o quê
     manifesto.append({"commit": commit, "so": so, "semente": semente, "digest": digest})
     return manifesto</code></pre>
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Gate com quatro checagens e manifesto"><title>Fatia passa por quatro checagens do gate e gera o manifesto</title>
+<rect class="s-box" x="10" y="55" width="130" height="50" rx="8"/><text x="75" y="85" text-anchor="middle" font-size="13">Fatia</text>
+<rect class="s-soft" x="240" y="8" width="170" height="32" rx="8"/><text x="325" y="29" text-anchor="middle" font-size="12">instalação limpa</text>
+<rect class="s-soft" x="240" y="46" width="170" height="32" rx="8"/><text x="325" y="67" text-anchor="middle" font-size="12">portabilidade</text>
+<rect class="s-soft" x="240" y="84" width="170" height="32" rx="8"/><text x="325" y="105" text-anchor="middle" font-size="12">offline</text>
+<rect class="s-soft" x="240" y="122" width="170" height="32" rx="8"/><text x="325" y="143" text-anchor="middle" font-size="12">rollback observado</text>
+<rect class="s-box" x="500" y="45" width="130" height="70" rx="8"/><text x="565" y="73" text-anchor="middle" font-size="13">Manifesto</text><text x="565" y="92" text-anchor="middle" font-size="11">commit, OS, digests</text>
+<path class="s-line" d="M140 80L215 80M215 24L215 138M215 24L240 24M215 62L240 62M215 100L240 100M215 138L240 138M410 24L450 24M410 62L450 62M410 100L450 100M410 138L450 138M450 24L450 138M450 80L500 80" fill="none" stroke-width="1.6"/></svg>
+<figcaption>Todas as checagens rodam no mesmo gate. O manifesto fecha o ciclo com evidência recalculável.</figcaption></figure>
 <table><thead><tr><th>Checagem do gate</th><th>Oráculo</th><th>O que invalida</th></tr></thead><tbody>
 <tr><td>instalação limpa</td><td>API e CLI executam fora do source tree sem importar o checkout</td><td>teste que passa só dentro do checkout</td></tr>
 <tr><td>portabilidade</td><td>newline, casing e paths passam em Windows e Linux</td><td>gate que só roda numa plataforma</td></tr>
@@ -67,19 +362,63 @@
 <tr><td>manifesto</td><td>commit, OS, runtimes, versões, seeds, digests e durações registrados</td><td>evidência sem digest recalculável</td></tr>
 <tr><td>DORA como sistema (ES26-048)</td><td>quatro métricas guiam decisão de entrega declarada</td><td>métrica usada para ranquear pessoa</td></tr>
 </tbody></table>
-<div class="box"><span class="lbl">Decisão</span><p>Leia DORA junto do gate: frequência e lead time medem fluxo; taxa de falha e restauração medem segurança. Qualquer patamar citado nesta aula é exemplo variável — o que torna a leitura reproduzível é manifesto com seed e digest, não o número impresso nesta página.</p></div>
+
+<h4>Teoria a fundo: por que cada checagem existe e como DORA se lê</h4>
+<p><strong>Instalação limpa.</strong> Quando o diretório do projeto está no caminho de importação, o <code>import</code> encontra o código-fonte e não o pacote instalado. O teste passa mesmo que o pacote tenha um arquivo faltando. Instalar num ambiente novo e executar de outro diretório prova que o que foi empacotado funciona.</p>
+<p><strong>Portabilidade.</strong> Três diferenças comuns: o fim de linha (o mesmo arquivo com CRLF e com LF tem digests diferentes), a caixa do nome de arquivo (<code>Config.json</code> e <code>config.json</code> são o mesmo arquivo em Windows e macOS por padrão, e dois arquivos em Linux) e o separador de caminho, que <code>pathlib</code> trata. Teste que compara texto ou digest sem normalizar quebra de linha falha por motivo que não é defeito.</p>
+<p><strong>Offline e manifesto.</strong> Rede e credencial fazem a reprodução depender do que ninguém controla. O manifesto fixa seed e digest para que alguém recalcule. Um digest recalculável se obtém assim:</p>
+<pre><code>import hashlib
+hashlib.sha256("conteudo-da-amostra".encode("utf-8")).hexdigest()</code></pre>
+<p><strong>DORA.</strong> As quatro métricas leem o sistema de entrega, nunca o ranking individual (ES26-048). Frequência alta com restauração lenta é exposição, não velocidade; lead time baixo com taxa de falha alta é rollback de rotina, não eficiência. No exemplo da história, A e B são incomparáveis sem as quatro métricas lidas juntas. O uso sênior amarra cada métrica a uma decisão operacional declarada: conter rollout, reordenar fatias, reforçar o gate, como a aula 10 amarra SLI a ação. Quando a métrica vira meta individual, as pessoas passam a otimizar o número em vez do resultado (lei de Goodhart).</p>
+<div class="box"><span class="lbl">Decisão</span><p>Leia DORA junto do gate: frequência e lead time medem fluxo; taxa de falha e restauração medem segurança. Qualquer patamar citado nesta aula é exemplo variável; o que torna a leitura reproduzível é manifesto com seed e digest, não o número impresso nesta página.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Num produto com release trimestral, como um instalador de desktop, a frequência de deploy não tem o mesmo sentido, e as métricas precisam ser lidas com o ciclo próprio. Gate cross-platform só se justifica se o produto roda nas duas plataformas: num serviço que só roda em Linux, o custo de manter Windows no gate não se paga. E gate lento tem custo: se a suíte obrigatória leva horas, as pessoas passam a juntar mudanças para evitá-lo e voltam ao lote grande da 12.1.</p>
+
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Dê 3 pares de métricas DORA (frequência de deploy, lead time, taxa de falha de
+mudança, tempo de restauração) de times fictícios e peça que eu diga, para cada
+par, qual decisão operacional as métricas sugerem (conter rollout, reordenar
+fatias ou reforçar o gate). Não use ranking de pessoas. Depois corrija.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta usa as quatro métricas juntas e liga cada uma a uma ação. Armadilha comum: concluir "time X é melhor" por uma única métrica.</p>
+<pre><code>Liste cinco motivos pelos quais um teste pode passar no notebook de um autor em
+Linux e falhar no CI do Windows, cada um com a causa, como reproduzir e a correção.
+Em seguida, diga quais dos cinco um gate offline e cross-platform pegaria.</code></pre>
+<p><strong>Como conferir:</strong> espere fim de linha, caixa de nome, separador de caminho, dependência de rede e import do checkout. Armadilha comum: a IA citar versões de ferramenta sem fonte; desconfie e confira.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>O gate é único, offline e cross-platform; instalação limpa e portabilidade são oráculos próprios.</li>
+<li>O manifesto registra commit, OS, versões, seeds, digests e durações, e é recalculável.</li>
+<li>DORA lê o sistema de entrega com as quatro métricas juntas e nunca ranqueia pessoas.</li>
+<li>Gate lento ou sem sentido para o produto é custo, não proteção.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Gate único</td><td>Mesma suíte, igual em qualquer plataforma, offline</td><td>CI, entrega</td></tr>
+<tr><td>Digest</td><td>Impressão digital recalculável de um conteúdo (SHA-256)</td><td>Manifesto</td></tr>
+<tr><td>DORA</td><td>Quatro métricas do sistema de entrega: fluxo e segurança</td><td>Revisão de entrega</td></tr>
+<tr><td>Lead time</td><td>Tempo do commit até estar em produção</td><td>DORA</td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>DORA, Research Program (dora.dev): define as métricas de entrega e como lê-las em conjunto. <em>Fonte de pesquisa industrial; a página não foi aberta nesta sessão e os nomes e o conjunto das métricas mudam entre edições do relatório, por isso não há data de verificação; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O time A faz 30 deploys por semana e restaura em dois dias; o B faz 3 e restaura em 20 minutos. Quem entrega melhor?
+<details><summary>Resposta</summary><p>As métricas de fluxo e de segurança precisam ser lidas juntas. A tem fluxo alto e segurança baixa; B, o oposto. A decisão operacional é diferente para cada um: A reforça o gate e contém rollouts, B reordena fatias para aumentar a frequência. Nenhum dos dois é "o melhor" por um número só, e a métrica nunca avalia pessoa.</p></details></li>
+<li>O teste passa no checkout e falha depois de instalado. Qual a causa provável e o que o gate deve fazer?
+<details><summary>Resposta</summary><p>O teste importava o código-fonte do diretório do projeto em vez do pacote instalado, então um arquivo faltando no empacotamento passou despercebido. O gate deve instalar num ambiente novo e rodar API e CLI de fora do checkout.</p></details></li>
+</ol>
+
 <h3 id="sec-12-5-ponte-para-o-laboratorio-do-recorte-b12">12.5 Ponte para o laboratório do recorte B12 <a class="section-link" href="#sec-12-5-ponte-para-o-laboratorio-do-recorte-b12" aria-label="Link para esta seção">#</a></h3>
-<div class="box ok"><span class="lbl">Ponte para o laboratório do recorte B12</span><p>Plano em <code>work_intake</code>, sem rede: o contrato congelado do B12-L tem duas peças — <code>application/mudanca.py</code> plano no pacote, com gate de mudança por risco, reversibilidade e rollback declarado, plano incremental de legado por costura observável com strangler e expand-contract, flag de policy com desativação da v2 defeituosa e restauração da v1, além de manifesto com commit, sistema operacional, runtimes, versões, seeds, digests e durações — e os testes dos cinco oráculos de entrega (rollback observado, instalação limpa fora do checkout, portabilidade de newline, casing e paths, suíte offline sem credencial e manifesto recalculável). Trechos acima são conceituais e rotulados; a forma executável, com seeds, amostras e digests, fica no roteiro final do recorte. Números de fatias, janelas e patamares são exemplo variável.</p></div>
-<h3 id="sec-fontes-do-b12">Fontes do B12 <a class="section-link" href="#sec-fontes-do-b12" aria-label="Link para esta seção">#</a></h3>
-<table><thead><tr><th>Fonte</th><th>Tipo e versão</th><th>Uso</th><th>Risco</th></tr></thead><tbody>
-<tr><td><a href="https://git-scm.com/docs">Git · Reference Manual</a></td><td>documentação oficial da ferramenta</td><td>mudanças pequenas, integráveis e histórico reversível</td><td>baixo; revalidar por release; sem prescrever fluxo de branch</td></tr>
-<tr><td><a href="https://martinfowler.com/bliki/StranglerFigApplication.html">Martin Fowler · Strangler Fig Application</a></td><td>guia practitioner/canônico</td><td>desvio incremental de tráfego do legado</td><td>médio; revalidar por edição; recorte usa subconjunto didático</td></tr>
-<tr><td><a href="https://martinfowler.com/bliki/ParallelChange.html">Martin Fowler · Parallel Change (expand-contract)</a></td><td>guia practitioner/canônico</td><td>expansão, migração e contração de contrato</td><td>médio; revalidar por edição</td></tr>
-<tr><td><a href="https://martinfowler.com/bliki/FeatureToggle.html">Martin Fowler · Feature Toggle</a></td><td>guia practitioner/canônico</td><td>separar deploy de exposição e desligar comportamento</td><td>médio; revalidar por edição; sem alegar estratégia universal de rollout</td></tr>
-<tr><td><a href="https://dora.dev/">DORA · Research Program</a></td><td>programa de pesquisa industrial</td><td>quatro métricas lidas como sistema de entrega</td><td>médio; revalidar por edição em até 90 dias; nunca ranking individual</td></tr>
-<tr><td><a href="https://docs.python.org/3/library/enum.html">Python · enum</a></td><td>documentação oficial, release 3.14</td><td>versões de policy e vereditos do gate como valores nomeados</td><td>baixo; revalidar por release</td></tr>
-<tr><td><a href="https://peps.python.org/pep-0440/">PEP 440 · Version Identification</a></td><td>especificação oficial</td><td>identificação de versão de release no manifesto</td><td>baixo; revalidar por revisão da PEP</td></tr>
-</tbody></table>
+<div class="box ok"><span class="lbl">Ponte para o laboratório do recorte B12</span><p>Plano em <code>work_intake</code>, sem rede: o contrato congelado do B12-L tem duas peças: <code>application/mudanca.py</code> plano no pacote, com gate de mudança por risco, reversibilidade e rollback declarado, plano incremental de legado por costura observável com strangler e expand-contract, flag de policy com desativação da v2 defeituosa e restauração da v1, além de manifesto com commit, sistema operacional, runtimes, versões, seeds, digests e durações; e os testes dos cinco oráculos de entrega (rollback observado, instalação limpa fora do checkout, portabilidade de newline, casing e paths, suíte offline sem credencial e manifesto recalculável). Trechos acima são conceituais e rotulados; a forma executável, com seeds, amostras e digests, fica no roteiro final do recorte. Números de fatias, janelas e patamares são exemplo variável.</p></div>
 <div class="box ok"><span class="lbl">Síntese do B12</span><ul><li>Fatia pequena com risco, reversibilidade e rollback declarados; gate libera, contém ou bloqueia antes de integrar (ES26-045).</li><li>Legado por costura com teste, strangler que desvia aos poucos e expand-contract que nunca salta sem volta (ES26-046).</li><li>Build, release, deploy e operação como fases distintas; flag separa exposição de instalação e rollback restaura v1 observada (ES26-047).</li><li>Gate único cross-platform e offline com manifesto recalculável; DORA lida como sistema, nunca como ranking (ES26-048).</li><li>Recorte B12-L: <code>application/mudanca.py</code> plano em <code>work_intake</code>, sem rede; trechos acima conceituais, números exemplo variável.</li></ul></div>
 <h3 id="sec-12-6-diagnostico">12.6 Diagnóstico <a class="section-link" href="#sec-12-6-diagnostico" aria-label="Link para esta seção">#</a></h3>
 <table><thead><tr><th>Sintoma</th><th>Hipótese</th><th>Evidência</th><th>Correção</th></tr></thead><tbody>
@@ -91,9 +430,9 @@
 <tr><td>time “lento” pelo DORA</td><td>métrica de sistema usada contra pessoa</td><td>ranking individual sem decisão de entrega declarada</td><td>ler as quatro métricas juntas e amarrar a ação operacional</td></tr>
 </tbody></table>
 <h3 id="sec-12-7-pratica-recuperacao-e-transferencia">12.7 Prática independente, recuperação e transferência <a class="section-link" href="#sec-12-7-pratica-recuperacao-e-transferencia" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Recuperação sem consulta:</strong> diferencie build, release, deploy e operação com o erro de confundir cada par; explique costura de mudança, strangler e expand-contract com a ordem que cada um impõe; diga por que flag sem rollback ensaiado não é reversibilidade; liste os cinco oráculos do gate (instalação limpa, portabilidade, offline, manifesto e rollback) com o que cada um invalida quando ausente — e por que DORA nunca ranqueia pessoa.</p>
+<p><strong>Recuperação sem consulta:</strong> diferencie build, release, deploy e operação com o erro de confundir cada par; explique costura de mudança, strangler e expand-contract com a ordem que cada um impõe; diga por que flag sem rollback ensaiado não é reversibilidade; liste os cinco oráculos do gate (instalação limpa, portabilidade, offline, manifesto e rollback) com o que cada um invalida quando ausente e por que DORA nunca ranqueia pessoa.</p>
 <p><strong>Prática independente:</strong> fatie uma mudança de policy com risco, reversibilidade e rollback escritos e atravesse o gate; desenhe o plano incremental de um trecho legado por costura, strangler e expand-contract; exercite a desativação da v2 defeituosa com restauração observada da v1; registre o manifesto com commit, plataforma, seeds e digests e confira a reprodução offline.</p>
-<p><strong>Transferência:</strong> num serviço legado com lotes grandes, deploy tratado como entrega e reversão improvisada, proponha a ordem de fechamento — fatiamento com gate, costura com corpus, desvio por strangler, contrato em expand-contract, flag com rollback ensaiado, gate único com manifesto — mostrando qual elo cada passo religa e qual número permanece exemplo até ter gate próprio.</p>
+<p><strong>Transferência:</strong> num serviço legado com lotes grandes, deploy tratado como entrega e reversão improvisada, proponha a ordem de fechamento: fatiamento com gate, costura com corpus, desvio por strangler, contrato em expand-contract, flag com rollback ensaiado, gate único com manifesto. Mostre qual elo cada passo religa e qual número permanece exemplo até ter gate próprio.</p>
 <div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
 <p class="q">Para renomear uma coluna sem downtime, qual é a ordem segura?</p>
 <ol><li data-opt="a">Renomear direto na migration e subir a aplicação.</li><li data-opt="b">Expandir (criar a coluna nova, opcional), migrar (backfill, escrita dupla, consumidores passam a ler a nova) e só então contrair (remover a antiga).</li><li data-opt="c">Remover a coluna antiga primeiro, depois criar a nova.</li><li data-opt="d">Criar a nova e remover a antiga no mesmo deploy.</li></ol>
