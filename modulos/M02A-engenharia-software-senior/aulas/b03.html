@@ -1,32 +1,246 @@
 <h2 id="b03">Aula 3 · Modularidade, acoplamento e domínio<span id="b3"></span></h2>
 
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 3 do
+módulo M02A ("Modularidade, acoplamento e domínio"): módulo versus pasta, information
+hiding, coesão e acoplamento, ciclos de dependência, linguagem ubíqua e bounded
+context, entity, value object e aggregate, portas e adapters, composition root,
+typing.Protocol versus contract test, SOLID como heurística e o custo de uma abstração.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto em Python; (3) depois de cada conceito, me dê
+um trecho de código ou um grafo de imports para eu diagnosticar ANTES de você mostrar
+a resposta; (4) se eu errar, dê uma pista, não a resposta; (5) peça que eu rode o código
+e compare a saída com a que eu previ; (6) ao fim, faça 5 perguntas de entrevista e
+corrija com rubrica; (7) nunca invente fonte: se não souber, diga. Comece pelas duas
+perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele despejar a aula inteira de uma vez, repita a regra 2.</p>
+</div>
 
 <h3 id="sec-orientacao-modulo-nao-e-uma-pasta-e-interface-nao-e-garantia">Orientação: módulo não é uma pasta e interface não é garantia <a class="section-link" href="#sec-orientacao-modulo-nao-e-uma-pasta-e-interface-nao-e-garantia" aria-label="Link para esta seção">#</a></h3>
-<p>Uma pasta separa arquivos. Um módulo útil separa decisões que mudam por motivos diferentes e esconde detalhes que seus consumidores não precisam conhecer. Essa diferença aparece quando uma alteração de armazenamento, provider ou interface de entrada exige modificar metade do sistema. Se qualquer mudança atravessa tudo, a estrutura só decorou o acoplamento.</p>
-<p><strong>Information hiding</strong> é a disciplina de ocultar uma decisão sujeita a mudança atrás de uma fronteira pequena. Ela reduz quem precisa saber da alteração e, por consequência, o raio de revisão, teste e rollback. Não é uma promessa de que a fronteira nunca mudará.</p>
+
+<h4>A história</h4>
+<p>Pergunta de entrevista: "Seu repositório tem as pastas <code>domain</code>, <code>service</code> e <code>repository</code>. Se eu trocar o SQLite por outro banco, quantos arquivos você edita?" A candidata diz que dois. O entrevistador abre um arquivo de <code>domain</code> e aponta a primeira linha: <code>import sqlite3</code>. A pasta tinha o nome certo e a dependência apontava para o lado errado.</p>
+
+<h4>Termos antes do uso</h4>
+<p><strong>Módulo:</strong> trecho de código com uma razão principal para mudar e uma superfície pequena de uso. Como um cômodo: a cozinha existe pelo que se faz nela, não pela porta.</p>
+<p><strong>Information hiding:</strong> ocultar uma decisão sujeita a mudança atrás de uma fronteira pequena. É a tomada na parede: quem liga o aparelho não precisa saber de onde vem a energia.</p>
+<p><strong>Raio de revisão:</strong> os arquivos que alguém precisa ler, testar e reverter (<em>rollback</em>, voltar à versão anterior) quando uma decisão muda.</p>
+
+<h4>Tentativas</h4>
+<p>Primeira: criar pastas com nomes de camada e declarar a arquitetura pronta. O nome é uma intenção; o que vale é o que os arquivos importam. Segunda, a certa: para cada decisão que pode mudar (onde grava, quem aconselha, por onde a requisição entra), deixar um só módulo conhecê-la.</p>
 <div class="box warn"><span class="lbl">Anti-padrão · camadas por nome</span><p>Criar diretórios chamados <code>domain</code>, <code>service</code> e <code>repository</code> não cria isolamento. Se o domínio importa SQLite, se a policy instancia um client externo ou se a CLI decide regra de negócio, o fluxo real continua apontando para dentro. O nome da camada não é o oráculo; imports, contratos e comportamento são.</p></div>
+<figure><svg viewBox="0 0 640 180" role="img" aria-label="Pasta contra módulo"><title>Mudança que atravessa pastas contra mudança que fica numa fronteira</title>
+<text x="150" y="18" text-anchor="middle" font-size="13" font-weight="700">Só pastas</text>
+<text x="490" y="18" text-anchor="middle" font-size="13" font-weight="700">Decisão escondida</text>
+<rect class="s-box" x="30" y="34" width="80" height="40" rx="8"/><text x="70" y="59" text-anchor="middle" font-size="12">domain</text>
+<rect class="s-box" x="190" y="34" width="80" height="40" rx="8"/><text x="230" y="59" text-anchor="middle" font-size="12">service</text>
+<rect class="s-box" x="110" y="104" width="100" height="40" rx="8"/><text x="160" y="129" text-anchor="middle" font-size="12">repository</text>
+<path class="s-line" d="M110 54H190M70 74L130 104M230 74L190 104" fill="none" stroke-width="1.6"/>
+<text x="150" y="168" text-anchor="middle" font-size="12">trocar o banco toca os três</text>
+<rect class="s-box" x="360" y="34" width="80" height="40" rx="8"/><text x="400" y="59" text-anchor="middle" font-size="12">domain</text>
+<rect class="s-box" x="520" y="34" width="80" height="40" rx="8"/><text x="560" y="59" text-anchor="middle" font-size="12">service</text>
+<rect class="s-soft" x="430" y="104" width="120" height="40" rx="8"/><text x="490" y="129" text-anchor="middle" font-size="12" font-weight="700">adapter SQLite</text>
+<path class="s-line" d="M440 54H520M400 74L450 104M560 74L530 104" fill="none" stroke-width="1.6"/>
+<text x="490" y="168" text-anchor="middle" font-size="12">trocar o banco toca só o adapter</text></svg>
+<figcaption>À esquerda, o import de SQLite no domínio espalha a decisão. À direita, ela mora num adapter e o raio de revisão encolhe.</figcaption></figure>
+
+<h4>Teoria a fundo</h4>
+<p><strong>Information hiding</strong> é a disciplina de ocultar uma decisão sujeita a mudança atrás de uma fronteira pequena. Ela reduz quem precisa saber da alteração e, por consequência, o raio de revisão, teste e rollback. Não é uma promessa de que a fronteira nunca mudará.</p>
+<p>Uma pasta separa arquivos. Um módulo útil separa decisões que mudam por motivos diferentes e esconde detalhes que seus consumidores não precisam conhecer. O teste prático: escolha uma mudança plausível e conte quantos módulos ela obriga a editar. Essa diferença aparece quando uma alteração de armazenamento, provider ou interface de entrada exige modificar metade do sistema. Se qualquer mudança atravessa tudo, a estrutura só decorou o acoplamento.</p>
+<p><strong>Quando não usar:</strong> um script de 80 linhas que roda uma vez não precisa de fronteira; esconder decisões custa leitura e teste.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique a diferença entre pasta e módulo com um exemplo de 15 linhas em Python:
+um "domain" que importa sqlite3 e a mesma lógica com a gravação atrás de uma
+fronteira pequena. Conte quantos arquivos mudam ao trocar o banco nos dois casos.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa conta arquivos nos dois cenários. Armadilha comum: a IA só renomeia pastas e declara o problema resolvido.</p>
+<pre><code>Vou colar os imports de um projeto meu. Aponte arquivos de "domain" ou "core" que
+importem biblioteca de banco, HTTP ou CLI e diga qual decisão vazou. Não sugira
+reorganizar pastas. [cole imports]</code></pre>
+<p><strong>Como conferir:</strong> abra cada arquivo apontado e leia o import; descarte o que for só nome de pasta.</p>
+
+<h4>Resumo</h4>
+<ul><li>Pasta organiza arquivos; módulo esconde uma decisão que muda.</li><li>Imports e contratos provam isolamento; nomes de camada não.</li></ul>
+
+<h4>Glossário</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Módulo</td><td>Uma razão para mudar, superfície pequena</td><td>Toda a aula</td></tr>
+<tr><td>Information hiding</td><td>Decisão volátil atrás de fronteira pequena</td><td>Orientação, 3.3</td></tr>
+<tr><td>Raio de revisão</td><td>Arquivos a ler, testar e reverter numa mudança</td><td>Orientação, 3.1</td></tr>
+</tbody></table>
+
+<h4>Pergunta de entrevista</h4>
+<details><summary>Seu projeto tem as pastas certas e trocar o banco ainda dá trabalho. Por quê?</summary><p>Nome de pasta não controla dependência. O domínio ou a policy provavelmente importa o detalhe. Confira o grafo de imports e mova a tradução para um adapter.</p></details>
+
+<h4>Leitura recomendada</h4>
+<p>D. L. Parnas, "On the Criteria To Be Used in Decomposing Systems into Modules", CACM, 1972. <em>Não aberta; revalidar.</em></p>
 
 <h3 id="sec-3-1-coesao-e-acoplamento-perguntam-sobre-mudanca">3.1 Coesão e acoplamento perguntam sobre mudança <a class="section-link" href="#sec-3-1-coesao-e-acoplamento-perguntam-sobre-mudanca" aria-label="Link para esta seção">#</a></h3>
+
+<h4>A história</h4>
+<p>O histórico de commits de uma equipe:</p>
+<pre><code>$ git log --oneline --name-only -3
+a81c  ajusta limite de prioridade     app/triage/policy.py  app/api/schemas.py
+7d02  novo motivo de rejeição         app/triage/policy.py  app/api/schemas.py
+3be9  idem                            app/triage/policy.py  app/api/schemas.py</code></pre>
+<p>Os dois arquivos moram em pastas diferentes e nunca mudam separados. A organização diz "independentes"; o histórico diz o contrário.</p>
+
+<h4>Termos antes do uso</h4>
+<p><strong>Coesão:</strong> quanto as partes de um módulo pertencem juntas. Numa gaveta de talheres, garfos e facas combinam; um carregador de celular ali não pertence.</p>
+<p><strong>Acoplamento:</strong> quanto um módulo precisa saber, ou mudar, quando outro muda. Dois vagões engatados andam juntos.</p>
+<p><strong>Ciclo:</strong> A depende de B e B depende de A; não se testa um sem subir o outro. <strong>Fan-in</strong> é quantos módulos importam este; <strong>fan-out</strong> é quantos este importa.</p>
+
+<h4>Tentativas</h4>
+<p>Primeira: medir por tamanho ("classe pequena é coesa"). Uma classe de 30 linhas ainda pode misturar validação, formatação e gravação. Segunda: contar imports. Um módulo pode importar pouco e importar um detalhe volátil. A pergunta certa é "quem muda quando isto muda?".</p>
+
+<h4>Teoria a fundo</h4>
+<p>A tabela traduz cada conceito em pergunta que se responde com código e histórico, com o sinal no recorte <code>work-intake</code> (aula 1, seção 1.5) e o limite da medida.</p>
 <table><thead><tr><th>Termo</th><th>Pergunta operacional</th><th>Sinal no <code>work-intake</code></th><th>Limite</th></tr></thead><tbody>
 <tr><td>coesão</td><td>estas partes mudam juntas porque protegem a mesma regra?</td><td><code>IntakePolicy</code> concentra critérios determinísticos de decisão</td><td>classe pequena ainda pode misturar razões de mudança</td></tr>
 <tr><td>acoplamento</td><td>quem precisa mudar ou conhecer detalhe quando esta parte muda?</td><td>aplicação depende de <code>Advisor</code>, não de replay ou fake</td><td>algum acoplamento é intencional e necessário</td></tr>
 <tr><td>ciclo</td><td>é possível testar A sem inicializar B que retorna a A?</td><td>o grafo das camadas deve permanecer acíclico</td><td>grafo acíclico não prova boa modelagem</td></tr>
 <tr><td>estabilidade</td><td>consumidor depende de abstração estável ou detalhe volátil?</td><td>domínio importa modelos próprios; composition root liga concretos</td><td>estável não significa permanente nem público</td></tr>
 </tbody></table>
-<p>Fan-in, fan-out, número de imports e linhas modificadas ajudam a localizar suspeitas, não a decidir arquitetura sozinhos. Use o grafo para perguntar qual regra cruzou a fronteira, por que ela precisa conhecer esse detalhe e qual teste detectará uma dependência invertida.</p>
+<p>Fan-in, fan-out, número de imports e linhas modificadas ajudam a localizar suspeitas, não a decidir arquitetura sozinhos. Use o grafo para perguntar qual regra cruzou a fronteira, por que ela precisa conhecer esse detalhe e qual teste detectará uma dependência invertida. O acoplamento que cobra tempo é o co-change, arquivos que mudam juntos nos commits.</p>
+<p><strong>Quando não usar:</strong> não persiga acoplamento zero; depender da biblioteca padrão é barato. Acople ao que muda pouco e esconda o que muda muito.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique coesão e acoplamento com dois módulos Python de pastas diferentes que sempre
+mudam juntos. Mostre um git log fictício que revele o problema e onde a fronteira
+deveria ficar.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa usa o histórico como evidência e move a fronteira. Armadilha comum: confundir coesão com tamanho.</p>
+<pre><code>Vou colar "git log --name-only" de 20 commits. Liste os pares de arquivos que mais
+mudam juntos, quais cruzam pastas, e marque o que é hipótese. [cole o log]</code></pre>
+<p><strong>Como conferir:</strong> refaça a contagem de um par à mão e leia o código antes de aceitar a causa.</p>
+
+<h4>Resumo</h4>
+<ul><li>Coesão e acoplamento perguntam sobre mudança, não sobre pasta ou tamanho.</li><li>O grafo das camadas deve ser acíclico; métricas só localizam suspeitas.</li></ul>
+
+<h4>Glossário</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Coesão</td><td>Partes que mudam pela mesma regra</td><td>3.1, 3.4</td></tr>
+<tr><td>Acoplamento</td><td>Quem precisa mudar junto</td><td>3.1, 3.2</td></tr>
+<tr><td>Ciclo</td><td>A depende de B e B de A</td><td>3.1, 3.6</td></tr>
+<tr><td>Co-change</td><td>Arquivos que mudam juntos nos commits</td><td>3.1, quiz</td></tr>
+</tbody></table>
+
+<h4>Pergunta de entrevista</h4>
+<details><summary>Como você mede acoplamento num projeto existente?</summary><p>Pelo histórico (co-change) e pelo grafo de imports. Os números localizam suspeitas; a decisão vem de perguntar qual regra cruzou a fronteira e por quê.</p></details>
+
+<h4>Leitura recomendada</h4>
+<p>"The import system", docs.python.org, para o mecanismo que gera ciclos. <em>Não aberta; revalidar.</em></p>
 
 <h3 id="sec-3-2-linguagem-do-dominio-e-limite-de-consistencia">3.2 Linguagem do domínio e limite de consistência <a class="section-link" href="#sec-3-2-linguagem-do-dominio-e-limite-de-consistencia" aria-label="Link para esta seção">#</a></h3>
+
+<h4>A história</h4>
+<p>Duas leituras da mesma palavra, numa reunião de produto:</p>
+<pre><code>Triagem:     "prioridade" é P0, P1 ou P2. P0 é proibição de aceite.
+Faturamento: "prioridade" é a ordem em que as cobranças são processadas.</code></pre>
+<p>Alguém propõe reaproveitar a classe <code>Priority</code> nos dois lugares, "para não duplicar". Seis meses depois, mudar a escala de triagem altera a ordem de cobrança. A palavra era igual; o significado, não.</p>
+
+<h4>Cinco palavras antes de continuar</h4>
+<p><strong>Ubiquitous language.</strong> O vocabulário compartilhado entre as pessoas do problema e o código. Se o time de produto diz "advisory" e o código diz <code>data</code>, cada conversa precisa de tradução.</p>
+<p><strong>Bounded context.</strong> O limite dentro do qual uma palavra conserva um modelo consistente. Como "banco": numa conversa é a instituição, noutra é o assento da praça. Não implica microserviço.</p>
+<p><strong>Entity.</strong> Objeto com identidade que persiste enquanto os atributos mudam (o mesmo pedido, com outro status).</p>
+<p><strong>Value object.</strong> Objeto definido pelos seus valores, sem identidade própria: duas notas de R$ 10 são intercambiáveis. Em Python, costuma ser uma <code>dataclass</code> congelada (S01, aula 3).</p>
+<p><strong>Invariante.</strong> Regra que precisa valer sempre que o objeto existe, por exemplo "o total nunca é negativo".</p>
+
+<h4>Tentativa 1: um modelo único e global</h4>
+<p>Uma só classe <code>Priority</code> para toda a empresa. Cada nova necessidade adiciona um campo, e o significado vira o da reunião mais recente.</p>
+
+<h4>Tentativa 2: compartilhar tabela ou classe entre áreas</h4>
+<p>Reduz duplicação, mas cria acoplamento semântico: mudar o significado numa área quebra a outra sem aviso. Compartilhar código sem negociar significado é pior que duplicar.</p>
+
+<h4>Tentativa 3: um modelo por contexto, com tradução na fronteira</h4>
+<p>Cada contexto tem a sua <code>Priority</code>; quando precisam conversar, um adapter traduz.</p>
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Dois contextos"><title>A mesma palavra, dois modelos, tradução na fronteira</title>
+<rect class="s-soft" x="20" y="20" width="250" height="100" rx="12"/>
+<text x="145" y="44" text-anchor="middle" font-size="13" font-weight="700">Triagem</text>
+<text x="145" y="70" text-anchor="middle" font-size="12">prioridade = P0 | P1 | P2</text>
+<text x="145" y="92" text-anchor="middle" font-size="12">P0 proíbe o aceite</text>
+<rect class="s-soft" x="370" y="20" width="250" height="100" rx="12"/>
+<text x="495" y="44" text-anchor="middle" font-size="13" font-weight="700">Faturamento</text>
+<text x="495" y="70" text-anchor="middle" font-size="12">prioridade = ordem de processamento</text>
+<text x="495" y="92" text-anchor="middle" font-size="12">número inteiro, menor vai antes</text>
+<rect class="s-box" x="285" y="55" width="70" height="30" rx="6"/><text x="320" y="75" text-anchor="middle" font-size="12">tradução</text>
+<path class="s-line" d="M270 70H285M355 70H370" fill="none" stroke-width="1.6"/>
+<text x="320" y="152" text-anchor="middle" font-size="12">sem classe nem tabela compartilhada entre os contextos</text></svg>
+<figcaption>O significado é negociado na fronteira. Quem compartilha a classe sem negociar herda as mudanças do outro.</figcaption></figure>
+
+<h4>Teoria a fundo: construtos e o que cada um protege</h4>
 <p><strong>Ubiquitous language</strong> é o vocabulário compartilhado entre pessoas do problema e software. No recorte, <code>WorkRequest</code>, <code>Advisory</code>, <code>Decision</code>, <code>policy</code> e <code>reason code</code> têm funções distintas. Chamar tudo de <code>data</code> ou <code>manager</code> apaga regras que o código precisa preservar.</p>
-<p><strong>Bounded context</strong> é o limite onde uma palavra conserva modelo consistente. Não implica microserviço. Este monólito modular contém um único contexto local de triagem; em outro contexto, “prioridade” poderia significar uma coisa diferente. Compartilhar classe ou tabela sem negociar significado cria acoplamento semântico.</p>
+<p><strong>Bounded context</strong> é o limite onde uma palavra conserva modelo consistente. Não implica microserviço. Este monólito modular (um único programa organizado em módulos) contém um único contexto local de triagem; em outro contexto, “prioridade” poderia significar uma coisa diferente. Compartilhar classe ou tabela sem negociar significado cria acoplamento semântico.</p>
 <table><thead><tr><th>Construto</th><th>No recorte</th><th>Invariante observável</th></tr></thead><tbody>
 <tr><td>entity</td><td><code>WorkRequest</code></td><td>chave idempotente reutilizada para intenção diferente é conflito</td></tr>
 <tr><td>value object</td><td><code>Advisory</code> e <code>Decision</code></td><td>valor e campos, não identidade mutável, dão significado</td></tr>
 <tr><td>invariante</td><td>policy P0</td><td>advisory não muda proibição determinística em aceite</td></tr>
 <tr><td>aggregate possível</td><td>avaliação persistida</td><td>request, advisory, decision e auditoria gravam ou revertem juntos no recorte</td></tr>
 </tbody></table>
-<p>Aggregate não é sinônimo de grupo de tabelas nem promessa de transação distribuída. É um limite possível de consistência. SQLite local demonstra rollback; não prova coordenação entre serviços, bancos ou filas.</p>
+<p>Aggregate não é sinônimo de grupo de tabelas nem promessa de transação distribuída. É um limite possível de consistência: o conjunto de objetos que gravam ou revertem juntos, de modo que as invariantes valem ao fim de cada operação. Transação, nível de isolamento e rollback no SQLite são tema do F05 e voltam na aula 5. SQLite local demonstra rollback; não prova coordenação entre serviços, bancos ou filas.</p>
+
+<h4>Quando não usar</h4>
+<p>Num sistema pequeno com uma equipe e um vocabulário, desenhar vários bounded contexts é cerimônia. O limite de contexto aparece quando a mesma palavra passa a significar duas coisas.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique bounded context com o exemplo de uma palavra que significa coisas diferentes
+em dois contextos de um sistema, e mostre em Python duas classes com o mesmo nome em
+módulos separados mais um adapter de tradução. Não use microserviços.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa mantém tudo num mesmo programa e traduz na fronteira. Armadilha comum: equiparar contexto a serviço.</p>
+<pre><code>Vou colar uma classe do meu domínio. Diga se ela é entity ou value object, justifique
+pela identidade, e liste uma invariante que o construtor deveria garantir. [cole a classe]</code></pre>
+<p><strong>Como conferir:</strong> verifique se a invariante proposta é testável com uma asserção; descarte sugestões vagas como "dados válidos".</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Vocabulário comum evita tradução a cada conversa e preserva regras no código.</li>
+<li>Bounded context delimita significado, não deploy.</li>
+<li>Aggregate é limite possível de consistência, não grupo de tabelas.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Ubiquitous language</td><td>Vocabulário compartilhado entre pessoas e código</td><td>3.2</td></tr>
+<tr><td>Bounded context</td><td>Limite em que uma palavra tem um modelo consistente</td><td>3.2, síntese</td></tr>
+<tr><td>Entity</td><td>Objeto com identidade que persiste</td><td>3.2</td></tr>
+<tr><td>Value object</td><td>Objeto definido pelos valores, sem identidade</td><td>3.2</td></tr>
+<tr><td>Aggregate</td><td>Conjunto que grava ou reverte junto</td><td>3.2</td></tr>
+<tr><td>Invariante</td><td>Regra que vale sempre que o objeto existe</td><td>3.2, 3.3</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Bounded context obriga a separar em microserviços?
+<details><summary>Resposta</summary><p>Não. É um limite de significado do modelo. Pode viver dentro de um monólito modular. Serviço separado é decisão de deploy, com outros custos.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Eric Evans, "Domain-Driven Design" (2003), capítulos sobre linguagem ubíqua e contextos delimitados; Vaughn Vernon, "Implementing Domain-Driven Design" (2013), para aggregates. <em>Não abertos nesta sessão; revalidar.</em></p>
 
 <h3 id="sec-3-3-portas-adapters-e-composition-root">3.3 Portas, adapters e composition root <a class="section-link" href="#sec-3-3-portas-adapters-e-composition-root" aria-label="Link para esta seção">#</a></h3>
+
+<h4>A história</h4>
+<p>Num pull request, o comentário é curto: "o <code>mypy</code> passou nos dois advisors, então posso trocar o fake pelo real sem rodar mais nada?". O real, ao receber um pedido sem descrição, levanta uma exceção que o fake nunca levantava. Os dois tinham o método <code>advise</code> com a assinatura certa. A forma era igual; o comportamento não.</p>
+
+<h4>Seis palavras antes de continuar</h4>
+<p><strong>Caso de uso.</strong> Um objetivo do usuário que o sistema cumpre, como "avaliar um pedido de trabalho".</p>
+<p><strong>Porta.</strong> A capacidade que o núcleo precisa, descrita sem dizer quem a oferece. Como a tomada: define o formato, não o aparelho.</p>
+<p><strong>Adapter.</strong> A peça que traduz uma tecnologia concreta (SQLite, CLI, provider) para uma porta. É o plugue adaptador de viagem.</p>
+<p><strong>Composition root.</strong> O único lugar que escolhe e liga as implementações concretas. É o eletricista que instala os aparelhos nas tomadas.</p>
+<p><strong>Protocol.</strong> Em <code>typing</code>, uma interface estrutural: qualquer classe com os métodos certos é compatível, sem herdar (visto no S01, aula 2). Quem confere é o checker, como o mypy; o Python em execução não verifica.</p>
+<p><strong>Contract test.</strong> O mesmo conjunto de testes rodado contra cada implementação de uma porta, para provar que o comportamento é equivalente.</p>
+
+<h4>Tentativa 1: o caso de uso cria o que precisa</h4>
+<p>A aplicação faz <code>SQLiteEvaluationRepository(...)</code> por dentro. Funciona, mas todo teste passa a gravar em banco e trocar de provider exige editar o caso de uso.</p>
+
+<h4>Tentativa 2: herdar de uma classe base abstrata</h4>
+<p>O caso de uso recebe um objeto que herda de uma base. Resolve a troca, mas obriga cada adapter a conhecer a base e cria acoplamento de herança. Com <code>Protocol</code>, o adapter só precisa ter os métodos.</p>
+
+<h4>Tentativa 3: porta, adapter e composição</h4>
 <p>Arquitetura hexagonal separa núcleo de detalhes externos. Domínio contém vocabulário e policy. Aplicação orquestra o caso de uso. Portas definem capacidades necessárias. Adapters traduzem SQLite, CLI, recording ou provider. O <strong>composition root</strong> escolhe implementações concretas.</p>
 <pre><code># Trecho conceitual: a aplicação depende da capacidade, não do adapter.
 class Advisor(Protocol):
@@ -63,7 +277,69 @@ def build_evaluator(database: Path, advisor_kind: str) -> EvaluateWorkRequest:
 <text x="320" y="218" text-anchor="middle" font-size="12" class="s-muted" stroke="none">O composition root é o único lugar que monta adapters reais ou fakes.</text></svg>
 <figcaption>Trocar o adapter não toca o domínio nem o consumidor: é por isso que fake e real passam pela mesma suíte de contrato.</figcaption></figure>
 
+<h4>Teoria a fundo: dependência de código contra fluxo de execução</h4>
+<p>No diagrama, o fluxo de execução vai da entrada para o banco, mas a dependência de código aponta para o núcleo: os adapters importam o domínio, nunca o contrário. Isso é a inversão de dependência (S01, aula 4): a policy é dona da interface, e o detalhe se adapta a ela.</p>
+<p>Uma pré-condição é o que o chamador precisa garantir antes da chamada; uma pós-condição é o que o método promete depois. A substituição é segura quando o adapter novo aceita pelo menos o que o anterior aceitava e entrega pelo menos o que ele entregava. O type checker confere nomes e tipos; o contract test confere o resto, incluindo quais erros sobem e em que condição.</p>
+
+<h4>Quando não usar</h4>
+<p>Não crie porta para uma dependência que nunca variará e não oferece risco de teste, como uma função de formatação de datas. Cada porta é um arquivo a mais para ler e um contrato a manter.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Mostre em Python um Protocol "Advisor" e dois adapters que o type checker aceita, mas
+em que um levanta exceção para entrada vazia e o outro devolve um valor padrão.
+Escreva o contract test que revela a diferença.</code></pre>
+<p><strong>Como conferir:</strong> rode o teste contra os dois; um deve falhar. Armadilha comum: a IA escreve o teste só para o caminho feliz e a diferença não aparece.</p>
+<pre><code>Vou colar uma função que cria seus próprios clients (banco, HTTP) por dentro. Reescreva
+só a assinatura e o ponto de composição para receber as dependências por argumento,
+sem criar classes novas além de um Protocol. [cole a função]</code></pre>
+<p><strong>Como conferir:</strong> as chamadas concretas devem sair da função e ir para um único ponto de montagem; confira se o teste agora roda sem rede nem banco.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Porta expressa capacidade; adapter traduz detalhe; composition root monta concretos.</li>
+<li>A dependência de código aponta para o núcleo, mesmo que o fluxo vá para fora.</li>
+<li><code>Protocol</code> verifica forma; contract test verifica semântica.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Porta</td><td>Capacidade que o núcleo precisa, sem dizer quem a oferece</td><td>3.3</td></tr>
+<tr><td>Adapter</td><td>Traduz uma tecnologia concreta para a porta</td><td>3.3, 3.6</td></tr>
+<tr><td>Composition root</td><td>Único lugar que liga as implementações concretas</td><td>3.3</td></tr>
+<tr><td>Protocol</td><td>Interface estrutural verificada pelo type checker</td><td>3.3, 3.6</td></tr>
+<tr><td>Contract test</td><td>Mesmos testes contra cada implementação da porta</td><td>3.3, 3.6</td></tr>
+<tr><td>Pré e pós-condição</td><td>O que se exige antes e o que se promete depois</td><td>3.3, 3.4</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O mypy aceita dois adapters, mas um quebra em produção. O que faltou?
+<details><summary>Resposta</summary><p>Um contract test. O checker confere forma (nomes e tipos); o comportamento (erros, pré e pós-condições) só um conjunto de testes comum às duas implementações confere.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>PEP 544, Protocols: Structural subtyping (peps.python.org/pep-0544); Alistair Cockburn, "Hexagonal Architecture" (2005). <em>Páginas do Cockburn não abertas nesta sessão; revalidar.</em></p>
+
 <h3 id="sec-3-4-solid-e-heuristica-abstracao-tem-custo">3.4 SOLID é heurística; abstração tem custo <a class="section-link" href="#sec-3-4-solid-e-heuristica-abstracao-tem-custo" aria-label="Link para esta seção">#</a></h3>
+
+<h4>A história</h4>
+<pre><code>class IIntakePolicy(ABC): ...
+class IntakePolicyBase(IIntakePolicy): ...
+class DefaultIntakePolicy(IntakePolicyBase): ...
+class IntakePolicyFactory: ...
+# uma única implementação, usada em um único lugar</code></pre>
+<p>Para mudar um limite é preciso abrir quatro arquivos. A abstração foi escrita "para o futuro", e o futuro nunca trouxe uma segunda implementação.</p>
+
+<h4>Termos antes do uso</h4>
+<p><strong>Heurística:</strong> regra prática que ajuda a decidir, mas não é lei. Como "dois dedos de sal": serve até a receita pedir outra coisa. <strong>Governança:</strong> o custo contínuo de manter algo correto (documentar, revisar, testar). As cinco letras de SOLID estão no S01, aula 4; aqui viram perguntas.</p>
+
+<h4>Tentativas</h4>
+<p>Primeira: SOLID como mandamento, interface para tudo (o código acima). Segunda: recusar toda abstração e chamar o <code>Advisor</code> concreto direto, o que prende o teste ao provider. A certa é abstrair onde há variação ou risco.</p>
+
+<h4>Teoria a fundo</h4>
 <table><thead><tr><th>Heurística</th><th>Pergunta útil</th><th>Uso incorreto</th></tr></thead><tbody>
 <tr><td>responsabilidade única</td><td>qual motivo de mudança domina este módulo?</td><td>uma classe por verbo, sem coesão</td></tr>
 <tr><td>aberto/fechado</td><td>qual variação prevista merece extensão?</td><td>prever todo futuro com hierarquia abstrata</td></tr>
@@ -71,22 +347,119 @@ def build_evaluator(database: Path, advisor_kind: str) -> EvaluateWorkRequest:
 <tr><td>segregação</td><td>consumidor precisa dessas operações?</td><td>fragmentar contrato até perder o workflow</td></tr>
 <tr><td>inversão</td><td>policy depende de detalhe ou capacidade estável?</td><td>interface para toda classe sem variação</td></tr>
 </tbody></table>
-<p>Abstração cobra leitura, documentação, teste e governança. <code>Advisor</code> tem fake, record-replay e risco explícito de integração futura, então possui justificativa. Uma interface em volta de <code>IntakePolicy</code>, sem variação planejada, só esconderia uma regra local. O teste exige ADR para esse custo ou remoção da abstração.</p>
+<p>Abstração cobra leitura, documentação, teste e governança. <code>Advisor</code> tem fake, record-replay e risco explícito de integração futura, então possui justificativa. Uma interface em volta de <code>IntakePolicy</code>, sem variação planejada, só esconderia uma regra local. O teste exige ADR (registro de decisão, aula 2) para esse custo ou remoção da abstração.</p>
+<p><strong>Quando não usar:</strong> não cite a tabela para justificar interface depois de escrita; a pergunta vem antes: que variação, risco ou mudança consigo apontar hoje?</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Dê um exemplo em Python de abstração desnecessária (interface, base e factory para uma
+única implementação) e o mesmo código sem ela. Diga que evidência justificaria a
+abstração.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa cita variação, risco ou mudança esperada. Armadilha comum: defender por "extensibilidade" sem exemplo.</p>
+<pre><code>Vou colar uma interface do meu projeto. Procure segunda implementação, fake de teste
+ou risco de integração que a justifique; se não houver, escreva um ADR curto
+recomendando remover. [cole interface e usos]</code></pre>
+<p><strong>Como conferir:</strong> busque os usos no repositório; a IA pode inventar uma segunda implementação inexistente.</p>
+
+<h4>Resumo</h4>
+<ul><li>SOLID são perguntas, cada uma com um uso incorreto conhecido.</li><li>Abstração só se paga com variação, risco ou mudança esperada explícita.</li></ul>
+
+<h4>Glossário</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Heurística</td><td>Regra prática, não lei</td><td>3.4</td></tr>
+<tr><td>Governança</td><td>Custo contínuo de manter algo correto</td><td>3.4</td></tr>
+<tr><td>Record-replay</td><td>Gravar respostas do provider e repeti-las</td><td>3.4</td></tr>
+<tr><td>ADR</td><td>Registro curto de decisão de arquitetura</td><td>3.4, 3.6</td></tr>
+</tbody></table>
+
+<h4>Pergunta de entrevista</h4>
+<details><summary>Interface ou classe concreta?</summary><p>Interface quando há variação real, risco de integração ou mudança esperada. Sem nenhum, uso o concreto e a interface entra quando a evidência aparece.</p></details>
+
+<h4>Leitura recomendada</h4>
+<p>B. Liskov e J. Wing, "A Behavioral Notion of Subtyping" (1994); R. C. Martin, "Agile Software Development" (2002). <em>Não abertos; revalidar.</em></p>
 
 <h3 id="sec-3-5-panorama-de-pratica-vigente-tipos-e-fronteiras-em-codigo-assistido">3.5 Panorama de prática vigente: tipos e fronteiras em código assistido <a class="section-link" href="#sec-3-5-panorama-de-pratica-vigente-tipos-e-fronteiras-em-codigo-assistido" aria-label="Link para esta seção">#</a></h3>
-<p>O Octoverse 2025, baseado em repositórios públicos do GitHub, relata crescimento de Python e TypeScript e associa tipos a fluxos com assistência de IA. Não mede vagas, qualidade de arquitetura, sistemas brasileiros ou causalidade. O sinal é didático: geração mais rápida aumenta a necessidade de contratos legíveis, checks automáticos e fronteiras localizáveis por revisão.</p>
-<p>Em Python, isso aparece com <code>typing.Protocol</code>, Pydantic em trust boundaries, pytest e Ruff, mypy ou Pyright. FastAPI, Django, SQLAlchemy e frameworks de mensageria são adapters de ecossistema, não fundamentos. A pesquisa Stack Overflow 2025 também registra crescimento de FastAPI entre respondentes; não torna FastAPI requisito do domínio nem prova adequação a este produto.</p>
+
+<h4>A história</h4>
+<p>Duas leituras do mesmo gráfico: "Python e TypeScript crescem, logo todo projeto deve adotar FastAPI" e "Python e TypeScript crescem, o que diz algo sobre como times lidam com código gerado". A primeira tira regra de um dado que não a sustenta; a segunda tira um sinal.</p>
+
+<h4>Termos antes do uso</h4>
+<p><strong>Trust boundary:</strong> ponto onde dados de fora entram e são validados, como a portaria de um prédio. <strong>Pydantic:</strong> biblioteca que valida e converte dados externos em objetos tipados (M02). <strong>Checker de tipos:</strong> mypy ou Pyright, que lê as anotações sem executar o programa.</p>
+
+<h4>Teoria a fundo</h4>
+<p>Tratar "FastAPI está crescendo" como requisito do domínio é a tentativa ingênua; frameworks são adapters, entram na borda. O Octoverse 2025, baseado em repositórios públicos do GitHub, relata crescimento de Python e TypeScript e associa tipos a fluxos com assistência de IA. Não mede vagas, qualidade de arquitetura, sistemas brasileiros ou causalidade. O sinal é didático: geração mais rápida aumenta a necessidade de contratos legíveis, checks automáticos e fronteiras localizáveis por revisão.</p>
+<p>Em Python, isso aparece com <code>typing.Protocol</code>, Pydantic em trust boundaries, pytest e Ruff, mypy ou Pyright. FastAPI, Django, SQLAlchemy e frameworks de mensageria são adapters de ecossistema, não fundamentos. A pesquisa Stack Overflow 2025 também registra crescimento de FastAPI entre respondentes; não torna FastAPI requisito do domínio nem prova adequação a este produto. <strong>Quando não usar:</strong> pesquisa de mercado não escolhe arquitetura; informa o ecossistema que o time encontrará.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique a diferença entre um framework ser adapter e ser o núcleo do domínio. Dê um
+exemplo de import que indica que o framework vazou para o domínio.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta mostra o import do framework em arquivo de domínio. Armadilha comum: tratar o framework como "a arquitetura".</p>
+<pre><code>Vou colar um parágrafo de pesquisa de mercado. Liste o que ele mede, o que não mede e
+que decisão de arquitetura ele NÃO autoriza. [cole parágrafo]</code></pre>
+<p><strong>Como conferir:</strong> compare com a metodologia da fonte; desconfie de conclusões causais.</p>
+
+<h4>Resumo</h4>
+<ul><li>Pesquisa de popularidade é sinal, não requisito.</li><li>Código gerado mais rápido valoriza contratos e checks automáticos.</li></ul>
+
+<h4>Glossário</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Trust boundary</td><td>Entrada de dados externos, onde se valida</td><td>3.5</td></tr>
+<tr><td>Pydantic</td><td>Validação e conversão tipada</td><td>3.5</td></tr>
+<tr><td>Checker de tipos</td><td>mypy ou Pyright, sem executar</td><td>3.3, 3.5</td></tr>
+</tbody></table>
+
+<h4>Pergunta de entrevista</h4>
+<details><summary>Uma pesquisa mostra FastAPI em alta. Isso muda sua arquitetura?</summary><p>Não. Informa o ecossistema, não o requisito do domínio. FastAPI entra como adapter de entrada.</p></details>
+
+<h4>Leitura recomendada</h4>
+<p>GitHub Octoverse 2025 e Stack Overflow Developer Survey 2025, com a metodologia ao lado. <em>Não abertos; revalidar.</em></p>
 
 <h3 id="sec-3-6-diagnostico">3.6 Diagnóstico <a class="section-link" href="#sec-3-6-diagnostico" aria-label="Link para esta seção">#</a></h3>
+
+<h4>A história</h4>
+<p>Um teste novo de <code>IntakePolicy</code> precisa de um arquivo SQLite no disco. No canal, alguém pergunta: "por que testar uma regra de prioridade exige banco?". A pergunta já é o diagnóstico: a regra está acoplada a um detalhe que não devia conhecer.</p>
+
+<h4>Termos antes do uso</h4>
+<p>Um diagnóstico segue quatro passos: <strong>sintoma</strong> (o que se observa), <strong>hipótese</strong> (a causa suspeita), <strong>evidência</strong> (o que confirma ou refuta) e <strong>correção</strong>. Como o médico, que pede o exame antes de receitar.</p>
+
+<h4>Teoria a fundo</h4>
+<p>Corrigir o sintoma (apagar o arquivo, mockar o SQLite) deixa o acoplamento; refatorar sem evidência não prova nada. A tabela liga cada sintoma típico desta aula à correção.</p>
 <table><thead><tr><th>Sintoma</th><th>Hipótese</th><th>Evidência</th><th>Correção</th></tr></thead><tbody>
 <tr><td>domínio importa SQLite ou adapter</td><td>infraestrutura vazou para regra</td><td>grafo de imports e teste isolado</td><td>mover tradução para adapter e depender de port</td></tr>
 <tr><td>mypy aceita dois adapters, um quebra</td><td>forma foi confundida com semântica</td><td>contract suite com mesmos inputs e erros</td><td>especificar comportamento e rejeitar divergência</td></tr>
 <tr><td>policy exige editar CLI</td><td>regra e delivery acoplados</td><td>diff e teste</td><td>manter policy no domínio e montagem na borda</td></tr>
 <tr><td>interface para cada classe</td><td>abstração ritual</td><td>ADR sem variação, risco ou mudança prevista</td><td>remover ou justificar a fronteira</td></tr>
 </tbody></table>
+<p>O grafo de imports mostra quem depende de quem, o teste isolado prova independência e o diff revela co-change. A evidência precisa ser reproduzível por outra pessoa.</p>
 <div class="box ok"><span class="lbl">Síntese do B03</span><ul><li>Módulo útil esconde decisão e reduz quem muda junto.</li><li>Bounded context delimita significado, não deploy.</li><li>Porta expressa capacidade; adapter traduz detalhe; composition root monta concretos.</li><li><code>Protocol</code> verifica forma; contract test verifica semântica.</li><li>Abstração só se paga com variação, risco ou mudança esperada explícita.</li></ul></div>
+<p><strong>Quando não usar:</strong> para falha de lógica numa regra, o instrumento é o teste da regra, não o grafo.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Gere três trechos curtos de Python, cada um com um problema desta aula (import de
+banco no domínio, ciclo entre policy e adapter, interface sem variação), sem dizer qual
+é qual. Eu respondo sintoma e correção; depois você confirma.</code></pre>
+<p><strong>Como conferir:</strong> responda antes do gabarito e confira os imports. Armadilha comum: a IA entrega o gabarito junto.</p>
+<pre><code>Vou colar uma saída de grafo de imports. Aponte ciclos e imports do núcleo para
+adapters e diga a evidência que falta para ter certeza. [cole saída]</code></pre>
+<p><strong>Como conferir:</strong> abra os arquivos citados e confirme cada import.</p>
+
+<h4>Resumo</h4>
+<ul><li>Diagnóstico: sintoma, hipótese, evidência, correção.</li></ul>
+
+<h4>Glossário</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Evidência</td><td>O que confirma ou refuta a hipótese</td><td>3.6</td></tr>
+<tr><td>Teste isolado</td><td>Roda o módulo sem os outros</td><td>3.1, 3.6</td></tr>
+</tbody></table>
+
+<h4>Pergunta de entrevista</h4>
+<details><summary>Um teste de regra precisa de banco. Como investiga?</summary><p>Hipótese: a regra importa infraestrutura. Evidência: grafo de imports e teste isolado. Correção: mover a tradução para um adapter e depender de uma porta.</p></details>
+
+<h4>Leitura recomendada</h4>
+<p>"The import system", docs.python.org. <em>Não aberta; revalidar.</em></p>
+
 <div class="quiz" data-answer="d"><span class="ix-title">Teste rápido</span>
 <p class="q">Dois módulos estão em pastas diferentes, mas quase todo PR precisa alterar os dois juntos. O que isso indica?</p>
 <ol><li data-opt="a">Nada: pastas diferentes garantem baixo acoplamento.</li><li data-opt="b">Que falta um <code>__init__.py</code> em cada pasta.</li><li data-opt="c">Que os módulos têm alta coesão.</li><li data-opt="d">Acoplamento real por mudança (co-change): a fronteira está no lugar errado, independente da organização de pastas.</li></ol>
 <div class="explain">Coesão e acoplamento perguntam sobre mudança: o que muda pelo mesmo motivo deve morar junto, e o que muda por motivos diferentes deve poder mudar separado. Módulo não é pasta e interface não é garantia.</div>
 </div>
+
