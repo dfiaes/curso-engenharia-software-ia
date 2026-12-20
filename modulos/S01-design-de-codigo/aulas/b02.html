@@ -1,10 +1,114 @@
 <h2 id="b02">Aula 2 · Orientação a objetos em Python</h2>
 
-<h3>Por que isso importa</h3>
-<p>Em Python tudo é objeto, mas isso não obriga a modelar tudo como hierarquia de classes. O erro de design mais caro em código orientado a objetos é a herança usada para reaproveitar código: ela cria o acoplamento mais forte que a linguagem oferece (a subclasse depende dos detalhes internos do pai) e só aparece quando alguém muda o pai. Esta aula dá o critério para escolher entre composição e herança, mostra o mecanismo que o Python usa para resolver métodos (MRO e <code>super()</code>), e compara as duas formas de declarar um contrato: <code>Protocol</code> (estrutural) e <code>ABC</code> (nominal).</p>
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 2
+do módulo S01 ("Orientação a objetos em Python"): herança contra composição, classe
+base frágil, duck typing, Protocol contra ABC, MRO e super(), e encapsulamento por
+convenção (name mangling).
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto em Python que eu possa rodar; (3) depois de
+cada conceito, me dê um trecho de código para eu prever a saída ou diagnosticar
+ANTES de você mostrar a resposta; (4) se eu errar, dê uma pista, não a resposta;
+(5) peça que eu rode o código e compare com a minha previsão; (6) ao fim, faça 5
+perguntas de entrevista e corrija com rubrica; (7) nunca invente fonte nem saída de
+comando: se não souber, diga. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua previsão antes de mostrar a saída. Se ele despejar a aula inteira de uma vez, repita a regra 2.</p>
+</div>
+
+<h3>Por que isso importa: o que a herança leva junto</h3>
+
+<h4>A história</h4>
+<p>Numa entrevista de vaga sênior, a pergunta é curta: "Em Python tudo é objeto. Então você modela tudo como uma hierarquia de classes?". Quem responde "sim, é a forma orientada a objetos" perde o ponto. Quem responde "tudo é objeto, mas só uso herança quando o filho pode ocupar o lugar do pai em qualquer lugar" mostra que já pagou a conta do contrário.</p>
+<p>A conta é esta: herdar de uma classe existente parece um atalho de reuso e entrega, de brinde, uma dependência forte. A classe nova passa a depender de detalhes que a original nunca prometeu. O problema só aparece quando alguém muda a classe original, muitas vezes meses depois, em outro time.</p>
+
+<h4>Quatro palavras antes de continuar</h4>
+<p><strong>Classe e objeto.</strong> A classe é a fôrma; o objeto é a peça produzida por ela. Em Python até números, funções e as próprias classes são objetos, o que significa apenas que todos têm atributos e podem ser passados adiante.</p>
+<p><strong>Herança.</strong> Uma classe nova (a <em>subclasse</em>) declara que parte de uma existente (a <em>classe base</em>, ou pai) e recebe os métodos dela. É como herdar a receita de família: você ganha tudo, inclusive o que não sabia que estava lá.</p>
+<p><strong>Composição.</strong> Uma classe guarda outro objeto como atributo e pede o serviço a ele quando precisa. É como contratar um serviço de entrega em vez de comprar o caminhão: você usa o que o contrato oferece, não a mecânica do motor.</p>
+<p><strong>Acoplamento.</strong> O quanto uma peça de código precisa saber de outra para continuar funcionando. Acoplamento baixo permite trocar uma peça sem mexer na outra.</p>
+
+<h4>Tentativa 1: herdar sempre que preciso do código de outra classe</h4>
+<p>A primeira ideia é a mais natural: preciso de algo parecido com <code>Lista</code>, então faço <code>class Fila(Lista)</code> e aproveito tudo. Funciona no dia em que é escrito.</p>
+
+<h4>Tentativa 2: herdar e sobrescrever só o que muda</h4>
+<p>A segunda ideia refina a primeira: herdo tudo e reescrevo apenas os métodos que precisam mudar. Parece o melhor dos dois mundos, mas o código novo passa a viver dentro do código antigo. A subclasse só acerta enquanto o pai se comportar exatamente como era no dia em que ela foi escrita. A próxima seção mostra isso rodando.</p>
+
+<h4>Tentativa 3: decidir o que se quer da relação</h4>
+<p>A saída é perguntar o que se quer: reaproveitar código ou ser aceito no lugar do pai. Reuso se resolve por composição. Ser aceito no lugar do pai (substituir) é o único caso em que a herança se justifica, e exige substituibilidade total, tema da aula 4.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Três coisas que a herança entrega juntas"><title>A herança entrega reuso, subtipo e acoplamento de uma vez</title>
+<rect class="s-box" x="20" y="52" width="150" height="44" rx="8"/><text x="95" y="79" text-anchor="middle" font-size="13">class Filha(Pai)</text>
+<rect class="s-soft" x="260" y="10" width="340" height="36" rx="8"/><text x="430" y="33" text-anchor="middle" font-size="12">reuso: a Filha recebe os métodos do Pai</text>
+<rect class="s-soft" x="260" y="57" width="340" height="36" rx="8"/><text x="430" y="80" text-anchor="middle" font-size="12">subtipo: a Filha serve onde o Pai é esperado</text>
+<rect class="s-box" x="260" y="104" width="340" height="36" rx="8"/><text x="430" y="127" text-anchor="middle" font-size="12" class="s-accent" stroke="none">acoplamento: a Filha depende dos detalhes do Pai</text>
+<path class="s-line" d="M170 74L260 28M170 74L260 75M170 74L260 122" fill="none" stroke-width="1.6"/></svg>
+<figcaption>As três coisas chegam juntas. Quase sempre você quer só uma das duas primeiras e paga a terceira de brinde.</figcaption></figure>
+
+<h4>Teoria a fundo: o que se herda, de fato</h4>
+<p>Herdar não copia código. A subclasse guarda uma referência ao pai, e o Python procura cada nome de método primeiro na classe do objeto e depois nos pais, em ordem. O que o pai faz internamente com os próprios métodos continua valendo, inclusive chamar métodos que a subclasse sobrescreveu.</p>
+<p>Esse último detalhe é a origem de quase todo problema de herança. A interface pública do pai (os nomes e assinaturas dos métodos) é o que ele promete. Qual método chama qual é uma decisão interna, e a subclasse a enxerga mesmo assim.</p>
+<p>A aula trata, nesta ordem, do problema da herança (composição contra herança), de como Python resolve chamadas (duck typing), de como declarar contratos (<code>Protocol</code> contra <code>ABC</code>), do mecanismo da herança múltipla (MRO e <code>super()</code>) e da falta de <code>private</code> (encapsulamento por convenção).</p>
+
+<h4>Quando não usar</h4>
+<p>Modelar tudo como composição também tem preço: mais objetos para montar e delegação escrita à mão. Para um tipo de dados simples ou uma exceção própria, herdar de <code>Exception</code> ou usar uma <code>dataclass</code> é a forma comum e correta. A regra é herdar com intenção, não evitar herança por princípio.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem só quer rever a ideia; útil para quem quer aprofundar. Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Explique em 10 linhas a diferença entre "herdar para reaproveitar código" e
+"herdar para substituir o pai". Use um exemplo em Python com classes de pagamento
+e diga qual dos dois casos justifica a herança.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa separa reuso de substituição e conclui que reuso sozinho pede composição. Desconfie se ela só repetir "composição é melhor" sem dizer quando a herança vale.</p>
+<pre><code>Gere um trecho de 15 a 25 linhas em Python em que uma subclasse reaproveita código
+do pai de um jeito que parece certo, mas depende de um detalhe interno do pai.
+NÃO diga onde está o problema. Eu vou apontar a linha e você confirma ou corrige.</code></pre>
+<p><strong>Como conferir:</strong> rode o código antes de responder. Se a IA entregar um erro óbvio de sintaxe em vez de uma dependência escondida, peça outro caso.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Herança entrega reuso, subtipo e acoplamento ao pai de uma só vez.</li>
+<li>O acoplamento ao pai só aparece quando alguém muda o pai.</li>
+<li>Reuso sozinho pede composição; ser aceito no lugar do pai exige substituibilidade total.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Herança</td><td>Subclasse recebe os métodos de uma classe base</td><td>Toda a aula</td></tr>
+<tr><td>Composição</td><td>Guardar outro objeto como atributo e delegar a ele</td><td>Tópico "Composição vs herança"</td></tr>
+<tr><td>Acoplamento</td><td>O quanto uma peça precisa conhecer da outra</td><td>Todos os tópicos</td></tr>
+<tr><td>Subclasse / classe base</td><td>A que herda / a que é herdada</td><td>Tópicos 2 e 5</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Em Python tudo é objeto. Isso obriga a usar hierarquias de classes?
+<details><summary>Resposta</summary><p>Não. "Tudo é objeto" diz que tudo tem atributos e pode ser passado adiante, não que se deva modelar em árvore. Funções, módulos e composição resolvem a maior parte dos casos. Herança fica para quando a subclasse pode substituir o pai em qualquer lugar.</p></details></li>
+<li>Qual é o custo escondido da herança?
+<details><summary>Resposta</summary><p>O acoplamento ao pai. A subclasse passa a depender de qual método do pai chama qual, algo que a interface pública não promete, e uma mudança compatível no pai pode quebrá-la.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Modelo de dados do Python (docs.python.org/3/reference/datamodel.html): define como atributos e métodos são procurados em uma classe e nos seus pais. <em>Fonte oficial; não aberta nesta sessão, verificação pendente no ciclo mensal de ATUALIZACAO.md.</em></p>
 
 <h3>Composição vs herança: a classe base frágil</h3>
-<p>Herança expressa "é um" e dá três coisas ao mesmo tempo: reuso de implementação, polimorfismo de subtipo e acoplamento ao pai. Quase sempre você quer só uma das duas primeiras. O problema da <strong>classe base frágil</strong> (<em>fragile base class</em>) é que mudanças <em>compatíveis na interface pública</em> do pai quebram subclasses, porque elas dependem de qual método chama qual. O lab reproduz o caso clássico (<code>exemplos/b02_poo.py</code>): uma coleção cuja <code>adicionar_varios</code> chama <code>adicionar</code>, e uma subclasse que conta itens sobrescrevendo os dois.</p>
+
+<h4>A história</h4>
+<p>Num comentário de revisão de pull request, alguém escreve: "o relatório mostra 6 itens adicionados, mas a fila só recebeu 3. Está contando em dobro". A autora do PR jura que a contagem está certa, e o teste dela passa.</p>
+<p>O teste passa porque roda sobre a coleção nova, que um colega otimizou na semana anterior. O relatório lê a coleção antiga, que ainda está em uso em outro serviço. O código de contagem estava errado desde o primeiro dia e só parecia certo em uma das duas coleções. Esse é o defeito que a herança esconde.</p>
+
+<h4>Seis palavras antes de continuar</h4>
+<p><strong>Sobrescrever.</strong> Reescrever na subclasse um método que o pai já tem. A chamada passa a executar a versão da subclasse.</p>
+<p><strong>Delegar.</strong> Receber um pedido e repassá-lo a outro objeto para que ele o execute. Como a recepção de um hotel: atende, mas quem resolve é o setor certo.</p>
+<p><strong>Polimorfismo de subtipo.</strong> Poder usar uma subclasse onde o código espera o pai. É o que a herança dá de "é um": um <code>Gato</code> serve onde se espera um <code>Animal</code>.</p>
+<p><strong>Interface pública.</strong> O conjunto de nomes e assinaturas que uma classe promete a quem a usa. O resto é detalhe de implementação.</p>
+<p><strong>Classe base frágil</strong> (<em>fragile base class</em>). A situação em que uma mudança que respeita a interface pública do pai quebra uma subclasse, porque ela dependia de qual método chama qual.</p>
+<p><strong>Boilerplate.</strong> Código repetitivo e mecânico, sem lógica própria, que você escreve só para ligar peças.</p>
+
+<h4>Tentativa 1: herdar e sobrescrever os dois métodos</h4>
+<p>A coleção tem <code>adicionar</code> (um item) e <code>adicionar_varios</code> (uma lista). Para contar os itens que entram, a subclasse sobrescreve os dois e soma em cada um. O lab reproduz o caso (<code>exemplos/b02_poo.py</code>):</p>
 <pre><code>class ColecaoV1:
     def adicionar(self, x): self.itens.append(x)
     def adicionar_varios(self, xs):
@@ -26,7 +130,14 @@ class ContadaPorHeranca(ColecaoVn):
 <pre><code>ContadaPorHerancaV1 6 3      # total=6 para 3 itens: contagem dobrada
 ContadaPorHerancaV2 3 3      # certo, mas por acidente
 comp 3 3                     # composição: certo nas duas versões</code></pre>
-<p>A subclasse estava <em>errada desde o início</em> (contava duas vezes), e o código "passava" em um dos pais por sorte. Não há nenhuma regra na interface pública que diga "adicionar_varios chama adicionar": é um detalhe de implementação, e a herança o torna parte do contrato. A versão por composição guarda a coleção como atributo e delega:</p>
+<p>Na V1, <code>adicionar_varios</code> da subclasse soma 3 e chama o do pai, que chama <code>self.adicionar</code> três vezes. Como <code>self</code> é a subclasse, o <code>adicionar</code> dela roda e soma mais 3. A V2 não faz essa chamada, e o total fecha em 3.</p>
+
+<h4>Tentativa 2: tirar a contagem de um dos métodos</h4>
+<p>O conserto que ocorre primeiro é contar só em <code>adicionar</code> e deixar <code>adicionar_varios</code> do pai, que já chama <code>adicionar</code>. Com a V1 o total sai 3. Troque o pai pela V2 e o total sai 0, porque agora <code>adicionar_varios</code> não passa por <code>adicionar</code>. Numa execução dessa variante, o total fica 3 sobre a V1 e 0 sobre a V2.</p>
+<p>Nenhuma das duas escolhas é segura: cada uma só vale para uma versão do pai. A interface pública nunca disse "adicionar_varios chama adicionar", e a herança tornou essa frase parte do contrato sem que ninguém a escrevesse.</p>
+
+<h4>Tentativa 3: composição</h4>
+<p>A versão por composição guarda a coleção como atributo e delega, contando o que ela mesma envia. Quem monta a classe diz com qual coleção ela trabalha:</p>
 <pre><code>class ContadaPorComposicao:
     def __init__(self, interna: Armazem) -&gt; None:   # Armazem é um Protocol
         self._interna = interna
@@ -39,8 +150,7 @@ comp 3 3                     # composição: certo nas duas versões</code></pre
     def adicionar_varios(self, xs: Sequence[str]) -&gt; None:
         self.total += len(xs)
         self._interna.adicionar_varios(xs)</code></pre>
-<p>Ela só depende do que a interface promete, e funciona com qualquer implementação (V1, V2, uma que escreva em disco). O custo é o boilerplate de delegação e a perda do polimorfismo de subtipo <em>nominal</em> (a classe não "é uma" Colecao; ela satisfaz o Protocol). Em Python o segundo custo quase não existe, como se vê adiante.</p>
-<p>Quando herdar é bom: (1) a relação é "é um" no sentido de substituibilidade total (aula 4, LSP); (2) o pai foi <em>projetado para extensão</em> e documenta o que as subclasses podem sobrescrever (<code>Exception</code>, <code>unittest.TestCase</code>, <code>ABC</code> com método de gabarito); (3) você controla pai e filhos e eles evoluem juntos. Fora disso, composição. A fórmula do <em>Design Patterns</em> (GoF, 1994) continua sendo a mais útil: "prefira composição de objetos a herança de classe".</p>
+<p><code>Armazem</code> é um <code>Protocol</code>: uma lista de métodos que o objeto precisa ter para ser aceito, sem exigir herança. O tópico "<code>Protocol</code> vs <code>ABC</code>" detalha. Aqui basta saber que a classe depende só do que a interface promete e funciona com a V1, com a V2 ou com uma que escreva em disco.</p>
 
 <div class="stepper"><span class="ix-title">Passo a passo: a classe base frágil</span>
 <div class="frame" data-caption="1. A subclasse quer contar quantos itens entram: sobrescreve add e add_all."><svg viewBox="0 0 640 190" role="img" aria-label="Classe base frágil"><title>Classe base frágil: add_all chama add</title><rect class="s-box" x="20" y="10" width="260" height="70" rx="8"/><text x="150" y="32" text-anchor="middle" font-size="13" font-weight="700">ListaBase</text><text x="150" y="52" text-anchor="middle" font-size="12">add(x): guarda x</text><text x="150" y="70" text-anchor="middle" font-size="12">add_all(xs): for x in xs: self.add(x)</text><rect class="s-soft" x="360" y="10" width="260" height="70" rx="8"/><text x="490" y="32" text-anchor="middle" font-size="13" font-weight="700">ListaContadora(ListaBase)</text><text x="490" y="52" text-anchor="middle" font-size="12">add(x): n += 1; super().add(x)</text><text x="490" y="70" text-anchor="middle" font-size="12">add_all(xs): n += len(xs); super().add_all(xs)</text><path class="s-line" d="M360 45H280" stroke-width="1.5" fill="none"/><text x="320" y="112" text-anchor="middle" font-size="13">c = ListaContadora()</text><text x="320" y="132" text-anchor="middle" font-size="13">c.add_all([a, b, c])</text><text x="320" y="178" text-anchor="middle" font-size="12" class="s-muted" stroke="none">Parece certo: a subclasse só "acrescenta" a contagem.</text></svg></div>
@@ -50,10 +160,185 @@ comp 3 3                     # composição: certo nas duas versões</code></pre
 <div class="frame" data-caption="5. Com composição, a classe guarda uma lista e conta só o que ela mesma delega."><svg viewBox="0 0 640 190" role="img" aria-label="Classe base frágil"><title>Classe base frágil: add_all chama add</title><rect class="s-box" x="20" y="10" width="260" height="70" rx="8"/><text x="150" y="32" text-anchor="middle" font-size="13" font-weight="700">ListaBase</text><text x="150" y="52" text-anchor="middle" font-size="12">add(x): guarda x</text><text x="150" y="70" text-anchor="middle" font-size="12">add_all(xs): for x in xs: self.add(x)</text><rect class="s-box" x="360" y="10" width="260" height="70" rx="8"/><text x="490" y="32" text-anchor="middle" font-size="13" font-weight="700">ListaContadora(ListaBase)</text><text x="490" y="52" text-anchor="middle" font-size="12">add(x): n += 1; super().add(x)</text><text x="490" y="70" text-anchor="middle" font-size="12">add_all(xs): n += len(xs); super().add_all(xs)</text><path class="s-line" d="M360 45H280" stroke-width="1.5" fill="none"/><text x="320" y="112" text-anchor="middle" font-size="13">ListaContadora tem uma lista interna</text><text x="320" y="132" text-anchor="middle" font-size="13">add_all: n += len(xs); self._itens.extend(xs)</text><text x="320" y="178" text-anchor="middle" font-size="12" class="s-muted" stroke="none">Resultado 3, independente de como a lista interna é implementada.</text></svg></div>
 </div>
 
+
+<h4>Teoria a fundo: por que a herança acopla e a composição não</h4>
+<p>O mecanismo é a busca dinâmica de métodos. Em <code>self.adicionar(x)</code>, o Python procura <code>adicionar</code> na classe do objeto que está em <code>self</code>, não na classe onde o código foi escrito. Dentro do método do pai, <code>self</code> pode ser uma subclasse, e a versão sobrescrita é a que roda. Isso é o que torna o polimorfismo possível, e é o mesmo que deixa a subclasse ser chamada por dentro do pai.</p>
+<p>Daí a regra prática. Herança dá três coisas ao mesmo tempo: reuso de implementação, polimorfismo de subtipo e acoplamento ao pai. Quase sempre você quer só uma das duas primeiras. O custo da composição é o boilerplate de delegar cada método e a perda do polimorfismo de subtipo <em>nominal</em> (a classe não "é uma" <code>Colecao</code>; ela satisfaz o <code>Protocol</code>). Em Python o segundo custo quase não existe, como se vê adiante.</p>
+<p>Quando herdar é bom: (1) a relação é "é um" no sentido de substituibilidade total (aula 4, LSP); (2) o pai foi <em>projetado para extensão</em> e documenta o que as subclasses podem sobrescrever (<code>Exception</code>, <code>unittest.TestCase</code>, <code>ABC</code> com método de gabarito); (3) você controla pai e filhos e eles evoluem juntos. Fora disso, composição. A fórmula do <em>Design Patterns</em> (GoF, 1994) continua sendo a mais útil: "prefira composição de objetos a herança de classe".</p>
+<p>O PEP 8, na seção "Designing for Inheritance", dá a regra do outro lado: quem projeta uma classe para ser herdada decide e documenta quais atributos são públicos, quais são para subclasses e quais são internos. Sem essa decisão escrita, a herança acopla pelo que o código acabou fazendo.</p>
+
+<h4>Quando não usar composição</h4>
+<p>Se a classe nova tem de aceitar todos os mais de vinte métodos de outra e só mudar um, a delegação manual vira ruído. Nesse caso, ou o pai foi desenhado para ser estendido (e herdar é aceitável), ou vale reduzir a interface que a sua classe expõe. Delegar por <code>__getattr__</code> repassa nomes comuns, mas não os métodos especiais (<code>__len__</code>, <code>__iter__</code>), que o Python procura na classe e não na instância.</p>
+
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Explique a "classe base frágil" com outro exemplo que não seja coleção. Use um
+Logger que tem info() chamando log() e uma subclasse que sobrescreve os dois.
+Mostre em Python o que acontece quando o pai deixa de chamar log().</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa mostra o mesmo defeito (chamada em dobro ou ausente) e identifica que o pai mudou sem alterar a interface pública. Rode o código dela: se a saída não bater com a explicação, descarte.</p>
+<pre><code>Vou colar uma classe que herda de outra só para reaproveitar código. Reescreva por
+composição mantendo os testes existentes. Antes, liste quais métodos do pai a
+subclasse realmente usa e quais ela herda sem querer. [cole a classe]</code></pre>
+<p><strong>Como conferir:</strong> a lista de métodos herdados sem querer é o ganho. Se a IA só trocar <code>class A(B)</code> por um atributo sem listar o que deixou de herdar, a análise foi superficial.</p>
+<pre><code>Critique a minha versão por composição quanto ao custo de delegação. Diga em que
+ponto o boilerplate deixaria de compensar e se herdar do pai seria aceitável.
+[cole a versão]</code></pre>
+<p><strong>Como conferir:</strong> a boa crítica aponta o número de métodos delegados e se o pai foi desenhado para extensão. Desconfie de "sempre composição" sem condição.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>A herança acopla a subclasse a qual método do pai chama qual, um detalhe que a interface pública não promete.</li>
+<li>No lab, a mesma subclasse contou 6 itens sobre a V1 e 3 sobre a V2 (e 0 na versão "consertada").</li>
+<li>Composição depende só da interface do objeto guardado e funciona com qualquer implementação.</li>
+<li>Herdar é bom com substituibilidade total, pai projetado para extensão ou controle dos dois lados.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Sobrescrever</td><td>Reescrever na subclasse um método do pai</td><td>ContadaPorHeranca</td></tr>
+<tr><td>Delegar</td><td>Repassar o pedido a outro objeto</td><td>ContadaPorComposicao</td></tr>
+<tr><td>Classe base frágil</td><td>Mudança compatível no pai que quebra a subclasse</td><td>Stepper e lab</td></tr>
+<tr><td>Interface pública</td><td>Nomes e assinaturas prometidos a quem usa</td><td>Contrato do pai</td></tr>
+<tr><td>Boilerplate</td><td>Código mecânico de ligação</td><td>Custo da delegação</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Dê um exemplo de classe base frágil.
+<details><summary>Resposta</summary><p>Uma coleção cujo <code>adicionar_varios</code> chama <code>adicionar</code>, e uma subclasse que conta itens sobrescrevendo os dois. Se o pai passar a usar <code>extend</code> em vez de chamar <code>adicionar</code>, a contagem muda sem que a interface pública tenha mudado.</p></details></li>
+<li>Quando você ainda herdaria?
+<details><summary>Resposta</summary><p>Quando a subclasse substitui o pai em todo lugar, quando o pai foi desenhado e documentado para extensão (<code>Exception</code>, <code>TestCase</code>) ou quando pai e filhos evoluem juntos sob o mesmo controle.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>PEP 8, seção "Designing for Inheritance" (peps.python.org/pep-0008/): as regras para decidir o que é público e o que é interno em uma classe pensada para ser herdada. <em>Fonte oficial; seção confirmada em peps.python.org em 20/12/2026.</em> Para a frase "prefira composição": <em>Design Patterns</em> (Gamma, Helm, Johnson, Vlissides, 1994), livro de praticantes; <em>não aberto nesta sessão</em>.</p>
+
 <h3>Polimorfismo e duck typing</h3>
-<p>Polimorfismo é tratar objetos diferentes pela mesma interface. Python o resolve em tempo de execução por <strong>duck typing</strong>: o chamador usa <code>obj.enviar(...)</code> e funciona com qualquer objeto que tenha <code>enviar</code>, sem herança comum. O custo é que o erro só aparece na chamada. Por isso a prática moderna combina duck typing com <strong>tipagem estrutural verificada em tempo de análise</strong>: o <code>Protocol</code> descreve a forma esperada e o mypy checa. Em tempo de execução nada muda; o ganho é feedback antes do deploy.</p>
+
+<h4>A história</h4>
+<p>Nos logs de um serviço de notificações, a linha final de um traceback é esta:</p>
+<pre><code>AttributeError: 'SmsClient' object has no attribute 'enviar'</code></pre>
+<p>A função que dispara os avisos aceita qualquer coisa que tenha <code>enviar</code>, e passaram a ela um cliente cujo método se chama <code>send</code>. Nada reclamou na hora de montar o objeto nem na revisão. O erro só apareceu quando o primeiro aviso foi disparado.</p>
+<p>Essa é a troca que o Python faz: máxima flexibilidade e um erro que só aparece na chamada. O resto do tópico mostra como manter a flexibilidade e antecipar o erro.</p>
+
+<h4>Cinco palavras antes de continuar</h4>
+<p><strong>Polimorfismo.</strong> Tratar objetos diferentes pela mesma interface. Como uma tomada: o aparelho encaixa se o plugue tem a forma certa, qualquer que seja a marca.</p>
+<p><strong>Duck typing.</strong> A forma de polimorfismo do Python: o chamador usa <code>obj.enviar(...)</code> e funciona com qualquer objeto que tenha <code>enviar</code>, sem herança em comum. O nome vem do ditado "se anda como pato e grasna como pato, é um pato".</p>
+<p><strong>Tempo de execução.</strong> O momento em que o programa roda. Um erro "em tempo de execução" só surge quando a linha é executada.</p>
+<p><strong>Análise estática.</strong> A leitura do código por uma ferramenta sem executá-lo. O <strong>mypy</strong> é uma dessas ferramentas: verifica as anotações de tipo e acusa a incompatibilidade antes do deploy.</p>
+<p><strong>Tipagem estrutural.</strong> Aceitar um objeto pelo que ele tem (seus métodos), não pelo nome da classe de que ele descende. É o duck typing, só que verificado pela ferramenta.</p>
+
+<h4>Tentativa 1: perguntar o tipo com isinstance</h4>
+<pre><code>def avisar(canal, destino, texto):
+    if isinstance(canal, Email):
+        canal.enviar_email(destino, texto)
+    elif isinstance(canal, Sms):
+        canal.enviar_sms(destino, texto)
+    # cada canal novo exige mexer aqui</code></pre>
+<p>Funciona e fica ruim logo: a função precisa conhecer todos os canais, e cada canal novo obriga a editar a função.</p>
+
+<h4>Tentativa 2: uma classe base comum</h4>
+<p>Forçar todos os canais a herdar de <code>Canal</code> resolve a lista de <code>if</code>, mas traz de volta o acoplamento do tópico anterior e não funciona com classes de bibliotecas que você não controla.</p>
+
+<h4>Tentativa 3: duck typing com Protocol</h4>
+<pre><code>class Notificador(Protocol):
+    def enviar(self, destino: str, texto: str) -&gt; None: ...
+
+def avisar(canal: Notificador, destino: str, texto: str) -&gt; None:
+    canal.enviar(destino, texto)      # qualquer objeto com enviar(destino, texto)</code></pre>
+<p>A função diz o que precisa em vez de listar quem serve. Quem passar um objeto sem esse <code>enviar</code> é avisado pelo mypy antes de rodar.</p>
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Um chamador, três objetos com o mesmo método"><title>O chamador usa enviar e serve qualquer objeto com essa forma</title>
+<rect class="s-box" x="20" y="62" width="200" height="44" rx="8"/><text x="120" y="82" text-anchor="middle" font-size="12">avisar(canal, ...)</text><text x="120" y="98" text-anchor="middle" font-size="12">chama canal.enviar()</text>
+<rect class="s-soft" x="340" y="10" width="260" height="36" rx="8"/><text x="470" y="33" text-anchor="middle" font-size="12">Email.enviar(destino, texto)</text>
+<rect class="s-soft" x="340" y="66" width="260" height="36" rx="8"/><text x="470" y="89" text-anchor="middle" font-size="12">Sms.enviar(destino, texto)</text>
+<rect class="s-soft" x="340" y="122" width="260" height="36" rx="8"/><text x="470" y="145" text-anchor="middle" font-size="12">FakeParaTeste.enviar(destino, texto)</text>
+<path class="s-line" d="M220 84L340 28M220 84L340 84M220 84L340 140" fill="none" stroke-width="1.6"/></svg>
+<figcaption>Nenhum dos três herda de nada em comum. O que os une é o nome e a assinatura de <code>enviar</code>.</figcaption></figure>
+
+<h4>Teoria a fundo: como o Python decide o que chamar</h4>
+<p>Em <code>canal.enviar(...)</code>, o Python procura <code>enviar</code> no objeto e, depois, na classe e nos pais dela. Se encontra, chama. Se não, levanta <code>AttributeError</code>. Não há verificação antes da chamada, o que explica a flexibilidade e o erro tardio.</p>
+<p>Polimorfismo é tratar objetos diferentes pela mesma interface. Python o resolve em tempo de execução por duck typing. O custo é que o erro só aparece na chamada. Por isso a prática moderna combina duck typing com <strong>tipagem estrutural verificada em tempo de análise</strong>: o <code>Protocol</code> descreve a forma esperada e o mypy checa. Em tempo de execução nada muda; o ganho é feedback antes do deploy.</p>
+<p>Isso tem uma consequência para os testes. Um objeto falso (<code>FakeParaTeste</code>) entra no lugar do real sem herdar de nada, basta ter o método. É por isso que o duck typing facilita a injeção de dependência da aula 5.</p>
+
+<h4>Quando não usar</h4>
+<p>Na fronteira do sistema (entrada vinda de fora, JSON, formulário), duck typing não basta: valide o dado com uma biblioteca de validação antes de tratá-lo como confiável. E se duas operações têm o mesmo nome mas significados diferentes (<code>fechar</code> um arquivo e <code>fechar</code> um pedido), a forma bate e a semântica não. Nesse caso um nome mais específico evita o encaixe acidental.</p>
+
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Explique duck typing com um exemplo de 12 linhas em Python usando três classes de
+armazenamento (disco, memória, nuvem) que não têm classe base comum. Mostre o erro
+que aparece quando uma delas esquece o método.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa mostra o <code>AttributeError</code> só na chamada. Confirme rodando o exemplo.</p>
+<pre><code>Escreva uma função com um Protocol de uma operação e dois objetos que a satisfazem
+sem herdar dele, mais um terceiro que não satisfaz. Diga o que o mypy aponta e o
+que o Python faz ao rodar. [não rode nada; eu rodo]</code></pre>
+<p><strong>Como conferir:</strong> rode <code>mypy</code> no arquivo. O erro deve ser apontado no terceiro objeto, antes da execução; ao rodar o código, o <code>AttributeError</code> só aparece quando o método é chamado.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Duck typing aceita qualquer objeto que tenha os métodos usados, sem herança em comum.</li>
+<li>O erro de um objeto que não serve só aparece na chamada.</li>
+<li><code>Protocol</code> mais mypy antecipam o erro sem mudar nada em tempo de execução.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Polimorfismo</td><td>Mesma interface para objetos diferentes</td><td>Toda a aula</td></tr>
+<tr><td>Duck typing</td><td>Aceitar pelo que o objeto tem</td><td>avisar()</td></tr>
+<tr><td>Tempo de execução</td><td>Momento em que o código roda</td><td>AttributeError</td></tr>
+<tr><td>Análise estática</td><td>Verificação sem executar (mypy)</td><td>Protocol</td></tr>
+<tr><td>Tipagem estrutural</td><td>Compatibilidade pela forma, não pelo nome da classe</td><td>Protocol</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Qual é o risco do duck typing e como você o reduz?
+<details><summary>Resposta</summary><p>O erro só aparece quando o método é chamado. Reduz-se com <code>Protocol</code> e mypy no CI, que acusam o objeto errado antes do deploy, sem custo em tempo de execução.</p></details></li>
+<li>Como o duck typing ajuda a testar?
+<details><summary>Resposta</summary><p>Um objeto falso com o mesmo método entra no lugar do real sem herdar de nada, o que dispensa montar hierarquias só para testar.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>PEP 544, "Protocols: Structural subtyping (static duck typing)" (peps.python.org/pep-0544/): o texto que define a tipagem estrutural verificada em análise estática. <em>Fonte oficial; página confirmada em peps.python.org em 20/12/2026.</em></p>
 
 <h3><code>Protocol</code> vs <code>ABC</code></h3>
+
+<h4>A história</h4>
+<p>Numa revisão de código, dois comentários apontam para direções opostas. Um diz: "faça o repositório herdar de <code>RepositorioBase</code>, assim quem esquecer um método descobre ao instanciar". O outro diz: "o serviço só precisa de <code>buscar</code>; deixe ele declarar isso e qualquer classe com esse método entra". As duas leituras estão corretas. Elas respondem a perguntas diferentes: quem é o dono do contrato.</p>
+
+<h4>Cinco palavras antes de continuar</h4>
+<p><strong>Contrato.</strong> A lista do que uma classe oferece, nomes e assinaturas, que quem a usa pode esperar.</p>
+<p><strong>Nominal e estrutural.</strong> Em um contrato <em>nominal</em>, a classe precisa declarar o nome do contrato (herdar dele). Em um <em>estrutural</em>, basta ter a forma certa. É a diferença entre exigir o crachá e olhar se a pessoa sabe fazer o trabalho.</p>
+<p><strong>ABC</strong> (<em>abstract base class</em>). Classe base que declara métodos abstratos (<code>@abstractmethod</code>) que as subclasses são obrigadas a implementar. Uma subclasse incompleta nem pode ser instanciada.</p>
+<p><strong>Template method.</strong> Método concreto de uma classe base que fixa o roteiro e chama passos abstratos que as subclasses preenchem.</p>
+<p><strong>Adapter.</strong> Classe que traduz uma interface existente (de uma biblioteca, por exemplo) para a que o seu código espera.</p>
+
+<h4>Tentativa 1: duck typing sem contrato escrito</h4>
+<p>Cada implementação só segue o que o autor lembra. O contrato mora na cabeça de quem o escreveu e se perde na primeira troca de time.</p>
+
+<h4>Tentativa 2: ABC para tudo</h4>
+<p>Uma <code>ABC</code> dá erro cedo, mas exige que cada implementação herde dela. Isso é inviável para classes de bibliotecas de terceiros, que você não controla e que não vão importar o seu código. Existe o <code>register</code>, que declara a classe como subclasse virtual, mas o contrato continua nominal.</p>
+
+<h4>Tentativa 3: escolher pela pergunta "de quem é o contrato?"</h4>
+<p>Se você é dono da hierarquia e quer compartilhar código, <code>ABC</code>. Se o contrato pertence ao consumidor e as implementações vêm de fora, <code>Protocol</code>.</p>
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="ABC nominal contra Protocol estrutural"><title>ABC decide pela herança declarada, Protocol decide pela forma</title>
+<rect class="s-box" x="60" y="10" width="200" height="36" rx="8"/><text x="160" y="33" text-anchor="middle" font-size="12">NotificadorABC</text>
+<rect class="s-soft" x="60" y="110" width="200" height="36" rx="8"/><text x="160" y="133" text-anchor="middle" font-size="12">Smtp(NotificadorABC)</text>
+<path class="s-line" d="M160 110L160 46" fill="none" stroke-width="1.6"/><text x="172" y="82" font-size="12">herda: declarado</text>
+<text x="160" y="175" text-anchor="middle" font-size="12">ABC decide pelo nome</text>
+<rect class="s-box" x="380" y="10" width="220" height="36" rx="8"/><text x="490" y="33" text-anchor="middle" font-size="12">Notificador (Protocol)</text>
+<rect class="s-soft" x="380" y="110" width="220" height="36" rx="8"/><text x="490" y="133" text-anchor="middle" font-size="12">SmsClient (sem herança)</text>
+<path class="s-line" d="M490 110L490 46" fill="none" stroke-width="1.6" stroke-dasharray="5 4"/><text x="502" y="82" font-size="12">a forma bate</text>
+<text x="490" y="175" text-anchor="middle" font-size="12">Protocol decide pelos membros</text></svg>
+<figcaption>Na <code>ABC</code>, a linha cheia é a herança. No <code>Protocol</code>, a linha tracejada é só a coincidência de nomes e assinaturas.</figcaption></figure>
+
+<h4>Teoria a fundo: onde cada um falha e como</h4>
 <p>Ambos declaram um contrato; diferem em <em>onde</em> a conformidade é decidida.</p>
 <table>
 <thead><tr><th></th><th><code>ABC</code> (nominal)</th><th><code>Protocol</code> (estrutural)</th></tr></thead>
@@ -68,23 +353,104 @@ comp 3 3                     # composição: certo nas duas versões</code></pre
 <pre><code>Can't instantiate abstract class IncompletoABC without an implementation for abstract method 'enviar'</code></pre>
 <p>Com <code>ABC</code> a subclasse incompleta nem instancia. Já <code>@runtime_checkable</code> num <code>Protocol</code> faz o <code>isinstance</code> verificar <em>apenas a presença</em> dos nomes, não a assinatura: a classe <code>AssinaturaErrada</code>, cujo <code>enviar</code> não aceita argumentos, devolve <code>True</code> em <code>isinstance(AssinaturaErrada(), NotificadorProtocol)</code>. O mypy a recusaria na análise estática, mas o <code>isinstance</code> não. Moral: <code>runtime_checkable</code> serve para despacho grosseiro, nunca como validação de contrato. A escolha que o curso adota: <strong>Protocol para portas definidas pelo consumidor</strong> (o serviço declara o que precisa de um repositório; adapters satisfazem sem importar o serviço), <strong>ABC quando há gabarito compartilhado e a hierarquia é sua</strong>.</p>
 
+<h4>Quando não usar</h4>
+<p>Para uma interface de uma só operação, nenhum dos dois é necessário: uma função (<code>Callable</code>) é o contrato mais leve. E <code>runtime_checkable</code> não é validação: se você precisa garantir a forma na entrada do sistema, use uma biblioteca de validação.</p>
+
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Compare ABC e Protocol com uma tabela de 4 linhas e um exemplo de cada em Python,
+usando um repositório de pedidos. Diga qual eu usaria se o repositório vier de uma
+biblioteca que eu não controlo.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa escolhe <code>Protocol</code> para o caso da biblioteca de terceiros e justifica pela falta de herança. Desconfie se disser que <code>Protocol</code> obriga a implementação em tempo de execução.</p>
+<pre><code>Mostre em Python uma classe cujo método tem a assinatura errada, que passa em
+isinstance contra um Protocol com @runtime_checkable, mas que o mypy recusa.
+Explique por que isinstance não vê o erro.</code></pre>
+<p><strong>Como conferir:</strong> rode os dois: o <code>isinstance</code> deve dar <code>True</code> e o <code>mypy</code> deve acusar a assinatura. Se a IA disser que <code>isinstance</code> confere assinaturas, a resposta está errada.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li><code>ABC</code> é nominal: falha ao instanciar e permite código compartilhado.</li>
+<li><code>Protocol</code> é estrutural: o contrato é do consumidor e o mypy confere.</li>
+<li><code>runtime_checkable</code> só confere a presença dos nomes, não a assinatura.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Contrato</td><td>O que a classe oferece a quem a usa</td><td>Todo o tópico</td></tr>
+<tr><td>Nominal / estrutural</td><td>Conforma por declaração / pela forma</td><td>Tabela</td></tr>
+<tr><td>ABC</td><td>Classe base com métodos abstratos</td><td>NotificadorABC</td></tr>
+<tr><td>Template method</td><td>Método base que chama passos abstratos</td><td>Linha "Código compartilhado"</td></tr>
+<tr><td>Adapter</td><td>Traduz uma interface externa para a esperada</td><td>Quando usar Protocol</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Quando você escolhe <code>Protocol</code> em vez de <code>ABC</code>?
+<details><summary>Resposta</summary><p>Quando o contrato é do consumidor e as implementações vêm de fora, como adapters e bibliotecas, que não herdam do contrato. Com <code>ABC</code>, só quando a hierarquia é minha e eu quero um gabarito ou erro ao instanciar.</p></details></li>
+<li>Por que <code>runtime_checkable</code> não valida um contrato?
+<details><summary>Resposta</summary><p>O <code>isinstance</code> só confere se os nomes existem, não as assinaturas. Uma classe com <code>enviar</code> sem argumentos passa. Quem confere a assinatura é o verificador de tipos.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>PEP 544 (peps.python.org/pep-0544/): define <code>Protocol</code> e <code>runtime_checkable</code>. A documentação do módulo <code>abc</code> (docs.python.org/3/library/abc.html) cobre <code>ABC</code> e <code>register</code>. <em>PEP 544 confirmado em 20/12/2026; a página do módulo abc não foi aberta nesta sessão.</em></p>
+
 <h3>MRO e <code>super()</code></h3>
-<p>Em herança múltipla, Python calcula uma única ordem linear de busca por classe, o <strong>MRO</strong> (<em>method resolution order</em>), com o algoritmo C3: cada classe aparece antes de seus pais, e a ordem declarada das bases é preservada. <code>super()</code> não significa "meu pai": significa "o <em>próximo</em> na MRO da <strong>instância</strong>, depois de mim". Esse detalhe permite a herança cooperativa (mixins), e é também a fonte de surpresa.</p>
-<figure>
-<svg viewBox="0 0 520 190" role="img" aria-labelledby="t-mro" style="max-width:520px">
-<title id="t-mro">Losango de herança: Servico herda de Auditoria e Cache, ambos herdam de Base. MRO de Servico: Servico, Auditoria, Cache, Base, object.</title>
-<g fill="none" stroke="currentColor" stroke-width="1.4">
-<rect x="200" y="8" width="110" height="30" rx="5"/><rect x="60" y="80" width="110" height="30" rx="5"/><rect x="340" y="80" width="110" height="30" rx="5"/><rect x="200" y="150" width="110" height="30" rx="5"/>
-<path d="M115 80 L240 40"/><path d="M395 80 L270 40"/><path d="M240 150 L120 112"/><path d="M270 150 L390 112"/>
-</g>
-<g fill="currentColor" font-size="13" font-family="inherit" text-anchor="middle">
-<text x="255" y="28">Base</text><text x="115" y="100">Auditoria</text><text x="395" y="100">Cache</text><text x="255" y="170">Servico</text>
-<text x="255" y="124" font-size="11">MRO: Servico → Auditoria → Cache → Base → object</text>
-</g>
-</svg>
-<figcaption>Cada <code>super().passos()</code> avança uma posição na MRO da instância, não "para o pai": em <code>Auditoria</code>, o próximo é <code>Cache</code>, que não é pai dela.</figcaption>
-</figure>
-<p>Executando o exemplo do lab (cada classe devolve seu nome e delega com <code>super()</code>):</p>
+
+<h4>A história</h4>
+<p>Pense numa cadeia de aprovação de despesas: o analista aprova e passa ao gerente, que aprova e passa ao diretor. Se o gerente carimba e arquiva sem encaminhar, o diretor nunca vê o pedido, e ninguém recebe aviso de que a cadeia foi cortada.</p>
+<p>A herança múltipla em Python funciona assim. Cada classe da cadeia faz o seu trabalho e entrega ao próximo. Um elo que esquece de entregar silencia todos os que vêm depois dele.</p>
+
+<h4>Seis palavras antes de continuar</h4>
+<p><strong>Herança múltipla.</strong> Uma classe com mais de uma classe base: <code>class Servico(Auditoria, Cache)</code>.</p>
+<p><strong>Losango (diamante).</strong> A forma em que duas classes herdam de uma mesma base e uma quarta herda das duas. O desenho tem quatro vértices.</p>
+<p><strong>MRO</strong> (<em>method resolution order</em>). A ordem em que o Python procura métodos nas classes de uma instância. É uma lista única, com cada classe aparecendo uma vez.</p>
+<p><strong>C3.</strong> O algoritmo que calcula a MRO. Garante que cada classe apareça antes de seus pais e que a ordem declarada das bases seja preservada.</p>
+<p><strong><code>super()</code>.</strong> Não significa "meu pai": significa "o <em>próximo</em> na MRO da <strong>instância</strong>, depois de mim".</p>
+<p><strong>Mixin.</strong> Classe pequena, sem estado próprio, feita para acrescentar um comportamento a outras por herança múltipla.</p>
+
+<h4>Tentativa 1: chamar o pai pelo nome</h4>
+<p>No losango <code>A</code>, <code>B(A)</code>, <code>C(A)</code>, <code>D(B, C)</code>, o jeito antigo era chamar <code>A.__init__(self)</code> dentro de <code>B</code> e de <code>C</code>. Rodando assim, o <code>A</code> roda duas vezes:</p>
+<pre><code>A
+B
+A
+C
+D</code></pre>
+<p>Cada caminho do losango passa por <code>A</code>. Para inicializar o <code>A</code> uma única vez, é preciso um mecanismo que conheça a ordem.</p>
+
+<h4>Tentativa 2: super(), mas só em alguns elos</h4>
+<p>Com <code>super()</code>, a ordem vem da MRO. Mas se um elo não chama <code>super()</code>, a cadeia para ali. O simulador mais abaixo mostra isso: desmarque <code>B</code> e veja <code>C</code> e <code>A</code> sumirem.</p>
+
+<h4>Tentativa 3: herança cooperativa</h4>
+<p>Todo método cooperativo chama <code>super()</code> e repassa o que recebeu, para que qualquer classe da cadeia possa ocupar qualquer posição:</p>
+<pre><code>class A:
+    def __init__(self, **kw): print("A"); super().__init__(**kw)
+class B(A):
+    def __init__(self, **kw): print("B"); super().__init__(**kw)
+class C(A):
+    def __init__(self, **kw): print("C"); super().__init__(**kw)
+class D(B, C):
+    def __init__(self, **kw): print("D"); super().__init__(**kw)
+
+D()   # imprime D, B, C, A: cada __init__ roda uma vez</code></pre>
+<figure><svg viewBox="0 0 640 215" role="img" aria-labelledby="t-mro"><title id="t-mro">Servico herda de Auditoria e Cache, ambos herdam de Base; a MRO é Servico, Auditoria, Cache, Base, object</title>
+<rect class="s-soft" x="120" y="10" width="120" height="30" rx="6"/><text x="180" y="30" text-anchor="middle" font-size="13">Base</text>
+<rect class="s-soft" x="20" y="90" width="120" height="30" rx="6"/><text x="80" y="110" text-anchor="middle" font-size="13">Auditoria</text>
+<rect class="s-soft" x="220" y="90" width="120" height="30" rx="6"/><text x="280" y="110" text-anchor="middle" font-size="13">Cache</text>
+<rect class="s-box" x="120" y="170" width="120" height="30" rx="6"/><text x="180" y="190" text-anchor="middle" font-size="13">Servico</text>
+<path class="s-line" d="M80 90L150 40M280 90L210 40M150 170L80 120M210 170L280 120" fill="none" stroke-width="1.5"/>
+<rect class="s-box" x="390" y="10" width="230" height="195" rx="8"/>
+<text x="505" y="35" text-anchor="middle" font-size="13" font-weight="700">MRO de Servico</text>
+<text x="420" y="65" font-size="13">1. Servico</text><text x="420" y="92" font-size="13">2. Auditoria</text><text x="420" y="119" font-size="13">3. Cache</text><text x="420" y="146" font-size="13">4. Base</text><text x="420" y="173" font-size="13">5. object</text>
+<text x="505" y="195" text-anchor="middle" font-size="11">super() avança uma linha</text></svg>
+<figcaption>Cada <code>super().passos()</code> avança uma posição na MRO da instância, não "para o pai": em <code>Auditoria</code>, o próximo é <code>Cache</code>, que não é pai dela.</figcaption></figure>
+
+<h4>Teoria a fundo: como o C3 monta a lista</h4>
+<p>Em herança múltipla, Python calcula uma única ordem linear de busca por classe, o <strong>MRO</strong>, com o algoritmo C3: cada classe aparece antes de seus pais, e a ordem declarada das bases é preservada. A fórmula é <code>L[C] = C + merge(L[B1], ..., L[Bn], [B1, ..., Bn])</code>. O <code>merge</code> pega, a cada passo, o primeiro item da primeira lista que não aparece no resto de nenhuma outra lista, e o remove de todas.</p>
+<p>Para <code>Servico(Auditoria, Cache)</code>: <code>L[Auditoria] = [Auditoria, Base, object]</code> e <code>L[Cache] = [Cache, Base, object]</code>. O <code>merge</code> começa com <code>Auditoria</code> (não está no resto de nenhuma lista). Depois tenta <code>Base</code>, mas <code>Base</code> está na lista de <code>Cache</code>, então passa para <code>Cache</code>. Só então <code>Base</code> e <code>object</code> saem. O resultado é <code>Servico, Auditoria, Cache, Base, object</code>.</p>
+<p>A regra "o próximo na MRO" permite a herança cooperativa (mixins) e é também a fonte de surpresa. Executando o exemplo do lab (cada classe devolve seu nome e delega com <code>super()</code>):</p>
 <pre><code>['Servico', 'Auditoria', 'Cache', 'Base', 'object']          # MRO de Servico
 ['Servico', 'Auditoria', 'Cache', 'Base']                    # Servico().passos(): a cadeia inteira
 
@@ -113,7 +479,89 @@ comp 3 3                     # composição: certo nas duas versões</code></pre
   Object.keys(chk).forEach(function (k) { chk[k].addEventListener('change', render); }); render();
 });</script>
 
+<div class="box warn">
+<span class="lbl">Armadilha que pega sênior</span>
+<p><strong>Mixin que depende da ordem das bases.</strong> <code>class A(MixinCache, MixinAuditoria, Base)</code> e <code>class B(MixinAuditoria, MixinCache, Base)</code> se comportam de forma diferente quando os mixins interceptam o mesmo método; o erro não é de sintaxe nem de tipo. Teste a ordem que você publica e documente-a. Segunda armadilha comum: <code>super().__init__()</code> omitido em um mixin, que deixa o atributo de outro mixin sem inicializar apenas em certas combinações.</p>
+</div>
+
+<h4>Quando não usar</h4>
+<p>Evite herança múltipla quando as classes têm estado próprio ou construtores com argumentos diferentes: a cadeia de <code>__init__</code> vira um quebra-cabeça. Nesse caso, compor os comportamentos como atributos é mais claro, e a MRO deixa de ser algo que o leitor precisa desenhar.</p>
+
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Explique o C3 com a hierarquia A, B(A), C(A), D(B, C). Mostre o merge passo a
+passo e depois confirme com D.__mro__ em Python.</code></pre>
+<p><strong>Como conferir:</strong> o resultado deve ser <code>D, B, C, A, object</code>. Rode <code>D.__mro__</code> e compare com o passo a passo dela.</p>
+<pre><code>Escreva 3 classes com super() cooperativo e uma quarta que "esquece" o super().
+Eu vou prever a saída de passos() antes de você mostrar. Não responda ainda.</code></pre>
+<p><strong>Como conferir:</strong> faça a previsão no papel, rode e compare. Se errar, o erro costuma ser achar que <code>super()</code> chama "o pai direto".</p>
+<pre><code>Vou colar uma hierarquia com mixins. Aponte onde falta super() e diga se a ordem
+das bases importa para o comportamento. [cole as classes]</code></pre>
+<p><strong>Como conferir:</strong> peça a MRO impressa e confira com <code>Classe.__mro__</code>. Desconfie de análise que não cita a ordem.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li><code>super()</code> segue a MRO da instância, não o pai direto.</li>
+<li>O C3 garante filhos antes dos pais e a ordem declarada das bases.</li>
+<li>Um elo sem <code>super()</code> corta o resto da cadeia sem aviso.</li>
+<li>Mixins pequenos, sem estado, e todo método cooperativo chama <code>super()</code>.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Herança múltipla</td><td>Mais de uma classe base</td><td>Servico(Auditoria, Cache)</td></tr>
+<tr><td>Losango</td><td>Duas classes herdando da mesma base, uma quarta herdando das duas</td><td>Figura</td></tr>
+<tr><td>MRO</td><td>Ordem de busca de métodos da instância</td><td>Simulador</td></tr>
+<tr><td>C3</td><td>Algoritmo que calcula a MRO</td><td>Teoria a fundo</td></tr>
+<tr><td>super()</td><td>Próximo na MRO depois de mim</td><td>passos()</td></tr>
+<tr><td>Mixin</td><td>Classe pequena, sem estado, para acrescentar comportamento</td><td>Auditoria, Cache</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O que <code>super()</code> faz em herança múltipla?
+<details><summary>Resposta</summary><p>Chama o próximo método na MRO da instância, não necessariamente o pai direto da classe onde está escrito. É o que torna a herança cooperativa possível.</p></details></li>
+<li>O que acontece se um mixin não chama <code>super()</code>?
+<details><summary>Resposta</summary><p>A cadeia é cortada ali: as classes seguintes na MRO deixam de executar, sem erro nem aviso.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>"The Python 2.3 Method Resolution Order", de Michele Simionato (docs.python.org/3/howto/mro.html): descreve o C3 com exemplos. <em>Fonte oficial; não aberta nesta sessão, verificação pendente no ciclo mensal de ATUALIZACAO.md.</em></p>
+
 <h3>Encapsulamento por convenção</h3>
+
+<h4>A história</h4>
+<p>Num código antigo, uma classe <code>ContaPoupanca</code> tem uma linha que ninguém entende: <code>self.__historico = [-1]</code>. Quem escreveu achou que estava trocando o histórico da conta pai por um próprio. Mas <code>n_movimentos()</code> continua devolvendo o número certo, e o novo valor nunca aparece. A linha não fez o que o autor queria, e também não deu erro.</p>
+
+<h4>Cinco palavras antes de continuar</h4>
+<p><strong>Encapsulamento.</strong> Esconder o que é interno e expor só o que quem usa precisa, para poder mudar o interno sem quebrar ninguém. Como o painel de um carro: você usa o volante e o pedal sem tocar no motor.</p>
+<p><strong>Convenção.</strong> Um acordo entre pessoas que a linguagem não impõe. Em Python, <code>_x</code> diz "interno, não dependa".</p>
+<p><strong>Name mangling.</strong> Reescrita automática de nomes que começam com dois sublinhados (e não terminam com dois): dentro da classe <code>Conta</code>, <code>self.__historico</code> vira <code>self._Conta__historico</code>.</p>
+<p><strong><code>@property</code>.</strong> Decorador que faz um método parecer um atributo de leitura (<code>conta.saldo</code>), sem permitir atribuição se você não definir um <em>setter</em>.</p>
+<p><strong>Atributo.</strong> Um valor guardado em um objeto, como <code>self._saldo</code>.</p>
+
+<h4>Tentativa 1: atributo público para tudo</h4>
+<p>Deixar <code>saldo</code> como atributo comum permite <code>conta.saldo = -50</code>. Qualquer código pode quebrar a regra de que o saldo só muda por depósito ou saque.</p>
+
+<h4>Tentativa 2: dois sublinhados como "private"</h4>
+<p>A ideia seguinte é usar <code>__saldo</code> achando que o Python torna o atributo privado. Não torna: o nome só é reescrito, e <code>conta._Conta__saldo</code> continua acessível. O mangling protege contra colisão de nomes em subclasses, não contra acesso.</p>
+
+<h4>Tentativa 3: um sublinhado e property</h4>
+<p>Guardar em <code>_saldo</code> (convenção de interno) e expor leitura por <code>@property</code>. Quem tentar <code>conta.saldo = 5</code> recebe <code>AttributeError</code>.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Name mangling em Conta e ContaPoupanca"><title>O mesmo nome __historico vira dois atributos diferentes</title>
+<rect class="s-soft" x="10" y="20" width="250" height="40" rx="8"/><text x="135" y="45" text-anchor="middle" font-size="12">em Conta: self.__historico</text>
+<path class="s-line" d="M260 40L370 40" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="370" y="20" width="250" height="40" rx="8"/><text x="495" y="45" text-anchor="middle" font-size="12">_Conta__historico</text>
+<rect class="s-soft" x="10" y="85" width="250" height="40" rx="8"/><text x="135" y="110" text-anchor="middle" font-size="12">em ContaPoupanca: self.__historico</text>
+<path class="s-line" d="M260 105L370 105" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="370" y="85" width="250" height="40" rx="8"/><text x="495" y="110" text-anchor="middle" font-size="12">_ContaPoupanca__historico</text>
+<text x="320" y="144" text-anchor="middle" font-size="12">dois atributos diferentes no mesmo objeto</text></svg>
+<figcaption>Cada classe reescreve o nome com o próprio prefixo. A subclasse não sobrescreve o atributo do pai; cria outro.</figcaption></figure>
+
+<h4>Teoria a fundo: o que o mangling faz e não faz</h4>
 <p>Python não tem <code>private</code>. A convenção <code>_atributo</code> diz "interno, não dependa". Já <code>__atributo</code> (dois sublinhados, sem sublinhado final) dispara <strong>name mangling</strong>: dentro da classe <code>Conta</code>, <code>self.__historico</code> vira <code>self._Conta__historico</code>. Isso evita colisão acidental com subclasses, <em>não</em> é segurança:</p>
 <pre><code>cp = ContaPoupanca(100); cp.depositar(5)
 cp.n_movimentos()              # 2   (conta o _Conta__historico: [100, 105])
@@ -121,10 +569,46 @@ cp.historico_da_subclasse()    # [-1] (outro atributo: _ContaPoupanca__historico
 sorted(vars(cp))               # ['_ContaPoupanca__historico', '_Conta__historico', '_saldo']</code></pre>
 <p>A subclasse atribuiu <code>self.__historico = [-1]</code> achando que sobrescrevia o do pai; criou um segundo atributo. Use <code>__x</code> só quando a colisão de nomes com subclasses for um risco real (bibliotecas feitas para herdar); no resto, <code>_x</code> e <code>@property</code> para expor leitura sem permitir escrita.</p>
 
-<div class="box warn">
-<span class="lbl">Armadilha que pega sênior</span>
-<p><strong>Mixin que depende da ordem das bases.</strong> <code>class A(MixinCache, MixinAuditoria, Base)</code> e <code>class B(MixinAuditoria, MixinCache, Base)</code> se comportam de forma diferente quando os mixins interceptam o mesmo método; o erro não é de sintaxe nem de tipo. Teste a ordem que você publica e documente-a. Segunda armadilha comum: <code>super().__init__()</code> omitido em um mixin, que deixa o atributo de outro mixin sem inicializar apenas em certas combinações.</p>
-</div>
+<h4>Quando não usar</h4>
+<p>Não use <code>__x</code> como camada de segurança: segredo em atributo continua legível para quem tem acesso ao objeto. E não esconda com property o que é só um campo de dados: uma <code>dataclass</code> com atributos simples é mais direta quando não há regra a proteger.</p>
+
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Explique name mangling com a classe Conta e uma subclasse ContaPoupanca em
+Python. Mostre vars() da instância e diga qual atributo cada linha cria.</code></pre>
+<p><strong>Como conferir:</strong> rode o exemplo: <code>vars()</code> deve mostrar dois nomes com prefixos diferentes. Desconfie se a IA disser que <code>__x</code> torna o atributo inacessível.</p>
+<pre><code>Gere uma classe com um atributo __x e uma subclasse que tenta usá-lo. Eu vou
+prever o erro antes de rodar. Não mostre a resposta ainda.</code></pre>
+<p><strong>Como conferir:</strong> dentro da subclasse, <code>self.__x</code> vira <code>self._Sub__x</code> e dá <code>AttributeError</code> citando esse nome; o atributo do pai continua acessível como <code>obj._Base__x</code>. Rode para confirmar.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Python não tem <code>private</code>; <code>_x</code> é aviso por convenção.</li>
+<li><code>__x</code> reescreve o nome para evitar colisão com subclasses, sem dar privacidade.</li>
+<li><code>@property</code> expõe leitura sem permitir escrita.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Encapsulamento</td><td>Esconder o interno e expor o necessário</td><td>Tópico inteiro</td></tr>
+<tr><td>Convenção</td><td>Acordo entre pessoas, não imposto pela linguagem</td><td>_atributo</td></tr>
+<tr><td>Name mangling</td><td>Reescrita de __x para _Classe__x</td><td>Conta, ContaPoupanca</td></tr>
+<tr><td>@property</td><td>Método que se lê como atributo</td><td>saldo</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Python tem atributos privados?
+<details><summary>Resposta</summary><p>Não. Há convenção (<code>_x</code>) e mangling (<code>__x</code>), mas ambos são evitáveis por quem quiser. O objetivo é sinalizar e evitar colisão, não proteger.</p></details></li>
+<li>Quando usar <code>__x</code>?
+<details><summary>Resposta</summary><p>Quando a classe foi feita para ser herdada e uma subclasse pode, sem saber, escolher o mesmo nome de atributo. Em código de aplicação comum, <code>_x</code> basta.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Tutorial de Python, seção "Private Variables" (docs.python.org/3/tutorial/classes.html): descreve a convenção <code>_x</code> e o mangling de <code>__x</code>. <em>Fonte oficial; não aberta nesta sessão, verificação pendente no ciclo mensal de ATUALIZACAO.md.</em></p>
 
 <div class="box">
 <span class="lbl">Trade-offs</span>

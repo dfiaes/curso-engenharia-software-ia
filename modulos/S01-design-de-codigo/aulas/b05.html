@@ -1,10 +1,130 @@
 <h2 id="b05">Aula 5 · Padrões que valem em Python</h2>
 
-<h3>Por que isso importa</h3>
-<p>Padrões de projeto são <em>vocabulário</em>: nomes para soluções recorrentes que permitem dizer "isto é um adapter" em vez de explicar dez linhas. O catálogo GoF (1994) foi escrito para linguagens onde funções não são valores e não há tipagem estrutural; muitos padrões ali compensam limites de C++ e Smalltalk-80. Em Python, boa parte vira uma função, um dicionário ou um decorador. O que fica é a <em>intenção</em>. Esta aula cobre os sete que aparecem todo dia (strategy, factory, adapter, decorator, observer, repository e injeção por construtor), cada um na forma que o Python favorece, e fecha com o que a linguagem dispensa. Código em <code>exemplos/b05_padroes.py</code> e no pacote <code>pedidos/</code>.</p>
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 5 do
+módulo S01 ("Padrões que valem em Python"): strategy, factory, adapter, decorator
+(padrão e sintaxe), observer, repository, injeção de dependência por construtor,
+composition root e os padrões clássicos que o Python dispensa.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+padrão por vez, com um exemplo curto em Python e a versão "de livro" ao lado, para eu
+ver o que a linguagem economiza; (3) depois de cada padrão, me dê um trecho para eu
+dizer qual padrão é e se ele se justifica, ANTES de mostrar a resposta; (4) se eu
+errar, dê uma pista, não a resposta; (5) sempre pergunte qual é a segunda variante
+real ou o teste que justifica o padrão; (6) ao fim, faça 5 perguntas de entrevista e
+corrija com rubrica; (7) nunca invente fonte: se não souber, diga. Comece pelas duas
+perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada padrão e espera a sua resposta. Se ele elogiar todo padrão sem perguntar pelo custo, repita a regra 5.</p>
+</div>
+
+<h3>Por que isso importa: padrão é vocabulário</h3>
+
+<h4>A história</h4>
+<p>No comentário de um pull request, uma pessoa escreve: "isso aqui é um adapter, certo?". A autora responde: "é, e o resto do código só enxerga a porta". Quatro palavras trocadas, e o revisor já sabe onde ficam as traduções feias, onde olhar o tratamento de erro e o que não deve vazar para o domínio. Sem o nome, a mesma conversa levaria dez linhas de explicação e uma reunião.</p>
+<p>É para isso que serve um padrão de projeto: dar nome a uma solução que aparece o tempo todo. O problema começa quando o nome vira meta. Num time, um colega abre outro PR com <code>NotificadorFactory</code>, <code>NotificadorStrategy</code> e <code>NotificadorBuilder</code> para enviar um único e-mail. Cada palavra do vocabulário está presente e nenhuma tem função.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Padrão de projeto.</strong> Uma solução recorrente para um problema recorrente, com nome e intenção. Pense em "receita de bolo": diz o que se quer e a ordem geral, e cada cozinha adapta os ingredientes.</p>
+<p><strong>GoF.</strong> Sigla de "Gang of Four", os quatro autores (Gamma, Helm, Johnson e Vlissides) do livro <em>Design Patterns</em>, de 1994, que catalogou 23 padrões.</p>
+<p><strong>Intenção.</strong> O problema que o padrão resolve, separado da forma de código usada para resolvê-lo. A intenção sobrevive à troca de linguagem; a forma, não.</p>
+<p><strong>Porta.</strong> A interface que o seu domínio define para falar com o mundo de fora (banco, gateway, fila). Pense na tomada da parede: a casa define o formato, e cada aparelho se ajusta a ele.</p>
+
+<h4>Tentativa 1: decorar o catálogo e aplicar tudo</h4>
+<p>A leitura literal do livro é transcrever cada padrão como o livro mostra: interface abstrata, três subclasses, uma fábrica. O resultado cumpre o catálogo e piora o código. Para entender um fluxo de dez linhas, o leitor abre sete arquivos.</p>
+
+<h4>Tentativa 2: recusar tudo por ser "coisa de Java"</h4>
+<p>A reação oposta joga fora o vocabulário e as ideias. Sem nenhum padrão, surgem o <code>if</code> espalhado em cinco módulos, a biblioteca externa chamada em trinta lugares e o teste que precisa de banco real para rodar.</p>
+
+<h4>Tentativa 3: guardar a intenção e usar a forma mais barata da linguagem</h4>
+<p>O caminho que funciona é perguntar, para cada padrão, qual é o problema (a intenção) e qual é a menor forma de código que o resolve em Python. Muitas vezes é uma função, um dicionário ou um decorador. Esta aula percorre sete padrões do dia a dia (strategy, factory, adapter, decorator, observer, repository e injeção por construtor) e fecha com o que a linguagem dispensa. O código está em <code>exemplos/b05_padroes.py</code> e no pacote <code>pedidos/</code>.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Intenção que permanece e forma que muda entre linguagens"><title>A intenção do padrão permanece e a forma de código muda com a linguagem</title>
+<rect class="s-box" x="20" y="50" width="150" height="50" rx="8"/><text x="95" y="80" text-anchor="middle" font-size="13">Intenção</text>
+<rect class="s-soft" x="290" y="10" width="170" height="40" rx="8"/><text x="375" y="35" text-anchor="middle" font-size="12">C++: hierarquia de classes</text>
+<rect class="s-soft" x="290" y="100" width="170" height="40" rx="8"/><text x="375" y="125" text-anchor="middle" font-size="12">Python: função ou dict</text>
+<path class="s-line" d="M170 68L290 30M170 82L290 120" fill="none" stroke-width="1.6"/>
+<text x="550" y="75" text-anchor="middle" font-size="12">mesmo problema,</text><text x="550" y="92" text-anchor="middle" font-size="12">forma mais barata</text></svg>
+<figcaption>O que o catálogo ensina é a intenção. A forma de código depende do que a linguagem oferece.</figcaption></figure>
+
+<h4>Teoria a fundo: por que o catálogo parece pesado em Python</h4>
+<p>O livro de 1994 foi escrito com exemplos em C++ e Smalltalk-80. Em C++ daquela época, passar um comportamento para outro código exigia criar uma classe com um método e passar um objeto dela. Muitos padrões existem para compensar esse limite: se funções são valores, várias classes do catálogo viram uma chamada de função.</p>
+<p>Em Python, funções são valores (<em>funções de primeira classe</em>: podem ser guardadas em variáveis, passadas como argumento e devolvidas) e a tipagem pode ser estrutural (um objeto serve ao papel se tem os métodos pedidos, sem herança declarada; é o que <code>Protocol</code> verifica). Com essas duas ferramentas, o custo de cada padrão cai.</p>
+<p>O critério de decisão desta aula é um só: o padrão entra quando há <strong>duas variantes reais ou um teste que o exige</strong>. Sem isso, é cerimônia.</p>
+
+<h4>Quando não usar</h4>
+<p>Num script de uma tarefa, em um protótipo ou num módulo de 40 linhas com uma só implementação, padrão nenhum se paga. Escreva direto e extraia a forma quando a segunda variante aparecer, com os testes de antes ainda passando.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem só está revisando; útil para quem quer aprofundar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Explique a diferença entre a intenção de um padrão de projeto e a forma de código
+usada para implementá-lo. Use como exemplo o Strategy: mostre a versão "de livro" com
+classe abstrata e subclasses e a versão idiomática em Python, lado a lado, com no
+máximo 12 linhas cada.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa mostra que as duas versões resolvem o mesmo problema e diz o que cada uma custa. Desconfie se a versão em Python mudar o comportamento.</p>
+<pre><code>Vou colar um trecho meu que usa um padrão de projeto. Diga: (1) qual é a intenção;
+(2) qual é a segunda variante real ou o teste que justifica o padrão; (3) se não
+houver nenhum dos dois, qual seria a versão sem padrão. [cole o trecho]</code></pre>
+<p><strong>Como conferir:</strong> uma IA que sempre defende o padrão está bajulando. Teste com um trecho trivial de 8 linhas: a resposta correta é dizer que o padrão não se justifica.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Padrão é vocabulário: um nome curto para uma solução que se repete.</li>
+<li>O que vale é a intenção; a forma depende da linguagem.</li>
+<li>Em Python, funções como valores e <code>Protocol</code> baixam o custo de quase todos.</li>
+<li>Regra de entrada: duas variantes reais ou um teste que exige.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Padrão de projeto</td><td>Solução recorrente com nome e intenção</td><td>Toda a aula</td></tr>
+<tr><td>GoF</td><td>Os quatro autores do catálogo de 1994, e o catálogo</td><td>Esta seção e "O que o Python dispensa"</td></tr>
+<tr><td>Intenção</td><td>O problema que o padrão resolve, independente da forma</td><td>Toda a aula</td></tr>
+<tr><td>Porta</td><td>Interface definida pelo domínio para falar com o exterior</td><td>Adapter, repository, DI</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Você usa padrões de projeto? Quais, em Python?
+<details><summary>Resposta</summary><p>Uso como vocabulário e escolho a forma mais barata. Strategy costuma ser uma função, factory um <code>classmethod</code> ou um dicionário de criadores, decorator tanto o padrão quanto a sintaxe, adapter e repository com <code>Protocol</code>. Um padrão entra quando há duas variantes reais ou um teste que o exige; antes disso é cerimônia.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<ul>
+<li>E. Gamma, R. Helm, R. Johnson e J. Vlissides, <em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (1994): o catálogo original, com intenção, estrutura e consequências de cada padrão. Livro; não verificado online (data de verificação pendente).</li>
+<li>P. Norvig, <em>Design Patterns in Dynamic Languages</em> (1996): apresentação que mostra como boa parte do catálogo se simplifica ou desaparece em linguagens dinâmicas. Não verificado online (data de verificação pendente).</li>
+</ul>
 
 <h3>Strategy: variar o algoritmo atrás de uma interface</h3>
-<p><strong>Problema:</strong> um passo do algoritmo muda conforme o contexto (ordenação, tabela de frete, cálculo de taxa) e você não quer um <code>if</code> espalhado. <strong>Forma em Python:</strong> se a estratégia não tem estado, é uma função; o "contexto" recebe um <code>Callable</code>.</p>
+
+<h4>A história</h4>
+<p>O módulo de frete de uma loja começou com cinco linhas e hoje tem esta forma, copiada em três arquivos:</p>
+<pre><code>if regiao == "sudeste":
+    frete = 1500 + extra_por_kg(peso, 500)
+elif regiao == "sul":
+    frete = 2000 + extra_por_kg(peso, 700)
+elif regiao == "norte":
+    ...  # mais seis ramos, cada um com a sua conta</code></pre>
+<p>Quando a empresa abre uma região nova, alguém precisa lembrar dos três arquivos. Alguém esquece, e o terceiro arquivo calcula o frete errado por semanas sem erro nenhum.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Algoritmo.</strong> Uma sequência de passos que transforma uma entrada numa saída. Aqui, "peso e região entram, valor do frete sai".</p>
+<p><strong>Strategy.</strong> Padrão em que o passo que varia (a estratégia) fica atrás de uma interface, e quem usa o passo (o contexto) não sabe qual está em uso. É como escolher o meio de transporte numa viagem: o destino é o mesmo e a rota muda conforme o meio.</p>
+<p><strong>Callable.</strong> Qualquer objeto que pode ser chamado como função: funções, métodos e instâncias com <code>__call__</code>. É o tipo que descreve "algo que se executa".</p>
+<p><strong>Protocol.</strong> Interface por estrutura: define os métodos exigidos, e qualquer classe que os tenha serve, sem herdar. O mypy verifica.</p>
+<p><strong>Stub.</strong> Substituto mínimo de uma peça, que devolve sempre o que o teste precisa (uma tabela de frete de uma linha, por exemplo).</p>
+<p><strong>Dataclass congelada.</strong> Classe de dados cujos campos não mudam depois de criada (<code>frozen=True</code>), com <code>slots=True</code> para guardar só os campos declarados. Ideal para configuração.</p>
+
+<h4>Tentativa 1: o <code>if/elif</code> espalhado</h4>
+<p>É o trecho acima. Funciona e custa caro quando cresce: cada variante nova edita código já testado, e a lista de ramos existe em mais de um lugar.</p>
+
+<h4>Tentativa 2: hierarquia com uma subclasse por variante</h4>
+<p>A resposta de livro é uma classe base <code>EstrategiaBase</code> e três subclasses, cada uma com um método de uma linha. Os ramos saem do <code>if</code>, mas o custo passa para a leitura: quatro classes e um arquivo de fábrica para representar três contas de uma linha.</p>
+
+<h4>Tentativa 3: função quando não há estado, objeto pequeno quando há configuração</h4>
+<p><strong>Forma em Python:</strong> se a estratégia não tem estado, é uma função, e o contexto recebe um <code>Callable</code>.</p>
 <pre><code>type Ordenacao = Callable[[str], Any]
 ESTRATEGIAS: dict[str, Ordenacao] = {"alfabetica": str.lower, "tamanho": len}
 
@@ -29,8 +149,89 @@ TABELAS: Mapping[Regiao, PoliticaFrete] = MappingProxyType({
     Regiao.OUTRAS:  TabelaRegional(base=3000, por_kg_extra=1200),
 })</code></pre>
 <p>O ganho aparece no teste: <code>calcular_frete(..., tabelas=...)</code> aceita outra tabela, e o lab troca uma região por um stub de uma linha para provar a regra de isenção sem depender de números de tarifa. <strong>Evite</strong> a hierarquia <code>EstrategiaBase</code> + três subclasses para três funções de uma linha.</p>
+<figure><svg viewBox="0 0 640 160" role="img" aria-label="Contexto escolhe estratégia numa tabela"><title>O contexto consulta uma tabela e chama a estratégia escolhida</title>
+<rect class="s-box" x="20" y="55" width="150" height="50" rx="8"/><text x="95" y="85" text-anchor="middle" font-size="13">calcular_frete</text>
+<rect class="s-soft" x="260" y="55" width="150" height="50" rx="8"/><text x="335" y="85" text-anchor="middle" font-size="13">TABELAS[regiao]</text>
+<rect class="s-soft" x="470" y="10" width="160" height="36" rx="8"/><text x="550" y="33" text-anchor="middle" font-size="11">Sudeste: 1500 + 500/kg</text>
+<rect class="s-soft" x="470" y="62" width="160" height="36" rx="8"/><text x="550" y="85" text-anchor="middle" font-size="11">Sul: 2000 + 700/kg</text>
+<rect class="s-soft" x="470" y="114" width="160" height="36" rx="8"/><text x="550" y="137" text-anchor="middle" font-size="11">Outras: 3000 + 1200/kg</text>
+<path class="s-line" d="M170 80L260 80M410 72L470 28M410 80L470 80M410 90L470 132" fill="none" stroke-width="1.6"/></svg>
+<figcaption>O contexto não sabe qual conta roda. Variante nova é uma linha na tabela, sem editar o contexto.</figcaption></figure>
+
+<h4>Teoria a fundo: onde fica a decisão e quem a possui</h4>
+<p>O padrão desloca a decisão "qual algoritmo" de dentro do algoritmo principal para uma tabela ou para o chamador. Isso atende ao princípio aberto/fechado da aula 4: acrescentar variante é acrescentar dado, sem editar a lógica testada.</p>
+<p>Duas formas, uma regra de escolha. Sem estado e sem configuração, use função (o <code>key=</code> do <code>sorted</code> é a estratégia mais antiga da biblioteca padrão). Com configuração (base e preço por quilo), use dataclass congelada que implementa o <code>Protocol</code>. A configuração fica visível nos campos, e a imutabilidade evita que uma tabela compartilhada mude por acidente.</p>
+<p>A tabela do lab está dentro de <code>MappingProxyType</code>, que é uma visão somente leitura de um dicionário: tentar escrever nela lança <code>TypeError</code>. É a defesa contra alguém alterar a tarifa global num teste e deixar o estado vazar para o seguinte.</p>
+
+<h4>Quando não usar</h4>
+<p>Uma só variante, sem previsão de segunda, é um <code>if</code> ou uma função direta. Strategy também não ajuda quando as variantes precisam ler estado interno uma da outra: aí a variação é de outro tipo e merece outro desenho.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem só está revisando; útil para quem quer aprofundar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Mostre um if/elif de 6 ramos que calcula um desconto por tipo de cliente em Python
+e reescreva como Strategy de três jeitos: dict de funções, dataclass congelada com
+Protocol e hierarquia de classes. Para cada um diga quando eu escolheria e quanto
+custa na leitura.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa recomenda o dict de funções para variantes sem estado e a dataclass quando há configuração. Desconfie se recomendar a hierarquia como padrão.</p>
+<pre><code>Escreva uma função de 10 linhas com um if/elif de 4 ramos que decide uma taxa. Não
+me diga a resposta: pergunte qual é a estratégia, qual é o contexto e qual a forma
+mais barata em Python. Depois critique a minha resposta.</code></pre>
+<p><strong>Como conferir:</strong> o contexto é quem usa a estratégia, não o <code>if</code> em si. Se a IA aceitar uma classe por ramo sem questionar, peça o custo na leitura.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Strategy tira o <code>if</code> que escolhe o algoritmo e o coloca numa tabela ou no chamador.</li>
+<li>Sem estado, é uma função ou um dicionário de funções.</li>
+<li>Com configuração, é uma dataclass congelada que cumpre um <code>Protocol</code>.</li>
+<li>O ganho concreto é o teste: trocar a estratégia por um stub de uma linha.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Strategy</td><td>Algoritmo variável atrás de uma interface</td><td>Esta seção</td></tr>
+<tr><td>Contexto</td><td>Quem usa a estratégia sem saber qual é</td><td><code>calcular_frete</code>, <code>ordenar</code></td></tr>
+<tr><td>Callable</td><td>Objeto que se pode chamar como função</td><td>Tipo <code>Ordenacao</code></td></tr>
+<tr><td>Protocol</td><td>Interface por estrutura, verificada pelo mypy</td><td><code>PoliticaFrete</code></td></tr>
+<tr><td>Dataclass congelada</td><td>Classe de dados imutável</td><td><code>TabelaRegional</code></td></tr>
+<tr><td><code>MappingProxyType</code></td><td>Visão somente leitura de um dicionário</td><td><code>TABELAS</code></td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você implementaria Strategy em Python, e quando usaria uma classe?
+<details><summary>Resposta</summary><p>Sem estado, uma função ou um dicionário de funções, passada como <code>Callable</code>. Com configuração (uma tabela de preços), uma dataclass congelada que cumpre um <code>Protocol</code> de um método. A hierarquia com classe base só se paga quando as variantes compartilham comportamento real, o que raramente acontece.</p></details></li>
+<li>Qual é o ganho de testabilidade?
+<details><summary>Resposta</summary><p>O contexto aceita a estratégia como parâmetro. O teste passa um stub de uma linha e verifica a regra do contexto (isenção, arredondamento) sem depender de números de tarifa reais.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação do Python sobre <code>functools</code> e <code>types.MappingProxyType</code> (docs.python.org), e o capítulo de Strategy no livro GoF. <em>Fonte oficial; a página da documentação foi verificada em 11/10/2026 na ficha da aula, não reaberta nesta sessão (rede restrita); revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
 
 <h3>Factory: criar sem o chamador conhecer a classe</h3>
+
+<h4>A história</h4>
+<p>Duas saídas de erro para o mesmo defeito: um nome de formato que não existe.</p>
+<pre><code>KeyError: 'xml'
+
+ValueError: formato desconhecido: xml (disponíveis: ['csv', 'json'])</code></pre>
+<p>A primeira obriga quem leu o log a abrir o código para descobrir o que era "xml" e o que poderia ser. A segunda diz o que deu errado e quais valores servem. A diferença entre as duas é uma fábrica bem feita: ela conhece as variantes e responde pela mensagem de erro.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Factory (fábrica).</strong> Código cuja função é criar objetos para quem chama, para que quem chama não precise conhecer a classe concreta nem os detalhes de montagem. Pense no balcão de uma lanchonete: você pede "um suco", e o balcão decide a fruta e o copo.</p>
+<p><strong>Construtor alternativo.</strong> Um <code>@classmethod</code> que cria uma instância a partir de outra forma de entrada (um texto, um dicionário). O <code>classmethod</code> recebe a própria classe como primeiro argumento (<code>cls</code>) em vez de uma instância.</p>
+<p><strong>Registro.</strong> Um dicionário de nome para criador, preenchido por decoradores. Quem quer uma variante nova a registra, sem editar o módulo central.</p>
+<p><strong>Decorador.</strong> Função que recebe uma função e devolve outra (ou a mesma). A sintaxe <code>@nome</code> acima de um <code>def</code> aplica o decorador. A seção de Decorator detalha o assunto.</p>
+
+<h4>Tentativa 1: o chamador instancia a classe concreta</h4>
+<p>O código chama <code>CsvFormatter()</code> direto, em vinte lugares. Funciona até o dia em que existe uma segunda variante, e então os vinte lugares precisam ser editados.</p>
+
+<h4>Tentativa 2: classe fábrica com <code>if/elif</code></h4>
+<p>Uma classe <code>FormatterFactory</code> com um método <code>create(nome)</code> e um <code>if</code> por tipo concentra a decisão, mas replica o problema do strategy: cada variante nova edita a fábrica. Quando a fábrica não tem estado, ela é só uma função disfarçada de classe.</p>
+
+<h4>Tentativa 3: a forma mais barata que resolve</h4>
 <p>Em Python há três formas, em ordem crescente de cerimônia: um <strong>construtor alternativo</strong> (<code>@classmethod</code>), um <strong>registro</strong> (dicionário nome para criador) e, raramente, uma classe fábrica. O construtor alternativo é o mais comum e o mais subestimado:</p>
 <pre><code>@dataclass(frozen=True, slots=True)
 class Periodo:
@@ -50,9 +251,83 @@ def criar_formatador(nome: str) -&gt; Formatador:
     except KeyError:
         raise ValueError(f"formato desconhecido: {nome} (disponíveis: {sorted(_FORMATADORES)})") from None</code></pre>
 <p>As classes são objetos: <code>tipo = Notificador; tipo()</code> já é uma fábrica. Uma <em>Abstract Factory</em> (família de objetos que combinam) quase nunca se justifica em Python.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Registro de criadores e chamada por nome"><title>O chamador pede por nome e o registro devolve o criador</title>
+<rect class="s-box" x="10" y="50" width="180" height="50" rx="8"/><text x="100" y="80" text-anchor="middle" font-size="12">criar_formatador("csv")</text>
+<rect class="s-soft" x="260" y="50" width="150" height="50" rx="8"/><text x="335" y="80" text-anchor="middle" font-size="13">_FORMATADORES</text>
+<rect class="s-soft" x="490" y="15" width="130" height="36" rx="8"/><text x="555" y="38" text-anchor="middle" font-size="12">"csv" → _csv</text>
+<rect class="s-soft" x="490" y="99" width="130" height="36" rx="8"/><text x="555" y="122" text-anchor="middle" font-size="12">"json" → _json</text>
+<path class="s-line" d="M190 75L260 75M410 65L490 35M410 85L490 115" fill="none" stroke-width="1.6"/></svg>
+<figcaption>O decorador <code>@formatador</code> preenche o registro; o chamador só conhece o nome.</figcaption></figure>
+
+<h4>Teoria a fundo: o que a fábrica protege</h4>
+<p>A fábrica concentra duas decisões: qual classe criar e como montá-la. O chamador passa a depender do <em>nome</em> e do <em>tipo de retorno</em>, não do construtor. O construtor alternativo faz o mesmo dentro da própria classe, o que mantém a conversão (texto para <code>Periodo</code>) perto do dado.</p>
+<p>O registro por decorador troca "editar o módulo central" por "importar o módulo da variante". Esse trade-off tem preço: o registro só se completa se o módulo da variante for importado. Num processo onde isso não aconteceu, o nome não existe, e o erro é o <code>ValueError</code> com a lista de disponíveis, que ajuda a diagnosticar. Por isso a mensagem de erro faz parte do desenho.</p>
+<p>O <code>from None</code> no <code>raise</code> suprime o encadeamento com o <code>KeyError</code> interno. Quem lê o log vê só o erro do domínio.</p>
+
+<h4>Quando não usar</h4>
+<p>Uma única classe sem variantes não precisa de fábrica: chame o construtor. Registro com preenchimento por import também não serve quando a ordem de importação não é controlada.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem só está revisando; útil para quem quer aprofundar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Mostre em Python as três formas de factory (classmethod, registro com decorador e
+classe fábrica) para criar um parser de configuração a partir de texto. Diga em que
+situação eu escolheria cada uma e qual falha cada uma tem.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa cita a falha do registro por import (variante que não foi importada) e prefere o classmethod para conversões simples. Desconfie se apresentar a classe fábrica como padrão.</p>
+<pre><code>Escreva um registro de formatadores com um bug sutil de importação (o módulo da
+variante nunca é importado no processo de teste). Não diga onde está o bug: peça que
+eu o encontre, me dê duas pistas se eu travar, e só então mostre o conserto.</code></pre>
+<p><strong>Como conferir:</strong> o conserto certo importa o módulo no ponto de entrada ou torna o registro explícito. Se a IA sugerir um <code>try/except</code> que esconde o <code>KeyError</code>, o problema continua.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Factory cria objetos para quem chama sem expor a classe concreta.</li>
+<li>Em Python: <code>@classmethod</code> primeiro, registro depois, classe fábrica quase nunca.</li>
+<li>O registro precisa de uma mensagem de erro que liste os valores válidos.</li>
+<li>Abstract Factory raramente se justifica; um módulo ou dicionário de criadores serve.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Factory</td><td>Código que cria objetos para quem chama</td><td>Esta seção</td></tr>
+<tr><td>Construtor alternativo</td><td><code>@classmethod</code> que cria a instância a partir de outra entrada</td><td><code>Periodo.de_texto</code></td></tr>
+<tr><td>Registro</td><td>Dicionário nome para criador, preenchido por decoradores</td><td><code>_FORMATADORES</code></td></tr>
+<tr><td>Abstract Factory</td><td>Fábrica de famílias de objetos que combinam</td><td>Fim da seção</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que <code>@classmethod</code> costuma ser a melhor fábrica em Python?
+<details><summary>Resposta</summary><p>Porque a conversão fica na própria classe, recebe <code>cls</code> (então funciona com subclasses) e não cria um segundo nome para guardar. O chamador lê <code>Periodo.de_texto(...)</code> e sabe o que obtém.</p></details></li>
+<li>Qual o risco de um registro preenchido por decorador?
+<details><summary>Resposta</summary><p>Ele só tem as variantes cujos módulos foram importados. Num processo onde a importação não aconteceu, o nome some. Mitigações: importar no ponto de entrada, testar a lista de registrados e dar ao erro uma mensagem com os nomes disponíveis.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação do Python sobre <code>classmethod</code> e <code>dataclasses</code> (docs.python.org). <em>Fonte oficial; página não reaberta nesta sessão (rede restrita), sem nova data de verificação; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
 
 <h3>Adapter: traduzir uma interface que você não controla</h3>
-<p><strong>Problema:</strong> uma biblioteca ou serviço externo fala um vocabulário que você não quer espalhar no seu domínio (<code>cobrar_centavos(cartao, cents)</code> devolvendo <code>{"status": "OK"}</code>). <strong>Solução:</strong> uma classe pequena que implementa a porta <em>do seu domínio</em> e traduz:</p>
+
+<h4>A história</h4>
+<p>Um viajante chega a outro país com o carregador do celular e descobre que a tomada tem outro formato. Ele não troca a tomada do hotel nem o aparelho: compra um adaptador pequeno, que encaixa de um lado no formato local e do outro no plugue que ele já tem.</p>
+<p>O mesmo acontece com um gateway de pagamento legado cuja função se chama <code>cobrar_centavos(cartao, cents)</code> e devolve <code>{"status": "OK"}</code>. Você não controla o gateway e não quer esse vocabulário espalhado pelo domínio. Precisa de um adaptador.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Adapter.</strong> Classe pequena que implementa a interface que <em>o seu código</em> espera e traduz cada chamada para a interface do componente externo.</p>
+<p><strong>Gateway.</strong> Ponto de acesso a um serviço externo (pagamento, e-mail). Aqui, a classe legada <code>GatewayLegado</code>.</p>
+<p><strong>Código legado.</strong> Código existente que funciona, que muita gente depende e que você não quer (ou não pode) reescrever agora.</p>
+<p><strong>Exceção de domínio.</strong> Erro com nome do seu problema (<code>PedidoJaExiste</code>), em vez do erro da biblioteca (<code>sqlite3.IntegrityError</code>). Quem chama trata o que o negócio entende.</p>
+
+<h4>Tentativa 1: chamar o gateway direto de cada lugar</h4>
+<p>Todo ponto que cobra escreve <code>gateway.cobrar_centavos(...)["status"] == "OK"</code>. As strings mágicas se espalham, o teste precisa do gateway real ou de um mock do dicionário, e uma mudança de unidade no fornecedor quebra tudo.</p>
+
+<h4>Tentativa 2: reescrever o gateway</h4>
+<p>Se o gateway é de terceiros, não dá. Se é legado interno, reescrever pode levar meses, e todo mundo que depende dele quebra no meio do caminho.</p>
+
+<h4>Tentativa 3: uma porta do domínio e um adaptador que traduz</h4>
+<p><strong>Solução:</strong> uma classe pequena que implementa a porta <em>do seu domínio</em> e traduz:</p>
 <pre><code>class Pagamentos(Protocol):
     def pagar(self, cartao: str, valor: int) -&gt; bool: ...
 
@@ -62,9 +337,89 @@ class AdaptadorGateway:
     def pagar(self, cartao: str, valor: int) -&gt; bool:
         return self._gateway.cobrar_centavos(cartao, valor)["status"] == "OK"</code></pre>
 <p>O adapter é onde moram as traduções feias (strings mágicas, códigos de erro, unidades) e onde você converte falhas externas em exceções do domínio. O lab usa a mesma ideia em duas direções: <code>pedidos/compat.py</code> aceita o formato antigo (dicionários) e chama o núcleo tipado, e <code>RepositorioSqlite</code> adapta o <code>sqlite3</code> à porta <code>RepositorioPedidos</code>, convertendo <code>sqlite3.IntegrityError</code> em <code>PedidoJaExiste</code>. Em escala de sistema, portas e adapters são tema do <a href="../M02A-engenharia-software-senior/M02A.html">M02A</a>.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Domínio, porta, adapter e gateway externo"><title>O adapter fica entre a porta do domínio e o serviço externo</title>
+<rect class="s-box" x="10" y="50" width="130" height="50" rx="8"/><text x="75" y="80" text-anchor="middle" font-size="13">Cobranca</text>
+<rect class="s-soft" x="170" y="50" width="130" height="50" rx="8"/><text x="235" y="72" text-anchor="middle" font-size="13">Pagamentos</text><text x="235" y="90" text-anchor="middle" font-size="11">porta</text>
+<rect class="s-soft" x="330" y="50" width="140" height="50" rx="8"/><text x="400" y="72" text-anchor="middle" font-size="13">AdaptadorGateway</text><text x="400" y="90" text-anchor="middle" font-size="11">traduz</text>
+<rect class="s-box" x="500" y="50" width="130" height="50" rx="8"/><text x="565" y="72" text-anchor="middle" font-size="13">GatewayLegado</text><text x="565" y="90" text-anchor="middle" font-size="11">externo</text>
+<path class="s-line" d="M140 75L170 75M300 75L330 75M470 75L500 75" fill="none" stroke-width="1.6"/></svg>
+<figcaption>O domínio só conhece a porta. O vocabulário do fornecedor fica preso dentro do adapter.</figcaption></figure>
+
+<h4>Teoria a fundo: dependência na direção certa</h4>
+<p>O desenho é a inversão de dependência da aula 4: a porta pertence ao domínio, e o adapter depende dela, não o contrário. Um detalhe externo que muda (formato de resposta, nome de função) muda só o adapter.</p>
+<p>O adapter tem três responsabilidades. Traduzir <em>formato</em> (dicionário para booleano). Traduzir <em>unidade</em> e vocabulário (<code>cents</code> para <code>valor</code>). Traduzir <em>falha</em> (exceção da biblioteca para exceção de domínio). A terceira é a que mais se esquece e a que protege o chamador de conhecer o fornecedor.</p>
+<p>Um adapter não decide política. Se ele começa a escolher quando cobrar de novo ou a somar taxas, virou serviço. Se ele só renomeia, é adapter.</p>
+
+<h4>Quando não usar</h4>
+<p>Se o componente externo já fala o vocabulário do seu domínio, ou se só um lugar o usa e ele é estável, o adapter é uma camada sem função. Use também com parcimônia para tipos da biblioteca padrão que já são a abstração certa.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem só está revisando; útil para quem quer aprofundar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Explique Adapter com uma analogia diferente da tomada. Depois escreva em Python um
+adapter de 12 linhas entre uma API de e-mail que devolve dicionários e uma porta
+"Notificador" com o método "enviar(destino, texto) -&gt; bool". Mostre onde a falha
+externa vira exceção de domínio.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa traduz formato, unidade e falha, e não decide política. Desconfie se o adapter ganhar lógica de negócio.</p>
+<pre><code>Vou colar uma classe minha que chama uma biblioteca externa. Critique-a como
+revisor: o vocabulário da biblioteca vaza para o resto do código? Há tradução de
+erro? Como eu testaria sem a biblioteca? [cole a classe]</code></pre>
+<p><strong>Como conferir:</strong> a crítica útil cita linhas concretas onde o vocabulário externo vaza. Se vier só um elogio genérico, peça os números das linhas.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Adapter traduz o componente externo para a porta do seu domínio.</li>
+<li>Ali moram as strings mágicas, as unidades e a conversão de erros.</li>
+<li>A porta pertence ao domínio; o adapter depende dela.</li>
+<li>Adapter que decide política já deixou de ser adapter.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Adapter</td><td>Classe que traduz um componente externo para a porta do domínio</td><td><code>AdaptadorGateway</code></td></tr>
+<tr><td>Gateway</td><td>Ponto de acesso a um serviço externo</td><td><code>GatewayLegado</code></td></tr>
+<tr><td>Código legado</td><td>Código existente que não se quer reescrever agora</td><td>Esta seção</td></tr>
+<tr><td>Exceção de domínio</td><td>Erro com o nome do problema do negócio</td><td><code>PedidoJaExiste</code></td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Quando você cria um adapter em vez de chamar a biblioteca direto?
+<details><summary>Resposta</summary><p>Quando o vocabulário da biblioteca (strings, códigos, unidades) não deve vazar para o domínio, quando há mais de um ponto de uso ou quando preciso testar sem o serviço real. Se há um só uso e a biblioteca já fala o meu vocabulário, a camada é custo sem ganho.</p></details></li>
+<li>O que um adapter nunca deve fazer?
+<details><summary>Resposta</summary><p>Decidir política de negócio, como quando repetir uma cobrança. Ele traduz formato, unidade e falha. A decisão fica no serviço do domínio.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>PEP 544, <em>Protocols: Structural subtyping (static duck typing)</em>, em peps.python.org/pep-0544/: o mecanismo que permite a porta como <code>Protocol</code>. <em>Fonte oficial; título confirmado em peps.python.org em 20/12/2026; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
 
 <h3>Decorator: dois sentidos, não os confunda</h3>
-<p>O <strong>padrão</strong> Decorator envolve um objeto com outro da mesma interface para acrescentar comportamento (cache, log, retry, métricas). A <strong>sintaxe</strong> <code>@decorador</code> do Python aplica uma função a outra função na definição. Os dois se encontram, mas são diferentes.</p>
+
+<h4>A história</h4>
+<p>Duas pessoas leem este código.</p>
+<pre><code>@a
+@b
+def base(): return "base"</code></pre>
+<p>A primeira diz: "primeiro o <code>a</code> envolve a função, depois o <code>b</code>". A segunda diz: "ao contrário". As duas estão certas, porque uma fala da <em>aplicação</em> (na definição) e a outra da <em>execução</em> (na chamada). Misturar os dois tempos é a origem de bugs sutis, como cache por fora de autenticação.</p>
+<p>Há ainda uma confusão de nome: o <strong>padrão</strong> Decorator e a <strong>sintaxe</strong> <code>@decorador</code> compartilham o nome e são coisas diferentes.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Decorator (padrão).</strong> Envolver um objeto com outro da mesma interface para acrescentar comportamento (cache, log, retry, métricas). É como embalar um presente: o conteúdo é o mesmo, a embalagem acrescenta algo.</p>
+<p><strong>Decorador (sintaxe).</strong> O <code>@nome</code> acima de um <code>def</code>: aplica uma função a outra função no momento da definição. Equivale a <code>f = nome(f)</code>.</p>
+<p><strong>Wrapper.</strong> A função (ou objeto) interna que o decorador devolve e que envolve a original.</p>
+<p><strong>Idempotência.</strong> Uma operação é idempotente quando repeti-la produz o mesmo efeito de executá-la uma vez. Ler é idempotente; cobrar um cartão, não.</p>
+<p><strong>wraps.</strong> Decorador de <code>functools</code> que copia nome, docstring e referência da função original para o wrapper, para que depuração e ferramentas continuem vendo a original.</p>
+<p><strong>ParamSpec.</strong> Variável de tipo (<code>**P</code>) que captura os parâmetros de uma função, para que o wrapper declare "tenho exatamente a assinatura da original" ao verificador de tipos.</p>
+
+<h4>Tentativa 1: repetir o código transversal em cada função</h4>
+<p>Cada função faz seu próprio <code>try/except</code> com tentativas, ou seu próprio dicionário de cache. O código que não é do negócio se espalha e cada cópia diverge das outras.</p>
+
+<h4>Tentativa 2: herança para acrescentar comportamento</h4>
+<p>Criar <code>ClienteComCache</code> e <code>ClienteComLog</code> por herança obriga uma classe para cada combinação (<code>ClienteComCacheELog</code>). O número de classes cresce com as combinações.</p>
+
+<h4>Tentativa 3: envolver, sem mudar a interface</h4>
 <pre><code>class ComCache:                          # padrão: mesma interface, envolve outro objeto
     def __init__(self, interna: Leitura) -&gt; None:
         self._interna = interna
@@ -92,10 +447,88 @@ class AdaptadorGateway:
 def base(): return "base"
 
 ['b aplicado', 'a aplicado', 'a(b(base))']</code></pre>
-<p>Para retry e cache, a ordem decide o comportamento: com <code>@cache</code> por fora, uma falha após as tentativas não é guardada e o sucesso é; com <code>@repetir</code> por fora, cada tentativa passa pelo cache. Decorar com retry um efeito não idempotente (cobrar cartão) é um bug de design: retry exige idempotência (M02A, blocos de falha parcial).</p>
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Camadas de decoradores empilhados"><title>Aplicação de baixo para cima, execução de fora para dentro</title>
+<rect class="s-box" x="30" y="10" width="300" height="150" rx="10"/><text x="180" y="30" text-anchor="middle" font-size="12">wrapper de a</text>
+<rect class="s-soft" x="70" y="42" width="220" height="108" rx="10"/><text x="180" y="62" text-anchor="middle" font-size="12">wrapper de b</text>
+<rect class="s-box" x="110" y="76" width="140" height="56" rx="8"/><text x="180" y="108" text-anchor="middle" font-size="13">base()</text>
+<text x="480" y="60" text-anchor="middle" font-size="12">aplicação: b envolve base,</text><text x="480" y="78" text-anchor="middle" font-size="12">depois a envolve o resultado</text>
+<text x="480" y="112" text-anchor="middle" font-size="12">chamada: a roda primeiro,</text><text x="480" y="130" text-anchor="middle" font-size="12">depois b, depois base</text></svg>
+<figcaption>As camadas se leem de fora para dentro na chamada e se montam de dentro para fora na definição.</figcaption></figure>
+
+<h4>Teoria a fundo: a ordem decide o comportamento</h4>
+<p>Para retry e cache, a ordem decide o comportamento: com <code>@cache</code> por fora, uma falha após as tentativas não é guardada e o sucesso é; com <code>@repetir</code> por fora, cada tentativa passa pelo cache. Em autenticação e cache, a ordem decide quem vê o quê: cache fora da autenticação pode devolver a resposta de um usuário a outro.</p>
+<p>O <code>wraps</code> copia metadados da original (<code>__name__</code>, <code>__doc__</code>, <code>__wrapped__</code>) para o wrapper. Sem ele, depurar mostra todo mundo chamado <code>interna</code> e ferramentas que leem assinatura veem a errada. O <code>ParamSpec</code> resolve o mesmo problema para o tipo: sem ele, o wrapper aceitaria qualquer coisa aos olhos do mypy.</p>
+<p>Decorar com retry um efeito não idempotente (cobrar cartão) é um bug de design: retry exige idempotência (M02A, blocos de falha parcial). Uma segunda tentativa de uma cobrança que já passou cobra duas vezes.</p>
+
+<h4>Quando não usar</h4>
+<p>Um comportamento aplicado a uma só função pode ser uma chamada comum dentro dela. Decorador que esconde efeito importante (cobrança, escrita em banco) também confunde, porque o leitor da função não vê o que acontece em volta dela.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem só está revisando; útil para quem quer aprofundar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Explique a diferença entre o padrão Decorator e a sintaxe @decorador em Python, com
+um exemplo curto de cada. Depois mostre dois decoradores empilhados (@cache e
+@repetir) e diga o que muda no comportamento quando troco a ordem.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa diz que <code>@cache</code> não guarda exceções e conclui que a ordem muda o número de chamadas. Peça para ela imprimir uma linha por camada e rode o código para ver a ordem.</p>
+<pre><code>Escreva um decorador com parâmetros chamado "medir" que registra o tempo de uma
+função, mas esqueça de propósito o functools.wraps e a tipagem com ParamSpec. Peça
+que eu liste dois problemas que isso causa, e só então mostre a versão certa.</code></pre>
+<p><strong>Como conferir:</strong> os problemas esperados são nome e docstring perdidos e assinatura errada para o mypy. Rode <code>help(funcao)</code> antes e depois do conserto.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Decorator (padrão) envolve um objeto com a mesma interface; <code>@decorador</code> envolve uma função na definição.</li>
+<li>Empilhados, aplicam-se de baixo para cima e executam de fora para dentro.</li>
+<li><code>wraps</code> preserva nome e docstring; <code>ParamSpec</code> preserva a assinatura.</li>
+<li>Retry exige operação idempotente.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Decorator (padrão)</td><td>Objeto que envolve outro da mesma interface</td><td><code>ComCache</code></td></tr>
+<tr><td>Decorador (sintaxe)</td><td>Função aplicada a outra função com <code>@</code></td><td><code>repetir</code></td></tr>
+<tr><td>Wrapper</td><td>A camada interna devolvida pelo decorador</td><td><code>interna</code></td></tr>
+<tr><td>Idempotência</td><td>Repetir produz o mesmo efeito de uma vez só</td><td>Retry</td></tr>
+<tr><td>ParamSpec</td><td>Variável de tipo que captura os parâmetros</td><td><code>**P</code></td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Com <code>@a</code> acima de <code>@b</code> acima de <code>def f</code>, o que acontece na definição e o que acontece na chamada?
+<details><summary>Resposta</summary><p>Na definição, <code>f = a(b(f))</code>: primeiro <code>b</code> envolve <code>f</code>, depois <code>a</code> envolve o resultado. Na chamada, o wrapper de <code>a</code> roda primeiro, chama o de <code>b</code>, que chama <code>f</code>.</p></details></li>
+<li>Por que o retry exige idempotência?
+<details><summary>Resposta</summary><p>Porque uma falha não diz se o efeito aconteceu. Se a cobrança passou e a resposta se perdeu, a nova tentativa cobra de novo. Sem chave de idempotência ou verificação, o retry duplica o efeito.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<ul>
+<li>PEP 318, <em>Decorators for Functions and Methods</em>, em peps.python.org/pep-0318/. Verificado em 2026-12-20.</li>
+<li>PEP 612, <em>Parameter Specification Variables</em>, em peps.python.org/pep-0612/. Verificado em 2026-12-20.</li>
+<li>PEP 695, <em>Type Parameter Syntax</em>, em peps.python.org/pep-0695/ (a forma <code>def decorador[**P, R]</code>). Verificado em 2026-12-20.</li>
+</ul>
 
 <h3>Observer: notificar sem acoplar</h3>
-<p>Um assunto avisa interessados quando algo acontece, sem conhecê-los. Em Python o assinante é um <code>Callable</code> e o "assunto" é uma lista de funções. O ponto delicado é a falha de um assinante: se uma exceção interrompe o laço, os seguintes nunca são avisados, e o publicador herda um erro que não é dele.</p>
+
+<h4>A história</h4>
+<p>Uma mensagem chega do suporte: "o pedido está no sistema, o cliente foi cobrado, mas o e-mail de confirmação nunca saiu, e a loja mostrou erro 500". O pedido existe. O cliente viu erro e comprou de novo. A causa, depois de uma hora: o serviço de e-mail ficou fora do ar, o código que avisa os interessados lançou uma exceção, e ela voltou como erro do <em>pedido</em>.</p>
+<p>O erro de quem recebe o aviso virou erro de quem avisa. Esse é o ponto delicado do padrão, e foi o que o lab escolheu tratar de forma explícita.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Observer.</strong> Um assunto avisa interessados (assinantes) quando algo acontece, sem conhecê-los. É o quadro de avisos: quem publica afixa a nota, e quem se interessa lê.</p>
+<p><strong>Assinante.</strong> Código registrado para ser chamado quando um evento ocorre. Em Python, é um <code>Callable</code>.</p>
+<p><strong>Publicador.</strong> Quem dispara o evento. Neste desenho, o barramento (<code>Barramento</code>).</p>
+<p><strong>Isolamento de falha.</strong> Garantia de que o erro de um assinante não impede os outros nem estraga o publicador.</p>
+<p><strong>Outbox.</strong> Técnica em que o evento é gravado no banco na mesma transação do dado e entregue depois por outro processo. É o que se usa quando o aviso precisa sobreviver a quedas.</p>
+
+<h4>Tentativa 1: o serviço chama cada interessado diretamente</h4>
+<p>O serviço de pedidos chama o e-mail, o estoque e a análise, um depois do outro. Cada interessado novo edita o serviço, e uma falha no meio interrompe os seguintes.</p>
+
+<h4>Tentativa 2: lista de assinantes com laço simples</h4>
+<p>O serviço passa a ter uma lista, e um <code>for</code> chama todos. O acoplamento sai, mas a exceção do assinante ainda interrompe o laço: quem vem depois nunca é avisado, e o publicador herda o erro.</p>
+
+<h4>Tentativa 3: laço com política explícita de falha</h4>
 <pre><code>@dataclass
 class Barramento:
     _assinantes: dict[str, list[Assinante]] = field(default_factory=dict)
@@ -112,16 +545,168 @@ class Barramento:
                 self.falhas.append(f"{evento}: {erro!r}")
                 logging.getLogger(__name__).exception("assinante falhou")</code></pre>
 <p>Decisões embutidas (e para documentar): isolamento de falha por assinante, ordem de notificação = ordem de assinatura, execução síncrona. Se o assinante precisa sobreviver a quedas ou rodar depois, deixa de ser observer e vira mensageria (fila, outbox), assunto do módulo de sistemas distribuídos. No serviço do lab, os ouvintes recebem o registro <em>depois</em> de gravar; há um teste que prova que a falha de um ouvinte deixa o pedido gravado, e outro que prova que a falha do repositório impede qualquer notificação.</p>
+<figure><svg viewBox="0 0 640 160" role="img" aria-label="Barramento publica para três assinantes e isola a falha de um"><title>O barramento notifica cada assinante e isola a falha de um deles</title>
+<rect class="s-box" x="20" y="55" width="130" height="50" rx="8"/><text x="85" y="85" text-anchor="middle" font-size="13">publicar(evento)</text>
+<rect class="s-soft" x="240" y="55" width="130" height="50" rx="8"/><text x="305" y="85" text-anchor="middle" font-size="13">Barramento</text>
+<rect class="s-soft" x="480" y="10" width="140" height="36" rx="8"/><text x="550" y="33" text-anchor="middle" font-size="12">e-mail (ok)</text>
+<rect class="s-soft" x="480" y="62" width="140" height="36" rx="8"/><text x="550" y="85" text-anchor="middle" font-size="12">estoque (falhou)</text>
+<rect class="s-soft" x="480" y="114" width="140" height="36" rx="8"/><text x="550" y="137" text-anchor="middle" font-size="12">análise (ok)</text>
+<path class="s-line" d="M150 80L240 80M370 70L480 28M370 80L480 80M370 90L480 132" fill="none" stroke-width="1.6"/></svg>
+<figcaption>O erro do estoque vai para <code>falhas</code> e para o log. O e-mail e a análise continuam sendo avisados.</figcaption></figure>
+
+<h4>Teoria a fundo: três decisões que o padrão esconde</h4>
+<p>O observer decide, ainda que ninguém escreva, <strong>falha</strong> (isolar ou propagar), <strong>ordem</strong> (a de assinatura) e <strong>sincronia</strong> (o publicador espera os assinantes). Cada uma é uma escolha com custo. Isolar falha evita o efeito dominó e esconde erros se ninguém olha <code>falhas</code> ou o log. Ordem fixa é previsível, e vira parte do comportamento se um assinante depende de outro.</p>
+<p>O <code>except Exception</code> é largo de propósito: o publicador não conhece os assinantes e não pode prever seus erros. Ele não captura <code>KeyboardInterrupt</code> nem <code>SystemExit</code>, que não herdam de <code>Exception</code>, e isso é desejado.</p>
+<p>No lab, a ordem dos eventos é: gravar, depois notificar. Se gravar falha, ninguém é avisado de algo que não aconteceu. Se um ouvinte falha, o pedido continua gravado. Os dois testes juntos dizem o contrato completo.</p>
+
+<h4>Quando não usar</h4>
+<p>Quando o assinante precisa de garantia de entrega, de reexecução ou de rodar em outro processo, o observer síncrono não serve: use fila ou outbox. Com um só interessado e sem perspectiva de outro, a chamada direta é mais clara.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem só está revisando; útil para quem quer aprofundar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Explique Observer em Python com uma analogia de quadro de avisos. Depois mostre a
+versão ingênua (laço sem try/except) e a versão com isolamento de falha, e diga o
+que acontece com os assinantes seguintes quando um deles lança exceção.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa mostra que, sem isolamento, os assinantes seguintes nunca rodam e o publicador recebe o erro. Rode as duas versões com um assinante que lança <code>ValueError</code>.</p>
+<pre><code>Liste cinco decisões que um Observer síncrono em Python toma sem eu perceber (falha,
+ordem, sincronia, reentrância, memória). Para cada uma, dê um exemplo de bug e a
+política que eu deveria documentar.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta aponta que assinante que publica de dentro de outro assinante gera reentrância, e que assinante nunca removido mantém objetos vivos. Confirme as duas afirmações com um teste mínimo.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Observer avisa interessados sem conhecê-los; em Python o assinante é um callable.</li>
+<li>Sem política, a falha de um assinante contamina o publicador e os assinantes seguintes.</li>
+<li>Decisões a documentar: isolamento de falha, ordem e sincronia.</li>
+<li>Entrega garantida é outro problema (fila, outbox).</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Observer</td><td>Assunto que avisa assinantes sem conhecê-los</td><td><code>Barramento</code></td></tr>
+<tr><td>Assinante</td><td>Callable chamado quando o evento ocorre</td><td>Argumento de <code>assinar</code></td></tr>
+<tr><td>Isolamento de falha</td><td>O erro de um assinante não afeta os demais</td><td>Bloco <code>try/except</code></td></tr>
+<tr><td>Outbox</td><td>Evento gravado com o dado e entregue depois</td><td>Mensageria</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O que acontece num observer simples se um assinante lança exceção?
+<details><summary>Resposta</summary><p>O laço é interrompido, os assinantes seguintes não são avisados e o publicador recebe um erro que não é dele. A correção é isolar a falha por assinante, registrar o erro e documentar a política.</p></details></li>
+<li>Quando observer deixa de bastar?
+<details><summary>Resposta</summary><p>Quando o assinante precisa sobreviver a uma queda do processo, rodar depois ou em outra máquina. Aí o aviso precisa ser durável (fila, outbox), e o padrão local deixa de dar a garantia.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação do módulo <code>logging</code> (docs.python.org), em especial <code>Logger.exception</code>, e o capítulo de Observer do livro GoF. <em>Fonte oficial; página não reaberta nesta sessão (rede restrita), sem nova data de verificação; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
 
 <h3>Repository: a coleção de agregados atrás de uma porta</h3>
-<p>Repository apresenta o armazenamento como uma coleção de objetos de domínio (<code>salvar</code>, <code>obter</code>, <code>listar_do_dia</code>), escondendo SQL, tabelas e drivers. Duas implementações no lab, ambas verificadas pelo <strong>mesmo teste de contrato</strong> parametrizado: um <em>fake</em> em memória e um adapter SQLite.</p>
+
+<h4>A história</h4>
+<p>A suíte de testes do serviço de pedidos levava 40 segundos. Depois que o repositório em memória entrou, passou a levar 300 milissegundos. Os testes eram os mesmos e verificavam as mesmas regras. A diferença foi onde estava o banco.</p>
+<p>Quando o time contou isso numa revisão, veio a pergunta certa: "como vocês sabem que o fake se comporta como o banco?". A resposta é o que dá sentido ao padrão: um conjunto de testes de contrato, rodado nas duas implementações.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Repository.</strong> Objeto que apresenta o armazenamento como uma coleção de objetos de domínio (<code>salvar</code>, <code>obter</code>, <code>listar_do_dia</code>), escondendo SQL, tabelas e drivers. É como o arquivo de uma biblioteca: você pede o livro, e quem cuida do arquivo sabe em qual prateleira ele está.</p>
+<p><strong>Agregado.</strong> Grupo de objetos do domínio tratado como uma unidade na gravação (o pedido e suas linhas). O repositório guarda e devolve o grupo inteiro.</p>
+<p><strong>Fake.</strong> Implementação simples e funcional de uma porta (aqui, um dicionário em memória) que se comporta como a real, só que sem custo de infraestrutura.</p>
+<p><strong>Mock.</strong> Dublê que registra as chamadas recebidas e responde o que foi configurado. Difere do fake porque não implementa o comportamento.</p>
+<p><strong>Teste de contrato.</strong> O mesmo conjunto de testes executado contra todas as implementações de uma porta, para provar que obedecem às mesmas regras.</p>
+
+<h4>Tentativa 1: o serviço fala SQL diretamente</h4>
+<p>O serviço monta consultas e abre conexão. Cada teste precisa de banco, a suíte fica lenta e uma mudança de tabela quebra a regra de negócio.</p>
+
+<h4>Tentativa 2: mockar o driver em cada teste</h4>
+<p>Cada teste configura um <code>Mock</code> do cursor com as respostas esperadas. Rápido, mas o teste verifica a conversa com o mock, não o comportamento. Se o mock está errado (devolve algo que o banco real não devolveria), os testes passam com o sistema quebrado.</p>
+
+<h4>Tentativa 3: porta, fake e adapter real, com o mesmo teste de contrato</h4>
+<p>Duas implementações no lab, ambas verificadas pelo <strong>mesmo teste de contrato</strong> parametrizado: um <em>fake</em> em memória e um adapter SQLite.</p>
 <pre><code>class RepositorioPedidos(Protocol):
     def salvar(self, registro: PedidoCalculado) -&gt; None: ...
     def obter(self, pedido_id: str) -&gt; PedidoCalculado | None: ...
     def listar_do_dia(self, dia: date) -&gt; list[PedidoCalculado]: ...</code></pre>
 <p>O contrato inclui o que não está na assinatura: <code>salvar</code> com id repetido lança <code>PedidoJaExiste</code>; <code>obter</code> de id inexistente devolve <code>None</code>; <code>listar_do_dia</code> ordena por id. Se o fake e o adapter real passam nos mesmos quatro testes de contrato, o fake é confiável em todos os outros testes. É isso que torna o repository útil: o serviço é testado em milissegundos, e a lacuna entre fake e banco real é coberta por testes de contrato (aula 7).</p>
+<figure><svg viewBox="0 0 640 160" role="img" aria-label="Um teste de contrato verificando duas implementações da mesma porta"><title>O mesmo teste de contrato verifica o fake e o adapter SQLite</title>
+<rect class="s-soft" x="250" y="10" width="140" height="40" rx="8"/><text x="320" y="35" text-anchor="middle" font-size="12">Teste de contrato</text>
+<rect class="s-box" x="250" y="62" width="140" height="40" rx="8"/><text x="320" y="87" text-anchor="middle" font-size="12">RepositorioPedidos</text>
+<rect class="s-soft" x="110" y="116" width="140" height="36" rx="8"/><text x="180" y="139" text-anchor="middle" font-size="12">Fake em memória</text>
+<rect class="s-soft" x="390" y="116" width="140" height="36" rx="8"/><text x="460" y="139" text-anchor="middle" font-size="12">Adapter SQLite</text>
+<path class="s-line" d="M320 50L320 62M290 102L200 116M350 102L440 116" fill="none" stroke-width="1.6"/></svg>
+<figcaption>As duas implementações passam nas mesmas regras. É isso que autoriza usar o fake nos demais testes.</figcaption></figure>
+
+<h4>Teoria a fundo: o que o contrato cobre e o que a assinatura não diz</h4>
+<p>Uma assinatura de método diz tipos, não comportamento. Os comportamentos que importam (o que acontece com id repetido, com id ausente, em que ordem vêm os resultados) só existem se alguém os escrever num teste. O teste de contrato é essa escrita, e o repositório serve de teste de verdade para o fake.</p>
+<p>O contrato do lab é parametrizado pelas duas implementações e cobre, entre outros pontos, id repetido, id ausente e ordem da listagem. São comportamentos que um fake descuidado costuma errar, porque o dicionário em memória aceita sobrescrever e não ordena sozinho.</p>
+<p>A diferença para o mock é de natureza: o fake tem comportamento próprio e é verificado contra o real. O mock tem só o que o autor do teste programou.</p>
+
+<h4>Quando não usar</h4>
+<p>Num CRUD sem regra de negócio, em que a tabela já é o modelo, o repositório é uma camada que repete o ORM (biblioteca que mapeia tabelas para objetos). Quando só um adapter existe e o serviço nunca é testado sem banco, a porta ainda não se pagou.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem só está revisando; útil para quem quer aprofundar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Explique a diferença entre fake e mock com um exemplo de repositório de pedidos em
+Python. Depois escreva testes de contrato parametrizados com pytest
+(salvar e obter, id repetido, id ausente, listagem ordenada) para dois repositórios.</code></pre>
+<p><strong>Como conferir:</strong> os testes usam a mesma função de teste parametrizada pelas duas implementações. Se o código da IA testar só o fake, o contrato não está provado.</p>
+<pre><code>Vou colar um repositório fake meu. Procure dois comportamentos em que ele difere de
+um banco real (sobrescrita silenciosa, ordem, tipos devolvidos) e escreva um teste de
+contrato que exponha cada diferença. [cole o fake]</code></pre>
+<p><strong>Como conferir:</strong> rode os testes sugeridos contra o banco real. Um bom teste falha no fake com defeito e passa no real.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Repository apresenta o armazenamento como uma coleção de objetos de domínio.</li>
+<li>O contrato inclui comportamento que a assinatura não mostra.</li>
+<li>Fake em memória e adapter real passam nos mesmos testes de contrato.</li>
+<li>Fake verificado vale mais que mock porque tem comportamento próprio.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Repository</td><td>Armazenamento visto como coleção de objetos de domínio</td><td><code>RepositorioPedidos</code></td></tr>
+<tr><td>Agregado</td><td>Grupo de objetos tratado como unidade na gravação</td><td><code>PedidoCalculado</code></td></tr>
+<tr><td>Fake</td><td>Implementação simples e funcional de uma porta</td><td>Repositório em memória</td></tr>
+<tr><td>Mock</td><td>Dublê que registra chamadas</td><td>Contraste com o fake</td></tr>
+<tr><td>Teste de contrato</td><td>Mesmos testes rodando em todas as implementações</td><td>Aula 7</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que um fake com teste de contrato é melhor que um mock do banco?
+<details><summary>Resposta</summary><p>O fake tem comportamento verificado contra o real pelo mesmo conjunto de testes. O mock só devolve o que foi programado, e se a programação estiver errada o teste passa com o sistema quebrado.</p></details></li>
+<li>O que o contrato de um repositório inclui além da assinatura?
+<details><summary>Resposta</summary><p>O que acontece com id repetido (erro de domínio), com id ausente (<code>None</code>) e a ordem das listagens. São comportamentos que os tipos não expressam.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>M. Fowler, <em>Patterns of Enterprise Application Architecture</em> (2002), verbete "Repository", e E. Evans, <em>Domain-Driven Design</em> (2003), capítulo sobre repositórios. Livros; não verificados online (data de verificação pendente).</p>
 
 <h3>Injeção de dependência por construtor e composition root</h3>
+
+<h4>A história</h4>
+<p>Um teste passa de segunda a sexta e falha no domingo. O código do serviço tem <code>hoje = date.today()</code> dentro do método, e a regra "pedidos de hoje têm frete grátis" depende dessa chamada. O teste foi escrito numa quinta-feira, e o resultado dele mudava com o relógio da máquina.</p>
+<p>O defeito está em quem escolhe a dependência. O serviço <em>cria</em> a sua fonte de data, e por isso o teste não consegue trocá-la.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Dependência.</strong> Qualquer coisa de que um objeto precisa para funcionar: um repositório, um relógio, um cliente HTTP.</p>
+<p><strong>Injeção de dependência.</strong> Entregar as dependências a um objeto de fora, em vez de ele criá-las. É como ligar um eletrodoméstico na tomada: ele não traz a sua própria usina.</p>
+<p><strong>DIP.</strong> Princípio da inversão de dependência (aula 4): o código de negócio depende de uma porta, e o detalhe implementa a porta.</p>
+<p><strong>Composition root.</strong> O único lugar onde as classes concretas são escolhidas e montadas, perto do ponto de entrada do programa.</p>
+<p><strong>Container de DI.</strong> Biblioteca que monta o grafo de dependências automaticamente por tipo ou configuração. <code>FastAPI.Depends</code> é uma forma de DI por parâmetro de função.</p>
+
+<h4>Tentativa 1: criar a dependência dentro do objeto</h4>
+<p>O serviço faz <code>self._repo = RepositorioSqlite("pedidos.db")</code> e <code>date.today()</code> no corpo. Cada teste usa o banco real e o relógio real, e nenhuma troca é possível sem editar o serviço.</p>
+
+<h4>Tentativa 2: buscar a dependência numa global</h4>
+<p>O serviço lê <code>CONFIG.repositorio</code> de um módulo global. É mais flexível, mas a dependência fica invisível na assinatura, e um teste que altera a global vaza o estado para o seguinte.</p>
+
+<h4>Tentativa 3: receber no <code>__init__</code> e montar num só lugar</h4>
 <p>A técnica: um objeto recebe suas dependências no <code>__init__</code> em vez de criá-las ou buscá-las em global. Isso é DIP posto em prática. O lugar onde as classes concretas são escolhidas e montadas é o <strong>composition root</strong>, perto do ponto de entrada:</p>
 <pre><code>class Cobranca:
     def __init__(self, pagamentos: Pagamentos) -&gt; None:
@@ -131,8 +716,87 @@ def montar_cobranca() -&gt; Cobranca:
     """The only place that knows the concrete classes."""
     return Cobranca(AdaptadorGateway(GatewayLegado()))</code></pre>
 <p>O serviço de pedidos tem três dependências injetadas (repositório, relógio, ouvintes); nos testes o relógio é uma classe de uma linha que devolve uma data fixa. Python quase nunca precisa de um <em>container</em> de DI: uma função <code>montar_*</code> explícita é mais legível, é verificada pelo mypy, e os erros aparecem na importação. Containers (e <code>FastAPI.Depends</code>, que é uma forma de DI por parâmetro) valem quando o grafo é grande e o ciclo de vida das instâncias (por requisição, singleton) precisa ser gerenciado; o <a href="../M03-fastapi-postgres-docker-ci/M03.html">M03</a> retoma isso.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Composition root monta o serviço com as dependências"><title>O composition root cria as dependências e as entrega ao serviço</title>
+<rect class="s-box" x="10" y="50" width="150" height="50" rx="8"/><text x="85" y="72" text-anchor="middle" font-size="13">montar_cobranca()</text><text x="85" y="90" text-anchor="middle" font-size="11">composition root</text>
+<rect class="s-soft" x="250" y="10" width="150" height="36" rx="8"/><text x="325" y="33" text-anchor="middle" font-size="12">GatewayLegado</text>
+<rect class="s-soft" x="250" y="57" width="150" height="36" rx="8"/><text x="325" y="80" text-anchor="middle" font-size="12">AdaptadorGateway</text>
+<rect class="s-soft" x="480" y="57" width="140" height="36" rx="8"/><text x="550" y="80" text-anchor="middle" font-size="12">Cobranca</text>
+<text x="325" y="125" text-anchor="middle" font-size="12">só o root conhece as classes concretas</text>
+<path class="s-line" d="M160 68L250 28M160 80L250 75M400 75L480 75" fill="none" stroke-width="1.6"/></svg>
+<figcaption>O root cria o gateway e o adapter e entrega o resultado ao serviço. O serviço só conhece a porta.</figcaption></figure>
+
+<h4>Teoria a fundo: por que o root fica na borda</h4>
+<p>Quem monta as peças precisa conhecer todas as classes concretas. Se esse conhecimento estivesse no meio do programa, o domínio dependeria dos detalhes, o que o DIP proíbe. No ponto de entrada (um <code>main</code> ou o módulo da aplicação), o conhecimento é inofensivo: ninguém depende dele.</p>
+<p>A função <code>montar_*</code> explícita tem três vantagens sobre um container: o mypy verifica os tipos da montagem, o leitor vê o grafo inteiro numa página e os erros de montagem aparecem na importação, não no meio de uma requisição. O custo é que o código cresce com o grafo. Passada a casa das dezenas de dependências, ou quando é preciso gerenciar ciclo de vida (uma instância por requisição, outra singleton), avalie um container.</p>
+<p>O relógio injetado resolve o teste da história: o serviço recebe um objeto com <code>hoje()</code>, e o teste entrega um que devolve sempre a mesma data.</p>
+
+<h4>Quando não usar</h4>
+<p>Funções puras não têm dependências a injetar. Para valores simples e estáveis (uma constante, o <code>math.pi</code>), injeção é ruído. Num script pequeno, as classes concretas podem ser criadas na própria função principal, que já é o composition root.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem só está revisando; útil para quem quer aprofundar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Explique injeção de dependência por construtor e composition root com uma analogia
+do dia a dia. Depois mostre um serviço em Python que usa date.today() dentro do
+método e reescreva injetando um relógio, com o teste usando um relógio fixo.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa não usa container nem biblioteca, e o teste fica determinístico sem <code>freezegun</code> ou <code>patch</code>. Rode o teste em duas datas simuladas.</p>
+<pre><code>Vou colar uma classe minha. Aponte cada dependência que ela cria ou busca em global,
+diga o que um teste não consegue trocar por causa disso e mostre o construtor
+reescrito. Diga também se um container de DI se justificaria aqui. [cole a classe]</code></pre>
+<p><strong>Como conferir:</strong> uma resposta correta diz que, abaixo de dezenas de dependências, a função <code>montar_*</code> basta. Desconfie se recomendar um container para três dependências.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>DI por construtor entrega as dependências de fora; é o DIP na prática.</li>
+<li>O composition root é o único lugar que conhece as classes concretas.</li>
+<li>Em Python, uma função <code>montar_*</code> costuma bastar; container só para grafos grandes e ciclo de vida.</li>
+<li>Relógio e repositório injetados deixam os testes determinísticos.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Dependência</td><td>Algo de que um objeto precisa para funcionar</td><td>Repositório, relógio</td></tr>
+<tr><td>Injeção de dependência</td><td>Entregar as dependências de fora</td><td><code>__init__</code></td></tr>
+<tr><td>Composition root</td><td>Único lugar que monta as classes concretas</td><td><code>montar_cobranca</code></td></tr>
+<tr><td>Container de DI</td><td>Biblioteca que monta o grafo automaticamente</td><td><code>FastAPI.Depends</code>, M03</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O que é um composition root e por que ele fica na borda?
+<details><summary>Resposta</summary><p>É o lugar que escolhe e monta as classes concretas. Fica na borda (o ponto de entrada) para que o domínio dependa só de portas. O conhecimento dos detalhes fica onde ninguém depende dele.</p></details></li>
+<li>Você usaria um container de DI em Python?
+<details><summary>Resposta</summary><p>Só quando o grafo é grande ou o ciclo de vida precisa de gestão (por requisição, singleton). Para poucas dependências, uma função <code>montar_*</code> é mais legível e o mypy a verifica. O container esconde a montagem e troca o erro de importação por erro em tempo de execução.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>M. Seemann, <em>Dependency Injection: Principles, Practices, and Patterns</em> (2019), capítulos sobre composition root e "Pure DI"; os exemplos são em C#, mas o argumento vale para Python. Livro; não verificado online (data de verificação pendente).</p>
 
 <h3>O que o Python dispensa</h3>
+
+<h4>A história</h4>
+<p>Numa entrevista, a pergunta é: "Implemente um Singleton em Python". O candidato escreve uma metaclasse de vinte linhas com <code>__new__</code> e um dicionário de instâncias. Quem entrevista pergunta: "e se eu só importar o módulo?". Não há resposta, porque o módulo já era o Singleton.</p>
+<p>Este tópico é um mapa: para cada padrão clássico, o que a linguagem faz no lugar.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Singleton.</strong> Padrão que garante uma única instância de uma classe, com acesso global.</p>
+<p><strong>Iterator.</strong> Objeto que entrega os elementos de uma coleção um por um. Em Python, o protocolo é <code>__iter__</code> e <code>__next__</code>.</p>
+<p><strong>Command.</strong> Padrão que transforma uma ação em objeto, para guardá-la, enfileirá-la ou desfazê-la.</p>
+<p><strong>Template Method.</strong> Padrão em que a classe base define os passos de um algoritmo e as subclasses preenchem alguns.</p>
+<p><strong>Visitor.</strong> Padrão que separa uma operação da estrutura de dados sobre a qual ela atua, para acrescentar operações sem editar as classes.</p>
+<p><strong>Builder.</strong> Padrão que monta um objeto complexo passo a passo.</p>
+<p><strong>Prototype.</strong> Padrão que cria objetos copiando um exemplar.</p>
+<p><strong>Despacho único.</strong> Escolher qual função chamar pelo tipo do primeiro argumento. <code>functools.singledispatch</code> faz isso, e o <code>match</code> estrutural (Python 3.10) casa valores por forma.</p>
+
+<h4>Tentativa 1: portar o catálogo literalmente</h4>
+<p>Cada padrão vira classes e interfaces como no livro. É o código que um desenvolvedor de outra linguagem escreve no primeiro mês de Python, e que o time inteiro lê com estranheza.</p>
+
+<h4>Tentativa 2: ignorar o catálogo</h4>
+<p>Quem descarta tudo perde o vocabulário, e em seguida reinventa mal um Command ou um Visitor sem perceber que já tem nome.</p>
+
+<h4>Tentativa 3: a tabela de equivalências</h4>
 <table>
 <thead><tr><th>Padrão clássico</th><th>Em Python</th></tr></thead>
 <tbody>
@@ -146,6 +810,19 @@ def montar_cobranca() -&gt; Cobranca:
 <tr><td>Prototype</td><td><code>copy.copy</code>/<code>deepcopy</code>, <code>replace</code>.</td></tr>
 </tbody>
 </table>
+<figure><svg viewBox="0 0 640 140" role="img" aria-label="Três exemplos de padrão clássico e o recurso do Python que o substitui"><title>Padrão clássico e o recurso do Python que o substitui</title>
+<rect class="s-box" x="20" y="15" width="170" height="40" rx="8"/><text x="105" y="40" text-anchor="middle" font-size="12">Singleton (classe)</text>
+<rect class="s-soft" x="300" y="15" width="170" height="40" rx="8"/><text x="385" y="40" text-anchor="middle" font-size="12">módulo importado</text>
+<rect class="s-box" x="20" y="65" width="170" height="40" rx="8"/><text x="105" y="90" text-anchor="middle" font-size="12">Command (classe)</text>
+<rect class="s-soft" x="300" y="65" width="170" height="40" rx="8"/><text x="385" y="90" text-anchor="middle" font-size="12">função ou partial</text>
+<path class="s-line" d="M190 35L300 35M190 85L300 85" fill="none" stroke-width="1.6"/>
+<text x="560" y="40" text-anchor="middle" font-size="12">a linguagem</text><text x="560" y="58" text-anchor="middle" font-size="12">já traz</text></svg>
+<figcaption>Cada padrão da esquerda tem um recurso nativo à direita. A intenção continua, a cerimônia sai.</figcaption></figure>
+
+<h4>Teoria a fundo: por que a equivalência funciona</h4>
+<p>O módulo é um singleton porque o Python guarda cada módulo importado em <code>sys.modules</code> e devolve o mesmo objeto nas importações seguintes. A classe-singleton acrescenta uma metaclasse ou um <code>__new__</code> para obter o mesmo efeito, e herda todos os problemas do estado global: testes que vazam estado, ordem de importação que importa, nenhuma troca possível. Prefira entregar a instância por injeção.</p>
+<p>Command, Template Method e Strategy compartilham o mesmo remédio: passar a função. A exceção de Command é quando é preciso desfazer ou serializar a ação: aí o objeto guarda os dados necessários e merece ser classe. Visitor existe para contornar a falta de despacho por tipo em C++ e Java; <code>match</code> e <code>singledispatch</code> fazem isso direto. Builder some porque argumentos nomeados e valores padrão cobrem o objeto de muitos parâmetros, e <code>dataclasses.replace</code> cria uma cópia alterada de um objeto congelado.</p>
+<p>Isso não torna o catálogo inútil: os nomes continuam servindo para falar de intenção, e a forma muda.</p>
 
 <div class="box warn">
 <span class="lbl">Armadilha que pega sênior</span>
@@ -156,6 +833,53 @@ def montar_cobranca() -&gt; Cobranca:
 <span class="lbl">Trade-offs</span>
 <p>Cada indireção custa um salto na leitura e um nome a mais; paga-se com variação real ou testabilidade real. Fake mais teste de contrato é mais trabalho inicial do que um <code>Mock</code>, e compensa porque o contrato fica escrito e executável. DI manual cresce linearmente com o grafo; passada a casa das dezenas de dependências, avalie um container, não antes.</p>
 </div>
+
+<h4>Quando não usar</h4>
+<p>A tabela não é regra de reescrita. Um Visitor que já existe, funciona e é entendido por todos não precisa virar <code>match</code> amanhã. Use a tabela ao escrever código novo e ao rever o que um colega trouxe de outra linguagem.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem só está revisando; útil para quem quer aprofundar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Pegue o padrão [Visitor, Builder ou Command], mostre a implementação "de livro" em
+Python e a versão idiomática lado a lado, e diga quando a versão de livro ainda
+seria a escolha certa. Use no máximo 15 linhas de código por versão.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa dá um caso real em que a versão clássica se paga (Command com <em>undo</em>, por exemplo). Desconfie se disser que a versão de livro nunca serve.</p>
+<pre><code>Vou colar um trecho que implementa um padrão clássico (Singleton, Template Method
+ou Prototype). Critique-o: existe um recurso nativo do Python que faz o mesmo? O que
+eu perderia ao trocá-lo? [cole o trecho]</code></pre>
+<p><strong>Como conferir:</strong> peça que a IA mostre o teste que continuaria passando depois da troca. Sem isso, a equivalência é só opinião.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Muito padrão de livro existe para compensar limites de C++ e Smalltalk.</li>
+<li>Singleton é o módulo; Iterator, o gerador; Command e Template Method, uma função.</li>
+<li>Visitor vira <code>match</code> ou <code>singledispatch</code>; Builder, argumentos nomeados.</li>
+<li>O vocabulário e a intenção ficam; a cerimônia sai.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Singleton</td><td>Uma única instância com acesso global</td><td>Linha 1 da tabela</td></tr>
+<tr><td>Iterator</td><td>Entrega de elementos um por um</td><td>Geradores com <code>yield</code></td></tr>
+<tr><td>Command</td><td>Ação transformada em objeto</td><td>Função ou <code>partial</code></td></tr>
+<tr><td>Template Method</td><td>Algoritmo com passos preenchidos por subclasses</td><td>Função como argumento</td></tr>
+<tr><td>Visitor</td><td>Operação separada da estrutura de dados</td><td><code>match</code>, <code>singledispatch</code></td></tr>
+<tr><td>Builder</td><td>Montagem passo a passo de um objeto</td><td>Argumentos nomeados</td></tr>
+<tr><td>Prototype</td><td>Criar copiando um exemplar</td><td><code>copy</code>, <code>replace</code></td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você implementa um Singleton em Python?
+<details><summary>Resposta</summary><p>Normalmente não implemento: um módulo é importado uma vez e já é o singleton. Quando preciso de uma instância compartilhada, crio-a no composition root e a entrego por injeção, o que mantém os testes isolados. Singleton com classe e metaclasse é estado global com cerimônia.</p></details></li>
+<li>Quando Command ainda merece ser uma classe?
+<details><summary>Resposta</summary><p>Quando a ação precisa ser desfeita ou serializada. Aí o objeto guarda os dados do comando (e o que é preciso para o <em>undo</em>). Para executar e esquecer, uma função ou um <code>functools.partial</code> basta.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação do Python sobre <code>functools.singledispatch</code> e <code>dataclasses.replace</code>, e sobre o modelo de importação (<code>sys.modules</code>), em docs.python.org. <em>Fonte oficial; páginas não reabertas nesta sessão (rede restrita), sem nova data de verificação; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
 
 <div class="box ok">
 <span class="lbl">Em resumo</span>

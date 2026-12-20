@@ -1,10 +1,120 @@
 <h2 id="b06">Aula 6 · Refatoração</h2>
 
-<h3>Por que isso importa</h3>
-<p><strong>Refatorar é mudar a estrutura interna sem mudar o comportamento observável</strong> (Fowler). A segunda metade da definição é a que importa: sem um meio de verificar que o comportamento ficou igual, o que você faz é reescrever, com risco de reescrita. A maior parte do trabalho real de engenharia é em código que já existe, que funciona, que ninguém entende por inteiro e que gera receita. O legado não é um insulto: é código que sobreviveu. A habilidade sênior é mudá-lo em passos pequenos, reversíveis e verificados, de modo que dê para parar a qualquer momento com o sistema funcionando.</p>
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 6
+do módulo S01 ("Refatoração"): definição de refatoração, code smells, testes de
+caracterização, costuras (seams), passos seguros, teste diferencial com controle
+negativo e separação de commits.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto em Python; (3) depois de cada conceito, me dê
+um trecho de código legado para eu diagnosticar ANTES de você mostrar a resposta;
+(4) se eu errar, dê uma pista, não a resposta; (5) peça que eu escreva o teste que
+protege o comportamento ANTES de qualquer mudança de estrutura; (6) ao fim, faça 5
+perguntas de entrevista e corrija com rubrica; (7) nunca invente fonte: se não
+souber, diga. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta, e exige o teste antes da mudança. Se ele propuser reestruturar sem teste, repita a regra 5.</p>
+</div>
+
+<h3>Por que isso importa: mudar sem quebrar</h3>
+
+<h4>A história</h4>
+<p>Num pull request aparece este comentário de revisão: "Você mexeu em 40 linhas de <code>calcular_pedido</code> e diz que não mudou nada. Como eu sei?". O autor responde: "Rodei o sistema e funcionou". O revisor insiste: "Rodou com quais pedidos?". Ninguém sabe. O PR fica parado por três dias, porque a única prova disponível é a palavra do autor.</p>
+<p>A pergunta do revisor é a pergunta central desta aula. Reestruturar código é fácil. Demonstrar que o resultado se comporta igual é o que separa uma refatoração de um palpite.</p>
+
+<h4>Quatro palavras antes de continuar</h4>
+<p><strong>Comportamento observável.</strong> Tudo o que quem usa o código consegue perceber: valores devolvidos, erros lançados, efeitos no mundo. É como a vitrine de uma loja. Dá para trocar a estante dos fundos à vontade; trocar o que está na vitrine é outra decisão.</p>
+<p><strong>Refatoração.</strong> Mudar a estrutura interna sem mudar o comportamento observável (Fowler). Pense em reorganizar a cozinha de um restaurante sem alterar o cardápio.</p>
+<p><strong>Legado.</strong> Código que já está em produção, funciona, gera receita e ninguém entende por inteiro. Não é insulto: é código que sobreviveu.</p>
+<p><strong>Rede de segurança.</strong> Um conjunto de testes que acusa qualquer mudança de comportamento. É a rede embaixo do trapezista: ele continua se arriscando, mas uma queda não vira acidente.</p>
+
+<h4>Tentativa 1: refatorar na confiança</h4>
+<p>O primeiro instinto é mexer e rodar o sistema à mão. Funciona para o caso que você testou, e só para ele. Num cálculo com 32 ramos de decisão, o caso que você não testou é justamente o que quebra, e quebra em produção.</p>
+
+<h4>Tentativa 2: reescrever do zero</h4>
+<p>A segunda ideia é jogar fora e escrever limpo a partir da especificação. O problema é que a especificação quase nunca existe, e o legado guarda regras que só ele conhece: o teto de desconto, a ordem das isenções, o caso do cupom vazio. A versão nova nasce limpa e sem essas regras. Brooks chamou isso de "segundo sistema": o redesenho que perde o que o primeiro aprendeu.</p>
+
+<h4>Tentativa 3: passos pequenos sob uma rede de testes</h4>
+<p>O que sobra é prender o comportamento atual em testes antes de mexer e então andar em passos pequenos, cada um reversível, de modo que dê para parar a qualquer momento com o sistema funcionando. É isso que as próximas seções montam, na ordem: smells (onde olhar), caracterização (a rede), costuras (como pôr o legado na rede), passos, teste diferencial (a rede em escala) e commits separados (como revisar).</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Refatorar é trocar o interior mantendo a vitrine"><title>Refatoração preserva a vitrine e troca o interior sob uma rede de testes</title>
+<rect class="s-box" x="20" y="25" width="180" height="100" rx="8"/><text x="110" y="50" text-anchor="middle" font-size="13">Legado</text><text x="110" y="78" text-anchor="middle" font-size="12">98 linhas, ciclo 32</text><text x="110" y="100" text-anchor="middle" font-size="12">tudo num só lugar</text>
+<rect class="s-soft" x="440" y="25" width="180" height="100" rx="8"/><text x="530" y="50" text-anchor="middle" font-size="13">Refatorado</text><text x="530" y="78" text-anchor="middle" font-size="12">funções de ciclo até 5</text><text x="530" y="100" text-anchor="middle" font-size="12">regras separadas</text>
+<path class="s-line" d="M200 75L440 75" fill="none" stroke-width="1.8"/>
+<text x="320" y="62" text-anchor="middle" font-size="12">mesmas saídas</text>
+<text x="320" y="100" text-anchor="middle" font-size="12" class="s-accent" stroke="none">testes de caracterização</text></svg>
+<figcaption>A estrutura interna muda; a saída para as mesmas entradas fica idêntica, e os testes provam isso a cada passo.</figcaption></figure>
+
+<h4>Teoria a fundo: a definição tem duas metades</h4>
+<p>A definição de Fowler tem duas metades, e a segunda é a que importa: "sem mudar o comportamento observável". Se não houver um meio de verificar essa metade, o que você faz é reescrever, com o risco de uma reescrita. Por isso o primeiro passo de qualquer refatoração é conseguir verificar, não mexer.</p>
+<p>A maior parte do trabalho de engenharia acontece em código que já existe. A habilidade que distingue o sênior é mudar esse código em passos que cabem num commit, que voltam atrás com um <code>git revert</code> e que mantêm a suíte verde entre um passo e outro.</p>
+<p>Um limite real: "observável" depende de quem observa. Para o chamador, é o valor devolvido. Para o operador, pode incluir tempo de resposta e mensagens de log. Defina o que conta antes de começar; o que ficar fora da definição não está protegido.</p>
+
+<h4>Quando não usar</h4>
+<p>Código que será apagado em breve, ou módulo que ninguém precisa mudar, não justifica o investimento. Refatore a área que vai receber uma mudança, não o sistema inteiro por higiene.</p>
+
+<h4>Prática com a IA</h4>
+<p>Para quem quer aprofundar, ou para uma revisão rápida por conversa. Cole em um agente de IA, um por vez.</p>
+<pre><code>Explique a diferença entre refatorar e reescrever com um exemplo de 15 linhas em
+Python. Mostre uma refatoração que preserva o comportamento e uma "refatoração" que
+muda o comportamento sem avisar, e diga qual teste pegaria a segunda.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa mostra a mesma entrada produzindo saídas diferentes na segunda versão e propõe um teste com essa entrada. Armadilha comum: exemplos em que as duas versões diferem só em estilo, sem diferença de saída.</p>
+<pre><code>Vou descrever uma mudança que fiz num código legado. Aja como revisor cético e liste
+as 5 perguntas que você faria para eu provar que o comportamento não mudou, sem eu
+poder responder "rodei e funcionou". [descreva a mudança]</code></pre>
+<p><strong>Como conferir:</strong> as perguntas devem pedir evidência (que entradas, que testes, que bordas), não opinião. Se a IA aceitar "rodei e funcionou", peça para ser mais exigente.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Refatorar é mudar a estrutura preservando o comportamento observável.</li>
+<li>Sem teste que verifique o comportamento, é reescrita com risco de reescrita.</li>
+<li>Reescrever do zero tende a perder regras que só o legado conhece.</li>
+<li>O método: prender o comportamento, depois andar em passos pequenos e reversíveis.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Comportamento observável</td><td>O que o chamador percebe: retornos, erros, efeitos</td><td>Definição de refatoração</td></tr>
+<tr><td>Refatoração</td><td>Mudar a estrutura sem mudar esse comportamento</td><td>Toda a aula</td></tr>
+<tr><td>Legado</td><td>Código em produção que ninguém entende por inteiro</td><td>Código de preços do lab</td></tr>
+<tr><td>Rede de segurança</td><td>Testes que acusam mudança de comportamento</td><td>Tópicos de caracterização e diferencial</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você prova que uma refatoração não mudou o comportamento?
+<details><summary>Resposta</summary><p>Com testes que gravam o comportamento antes da mudança e são rodados a cada passo. Se não existirem, o primeiro passo é escrevê-los (testes de caracterização). A palavra do autor ou uma execução manual não é prova.</p></details></li>
+<li>Por que não reescrever o módulo do zero?
+<details><summary>Resposta</summary><p>Porque o legado guarda regras que ninguém documentou e que a reescrita perde (o "segundo sistema" de Brooks). Reescrever só compensa quando o custo de manter supera o de perder essas regras e há como compará-las, por exemplo com teste diferencial.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Martin Fowler, "Refactoring: Improving the Design of Existing Code", 2ª ed. (2018), capítulo 1 (exemplo completo) e capítulo 2 (definição e "dois chapéus"). É texto de praticante, referência da definição usada aqui. <em>Livro; consultado como obra impressa, sem data de verificação online.</em></p>
 
 <h3>Smells: sintomas que merecem atenção, não condenação</h3>
-<p>Um <em>code smell</em> é um indício, não um defeito. Os que mais aparecem e o remédio de manual:</p>
+
+<h4>A história</h4>
+<p>Um engenheiro novo abre <code>legado.py</code> e conta à equipe: "Rolei a função <code>calcular_pedido</code> do começo ao fim e o editor mostrou 98 linhas. Em algum ponto, eu parei de lembrar o que significava <code>pct</code>". Uma colega responde: "Eu medi uma vez: tem 32 caminhos possíveis. Ninguém testa todos".</p>
+<p>Os dois relatos descrevem o mesmo problema por ângulos diferentes: um a sensação, outro um número. Aprender a reconhecer a sensação, e conferi-la com um número, é o que este tópico ensina.</p>
+
+<h4>Cinco palavras antes de continuar</h4>
+<p><strong>Code smell.</strong> Um indício de que o código pode ter um problema de estrutura. Como o cheiro de queimado na cozinha: é um motivo para investigar, não prova de incêndio.</p>
+<p><strong>Complexidade ciclomática.</strong> A contagem de caminhos independentes numa função: cada <code>if</code>, laço ou ramo soma um. Quanto maior, mais casos de teste são necessários para cobrir tudo.</p>
+<p><strong>Movimento de refatoração.</strong> Uma transformação pequena e nomeada, com efeito conhecido, como "Extract Function" (tirar um trecho para uma função própria). É o equivalente a um lance de xadrez com nome.</p>
+<p><strong>Obsessão por primitivos.</strong> Usar <code>int</code>, <code>str</code> ou <code>dict</code> onde existe um conceito de domínio (dinheiro, cliente). O significado fica na cabeça de quem escreveu.</p>
+<p><strong>Costura de dependência escondida.</strong> Um valor que a regra busca sozinho do ambiente, como a data de hoje, em vez de receber. O termo "costura" é explicado no tópico seguinte; aqui basta saber que esconder a dependência é o smell.</p>
+
+<h4>Tentativa 1: corrigir tudo o que cheira mal</h4>
+<p>O primeiro impulso é tratar cada smell como defeito e limpar o arquivo inteiro. Quebra porque smell é indício: nem toda função longa precisa ser dividida, e dividir sem saber o que ela faz cria cinco funções que ninguém entende.</p>
+
+<h4>Tentativa 2: ignorar até virar problema</h4>
+<p>A reação oposta é só reagir quando algo quebra. O custo cresce em silêncio: cada mudança nessa função exige reler as 98 linhas e acerta menos.</p>
+
+<h4>Tentativa 3: catalogar o sintoma e aplicar o movimento certo, só onde vai mudar</h4>
+<p>O que funciona é reconhecer o smell pelo sintoma, aplicar o movimento de manual correspondente e fazer isso na região que vai receber uma mudança. A tabela lista os mais frequentes.</p>
 <table>
 <thead><tr><th>Smell</th><th>Como se reconhece</th><th>Movimento de refatoração</th></tr></thead>
 <tbody>
@@ -26,10 +136,86 @@ src/design_lab/pedidos/frete.py:calcular_frete           22     5     1
 src/design_lab/pedidos/descontos.py:efeito_cliente        8     5     1
 src/design_lab/pedidos/precificacao.py:calcular          18     2     1</code></pre>
 <p>(Seleção de quatro linhas da saída completa, que lista todas as funções por ciclomática decrescente.)</p>
-<p>Uma função de 98 linhas e ciclomática 32 (portanto, no mínimo 32 casos de teste para cobrir todos os ramos) virou funções cuja maior ciclomática é 5. Nada disso, porém, prova que o comportamento é o mesmo. É o que o resto do bloco resolve.</p>
+<p>Uma função de 98 linhas e ciclomática 32 (portanto, no mínimo 32 casos de teste para cobrir todos os ramos) virou funções cuja maior ciclomática é 5. Nada disso, porém, prova que o comportamento é o mesmo. É o que o resto da aula resolve.</p>
+<figure><svg viewBox="0 0 640 160" role="img" aria-label="Do sintoma ao movimento de refatoração"><title>Cada sintoma aponta para um movimento de refatoração</title>
+<rect class="s-box" x="20" y="20" width="170" height="36" rx="8"/><text x="105" y="43" text-anchor="middle" font-size="12">função de 98 linhas</text>
+<rect class="s-box" x="20" y="62" width="170" height="36" rx="8"/><text x="105" y="85" text-anchor="middle" font-size="12">dict circulando</text>
+<rect class="s-box" x="20" y="104" width="170" height="36" rx="8"/><text x="105" y="127" text-anchor="middle" font-size="12">date.today() no meio</text>
+<rect class="s-soft" x="440" y="20" width="180" height="36" rx="8"/><text x="530" y="43" text-anchor="middle" font-size="12">Extract Function</text>
+<rect class="s-soft" x="440" y="62" width="180" height="36" rx="8"/><text x="530" y="85" text-anchor="middle" font-size="12">dataclass imutável</text>
+<rect class="s-soft" x="440" y="104" width="180" height="36" rx="8"/><text x="530" y="127" text-anchor="middle" font-size="12">parâmetro (costura)</text>
+<path class="s-line" d="M190 38L440 38M190 80L440 80M190 122L440 122" fill="none" stroke-width="1.6"/>
+<text x="315" y="31" text-anchor="middle" font-size="11">sintoma, movimento</text></svg>
+<figcaption>O sintoma é o que você vê; o movimento é a transformação de manual que o resolve.</figcaption></figure>
+
+<h4>Teoria a fundo: indício, não veredito</h4>
+<p>A complexidade ciclomática de uma função é, em termos simples, o número de decisões mais um. Ela dá um mínimo de casos de teste para exercitar cada ramo; não dá o número suficiente, porque combinações de ramos também importam. Por isso 32 é piso, não teto.</p>
+<p>Duplicação merece um cuidado extra. Extrair cedo demais, a partir de uma só cópia, cria uma abstração que depois precisa de parâmetros para acomodar a segunda variação. A regra prática: espere duas cópias reais antes de extrair.</p>
+<p>Smells agrupam-se em dois tipos de custo. Os de dentro de uma função (longa, ramificada, temporárias) cobram em leitura. Os entre módulos (mudança divergente, cirurgia de espingarda, feature envy) cobram em mudança: um motivo de negócio exige tocar vários arquivos, ou vários motivos tocam o mesmo.</p>
+
+<h4>Quando não usar</h4>
+<p>Um smell em código estável, que ninguém altera, raramente compensa. Medir é útil, mas o alvo da refatoração é onde a próxima mudança vai cair.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique "code smell" com um exemplo em Python de função longa e outro de obsessão
+por primitivos. Para cada um, mostre o sintoma, o movimento de refatoração e o
+que NÃO deve ser mexido na primeira passada.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa nomeia o movimento (Extract Function, dataclass) e mostra o antes e o depois com a mesma saída. Armadilha comum: "limpar" renomeando tudo e mudando comportamento junto.</p>
+<pre><code>Gere uma função Python de uns 30 linhas com 3 smells diferentes da tabela de smells
+(sem dizer quais). Eu vou apontar os smells e o movimento de cada um. Depois, corrija
+meu diagnóstico e diga qual smell eu deixaria de fora se tivesse pouco tempo.</code></pre>
+<p><strong>Como conferir:</strong> rode a função antes e depois de qualquer refatoração sugerida com as mesmas entradas. Se a IA propuser mudar o resultado, o movimento não era uma refatoração.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Smell é indício que merece investigação, não defeito comprovado.</li>
+<li>Cada smell tem um movimento de manual associado.</li>
+<li>Ciclomática 32 significa no mínimo 32 casos de teste; mede custo de cobertura.</li>
+<li>Refatore onde a próxima mudança vai cair, não por higiene.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Code smell</td><td>Indício de problema de estrutura</td><td>Tabela de smells</td></tr>
+<tr><td>Complexidade ciclomática</td><td>Contagem de caminhos independentes numa função</td><td>Saída do medidor</td></tr>
+<tr><td>Movimento de refatoração</td><td>Transformação pequena e nomeada, como Extract Function</td><td>Terceira coluna da tabela</td></tr>
+<tr><td>Obsessão por primitivos</td><td>Tipo básico no lugar de conceito de domínio</td><td>Pedido como <code>dict</code></td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Uma função de 98 linhas é sempre um problema?
+<details><summary>Resposta</summary><p>Não. É um indício. Importa se ela é alterada com frequência, se mistura níveis de abstração e quantos caminhos tem (ciclomática). Uma função longa e linear, estável, pode ficar como está.</p></details></li>
+<li>Quando extrair duplicação?
+<details><summary>Resposta</summary><p>Depois de ver duas cópias reais. Extrair a partir de uma só adivinha a variação futura e costuma produzir uma abstração com parâmetros demais.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Martin Fowler, "Refactoring", 2ª ed., capítulo 3 ("Bad Smells in Code"): o catálogo de smells com o movimento de cada um. Documentação do Ruff sobre as regras de complexidade (<code>C901</code>, mccabe) em docs.astral.sh/ruff/rules/. <em>Livro de praticante; página do Ruff com data de verificação registrada no JSON da aula.</em></p>
 
 <h3>Testes de caracterização: o oráculo é o próprio código</h3>
-<p>Em legado sem testes, a pergunta "o que está certo?" é cara e frequentemente sem resposta (a documentação não existe, quem pediu a regra saiu da empresa). A pergunta que você consegue responder é "<strong>o que o código faz hoje?</strong>". Um teste de caracterização (Feathers) <em>grava a saída observada</em> e a transforma em oráculo: se depois da refatoração qualquer saída mudar, o teste acusa, certa ou errada que fosse a original. Procedimento:</p>
+
+<h4>A história</h4>
+<p>Duas leituras da mesma situação. A primeira: "para refatorar com segurança, preciso saber qual é o comportamento correto". A segunda: "para refatorar com segurança, preciso saber qual é o comportamento atual". A primeira exige a documentação que não existe e alguém que lembre por que a regra é assim; quem pediu a regra saiu da empresa. A segunda exige apenas rodar o código.</p>
+<p>A diferença entre as duas leituras decide se a refatoração começa hoje ou daqui a três meses. O teste de caracterização adota a segunda.</p>
+
+<h4>Quatro palavras antes de continuar</h4>
+<p><strong>Oráculo de teste.</strong> A fonte que diz qual é a saída esperada. Num teste comum, é a especificação. Aqui, é o próprio código atual.</p>
+<p><strong>Teste de caracterização</strong> (Feathers). Um teste que grava o que o código faz hoje e o trata como esperado. É como fotografar a sala antes de mudar os móveis: a foto não diz se a sala era bonita, só como estava.</p>
+<p><strong>Golden file.</strong> O arquivo em que essa gravação fica guardada (aqui, <code>tests/golden/saidas.json</code>). "Golden" porque é a referência com que as saídas futuras são comparadas.</p>
+<p><strong>Borda.</strong> O valor exato em que o comportamento muda: 9 e 10 itens, 29.999 e 30.000 centavos. Bugs moram nas bordas.</p>
+
+<h4>Tentativa 1: escrever os testes a partir da especificação</h4>
+<p>Quebra de imediato: não há especificação, ou ela diz algo que o código não faz. O teste falha contra o legado, e você não sabe se o erro está no teste ou no código.</p>
+
+<h4>Tentativa 2: escrever as saídas esperadas à mão, olhando o código</h4>
+<p>A ideia seguinte é ler o código e digitar o resultado que ele daria. Funciona para meia dúzia de casos e depois cobra: calcular à mão um pedido com cupom, expresso e cliente ouro é lento e erra. Pior, a tentação de "corrigir" um valor que parece errado contamina o oráculo.</p>
+
+<h4>Tentativa 3: gravar a saída observada, automaticamente</h4>
+<p>O procedimento que funciona tira a mão do meio:</p>
 <ol>
 <li><strong>Escolha entradas</strong> que cubram ramos e bordas: cada limite (9 e 10 itens, 29.999 e 30.000 centavos), cada erro, cada combinação suspeita.</li>
 <li><strong>Observe</strong> a saída do código atual e grave (sem editar à mão: a gravação é automática, para não "corrigir" o oráculo sem querer). No lab: <code>uv run python -m design_lab.cli golden --write</code>.</li>
@@ -42,9 +228,87 @@ expresso_nao_ganha_frete_gratis: pedido de R$ 400,00 com expresso paga frete 300
 expresso_com_cupom_fretegratis : o cupom não zera o frete expresso: apenas o divide por dois
 ouro_expresso_cupom_fretegratis: ouro ainda recebe metade do que sobrou (frete 750)</code></pre>
 <p>Cada uma é uma pergunta para o dono do produto ("expresso deveria ficar de fora da frete grátis?"). A refatoração <strong>não</strong> é o momento de decidir; é o momento de não perder nada. Corrigir comportamento é uma mudança separada, com commit e teste próprios, depois.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Ciclo do teste de caracterização"><title>Gravar a saída do legado e comparar com o refatorado</title>
+<rect class="s-box" x="20" y="55" width="120" height="40" rx="8"/><text x="80" y="80" text-anchor="middle" font-size="12">entradas (34)</text>
+<rect class="s-box" x="190" y="55" width="120" height="40" rx="8"/><text x="250" y="80" text-anchor="middle" font-size="12">legado</text>
+<rect class="s-soft" x="360" y="55" width="120" height="40" rx="8"/><text x="420" y="80" text-anchor="middle" font-size="12">golden</text>
+<rect class="s-soft" x="510" y="10" width="115" height="40" rx="8"/><text x="567" y="35" text-anchor="middle" font-size="12">refatorado</text>
+<rect class="s-box" x="510" y="100" width="115" height="40" rx="8"/><text x="567" y="125" text-anchor="middle" font-size="12">compara</text>
+<path class="s-line" d="M140 75L190 75M310 75L360 75M480 65L510 35M567 50L567 100M480 85L510 118" fill="none" stroke-width="1.6"/>
+<text x="250" y="40" text-anchor="middle" font-size="11">grava uma vez</text></svg>
+<figcaption>O legado gera o golden uma vez; o refatorado é comparado com ele a cada passo.</figcaption></figure>
+
+<h4>Teoria a fundo: o que a gravação garante e o que não garante</h4>
+<p>O teste de caracterização garante a <em>equivalência</em> entre antes e depois nas entradas gravadas. Ele não diz que o comportamento está certo, só que não mudou. Por isso a lista de "comportamentos estranhos" acima é um produto da técnica: cada um é uma decisão pendente, e a técnica obriga a preservá-los.</p>
+<p>A qualidade da rede depende da escolha das entradas. Cobrir cada ramo e cada borda é o critério mínimo. Entradas fora do que você imaginou só aparecem na técnica da seção "Teste diferencial".</p>
+<p>A gravação automática importa porque o seu julgamento é o ponto fraco: ao ver um valor que parece errado, a tentação é editar o golden. Um golden editado à mão deixa de ser o comportamento do legado e vira a sua opinião sobre ele.</p>
+
+<h4>Quando não usar</h4>
+<p>Quando o código tem especificação confiável e testes de unidade, esses são o oráculo certo. Caracterização é para a área sem testes que vai mudar; caracterizar tudo é caro. Dados reais de produção só entram no repositório depois de anonimizados.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique teste de caracterização (Feathers) com um exemplo em Python: uma função
+legada de 10 linhas, 4 casos gravados em um dicionário e o teste que compara.
+Diga o que o teste garante e o que não garante.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta diz que o teste garante equivalência, não correção. Armadilha comum: gerar os valores esperados "de cabeça" em vez de executar a função para gravá-los; peça para rodar.</p>
+<pre><code>Vou colar uma função legada. Liste as entradas que você escolheria para caracterizá-la,
+com a razão de cada uma (ramo ou borda). Não proponha nenhuma refatoração. [cole a função]</code></pre>
+<p><strong>Como conferir:</strong> cada entrada deve ser ligada a um ramo ou a uma borda do código. Execute a função com elas e confirme que todos os ramos foram atingidos.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Teste de caracterização grava o que o código faz hoje e o usa como oráculo.</li>
+<li>A gravação é automática; o golden não se edita à mão.</li>
+<li>Comportamento estranho vira pergunta para o negócio, preservado até haver decisão.</li>
+<li>Garante equivalência, não correção.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Oráculo</td><td>Fonte da saída esperada num teste</td><td>Título do tópico</td></tr>
+<tr><td>Teste de caracterização</td><td>Teste que grava o comportamento atual como esperado</td><td>Procedimento de quatro passos</td></tr>
+<tr><td>Golden file</td><td>Arquivo com as saídas gravadas</td><td><code>tests/golden/saidas.json</code></td></tr>
+<tr><td>Borda</td><td>Valor exato em que o comportamento muda</td><td>29.999 e 30.000 centavos</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O legado tem um comportamento que parece bug. O que você faz durante a refatoração?
+<details><summary>Resposta</summary><p>Preservo, registro como pergunta para o dono do produto e corrijo num commit posterior, que muda o golden de forma consciente. O diff do golden vira o registro da decisão.</p></details></li>
+<li>O teste de caracterização prova que o código está correto?
+<details><summary>Resposta</summary><p>Não. Prova que ele se comporta como se comportava, nas entradas gravadas. Correção depende de saber o que o negócio quer.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Michael Feathers, "Working Effectively with Legacy Code" (2004), capítulo sobre "characterization tests". Texto de praticante que define a técnica. <em>Livro; sem data de verificação online.</em></p>
 
 <h3>Costuras (seams): fazer o código testável sem reescrevê-lo</h3>
-<p>Uma <strong>costura</strong> é um lugar onde se pode mudar o comportamento sem editar o código naquele ponto (Feathers). O legado do lab lê o relógio em um helper de módulo:</p>
+
+<h4>A história</h4>
+<p>Log de uma suíte de testes rodando em dois dias diferentes:</p>
+<pre><code>$ pytest tests/test_legado.py -q          # em 20 de novembro
+1 passed
+$ pytest tests/test_legado.py -q          # em 28 de novembro
+1 failed: assert 12000 == 11400</code></pre>
+<p>Ninguém mexeu no código nem no teste. A saída mudou porque o legado lê o relógio e aplica 5% a mais na Black Friday. O teste depende do dia em que roda.</p>
+
+<h4>Quatro palavras antes de continuar</h4>
+<p><strong>Dependência.</strong> Algo de que o código precisa e que não controla: o relógio, o banco, a rede. É a tomada na parede: você depende dela, mas não a fabrica.</p>
+<p><strong>Costura (seam).</strong> Um lugar onde se pode mudar o comportamento sem editar o código naquele ponto (Feathers). Como o encaixe de uma peça de LEGO: troca-se a peça sem mexer nas vizinhas.</p>
+<p><strong>Monkeypatch / mock.</strong> Substituir um objeto por outro durante o teste. Em Python, <code>mock.patch.object</code> troca um atributo de módulo e desfaz a troca ao sair do bloco.</p>
+<p><strong>Injeção de dependência.</strong> Passar a dependência de fora (como parâmetro) em vez de buscá-la de dentro.</p>
+
+<h4>Tentativa 1: testar só nos dias "bons"</h4>
+<p>Ignorar o problema e rodar o teste fora da Black Friday. Quebra no dia em que a data cair, e esconde um ramo inteiro (a data especial) que nunca é testado.</p>
+
+<h4>Tentativa 2: reescrever a função para receber a data</h4>
+<p>Receber a data como parâmetro é o desenho certo, mas reescrever uma função de 98 linhas sem teste para chegar lá é exatamente o risco que queremos evitar. Precisamos testar antes de mudar.</p>
+
+<h4>Tentativa 3: usar uma costura existente</h4>
+<p>O legado do lab lê o relógio num helper de módulo:</p>
 <pre><code>def _hoje() -&gt; datetime.date:
     return datetime.date.today()
 # ... no meio de calcular_pedido:
@@ -56,8 +320,82 @@ if hoje.month == 11 and hoje.day == 28:      # Black Friday
     with mock.patch.object(legado, "_hoje", return_value=caso.hoje):
         return _normalizar(lambda: legado.calcular_pedido(...))</code></pre>
 <p>Essa é uma <em>costura de objeto/módulo</em> (monkeypatch). Outras: parâmetro com default (<code>def f(x, relogio=date.today)</code>), subclasse que sobrescreve um método (<em>subclass and override</em>), e injeção no construtor. A hierarquia de preferência é a de menor intrusão que resolve: monkeypatch temporário para a caracterização inicial; e, ao refatorar de verdade, a dependência vira argumento (<code>calcular(pedido, hoje)</code>), que é a costura mais honesta. A regra: <strong>crie a costura antes do refator, com o mínimo de edição no legado</strong>, e use-a para colocar o legado sob teste.</p>
+<figure><svg viewBox="0 0 640 160" role="img" aria-label="Costura do relógio"><title>O teste troca o relógio na costura sem editar a função</title>
+<rect class="s-box" x="20" y="55" width="170" height="50" rx="8"/><text x="105" y="76" text-anchor="middle" font-size="12">calcular_pedido</text><text x="105" y="94" text-anchor="middle" font-size="11">(não é editada)</text>
+<rect class="s-soft" x="260" y="20" width="140" height="40" rx="8"/><text x="330" y="45" text-anchor="middle" font-size="12">_hoje() real</text>
+<rect class="s-soft" x="260" y="100" width="140" height="40" rx="8"/><text x="330" y="125" text-anchor="middle" font-size="12">_hoje() do teste</text>
+<path class="s-line" d="M190 70L260 42M190 90L260 118" fill="none" stroke-width="1.6"/>
+<text x="520" y="45" text-anchor="middle" font-size="12">produção: date.today()</text>
+<text x="520" y="125" text-anchor="middle" font-size="12">teste: data fixada</text></svg>
+<figcaption>A costura é o ponto de troca; a função legada continua igual nos dois cenários.</figcaption></figure>
+
+<h4>Teoria a fundo: níveis de intrusão</h4>
+<p>As costuras vão da menos à mais invasiva. O monkeypatch temporário não edita o legado; é a escolha para a caracterização inicial. O parâmetro com default exige uma pequena edição na assinatura. A injeção explícita muda chamadores e é o destino da refatoração: <code>calcular(pedido, hoje)</code> torna a dependência visível no contrato.</p>
+<p>A razão pela qual a regra manda criar a costura antes: sem ela, nenhum teste do legado é determinístico, e sem teste determinístico não há rede. Uma função que depende do relógio tem comportamento diferente em dias diferentes; fixar o dia é o que torna a saída reproduzível.</p>
+<p>Limite: o monkeypatch troca um nome de módulo. Se outro módulo importou <code>date.today</code> diretamente, o patch no módulo legado não o alcança. Verifique onde o nome é de fato lido.</p>
+
+<h4>Quando não usar</h4>
+<p>Se a dependência já é parâmetro, a costura existe e não há nada a criar. E se o patch exigir trocar metade do mundo, o código está sinalizando que precisa de uma fronteira (porta) de verdade, assunto de desenho de fronteiras.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Mostre, com uma função Python de 10 linhas que chama date.today(), três formas de
+criar uma costura: monkeypatch, parâmetro com default e injeção explícita. Compare
+quanto cada uma edita o código original e quando eu usaria cada uma.</code></pre>
+<p><strong>Como conferir:</strong> rode os três testes. Todos devem fixar a data e produzir a mesma saída. Armadilha comum: patch no lugar errado (o nome importado em outro módulo), que parece funcionar e não funciona.</p>
+<pre><code>Vou colar uma função legada com uma dependência escondida (relógio, rede ou banco).
+Aponte onde há costura, qual é a de menor intrusão e escreva o teste que a usa sem
+alterar a função. [cole a função]</code></pre>
+<p><strong>Como conferir:</strong> o teste deve passar sem editar a função original e falhar se você alterar o valor injetado.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Costura é onde se troca comportamento sem editar o código ali.</li>
+<li>Prefira a menor intrusão: monkeypatch, depois parâmetro, depois injeção.</li>
+<li>Crie a costura antes da refatoração; no destino, a dependência vira argumento.</li>
+<li>Sem costura, o teste do legado não é determinístico.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Dependência</td><td>Algo de que o código precisa e não controla</td><td>Relógio do legado</td></tr>
+<tr><td>Costura (seam)</td><td>Ponto de troca de comportamento sem edição local</td><td><code>_hoje()</code></td></tr>
+<tr><td>Monkeypatch</td><td>Substituição temporária de um objeto no teste</td><td><code>mock.patch.object</code></td></tr>
+<tr><td>Injeção de dependência</td><td>Receber a dependência de fora</td><td><code>calcular(pedido, hoje)</code></td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você testa uma função legada que lê a data do sistema?
+<details><summary>Resposta</summary><p>Acho a costura (um helper ou o próprio <code>date.today</code>), troco por uma data fixa no teste e caracterizo. Na refatoração, a data vira parâmetro.</p></details></li>
+<li>Por que não alterar a função antes de ter teste?
+<details><summary>Resposta</summary><p>Porque sem teste não há como saber se a alteração preservou o comportamento. A costura permite criar o teste com o mínimo de edição.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Michael Feathers, "Working Effectively with Legacy Code" (2004), capítulo "The Seam Model". Documentação oficial de <code>unittest.mock</code> em docs.python.org, para <code>patch.object</code> e a regra de "onde aplicar o patch". <em>Livro de praticante; documentação oficial não aberta nesta sessão, sem data de verificação.</em></p>
 
 <h3>Passos seguros</h3>
+
+<h4>A história</h4>
+<p>Duas estimativas para a mesma tarefa. Ana: "Refatorar o cálculo de pedidos? Uma sprint, num PR só". Bruno: "Seis commits em três dias, cada um com a suíte verde e cada um que dá para reverter". Na quinta-feira, um bug urgente em produção exige mexer em <code>calcular_pedido</code>. O PR da Ana está pela metade e bloqueia a correção. O branch do Bruno já tem dois passos prontos e mergeados; a correção entra por cima.</p>
+<p>A diferença não é velocidade, é o que acontece quando o plano muda. Passos pequenos sempre deixam o sistema num estado utilizável.</p>
+
+<h4>Quatro palavras antes de continuar</h4>
+<p><strong>Suíte verde.</strong> Todos os testes passando. É o sinal de que o estado atual é seguro para commit.</p>
+<p><strong>Adapter.</strong> Uma camada que traduz entre dois formatos para que ambos convivam. Como o adaptador de tomada: o aparelho antigo continua funcionando na tomada nova.</p>
+<p><strong>Dataclass imutável.</strong> Uma classe de dados cujos campos não mudam depois de criada (<code>frozen=True</code>, PEP 557). Valida no <code>__post_init__</code>, que roda logo após a criação.</p>
+<p><strong>Efeito.</strong> No lab, o resultado de uma regra de desconto ou frete, que é somado aos demais. Cada regra devolve um efeito em vez de alterar o total diretamente.</p>
+
+<h4>Tentativa 1: um PR gigante</h4>
+<p>Reestruturar tudo de uma vez. Quebra porque o diff é irrevisável e nenhum passo intermediário roda. Se um teste falha, a causa pode estar em qualquer das 40 mudanças.</p>
+
+<h4>Tentativa 2: passos pequenos em ordem aleatória</h4>
+<p>Dividir ajuda, mas a ordem importa. Extrair regras antes de tipar as entradas leva a regras recebendo dicionários que continuam sendo adivinhados; trocar o <code>if</code> por tabela antes de extrair as regras mistura dois movimentos.</p>
+
+<h4>Tentativa 3: uma ordem que mantém tudo verde</h4>
 <p>Refatoração segura é uma sequência de passos que mantêm a suíte verde, cada um commitável. Uma ordem que funciona, usada no laboratório:</p>
 <ol>
 <li><strong>Caracterizar</strong> (golden + costura do relógio). Suíte verde contra o legado.</li>
@@ -68,9 +406,85 @@ if hoje.month == 11 and hoje.day == 28:      # Black Friday
 <li><strong>Remover o legado</strong> só quando o diferencial ficar limpo por tempo suficiente em produção (ou nunca, se o custo de manter for baixo).</li>
 </ol>
 <p>Um detalhe que o refator do lab precisou preservar: a ordem dos efeitos. No legado, o teto de 20% vale <em>depois</em> de somar cliente, volume, data e cupom percentual; o desconto fixo (FIXO20) entra <em>depois</em> do teto; o cupom de frete grátis e a isenção por valor interagem com expresso e com cliente ouro em uma ordem específica (dobra por expresso, depois isenção, depois metade para ouro). Mudar a ordem de aplicação muda o valor. Os testes de caracterização existem para pegar justamente isso.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Sequência de seis passos de refatoração"><title>Seis passos, cada um com a suíte verde</title>
+<rect class="s-box" x="10" y="30" width="95" height="50" rx="8"/><text x="57" y="60" text-anchor="middle" font-size="12">1 caracterizar</text>
+<rect class="s-box" x="115" y="30" width="95" height="50" rx="8"/><text x="162" y="60" text-anchor="middle" font-size="12">2 tipar</text>
+<rect class="s-box" x="220" y="30" width="95" height="50" rx="8"/><text x="267" y="60" text-anchor="middle" font-size="12">3 extrair</text>
+<rect class="s-box" x="325" y="30" width="95" height="50" rx="8"/><text x="372" y="60" text-anchor="middle" font-size="12">4 tabelas</text>
+<rect class="s-soft" x="430" y="30" width="95" height="50" rx="8"/><text x="477" y="60" text-anchor="middle" font-size="12">5 diferencial</text>
+<rect class="s-soft" x="535" y="30" width="95" height="50" rx="8"/><text x="582" y="60" text-anchor="middle" font-size="12">6 remover</text>
+<path class="s-line" d="M105 55L115 55M210 55L220 55M315 55L325 55M420 55L430 55M525 55L535 55" fill="none" stroke-width="1.6"/>
+<text x="320" y="120" text-anchor="middle" font-size="12" class="s-accent" stroke="none">suíte verde entre cada passo; cada passo é um commit</text></svg>
+<figcaption>A ordem importa; a suíte verde entre os passos é o que torna cada um reversível.</figcaption></figure>
+
+<h4>Teoria a fundo: por que essa ordem</h4>
+<p>Cada passo reduz o risco do seguinte. Caracterizar vem primeiro porque tudo depende da rede. Tipar as bordas vem antes de extrair as regras porque as regras novas já recebem tipos, e o adapter mantém os chamadores antigos funcionando: dois mundos convivem sem um big bang.</p>
+<p>Extrair regras puras (sem estado, sem relógio, sem banco) torna cada uma testável isolada e combinável por soma. A ordem de aplicação dos efeitos é regra de negócio escondida e precisa ser reproduzida: o teto de 20% antes do desconto fixo, por exemplo. Se você soma na ordem errada, o valor muda, e o golden acusa.</p>
+<p>Remover o legado é decisão de risco, não de arquitetura: o legado só sai quando o teste diferencial fica limpo por tempo suficiente em produção. Se manter o código antigo é barato, pode ficar.</p>
+
+<h4>Quando não usar</h4>
+<p>Para uma função pequena e já coberta por testes, os seis passos são excesso: faça o movimento direto. A sequência completa é para áreas grandes, sem rede e com regras entrelaçadas.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Tenho uma função Python de 60 linhas que calcula preço com várias regras. Proponha
+uma sequência de 5 a 6 passos de refatoração, cada um commitável com a suíte verde.
+Para cada passo, diga o que é movido e qual teste confirma que nada mudou.</code></pre>
+<p><strong>Como conferir:</strong> o primeiro passo deve ser criar testes de caracterização, não estrutura. Armadilha comum: planos que misturam extrair função e mudar regra no mesmo passo.</p>
+<pre><code>Aqui está uma sequência de passos de refatoração que montei. Critique a ordem: qual
+passo depende de outro que ainda não foi feito, qual mistura dois movimentos e onde um
+revert deixaria o sistema quebrado? [cole sua sequência]</code></pre>
+<p><strong>Como conferir:</strong> verifique se cada crítica aponta um passo concreto. Desconfie de respostas genéricas ("faça passos menores").</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Cada passo mantém a suíte verde e cabe num commit reversível.</li>
+<li>Ordem: caracterizar, tipar, extrair, trocar <code>if</code> por tabela, comparar, remover.</li>
+<li>A ordem de aplicação dos efeitos é regra de negócio e precisa ser preservada.</li>
+<li>Remover o legado só quando o diferencial ficar limpo em produção.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Suíte verde</td><td>Todos os testes passando</td><td>Entre cada passo</td></tr>
+<tr><td>Adapter</td><td>Camada que traduz formatos antigo e novo</td><td><code>compat.py</code></td></tr>
+<tr><td>Dataclass imutável</td><td>Classe de dados com campos fixos após criação</td><td>Passo 2</td></tr>
+<tr><td>Efeito</td><td>Resultado de uma regra, somado aos demais</td><td>Passo 3</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você divide uma refatoração grande?
+<details><summary>Resposta</summary><p>Em passos que mantêm a suíte verde e podem ser revertidos: caracterizar, tipar as bordas, extrair regras puras, trocar condicionais por tabelas, comparar em volume e só então remover o legado. Cada passo é um commit.</p></details></li>
+<li>Por que a ordem de aplicação das regras importa?
+<details><summary>Resposta</summary><p>Porque o resultado depende dela: o teto vale depois de somar os percentuais, o desconto fixo entra depois do teto. Mudar a ordem muda o valor, e o teste de caracterização é o que pega isso.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Martin Fowler, "Refactoring", 2ª ed., capítulo 2 (seção sobre "pequenos passos") e o exemplo do capítulo 1. Para dataclasses imutáveis: PEP 557, seção "Frozen instances" (peps.python.org). <em>PEP 557 aberta em 20/12/2026; livro de praticante sem data online.</em></p>
 
 <h3>Teste diferencial: o refator contra o legado em escala</h3>
-<p>34 casos escolhidos à mão cobrem o que você pensou. O teste diferencial roda <em>as duas implementações</em> sobre milhares de entradas geradas com uma semente fixa e compara as saídas:</p>
+
+<h4>A história</h4>
+<p>"34 casos verdes" é um número que tranquiliza, até alguém perguntar: "e o caso 35?". Os 34 foram escolhidos por uma pessoa, a partir do que ela imaginou. A produção recebe pedidos que ninguém imaginou: cupom com letras maiúsculas, quantidade zero, preço no limite do inteiro.</p>
+<p>O número que não fecha é o seguinte: 34 casos cobrem os ramos que você viu, mas uma função de ciclomática 32 combina esses ramos de muitas formas. O teste diferencial troca a imaginação por volume.</p>
+
+<h4>Quatro palavras antes de continuar</h4>
+<p><strong>Teste diferencial.</strong> Rodar duas implementações sobre as mesmas entradas e comparar as saídas. Como dois contadores que somam a mesma conta: se diferem, um errou.</p>
+<p><strong>Semente (seed).</strong> O valor inicial de um gerador pseudoaleatório. Com a mesma semente, a sequência é a mesma, então o teste é reproduzível.</p>
+<p><strong>Controle negativo.</strong> Estragar o código de propósito para ver o teste falhar. Como testar o alarme de incêndio com fumaça: um alarme que nunca tocou não prova que funciona.</p>
+<p><strong>Property-based testing.</strong> Testar uma propriedade (por exemplo, "legado e refatorado concordam") sobre muitas entradas geradas, em vez de exemplos fixos. A biblioteca Hypothesis faz isso em Python.</p>
+
+<h4>Tentativa 1: mais casos escritos à mão</h4>
+<p>Aumentar de 34 para 100 casos ajuda, e quebra no mesmo ponto: cada caso novo é limitado pela imaginação de quem o escreve.</p>
+
+<h4>Tentativa 2: comparar em produção, a olho</h4>
+<p>Deixar os dois rodarem e olhar os resultados. Não escala e não é reproduzível: ninguém compara 2.000 pedidos a olho e não dá para repetir o experimento.</p>
+
+<h4>Tentativa 3: gerar milhares de entradas e comparar automaticamente</h4>
+<p>O teste diferencial roda <em>as duas implementações</em> sobre milhares de entradas geradas com uma semente fixa e compara as saídas:</p>
 <pre><code>$ uv run python -m design_lab.cli diferencial
 2000 casos aleatórios (seed 2026), 0 divergências</code></pre>
 <p>Como saber que ele não está "verde por inércia"? Pelo <strong>controle negativo</strong>: estrague o refator de propósito e veja se o teste acusa. O laboratório altera <code>TETO_PERCENTUAL</code> de 20 para 25 na cópia de trabalho:</p>
@@ -82,10 +496,96 @@ $ uv run pytest -q
 FAILED tests/test_caracterizacao.py::test_refatorado_responde_como_o_legado[teto_20pct]
 FAILED tests/test_caracterizacao.py::test_diferencial_2000_casos_sem_divergencia
 2 failed, 163 passed</code></pre>
-<p>Tanto o caso golden da borda quanto o diferencial acusam; a mudança é revertida e a suíte volta a 165 verdes. Uma suíte que nunca viu falhar não prova nada. Teste diferencial tem limites: só cobre o que o gerador sabe produzir, e para ser útil precisa incluir erros e bordas (o lab verifica que 40 a 300 das 2.000 entradas resultam em erro). Variante mais forte: <em>property-based testing</em> (Hypothesis) com o legado como oráculo.</p>
+<p>Tanto o caso golden da borda quanto o diferencial acusam; a mudança é revertida e a suíte volta a 165 verdes. Uma suíte que nunca viu falhar não prova nada.</p>
+<figure><svg viewBox="0 0 640 160" role="img" aria-label="Teste diferencial com controle negativo"><title>Mesmas entradas nas duas implementações e comparação</title>
+<rect class="s-box" x="20" y="60" width="130" height="44" rx="8"/><text x="85" y="80" text-anchor="middle" font-size="12">2000 entradas</text><text x="85" y="96" text-anchor="middle" font-size="11">seed 2026</text>
+<rect class="s-box" x="270" y="15" width="120" height="40" rx="8"/><text x="330" y="40" text-anchor="middle" font-size="12">legado</text>
+<rect class="s-soft" x="270" y="110" width="120" height="40" rx="8"/><text x="330" y="135" text-anchor="middle" font-size="12">refatorado</text>
+<rect class="s-box" x="500" y="60" width="125" height="44" rx="8"/><text x="562" y="80" text-anchor="middle" font-size="12">0 divergências</text><text x="562" y="96" text-anchor="middle" font-size="11">(74 com o teto 25)</text>
+<path class="s-line" d="M150 75L270 38M150 90L270 128M390 38L500 72M390 128L500 92" fill="none" stroke-width="1.6"/></svg>
+<figcaption>Se alguém estraga o refator, o número de divergências sobe: é o controle negativo que prova que a rede pega.</figcaption></figure>
+
+<h4>Teoria a fundo: o que o diferencial cobre e o que não cobre</h4>
+<p>O diferencial só cobre o que o gerador sabe produzir. Para ser útil, o gerador precisa incluir erros e bordas: o lab verifica que 40 a 300 das 2.000 entradas resultam em erro, o que evita um gerador que só produz casos felizes.</p>
+<p>A semente fixa torna o resultado reproduzível. Sem ela, uma divergência pode aparecer uma vez e sumir, impossível de investigar.</p>
+<p>A variante mais forte é o <em>property-based testing</em> com o legado como oráculo: a biblioteca Hypothesis gera entradas, encolhe a que falha até o menor exemplo e guarda o que já falhou. Troca a semente fixa por uma busca inteligente de contraexemplos.</p>
+<p>O controle negativo responde à pergunta "esse teste sabe falhar?". Troque o teto de 20 para 25 e confirme que o teste acusa; sem essa verificação, o verde pode ser inércia.</p>
+
+<h4>Quando não usar</h4>
+<p>Se as duas implementações não puderem rodar lado a lado (efeitos externos, dependência de rede), o diferencial exige isolar esses efeitos primeiro. E quando o legado tem um bug conhecido que será corrigido, o diferencial vai acusar a diferença esperada: trate como mudança de comportamento planejada.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Escreva um teste diferencial em Python (pytest) que compara duas funções, uma
+legada e uma refatorada, sobre 500 entradas geradas com random.Random(2026).
+Inclua entradas que provocam erro e mostre como o teste acusa divergência.</code></pre>
+<p><strong>Como conferir:</strong> rode o teste, depois altere uma constante na função refatorada e confirme que ele falha. Armadilha comum: gerador que só produz entradas válidas, e por isso nunca exercita os erros.</p>
+<pre><code>Explique como usar Hypothesis para comparar uma função legada com uma refatorada.
+Mostre uma propriedade, uma estratégia de geração com bordas e o que acontece
+quando ele acha uma divergência (encolhimento).</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta inclui um exemplo de contraexemplo mínimo. Confira a sintaxe na documentação da biblioteca, porque a IA pode misturar versões da API.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Teste diferencial compara as duas implementações em milhares de entradas geradas.</li>
+<li>Semente fixa torna o resultado reproduzível.</li>
+<li>Controle negativo prova que o teste sabe falhar.</li>
+<li>Só cobre o que o gerador produz; precisa incluir erros e bordas.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Teste diferencial</td><td>Comparar duas implementações sobre as mesmas entradas</td><td><code>cli diferencial</code></td></tr>
+<tr><td>Semente (seed)</td><td>Valor inicial do gerador aleatório</td><td>seed 2026</td></tr>
+<tr><td>Controle negativo</td><td>Estragar de propósito para ver o teste falhar</td><td>Teto de 20 para 25</td></tr>
+<tr><td>Property-based testing</td><td>Testar propriedades sobre entradas geradas</td><td>Hypothesis</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você sabe que um teste verde não está verde por inércia?
+<details><summary>Resposta</summary><p>Com um controle negativo: introduzo uma falha de propósito (por exemplo, mudo uma constante) e confirmo que o teste acusa. Se não acusar, ele não protege nada.</p></details></li>
+<li>Quais são os limites de um teste diferencial?
+<details><summary>Resposta</summary><p>Cobre só o que o gerador produz; precisa incluir erros e bordas; e compara equivalência, não correção. Property-based testing com o legado como oráculo é a variante mais forte.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação do Hypothesis (hypothesis.readthedocs.io), seção "What you can generate and how". Fowler, "Refactoring", 2ª ed., sobre testes de autoverificação. <em>Fontes não abertas nesta sessão; data de verificação pendente.</em></p>
 
 <h3>Refatorar e pedir revisão: separe os commits</h3>
+
+<h4>A história</h4>
+<p>Um PR chega com 600 linhas de diff e o título "limpeza do cálculo de pedidos". Na linha 340, o revisor encontra uma condição trocada: <code>&gt;=</code> virou <code>&gt;</code>. Pergunta: "isso é intencional?". O autor responde: "Ah, acho que sim, era um bug". O revisor não consegue saber se as outras 599 linhas contêm mudanças parecidas.</p>
+<p>É como pedir a alguém que confira se dois textos de 600 linhas são iguais, quando em alguns pontos eles deveriam diferir. Ele não tem como separar o erro do conserto.</p>
+
+<h4>Três palavras antes de continuar</h4>
+<p><strong>Commit.</strong> Um registro de mudanças no histórico do Git, com mensagem. Cada commit é uma unidade que se revisa e se reverte.</p>
+<p><strong>Dois chapéus</strong> (Beck, citado por Fowler). Em qualquer momento, você está refatorando (sem mudar comportamento) ou adicionando/alterando comportamento (testes mudam). Nunca os dois ao mesmo tempo.</p>
+<p><strong>Critério de aceitação.</strong> O teste ou condição que decide se uma mudança é aceita. Para uma refatoração, é "a suíte de caracterização continua verde sem edição".</p>
+
+<h4>Tentativa 1: um PR com tudo</h4>
+<p>Refatorar e corrigir de passagem no mesmo commit. Quebra na revisão: o revisor não sabe o que é intencional. Quebra também depois: se algo falha, o revert leva a refatoração junto com a correção.</p>
+
+<h4>Tentativa 2: separar por arquivo</h4>
+<p>Um commit por arquivo parece organizado, mas não separa a natureza da mudança. O arquivo que mudou a estrutura e o que mudou a regra podem ser o mesmo.</p>
+
+<h4>Tentativa 3: separar por tipo de mudança</h4>
 <p>Um PR que mistura refatoração e mudança de comportamento é impossível de revisar: o revisor não sabe se uma diferença é intencional. Regra de equipe: <strong>commits de refatoração não mudam testes de comportamento</strong>; commits de comportamento não movem código. O chapéu muda de um para o outro (Beck: "dois chapéus"), nunca os dois ao mesmo tempo. O mesmo vale para um agente: peça refatoração e comportamento em tarefas separadas, e rode a suíte de caracterização como critério de aceitação.</p>
+<figure><svg viewBox="0 0 640 140" role="img" aria-label="Sequência de commits separados"><title>Commits de refatoração e de comportamento em sequência separada</title>
+<rect class="s-box" x="20" y="40" width="120" height="44" rx="8"/><text x="80" y="66" text-anchor="middle" font-size="12">refatora 1</text>
+<rect class="s-box" x="170" y="40" width="120" height="44" rx="8"/><text x="230" y="66" text-anchor="middle" font-size="12">refatora 2</text>
+<rect class="s-soft" x="360" y="40" width="130" height="44" rx="8"/><text x="425" y="66" text-anchor="middle" font-size="12">corrige o teto</text>
+<path class="s-line" d="M140 62L170 62M290 62L360 62" fill="none" stroke-width="1.6"/>
+<text x="155" y="30" text-anchor="middle" font-size="11">golden congelado</text>
+<text x="425" y="30" text-anchor="middle" font-size="11">golden muda aqui</text>
+<text x="320" y="115" text-anchor="middle" font-size="12" class="s-accent" stroke="none">o diff do golden no último commit é o registro da decisão</text></svg>
+<figcaption>O golden fica congelado nos commits de refatoração e só muda no commit que altera o comportamento de propósito.</figcaption></figure>
+
+<h4>Teoria a fundo: o que o revisor ganha</h4>
+<p>Quando os commits são separados, o revisor aplica um critério diferente a cada um. No commit de refatoração, a pergunta é "os testes ficaram intactos?". No de comportamento, é "a mudança é a decisão que se queria?". Sem a separação, as duas perguntas se confundem e nenhuma é respondida bem.</p>
+<p>Para um agente de código, a separação é ainda mais importante: ele tende a "melhorar" o que encontra. Uma tarefa de refatoração com a suíte de caracterização como critério de aceitação limita o agente: se o golden mudou, a tarefa não está concluída.</p>
 
 <div class="box warn">
 <span class="lbl">Armadilha que pega sênior</span>
@@ -96,6 +596,48 @@ FAILED tests/test_caracterizacao.py::test_diferencial_2000_casos_sem_divergencia
 <span class="lbl">Trade-offs</span>
 <p>Reescrever do zero parece mais limpo e quase sempre perde regras que só o legado conhece (o "segundo sistema" de Brooks). Refatorar incrementalmente custa mais passos e um período em que há dois caminhos de código, ao preço de nunca perder o sistema funcionando. Caracterizar tudo é caro; caracterize a área que vai mudar. Para uma mudança grande em fronteira de sistema (estrangular um módulo inteiro), use as técnicas do M02A (mudança incremental e reversibilidade); aqui a escala é a função e o módulo.</p>
 </div>
+
+<h4>Quando não usar</h4>
+<p>Numa correção urgente de uma linha, não faz sentido separar em dois commits só para cumprir ritual. A regra vale para mudanças que misturariam estrutura e comportamento no mesmo diff.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Vou colar um diff com refatoração e mudança de comportamento misturadas. Separe-o
+em commits, cada um com uma mensagem em inglês, imperativo e escopo curto. Diga
+qual teste deve ficar intacto nos commits de refatoração. [cole o diff]</code></pre>
+<p><strong>Como conferir:</strong> nenhum commit de refatoração pode alterar testes de comportamento. Armadilha comum: a IA reordena linhas e inclui uma mudança de regra dentro do commit "refactor".</p>
+<pre><code>Atue como agente de refatoração. Regras: não mude nenhum teste, não corrija bugs
+que encontrar, apenas liste-os no final; a suíte de caracterização é o critério de
+aceitação. Aplique a regra a esta função e reporte o que encontrou. [cole a função]</code></pre>
+<p><strong>Como conferir:</strong> rode a suíte antes e depois: nenhum teste editado, tudo verde. A lista de bugs encontrados deve vir separada do código alterado.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Refatoração e mudança de comportamento ficam em commits separados.</li>
+<li>Commits de refatoração não alteram testes de comportamento.</li>
+<li>Peça a um agente refatoração e comportamento em tarefas separadas, com a suíte como critério.</li>
+<li>O diff do golden no commit de comportamento é o registro da decisão.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Commit</td><td>Unidade de mudança no histórico do Git</td><td>Regra de equipe</td></tr>
+<tr><td>Dois chapéus</td><td>Refatorar ou mudar comportamento, nunca ambos ao mesmo tempo</td><td>Beck, citado por Fowler</td></tr>
+<tr><td>Critério de aceitação</td><td>Condição que decide se a mudança é aceita</td><td>Suíte de caracterização verde</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Você vê um bug no meio de uma refatoração. O que faz?
+<details><summary>Resposta</summary><p>Anoto, termino a refatoração com o golden congelado e corrijo num commit separado, cujo diff do golden documenta a decisão.</p></details></li>
+<li>Como você instrui um agente de código a refatorar sem mudar comportamento?
+<details><summary>Resposta</summary><p>Peço refatoração e comportamento em tarefas separadas, proíbo editar testes e uso a suíte de caracterização como critério de aceitação. Bugs encontrados são listados, não corrigidos.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Martin Fowler, "Refactoring", 2ª ed., capítulo 2, seção "The Two Hats". <em>Livro de praticante; sem data de verificação online.</em></p>
 
 <div class="box ok">
 <span class="lbl">Em resumo</span>
