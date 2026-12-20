@@ -1,73 +1,472 @@
 <h2 id="b08">Aula 8 · Estratégia de testes e desenho para testabilidade<span id="b8"></span></h2>
-<p>Do B07 para cá, o problema muda de figura: a entrega local já tem dono, chave e simulação determinística. A pergunta agora é outra — como saber se a suíte que protege esse mecanismo realmente protege. Contar testes não responde: uma suíte grande pode aprovar código quebrado quando cada teste só repete a implementação com outras palavras. Esta aula ensina a distribuir testes pelo risco em vez de pela camada, a exigir oráculo em vez de tautologia, a expressar invariantes como propriedades, a medir a sensibilidade da suíte com mutação e a comparar dois caminhos Python pelo mesmo corpus. A forma executável fica no recorte B08-L do roteiro final; aqui ficam decisão, mecanismo, limite e contrato.</p>
-<div class="box"><span class="lbl">Contraste-guia</span><p>“Cobertura alta prova qualidade” e “teste que passa é teste bom” são frases que parecem decisão e são apenas metade dela. Cobertura mede linhas visitadas, não invariantes verificados; teste que passa até com a regra removida é decoração. O bloco troca cada frase por mecanismo testável: pirâmide dimensionada por risco, oráculo independente da implementação, propriedade com contraexemplo, mutante morto e corpus diferencial entre dois caminhos Python.</p></div>
+
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 8
+do módulo M02A ("Estratégia de testes e desenho para testabilidade"): pirâmide de
+testes dimensionada por risco, oráculo contra tautologia, teste de propriedade
+(Hypothesis), mutação e falha semeada, controle de relógio, IDs e aleatoriedade, e
+teste diferencial entre dois caminhos Python.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto em Python; (3) depois de cada conceito, me dê
+um teste para eu diagnosticar ANTES de você mostrar a resposta; (4) se eu errar, dê
+uma pista, não a resposta; (5) peça que eu escreva a propriedade ou o mutante e
+rode o teste; (6) ao fim, faça 5 perguntas de entrevista e corrija com rubrica;
+(7) nunca invente fonte: se não souber, diga. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele despejar a aula inteira de uma vez, repita a regra 2.</p>
+</div>
+
+<p>Da aula 7 para cá, a entrega local do work-intake (o serviço que recebe pedidos de trabalho e decide o que fazer com eles) já tem dono, chave e simulação determinística. A pergunta agora é outra: como saber se a suíte que protege esse mecanismo protege de verdade. Contar testes não responde, porque uma suíte grande pode aprovar código quebrado quando cada teste só repete a implementação com outras palavras. Esta aula ensina a distribuir testes pelo risco em vez de pela camada, a exigir oráculo em vez de tautologia, a expressar invariantes como propriedades, a medir a sensibilidade da suíte com mutação e a comparar dois caminhos Python pelo mesmo corpus. A forma executável fica no recorte B08-L do roteiro final; aqui ficam decisão, mecanismo, limite e contrato.</p>
+<p>Pré-requisitos: a aula 7 do S01 (TDD) apresentou dublês de teste, teste de propriedade (a biblioteca Hypothesis o implementa em Python) com semente fixa e a ideia de mutação; a aula 4 deste módulo (B04) deixou os casos golden que o corpus da seção 8.6 reaproveita. Aqui cada uma dessas ideias volta em uma frase e ganha o mecanismo.</p>
+<div class="box"><span class="lbl">Contraste-guia</span><p>“Cobertura alta prova qualidade” e “teste que passa é teste bom” são frases que parecem decisão e são apenas metade dela. Cobertura mede linhas visitadas, não invariantes verificados; teste que passa até com a regra removida é decoração. A aula troca cada frase por mecanismo testável: pirâmide dimensionada por risco, oráculo independente da implementação, propriedade com contraexemplo, mutante morto e corpus diferencial entre dois caminhos Python.</p></div>
+
 <h3 id="sec-8-1-piramide-por-risco-nao-por-camada">8.1 Pirâmide por risco, não por camada <a class="section-link" href="#sec-8-1-piramide-por-risco-nao-por-camada" aria-label="Link para esta seção">#</a></h3>
-<p>A pirâmide clássica distribui testes por camada — muitos unitários na base, poucos ponta a ponta no topo — e funciona como heurística de custo: teste barato e rápido embaixo, teste caro e lento em cima. O erro sênior é tratá-la como planta baixa obrigatória. O work-intake mostra por quê: o risco não mora uniformemente nas camadas. A fronteira de confiança (JSON externo virando objeto de domínio) e a política determinística (dinheiro e prioridade virando decisão) concentram o custo de um defeito escapado; um acessório de formatação, não. A pirâmide desta aula é dimensionada por risco: onde a falha custa decisão errada, dado corrompido ou segredo vazado, o teste é mais numeroso, mais severo e mais próximo do invariante — independente da camada onde o código mora.</p>
+
+<h4>A história</h4>
+<p>Duas pessoas olham o mesmo relatório do work-intake. A primeira lê: 412 testes, 96% de cobertura, muitos unitários na base e poucos ponta a ponta no topo. A segunda lê o histórico de defeitos do semestre: 5 escaparam, 4 nasceram na conversão do JSON externo em pedido ou na regra que decide a prioridade, nenhum na formatação de mensagens. Mas 130 dos 412 testes são de formatação (números ilustrativos).</p>
+<p>A primeira leitura diz "equilibrada". A segunda diz "olhando para o lado errado".</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Teste unitário, de integração, ponta a ponta.</strong> A pirâmide de testes põe muitos dos baratos embaixo e poucos dos caros em cima. Unitário exercita uma função isolada; integração junta peças (serviço e repositório); ponta a ponta percorre o fluxo inteiro como um usuário. Custam mais, nessa ordem, em tempo e manutenção.</p>
+<p><strong>Risco.</strong> Probabilidade de o defeito existir multiplicada pelo custo de ele escapar. É a ronda de segurança de um prédio: não se vigia cada andar com a mesma frequência, vigia-se mais a entrada e o cofre.</p>
+<p><strong>Invariante.</strong> Afirmação que precisa valer sempre, como "dinheiro nunca é negativo". <strong>Fronteira de confiança:</strong> onde dado de fora entra, aqui o JSON externo.</p>
+
+<h4>Tentativa 1: a pirâmide como planta baixa</h4>
+<p>Fixar uma proporção por camada (70% unitários, 20% integração, 10% ponta a ponta) e seguir. Serve como ponto de partida. Quebra porque a proporção não sabe nada do domínio. Perseguir cobertura de linhas (fração de linhas executadas) piora: subir o número é fácil e vira jeito de produzir testes de formatação.</p>
+
+<h4>Tentativa 2: dimensionar pelo risco</h4>
+<p>Pergunte onde a falha vira decisão errada, dado corrompido ou segredo vazado, e concentre ali os testes numerosos e severos. A pirâmide é dimensionada por risco: o risco não mora uniformemente nas camadas. A fronteira (JSON externo virando objeto de domínio) e a política determinística (dinheiro e prioridade virando decisão) concentram o custo de um defeito escapado; um acessório de formatação, não.</p>
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="Esforço de teste por camada de risco"><title>Esforço de teste proporcional ao risco, não à camada</title>
+<text x="320" y="18" text-anchor="middle" font-size="12">esforço de teste por camada de risco (ilustrativo)</text>
+<text x="20" y="59" font-size="12">fronteira JSON → domínio</text><rect class="s-soft" x="215" y="38" width="380" height="28" rx="6"/>
+<text x="20" y="99" font-size="12">política e idempotência</text><rect class="s-soft" x="215" y="78" width="340" height="28" rx="6"/>
+<text x="20" y="139" font-size="12">orquestração do serviço</text><rect class="s-box" x="215" y="118" width="170" height="28" rx="6"/>
+<text x="20" y="179" font-size="12">apresentação e acessórios</text><rect class="s-box" x="215" y="158" width="50" height="28" rx="6"/></svg>
+<figcaption>O tamanho da barra acompanha o custo de um defeito escapar naquela camada.</figcaption></figure>
 <table><thead><tr><th>Camada de risco no work-intake</th><th>O que recebe mais teste e por quê</th><th>O que recebe menos e por quê</th></tr></thead><tbody>
-<tr><td>fronteira JSON → domínio (tipos, dinheiro, prazo, UTF-8)</td><td>contrato estrito, propriedades de normalização e corpus diferencial: entrada hostil vira rejeição explícita, nunca objeto inválido</td><td>—</td></tr>
-<tr><td>política e idempotência (chave mais intenção, escalada de risco)</td><td>propriedades de idempotência, mutantes sobre regras P0 e reentrega com seed: defeito aqui duplica efeito ou inverte decisão</td><td>—</td></tr>
+<tr><td>fronteira JSON → domínio (tipos, dinheiro, prazo, UTF-8)</td><td>contrato estrito, propriedades de normalização e corpus diferencial: entrada hostil vira rejeição explícita, nunca objeto inválido</td><td>nenhum: é onde o orçamento se concentra</td></tr>
+<tr><td>política e idempotência (chave mais intenção, escalada de risco)</td><td>propriedades de idempotência, mutantes sobre regras P0 e reentrega com seed: defeito aqui duplica efeito ou inverte decisão</td><td>nenhum: é onde o orçamento se concentra</td></tr>
 <tr><td>orquestração do serviço (advisor, fallback, repositório)</td><td>contratos de porta com fake e adapter alternativo na mesma suíte: troca de implementação não pode mudar semântica</td><td>cenários ponta a ponta redundantes que só repetem o que as propriedades já cobrem</td></tr>
 <tr><td>apresentação e acessórios (CLI, formatação, mensagens)</td><td>casos dirigidos por exemplo nas bordas observáveis</td><td>propriedades e mutação: o custo de escapar é baixo e o oráculo é visual</td></tr>
 </tbody></table>
-<div class="box"><span class="lbl">Decisão</span><p>Antes de escrever o próximo teste, localize o risco: qual invariante, se quebrado, vira decisão errada, duplicata ou vazamento. Se a resposta for “nenhum”, o teste pertence ao topo fino da pirâmide — um exemplo dirigido basta. Se a resposta citar dinheiro, prazo, chave ou segredo, o teste pertence à base larga: propriedade, mutante e corpus diferencial, não um exemplo a mais.</p></div>
+
+<h4>Teoria a fundo: exposição e orçamento</h4>
+<p>O orçamento de testes é finito. Estime a exposição de cada camada como <code>P(defeito) × custo(escape)</code> e gaste primeiro onde ela é maior. Com números ilustrativos, fronteira com P = 0,2 e custo 8 expõe 1,6; formatação com P = 0,3 e custo 1 expõe 0,3. Exemplo dirigido cobre um ponto, propriedade cobre uma família de entradas e mutação verifica se o teste sente a regra: risco alto pede os três, risco baixo pede o exemplo. O limite é que P e custo são estimativas; recalibre a cada defeito escapado.</p>
+<div class="box"><span class="lbl">Decisão</span><p>Antes de escrever o próximo teste, localize o risco: qual invariante, se quebrado, vira decisão errada, duplicata ou vazamento. Se a resposta for “nenhum”, o teste pertence ao topo fino da pirâmide: um exemplo dirigido basta. Se a resposta citar dinheiro, prazo, chave ou segredo, o teste pertence à base larga: propriedade, mutante e corpus diferencial, não um exemplo a mais.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Sem histórico de defeitos, a pirâmide por camada basta como começo. Dimensionar por risco exige registrar onde os defeitos nascem; sem registro, "risco" vira opinião.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique "pirâmide de testes dimensionada por risco" com uma analogia fora de
+software. Depois mostre, para um serviço fictício de 4 camadas, como a exposição
+(probabilidade x custo do escape) muda a distribuição de 100 testes.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta usa números e termina com distribuição diferente da proporção fixa. Armadilha: repetir 70/20/10 como regra.</p>
+<pre><code>Vou colar a distribuição de testes do meu serviço e o histórico dos últimos defeitos.
+Aponte as duas camadas mais subdimensionadas em relação ao risco e diga que tipo de
+teste (exemplo, propriedade, mutação) falta em cada uma. [cole os dados]</code></pre>
+<p><strong>Como conferir:</strong> cada apontamento precisa citar um defeito do histórico.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>A pirâmide por camada é heurística de custo; o risco decide a distribuição real.</li>
+<li>Exposição = probabilidade de defeito × custo do escape; o orçamento vai primeiro para a maior.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Exposição</td><td>Probabilidade do defeito vezes custo do escape</td><td>Teoria a fundo</td></tr>
+<tr><td>Fronteira de confiança</td><td>Onde dado externo entra no sistema</td><td>Tabela de camadas</td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Sua suíte tem 96% de cobertura e defeitos continuam escapando. Por onde você começa?
+<details><summary>Resposta</summary><p>Pelo histórico: em que camada nasceram os defeitos e que invariante quebrou. Depois confiro se há teste que afirma esse invariante ou se a linha só é visitada, e troco exemplos por propriedade e mutante no risco alto.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Martin Fowler, "The Practical Test Pyramid": origem da heurística e seus limites, com exemplos. <em>Texto de praticante; não aberto nesta revisão (verificação pendente).</em></p>
+
 <h3 id="sec-8-2-oraculo-vs-tautologia">8.2 Oráculo vs tautologia <a class="section-link" href="#sec-8-2-oraculo-vs-tautologia" aria-label="Link para esta seção">#</a></h3>
-<p>Oráculo é a fonte independente que diz qual resposta está certa; tautologia é o teste que consulta a própria implementação e por isso nunca pode discordar dela. “Chamar a função e comparar com o valor que ela retornou na primeira execução” aprova qualquer comportamento, inclusive o errado — congela o bug em vez de detectá-lo. Um oráculo de verdade vem de outro lugar: da especificação (a política diz que prioridade crítica exige canal manual), de uma propriedade matemática (normalizar duas vezes não muda o resultado), de um modelo independente (o fake e o adapter passam na mesma suíte de contrato) ou do caso negativo deliberado (a entrada inválida precisa ser rejeitada com o motivo certo). Cada teste do work-intake precisa declarar seu oráculo; teste sem oráculo declarado é tautologia candidata.</p>
+
+<h4>A história</h4>
+<p>Comentário de revisão: "este teste passa se eu apagar a regra de prioridade crítica?". A autora abre o teste e responde: "passa". Ele chama <code>decidir(pedido)</code>, guarda o retorno e compara com ele mesmo.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Oráculo.</strong> A fonte independente que diz qual resposta está certa. É o gabarito de uma prova feito por outra pessoa. <strong>Tautologia.</strong> O teste cuja resposta esperada vem da própria implementação: é corrigir a prova com o próprio rascunho, e a nota sai sempre 10. <strong>Gate.</strong> Verificação automática que precisa passar (tipos, política, runtime); a seção 8.4 volta a ele. <strong>Teste de caracterização (snapshot).</strong> Guarda a saída atual como esperada, para detectar mudanças e não para afirmar correção.</p>
+
+<h4>Tentativa 1: o esperado vem da função</h4>
+<p>Trecho conceitual, com nomes ilustrativos:</p>
+<pre><code>def test_decisao():
+    esperado = decidir(pedido_critico)    # o oráculo é a própria função
+    assert decidir(pedido_critico) == esperado</code></pre>
+<p>Nunca falha. Colar a saída de hoje como constante é a mesma coisa: quando um defeito real escapa, o conserto vira "atualizar a constante".</p>
+
+<h4>Tentativa 2: um oráculo que vem de fora</h4>
+<p>O esperado sai de outro lugar: da especificação (a política diz que prioridade crítica exige canal manual), de uma propriedade (normalizar duas vezes não muda o resultado), de um modelo independente (o fake e o adapter passam na mesma suíte de contrato, vista como dublê na aula 7 do S01) ou do caso negativo deliberado (a entrada inválida precisa ser rejeitada com o motivo certo). Cada teste do work-intake declara o seu oráculo; teste sem oráculo declarado é tautologia candidata.</p>
+<figure><svg viewBox="0 0 640 140" role="img" aria-label="Oráculo independente contra tautologia"><title>Oráculo independente detecta o defeito; tautologia passa sempre</title>
+<text x="20" y="14" font-size="11">oráculo independente: o defeito aparece só de um lado</text>
+<rect class="s-soft" x="20" y="20" width="130" height="34" rx="8"/><text x="85" y="42" text-anchor="middle" font-size="12">especificação</text>
+<rect class="s-box" x="255" y="20" width="130" height="34" rx="8"/><text x="320" y="42" text-anchor="middle" font-size="12">compara</text>
+<rect class="s-box" x="490" y="20" width="130" height="34" rx="8"/><text x="555" y="42" text-anchor="middle" font-size="12">implementação</text>
+<path class="s-line" d="M150 37L255 37M490 37L385 37" fill="none" stroke-width="1.6"/>
+<text x="20" y="84" font-size="11">tautologia: o mesmo defeito nos dois lados, o teste passa</text>
+<rect class="s-box" x="20" y="90" width="130" height="34" rx="8"/><text x="85" y="112" text-anchor="middle" font-size="12">implementação</text>
+<rect class="s-box" x="255" y="90" width="130" height="34" rx="8"/><text x="320" y="112" text-anchor="middle" font-size="12">compara</text>
+<rect class="s-box" x="490" y="90" width="130" height="34" rx="8"/><text x="555" y="112" text-anchor="middle" font-size="12">implementação</text>
+<path class="s-line" d="M150 107L255 107M490 107L385 107" fill="none" stroke-width="1.6"/></svg>
+<figcaption>Se o esperado nasce da implementação, qualquer defeito aparece dos dois lados e se cancela.</figcaption></figure>
 <table><thead><tr><th>Teste</th><th>Oráculo (independente)</th><th>Tautologia (a evitar)</th></tr></thead><tbody>
 <tr><td>normalização de dinheiro e intenção</td><td>propriedade: escalas decimais equivalentes produzem o mesmo hash de intenção; propriedade já exemplificada no recorte com Hypothesis</td><td>comparar o hash com uma constante copiada da saída atual</td></tr>
 <tr><td>decisão da política</td><td>regra declarada: faixas de orçamento e escalada por risco do advisor</td><td>reimplementar a política no teste e comparar as duas cópias</td></tr>
 <tr><td>rejeição na fronteira</td><td>contrato: campo fora do padrão precisa falhar indicando o campo</td><td>aceitar qualquer exceção como “rejeitou de algum jeito”</td></tr>
 <tr><td>defeito injetado</td><td>gate correto: defeito de tipo falha no gate de tipos/contrato, defeito semântico no gate de política, cancelamento no gate de runtime</td><td>um único teste genérico que falha sem dizer qual gate deveria ter pego o defeito</td></tr>
 </tbody></table>
-<div class="box warn"><span class="lbl">Falha típica</span><p>O teste que mais mente é o que só passa: ele repete a implementação, congela a saída atual como “esperada” e transforma regressão futura em atualização de constante. Quando um defeito real escapa, a suíte continua verde e a confiança nela era o próprio defeito. A vacina é dupla e vem nas próximas seções — propriedade com contraexemplo (8.3) e mutante que precisa morrer (8.4).</p></div>
+
+<h4>Teoria a fundo: independência do modo de falha</h4>
+<p>Um teste detecta um defeito quando o esperado e o obtido divergem na presença dele. Se o esperado é calculado pela mesma lógica defeituosa, o defeito aparece nos dois lados e a divergência some. Independência significa não compartilhar o modo de falha: o oráculo pode ser menos eficiente, menos completo ou até mais lento que a implementação, desde que erre por outro motivo.</p>
+<p>Reimplementar a política no teste é a armadilha sutil: quem escreve as duas cópias repete o mesmo mal-entendido.</p>
+<div class="box warn"><span class="lbl">Falha típica</span><p>O teste que mais mente é o que só passa: ele repete a implementação, congela a saída atual como “esperada” e transforma regressão futura em atualização de constante. Quando um defeito real escapa, a suíte continua verde e a confiança nela era o próprio defeito. A vacina é dupla e vem nas próximas seções: propriedade com contraexemplo (8.3) e mutante que precisa morrer (8.4).</p></div>
+
+<h4>Quando não usar</h4>
+<p>Em legado sem especificação, o snapshot serve de rede para refatorar (aula 6 do S01): afirma "não mudou", não "está certo". Diga isso no nome.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Mostre 3 testes em Python para uma função de desconto: um tautológico, um com
+snapshot e um com oráculo independente. Para cada um, diga que defeito ele
+detectaria e que defeito deixaria passar.</code></pre>
+<p><strong>Como conferir:</strong> o tautológico não detecta defeito e o snapshot só detecta mudança. Armadilha: chamar de "independente" um oráculo que reimplementa a função.</p>
+<pre><code>Vou colar um teste meu. Diga qual é o oráculo dele e se o teste falharia sem a regra
+testada; se não, reescreva a asserção. [cole o teste]</code></pre>
+<p><strong>Como conferir:</strong> rode o teste com a regra apagada. A resposta da IA só vale se o resultado confirmar.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Snapshot e esperado calculado pela própria função só detectam mudança, não erro.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Oráculo</td><td>Fonte independente da resposta certa</td><td>8.2</td></tr>
+<tr><td>Tautologia</td><td>Teste cujo esperado vem da implementação</td><td>Tentativas 1 e 2</td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você reconhece um teste tautológico numa revisão?
+<details><summary>Resposta</summary><p>Pergunto de onde vem o valor esperado e se o teste falha com a regra removida. Se o esperado vem da própria função ou de uma constante colada da saída atual, é tautologia.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação do pytest sobre asserções e diagnóstico de falha, para escrever oráculos que explicam a divergência. <em>Fonte oficial; não aberta nesta revisão (verificação pendente).</em></p>
+
 <h3 id="sec-8-3-property-based-gerar-para-descobrir">8.3 Property-based: gerar para descobrir <a class="section-link" href="#sec-8-3-property-based-gerar-para-descobrir" aria-label="Link para esta seção">#</a></h3>
-<p>Teste por exemplo diz “para esta entrada, espero esta saída”; teste por propriedade diz “para toda entrada desta forma, este invariante vale” e deixa a ferramenta gerar as entradas. A diferença aparece nos casos que ninguém escreveria à mão: escala decimal incomum, intenção com espaços e caixa alta misturados, prazo no limite do fuso. A biblioteca de referência do recorte é Hypothesis — declarada no grupo dev de <code>lab/pyproject.toml</code>, com entrada correspondente no <code>uv.lock</code> do recorte — que gera casos, reduz automaticamente o contraexemplo mínimo quando a propriedade quebra e reproduz a falha pelo seed registrado. Quando a Hypothesis não estiver disponível (ambiente sem o grupo dev instalado), o recorte reserva o plano B honesto: laço com <code>random</code> da biblioteca padrão e seed explícito, documentando a troca — menos redução automática de contraexemplo, mesma exigência de reprodução por seed. O recorte já traz o precedente: um teste de propriedades existente prova que escalas decimais equivalentes produzem o mesmo hash de intenção; o B08-L estende o vocabulário para normalização e idempotência.</p>
-<p class="small">Trecho conceitual — propriedade de idempotência sobre a normalização (forma executável no recorte B08-L, com Hypothesis quando presente no lock e seed registrado):</p>
+
+<h4>A história</h4>
+<p>Saída de um teste de propriedade num ambiente de exemplo (formato aproximado, valores variáveis):</p>
+<pre><code>Falsifying example: test_intencao_idempotente(entrada='\n')
+AssertionError: normalizar(normalizar('\n')) != normalizar('\n')</code></pre>
+<p>Ninguém escreveria <code>'\n'</code> como caso de teste de normalização de intenção. A ferramenta achou sozinha e já reduziu a entrada ao menor texto que quebra a regra.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Propriedade.</strong> Uma frase "para toda entrada X, vale Y". Em vez de conferir três pares, você afirma que a soma de dois pares é sempre par. <strong>Gerador (estratégia, na Hypothesis).</strong> A regra que sorteia entradas válidas. <strong>Seed.</strong> O número que inicia o sorteio; com o mesmo seed, as mesmas entradas. <strong>Contraexemplo.</strong> Uma entrada que quebra a propriedade. <strong>Redução (<em>shrinking</em>).</strong> A busca automática do contraexemplo menor.</p>
+
+<h4>Tentativas: exemplos à mão, sorteio solto, propriedade com seed</h4>
+<p>Três exemplos escritos à mão (<code>10.5</code>, <code>10.50</code>, <code>10.500</code>) quebram no caso que ninguém pensou: escala incomum, texto com quebra de linha, prazo no limite do fuso. Sortear sem seed acha casos novos, mas a falha some ao rerodar e não vira conserto. Falta propriedade, gerador, seed e redução.</p>
+<p>A biblioteca de referência do recorte é Hypothesis, declarada no grupo dev de <code>lab/pyproject.toml</code>, com entrada correspondente no <code>uv.lock</code> do recorte. Ela gera casos, reduz o contraexemplo ao mínimo quando a propriedade quebra e reproduz a falha pelo seed registrado. Trecho conceitual, com <code>normalizar</code> ilustrativa:</p>
+<pre><code>from hypothesis import given, strategies as st
+
+@given(st.text())
+def test_normalizar_idempotente(texto):
+    assert normalizar(normalizar(texto)) == normalizar(texto)</code></pre>
+<p>Quando a Hypothesis não estiver disponível (ambiente sem o grupo dev instalado), o recorte reserva o plano B honesto: laço com <code>random</code> da biblioteca padrão e seed explícito, documentando a troca. Perde-se a redução automática de contraexemplo; a exigência de reprodução por seed continua.</p>
+<pre><code>import random
+
+rng = random.Random(20261220)       # seed explícito, registrado
+for _ in range(200):
+    texto = "".join(rng.choice(" \nab1") for _ in range(rng.randint(0, 8)))
+    assert normalizar(normalizar(texto)) == normalizar(texto)</code></pre>
+<figure><svg viewBox="0 0 640 110" role="img" aria-label="Fluxo do teste de propriedade"><title>Do gerador ao contraexemplo mínimo</title>
+<rect class="s-box" x="10" y="35" width="102" height="44" rx="8"/><text x="61" y="62" text-anchor="middle" font-size="12">gerador</text>
+<rect class="s-box" x="140" y="35" width="102" height="44" rx="8"/><text x="191" y="62" text-anchor="middle" font-size="12">propriedade</text>
+<rect class="s-box" x="270" y="35" width="102" height="44" rx="8"/><text x="321" y="62" text-anchor="middle" font-size="12">quebrou?</text>
+<rect class="s-box" x="400" y="35" width="102" height="44" rx="8"/><text x="451" y="62" text-anchor="middle" font-size="12">redução</text>
+<rect class="s-soft" x="530" y="28" width="102" height="58" rx="8"/><text x="581" y="53" text-anchor="middle" font-size="12">contraexemplo</text><text x="581" y="70" text-anchor="middle" font-size="12">mínimo + seed</text>
+<path class="s-line" d="M112 57L140 57M242 57L270 57M372 57L400 57M502 57L530 57" fill="none" stroke-width="1.6"/></svg>
+<figcaption>A ferramenta sorteia, confere, reduz o que quebra e entrega um caso pequeno e reproduzível.</figcaption></figure>
+<p>O recorte já traz o precedente: um teste de propriedades existente prova que escalas decimais equivalentes produzem o mesmo hash de intenção; o B08-L estende o vocabulário para normalização e idempotência.</p>
+<p class="small">Trecho conceitual: propriedade de idempotência sobre a normalização (forma executável no recorte B08-L, com Hypothesis quando presente no lock e seed registrado):</p>
 <pre><code>def propriedade_normalizacao_idempotente(normalizar):
     # para toda entrada válida: normalizar duas vezes
     # equivale a normalizar uma vez
     return lambda entrada: normalizar(normalizar(entrada)) == normalizar(entrada)</code></pre>
 <table><thead><tr><th>Propriedade no work-intake</th><th>Invariante</th><th>Contraexemplo que ela caça</th></tr></thead><tbody>
 <tr><td>normalização de dinheiro</td><td>representações decimais equivalentes produzem o mesmo hash de intenção</td><td>escala ou arredondamento que muda o hash sem mudar o valor</td></tr>
-<tr><td>normalização de intenção</td><td>variações de caixa e espaços em branco não mudam a intenção canônica</td><td>trim aplicado num caminho e esquecido no outro</td></tr>
+<tr><td>normalização de intenção</td><td>espaços em branco nas pontas não mudam a intenção canônica (a caixa não é dobrada no recorte)</td><td>trim aplicado num caminho e esquecido no outro</td></tr>
 <tr><td>idempotência de repetição</td><td>mesma chave com a mesma intenção reutiliza a decisão registrada</td><td>repetição que cria segunda decisão em vez de reutilizar</td></tr>
 <tr><td>colisão de intenção</td><td>mesma chave com intenção diferente é conflito explícito</td><td>colisão silenciosamente absorvida como repetição</td></tr>
 </tbody></table>
-<div class="box"><span class="lbl">Decisão</span><p>Escreva a propriedade antes de escolher a ferramenta: se o invariante não cabe numa frase “para toda entrada X, vale Y”, ainda não é propriedade — é exemplo com ambição. Só então decida o gerador: Hypothesis quando o lock do recorte a oferece, laço com seed documentado quando não. Quantidades de casos e amostras citadas no material são exemplo variável: o que torna a evidência reproduzível é seed, amostra e digest registrados, não o número impresso nesta página.</p></div>
+
+<h4>Teoria a fundo: que propriedades existem e onde falham</h4>
+<p>Quatro formas rendem muito. <em>Idempotência</em>: f(f(x)) = f(x). <em>Invariante</em>: algo que vale após qualquer operação (o saldo não fica negativo). <em>Equivalência</em>: representações diferentes do mesmo valor produzem o mesmo resultado, como as escalas decimais. <em>Oráculo-modelo</em>: o resultado coincide com o de uma versão simples e lenta.</p>
+<p>A redução funciona porque a ferramenta, ao achar uma falha, tenta variantes menores da mesma entrada e fica com a menor que ainda quebra. É o que transforma um texto de 200 caracteres em <code>'\n'</code>.</p>
+<p>Os limites são reais. O gerador define o espaço explorado: se ele nunca produz espaços, a propriedade nunca os testa. Uma propriedade fraca, como "não lança exceção", passa sempre. E o recorte não dobra caixa na intenção canônica; afirmar o contrário seria promessa além do que o lab prova.</p>
+<div class="box"><span class="lbl">Decisão</span><p>Escreva a propriedade antes de escolher a ferramenta: se o invariante não cabe numa frase “para toda entrada X, vale Y”, ainda não é propriedade, é exemplo com ambição. Só então decida o gerador: Hypothesis quando o lock do recorte a oferece, laço com seed documentado quando não. Quantidades de casos e amostras citadas no material são exemplo variável: o que torna a evidência reproduzível é seed, amostra e digest registrados, não o número impresso nesta página.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Quando o invariante não cabe em uma frase, ou quando o oráculo é caro demais para rodar em centenas de entradas. Nesses casos, poucos exemplos bem escolhidos informam mais.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique teste de propriedade com Hypothesis a partir de uma função que remove
+espaços das pontas de um texto. Mostre a propriedade, o gerador e o que a
+redução de contraexemplo faria se a função esquecesse um tipo de espaço.</code></pre>
+<p><strong>Como conferir:</strong> a resposta precisa trazer uma propriedade em uma frase e um contraexemplo pequeno. Armadilha: a IA escrever uma propriedade que reimplementa a função.</p>
+<pre><code>Escreva 3 propriedades candidatas para uma função que normaliza valores em reais
+(strings como "10,5" e "10.50"), sendo uma delas fraca de propósito. Não diga qual
+é a fraca; eu vou apontar e depois você confirma.</code></pre>
+<p><strong>Como conferir:</strong> a propriedade fraca é a que passaria com qualquer implementação. Confirme tentando quebrá-la de propósito.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Propriedade afirma um invariante para toda entrada gerada; exemplo afirma um ponto.</li>
+<li>Seed e redução fazem o contraexemplo ser reproduzível e pequeno.</li>
+<li>O gerador limita o que é testado; a propriedade fraca passa sempre.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Propriedade</td><td>"Para toda entrada X, vale Y"</td><td>8.3</td></tr>
+<tr><td>Seed</td><td>Número que fixa o sorteio</td><td>Tentativas 2 e 3</td></tr>
+<tr><td>Contraexemplo</td><td>Entrada que quebra a propriedade</td><td>História</td></tr>
+<tr><td>Redução</td><td>Busca do contraexemplo menor</td><td>Teoria a fundo</td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Qual a vantagem de um teste de propriedade sobre três exemplos?
+<details><summary>Resposta</summary><p>Ele explora entradas que ninguém escreveria e devolve um contraexemplo mínimo e reproduzível pelo seed. Os exemplos continuam úteis para documentar casos conhecidos.</p></details></li>
+<li>A propriedade "a função não lança exceção" basta?
+<details><summary>Resposta</summary><p>Não. Passa com qualquer implementação que não falhe, inclusive uma que devolva lixo. Uma boa propriedade afirma algo sobre o valor devolvido.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação da Hypothesis (reprodução de falhas e estratégias) e documentação do módulo <code>random</code> do Python 3.14 (seed). <em>Fontes oficiais; não abertas nesta revisão (verificação pendente); revalidar contra o lock em uso.</em></p>
+
 <h3 id="sec-8-4-mutacao-e-falha-semeada-como-prova-de-sensibilidade">8.4 Mutação e falha semeada como prova de sensibilidade <a class="section-link" href="#sec-8-4-mutacao-e-falha-semeada-como-prova-de-sensibilidade" aria-label="Link para esta seção">#</a></h3>
-<p>Mutação mede se a suíte sente dor: aplica-se uma pequena alteração deliberada ao código — remover uma condição, trocar um comparador, desativar uma escalada — e exige-se que pelo menos um teste falhe. O mutante que passa pela suíte sem ser percebido (“mutante sobrevivente”) denuncia teste decorativo exatamente onde o risco é alto. Mutação não é módulo novo do produto: não existe <code>application/mutantes.py</code> no recorte, por decisão registrada — mutação é técnica aplicada sobre o código existente, com falha semeada controlada e reversível. O mesmo vale para defeitos de IA semeados: tipo errado, semântica trocada e cancelamento ignorado precisam falhar cada um no seu gate — contrato/tipos, política e runtime — provando que os gates distinguem classes de defeito em vez de formar um único alarme genérico.</p>
+
+<h4>A história</h4>
+<p>Pergunta de entrevista: "A cobertura é 100%. Troco um <code>&gt;=</code> por <code>&gt;</code> na regra de escalada e a suíte continua verde. O que você conclui?". A resposta forte é "a suíte não sente essa decisão de fronteira".</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Mutante.</strong> Cópia do código com uma pequena alteração deliberada (remover uma condição, trocar um comparador). <strong>Matar o mutante.</strong> Algum teste falha com a alteração; <strong>sobrevivente</strong> é o que passa despercebido. É testar o alarme de uma casa simulando um arrombamento: se a sirene não toca, o alarme não protege. <strong>Mutante equivalente.</strong> A alteração não muda o comportamento observável, então nenhum teste poderia matá-lo. <strong>Falha semeada.</strong> Defeito plantado de propósito e depois revertido.</p>
+
+<h4>Tentativas: cobertura, mutação à mão, mutação controlada</h4>
+<p>Cobertura diz que a linha rodou, e o mutante da história roda a mesma linha. Mutar à mão e esquecer a alteração deixa defeito real. Falta mutação controlada, no risco alto, sempre revertida.</p>
+<p>Mutação mede se a suíte sente dor: aplica-se uma pequena alteração e exige-se que pelo menos um teste falhe. Mutação não é módulo novo do produto: não existe <code>application/mutantes.py</code> no recorte, por decisão registrada. É técnica aplicada sobre o código existente, com falha semeada controlada e reversível.</p>
+<pre><code># original
+if risco &gt;= LIMITE_ESCALADA:
+    exigir_canal_manual()
+
+# mutante: se nenhum teste falhar, a suíte não sente o limite
+if risco &gt; LIMITE_ESCALADA:
+    exigir_canal_manual()</code></pre>
+<p>O mesmo vale para defeitos de IA semeados: tipo errado, semântica trocada e cancelamento ignorado precisam falhar cada um no seu gate (contrato/tipos, política e runtime), provando que os gates distinguem classes de defeito em vez de formar um alarme genérico.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Ciclo de mutação"><title>Do código ao mutante morto ou sobrevivente</title>
+<rect class="s-box" x="10" y="55" width="100" height="40" rx="8"/><text x="60" y="80" text-anchor="middle" font-size="12">código</text>
+<rect class="s-box" x="150" y="55" width="140" height="40" rx="8"/><text x="220" y="80" text-anchor="middle" font-size="12">mutante (&gt;= vira &gt;)</text>
+<rect class="s-box" x="330" y="55" width="100" height="40" rx="8"/><text x="380" y="80" text-anchor="middle" font-size="12">suíte roda</text>
+<rect class="s-soft" x="480" y="15" width="150" height="40" rx="8"/><text x="555" y="40" text-anchor="middle" font-size="12">falhou: morto</text>
+<rect class="s-box" x="480" y="95" width="150" height="40" rx="8"/><text x="555" y="115" text-anchor="middle" font-size="12" class="s-accent" stroke="none">verde: sobrevivente</text>
+<path class="s-line" d="M110 75L150 75M290 75L330 75M430 65L480 38M430 85L480 112" fill="none" stroke-width="1.6"/></svg>
+<figcaption>Mutante morto prova que a suíte sentiu a alteração; sobrevivente aponta teste decorativo.</figcaption></figure>
 <table><thead><tr><th>Mutante ou defeito semeado</th><th>Gate que precisa matar</th><th>Sobrevivência denuncia</th></tr></thead><tbody>
 <tr><td>remover regra P0 da política (ex.: escalada por risco do advisor)</td><td>teste de política e propriedade de decisão</td><td>suíte que aprova decisão sem a regra crítica</td></tr>
 <tr><td>defeito de tipo semeado</td><td>gate de tipos/contrato</td><td>fronteira que aceita valor fora do contrato</td></tr>
 <tr><td>defeito semântico semeado</td><td>gate de política/decisão</td><td>oráculo que repete a implementação em vez da especificação</td></tr>
 <tr><td>cancelamento ignorado</td><td>gate de runtime com cleanup observado</td><td>tarefa órfã que a suíte não percebe</td></tr>
 </tbody></table>
-<div class="box warn"><span class="lbl">Limite</span><p>Mutante morto prova sensibilidade, não correção: a suíte sentiu aquela alteração naquele ponto. Ela não prova ausência de outros defeitos nem autoriza alegar escore universal de mutação como selo — taxas e contagens de mutantes citadas no material são exemplo variável. Semeie pouco, no risco alto, reverta sempre: falha semeada esquecida no código é defeito real com outro nome.</p></div>
+
+<h4>Teoria a fundo: por que alterações pequenas bastam</h4>
+<p>A técnica se apoia em duas hipóteses clássicas: o programador competente erra pouco, e testes que matam defeitos simples tendem a matar os compostos (efeito de acoplamento). O escore costuma ser mortos sobre o total menos os equivalentes. Decidir se um mutante é equivalente não é automatizável em geral, então sobreviventes pedem leitura humana.</p>
+<div class="box warn"><span class="lbl">Limite</span><p>Mutante morto prova sensibilidade, não correção: a suíte sentiu aquela alteração naquele ponto. Ela não prova ausência de outros defeitos nem autoriza alegar escore universal de mutação como selo; taxas e contagens de mutantes citadas no material são exemplo variável. Semeie pouco, no risco alto, reverta sempre: falha semeada esquecida no código é defeito real com outro nome.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Em código de risco baixo, mutação custa mais do que informa: o tempo cresce com o número de mutantes.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique mutação de testes com este trecho: "if idade &gt;= 18: liberar()". Liste 3
+mutantes, diga quais testes os matariam e qual seria equivalente, se houver.</code></pre>
+<p><strong>Como conferir:</strong> cada mutante vem com o teste que o mata ou a justificativa de equivalência.</p>
+<pre><code>Vou colar uma função de política e a suíte dela. Proponha 3 mutantes de uma alteração
+cada e me diga, sem rodar, quais acha que sobreviveriam. Eu rodo e comparamos.
+[cole a função e os testes]</code></pre>
+<p><strong>Como conferir:</strong> aplique cada mutante, rode a suíte e reverta. Previsão errada mostra suíte mais fraca do que parece.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Mutação testa o teste: altera o código e exige que a suíte falhe.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Mutante</td><td>Cópia do código com alteração deliberada</td><td>8.4</td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Um mutante sobrevive. O que você faz?
+<details><summary>Resposta</summary><p>Primeiro vejo se é equivalente. Se não é, falta teste (ou o oráculo repete a implementação): escrevo a asserção que o mata a partir da especificação.</p></details></li>
+<li>Por que mutação não vira um módulo do produto?
+<details><summary>Resposta</summary><p>É técnica sobre código existente, com falha semeada reversível; um módulo de mutantes poria código de defeito ao lado do código de entrega.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Jia e Harman, "An Analysis and Survey of the Development of Mutation Testing" (IEEE TSE, 2011). <em>Paper científico; não aberto nesta revisão (verificação pendente); operadores concretos dependem da ferramenta.</em></p>
+
 <h3 id="sec-8-5-clock-ids-e-aleatoriedade-sob-controle">8.5 Clock, IDs e aleatoriedade sob controle <a class="section-link" href="#sec-8-5-clock-ids-e-aleatoriedade-sob-controle" aria-label="Link para esta seção">#</a></h3>
-<p>Teste que depende de parede, sorte ou identidade global é teste que mente de vez em quando: passa de manhã, falha à noite, e ninguém sabe por quê. A disciplina do B08 é tratar cada fonte de não-determinismo como dependência injetável. Relógio vira parâmetro — instante fixo ou relógio virtual que só anda por evento, como a simulação do B07 já pratica. Identificadores viram valores fornecidos pelo teste, nunca gerados dentro do código sob teste sem seed. Aleatoriedade vira gerador com seed registrado, seja via Hypothesis, seja via <code>random</code> com seed explícito no plano B. Dependência externa — rede, disco compartilhado, provedor — simplesmente não entra no recorte: o B08-L é plano em <code>work_intake</code>, sem rede, e o que precisar de mundo externo pertence a outro módulo com seu próprio contrato.</p>
+
+<h4>A história</h4>
+<pre><code>run 1  commit 3f9a1c2  test_prazo_vencido  PASSED
+run 2  commit 3f9a1c2  test_prazo_vencido  FAILED</code></pre>
+<p>Mesmo commit, resultados diferentes: o teste depende de relógio, sorte ou identidade global.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Teste flaky.</strong> Alterna entre passar e falhar sem que nada mude. <strong>Determinismo.</strong> Mesma entrada, mesmo resultado. <strong>Injeção de dependência.</strong> Receber de fora o que a função usa, em vez de buscá-lo (aula 4 do S01), como trocar o relógio de parede por um que você controla.</p>
+
+<h4>Tentativas: reexecutar, injetar</h4>
+<p>Reexecutar até ficar verde esconde o problema. Trate cada fonte como dependência injetável. Relógio vira parâmetro (instante fixo, ou o relógio virtual que só anda por evento, como a simulação da aula 7). Identificadores viram valores fornecidos pelo teste. Aleatoriedade vira gerador com seed registrado.</p>
+<pre><code>from datetime import datetime, timezone
+
+def prazo_vencido(prazo, agora):          # agora é uma função fornecida
+    return agora() &gt;= prazo
+
+agora = lambda: datetime(2026, 12, 20, 23, 59, 59, tzinfo=timezone.utc)</code></pre>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Fontes de variação injetadas pelo teste"><title>Fontes de variação viram parâmetros controlados</title>
+<rect class="s-box" x="10" y="8" width="150" height="28" rx="6"/><text x="85" y="27" text-anchor="middle" font-size="12">relógio</text>
+<rect class="s-box" x="10" y="44" width="150" height="28" rx="6"/><text x="85" y="63" text-anchor="middle" font-size="12">IDs e chaves</text>
+<rect class="s-box" x="10" y="80" width="150" height="28" rx="6"/><text x="85" y="99" text-anchor="middle" font-size="12">aleatoriedade</text>
+<rect class="s-box" x="10" y="116" width="150" height="28" rx="6"/><text x="85" y="135" text-anchor="middle" font-size="12">rede e provedor</text>
+<rect class="s-soft" x="235" y="45" width="170" height="60" rx="8"/><text x="320" y="72" text-anchor="middle" font-size="12">valor fornecido</text><text x="320" y="90" text-anchor="middle" font-size="12">pelo teste</text>
+<rect class="s-soft" x="480" y="45" width="150" height="60" rx="8"/><text x="555" y="72" text-anchor="middle" font-size="12">mesma entrada,</text><text x="555" y="90" text-anchor="middle" font-size="12">mesmo resultado</text>
+<path class="s-line" d="M160 22L235 62M160 58L235 70M160 94L235 85M160 130L235 95M405 75L480 75" fill="none" stroke-width="1.6"/></svg>
+<figcaption>Rede e provedor ficam fora do recorte ou entram por fake.</figcaption></figure>
 <table><thead><tr><th>Fonte de variação</th><th>Controle exigido</th><th>Sintoma de descontrole</th></tr></thead><tbody>
 <tr><td>relógio</td><td>instante fixo ou relógio virtual por evento</td><td>teste que falha perto da meia-noite ou em fuso distinto</td></tr>
 <tr><td>IDs e chaves</td><td>valores fornecidos pelo teste; unicidade fabricada, não sorteada sem seed</td><td>colisão “impossível” que acontece na máquina de outra pessoa</td></tr>
 <tr><td>aleatoriedade</td><td>seed registrado; gerador reproduzível</td><td>falha que some ao rerodar sem que nada tenha mudado</td></tr>
 <tr><td>dependências externas</td><td>fora do recorte: fake, simulação ou ausência declarada</td><td>teste que exige rede, credencial ou serviço pago</td></tr>
 </tbody></table>
+
+<h4>Teoria a fundo</h4>
+<p>O teste é determinístico quando todas as entradas da função, explícitas e implícitas, são controladas. Relógio, ID e sorteio são entradas implícitas. Dependência externa (rede, disco compartilhado, provedor) simplesmente não entra no recorte: o B08-L é plano em <code>work_intake</code>, sem rede, e o que precisar de mundo externo pertence a outro módulo com seu próprio contrato.</p>
+
+<h4>Quando não usar</h4>
+<p>Quando o tempo real é o objeto (um timeout de verdade), o relógio injetado não basta: use integração com margens.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Mostre uma função Python que usa datetime.now() e um teste flaky para ela. Depois
+reescreva com o relógio injetado e explique por que o segundo teste é determinístico.</code></pre>
+<p><strong>Como conferir:</strong> o teste roda igual a qualquer hora. Armadilha: <code>monkeypatch</code> global chamado de injeção.</p>
+<pre><code>Vou colar um teste que falha só às vezes. Liste as fontes de variação que
+você enxerga (relógio, ID, sorteio, ordem, rede) e como controlar cada uma. [cole o teste]</code></pre>
+<p><strong>Como conferir:</strong> rode o teste 20 vezes após o conserto.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Relógio, ID e sorteio são entradas implícitas e viram parâmetros.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Teste flaky</td><td>Alterna sem mudança</td><td>História</td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como consertar um teste que falha só perto da meia-noite?
+<details><summary>Resposta</summary><p>Injeto o relógio e fixo esse instante como regressão.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação do módulo <code>random</code> do Python 3.14 (seed). <em>Fonte oficial; não aberta (verificação pendente).</em></p>
+
 <h3 id="sec-8-6-differential-entre-caminhos-python">8.6 Differential entre caminhos Python <a class="section-link" href="#sec-8-6-differential-entre-caminhos-python" aria-label="Link para esta seção">#</a></h3>
-<p>Teste diferencial dispensa oráculo absoluto: em vez de declarar a resposta certa, ele exige que dois caminhos independentes concordem sobre o mesmo corpus. A divergência é o alarme — um dos dois está errado, e o corpus registra qual. No recorte, os dois caminhos já existem em Python puro: a fronteira estrita (<code>application/boundary.py</code>, que valida JSON com Pydantic antes de construir o objeto) e a construção direta do domínio (<code>domain/models.py</code>, o dataclass com suas invariantes). O corpus percorre os dois com as mesmas entradas — casos golden herdados do B04 mais casos gerados — e compara valores normalizados: orçamento, intenção canônica, prazo com timezone e motivo de rejeição. Divergência típica que esse corpus caça: a fronteira aceitar o que o domínio recusaria, ou normalizar de um jeito que o domínio desconhece. O corte entre API Python em processo e CLI instalada em processo separado pertence ao B14, com corpus próprio; aqui o diferencial fica entre implementações Python dentro do mesmo recorte, sem rede e sem segundo processo.</p>
-<table><thead><tr><th>Elemento do diferencial</th><th>Decisão do B08</th><th>Limite</th></tr></thead><tbody>
+
+<h4>A história</h4>
+<p>"Qual é a resposta certa?" "Não sei. Mas as duas implementações discordam, e uma delas está errada." A frase resume o teste diferencial: dispensa o gabarito absoluto e usa a divergência como alarme.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Teste diferencial.</strong> Dois caminhos independentes processam o mesmo corpus e precisam concordar. É como duas pessoas que somam a mesma conta sem se falar. <strong>Corpus.</strong> O conjunto fixo de entradas usado na comparação. <strong>Golden.</strong> Caso de referência guardado (os da aula B04). <strong>Pydantic.</strong> Biblioteca de validação de dados usada na fronteira; <strong>dataclass</strong>, a classe de dados da biblioteca padrão.</p>
+
+<h4>Tentativa 1: um gabarito escrito à mão para cada caso</h4>
+<p>Dá segurança, mas cada novo caso exige alguém que saiba a resposta, e o corpus não cresce.</p>
+
+<h4>Tentativa 2: comparar tudo, inclusive mensagens</h4>
+<p>Compara o texto livre das mensagens de erro e dispara alarme falso a cada ajuste de redação.</p>
+
+<h4>Tentativa 3: comparar valores normalizados</h4>
+<p>No recorte, os dois caminhos já existem em Python puro: a fronteira estrita (<code>application/boundary.py</code>, que valida JSON com Pydantic antes de construir o objeto) e a construção direta do domínio (<code>domain/models.py</code>, o dataclass com suas invariantes). O corpus percorre os dois com as mesmas entradas, casos golden herdados do B04 mais casos gerados, e compara valores normalizados: orçamento, intenção canônica, prazo com timezone e motivo de rejeição. Divergência típica: a fronteira aceitar o que o domínio recusaria, ou normalizar de um jeito que o domínio desconhece.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Teste diferencial entre dois caminhos"><title>Mesmo corpus em dois caminhos, comparados</title>
+<rect class="s-box" x="10" y="55" width="100" height="40" rx="8"/><text x="60" y="80" text-anchor="middle" font-size="12">corpus</text>
+<rect class="s-box" x="170" y="15" width="160" height="40" rx="8"/><text x="250" y="40" text-anchor="middle" font-size="12">fronteira estrita</text>
+<rect class="s-box" x="170" y="95" width="160" height="40" rx="8"/><text x="250" y="120" text-anchor="middle" font-size="12">domínio direto</text>
+<rect class="s-box" x="390" y="55" width="110" height="40" rx="8"/><text x="445" y="80" text-anchor="middle" font-size="12">compara</text>
+<rect class="s-soft" x="540" y="45" width="90" height="60" rx="8"/><text x="585" y="72" text-anchor="middle" font-size="12">divergiu:</text><text x="585" y="90" text-anchor="middle" font-size="12">alarme</text>
+<path class="s-line" d="M110 68L170 38M110 82L170 112M330 38L390 68M330 112L390 82M500 75L540 75" fill="none" stroke-width="1.6"/></svg>
+<figcaption>Sem gabarito: a discordância entre os caminhos é o sinal.</figcaption></figure>
+<table><thead><tr><th>Elemento do diferencial</th><th>Decisão da aula</th><th>Limite</th></tr></thead><tbody>
 <tr><td>caminho A</td><td>fronteira estrita: JSON → objeto validado</td><td>prova validação e normalização da entrada, não decisão</td></tr>
 <tr><td>caminho B</td><td>domínio direto: construção e invariantes do objeto</td><td>prova invariante do modelo, não tolerância a entrada hostil</td></tr>
 <tr><td>corpus</td><td>golden do B04 mais casos gerados com seed</td><td>corpus finito: cobre o conhecido, não o espaço inteiro</td></tr>
 <tr><td>comparação</td><td>valores normalizados e motivos de rejeição, nunca mensagens internas</td><td>divergência de texto livre não é defeito semântico</td></tr>
 </tbody></table>
-<div class="box ok"><span class="lbl">Ponte para o laboratório do recorte B08</span><p>Plano em <code>work_intake</code>, sem rede: o contrato congelado do B08-L tem duas peças — <code>tests/test_properties.py</code> com Hypothesis quando o lock do recorte a oferece (grupo dev de <code>lab/pyproject.toml</code>; laço com seed documentado quando não), cobrindo normalização e idempotência com contraexemplo reproduzível, mais o corpus diferencial entre os dois caminhos Python existentes com comparação sobre valores normalizados. Sem módulo novo para mutação: ela é falha semeada reversível sobre o código existente, morta pelos gates da suíte. O corte API contra CLI instalada fica para o B14. Trechos acima são conceituais e rotulados; a forma executável, com seeds, amostras e digests, fica no roteiro final do recorte. Números de casos e amostras são exemplo variável.</p></div>
-<h3 id="sec-fontes-do-b08">Fontes do B08 <a class="section-link" href="#sec-fontes-do-b08" aria-label="Link para esta seção">#</a></h3>
-<table><thead><tr><th>Fonte</th><th>Tipo e versão</th><th>Uso</th><th>Risco</th></tr></thead><tbody>
-<tr><td><a href="https://hypothesis.readthedocs.io/en/latest/">Hypothesis · documentação oficial</a></td><td>documentação oficial; versão conforme o lock do recorte</td><td>teste por propriedade, geração, redução de contraexemplo e reprodução por seed</td><td>médio; API do gerador evolui — revalidar contra o lock em uso</td></tr>
-<tr><td><a href="https://docs.python.org/3.14/library/random.html">Python 3.14 · random</a></td><td>documentação oficial</td><td>plano B com seed explícito quando Hypothesis não estiver instalada</td><td>baixo; sem redução automática de contraexemplo</td></tr>
-<tr><td><a href="https://docs.pytest.org/en/stable/">pytest · documentação oficial</a></td><td>documentação oficial</td><td>executor da suíte; oráculos como asserções com diagnóstico</td><td>baixo; plugins e opções variam por versão</td></tr>
-<tr><td><a href="https://doi.org/10.1109/TSE.2010.62">Jia e Harman · An Analysis and Survey of the Development of Mutation Testing</a></td><td>paper científico, IEEE TSE 2011</td><td>fundamento de mutação como medida de sensibilidade da suíte</td><td>baixo; operadores concretos dependem da ferramenta adotada</td></tr>
-<tr><td>McKeeman · Differential Testing for Software, Digital Technical Journal, 1998</td><td>paper practitioner/canônico, sem link direto neste material</td><td>fundamento do teste diferencial: dois caminhos, mesmo corpus, divergência como alarme</td><td>médio; localizar via biblioteca; garantias dependem do corpus, não do método sozinho</td></tr>
+
+<h4>Teoria a fundo</h4>
+<p>O método vem de McKeeman (1998). Seu poder depende de os dois caminhos errarem por motivos diferentes: se compartilham o código da normalização, concordam também no erro. O corte entre API Python em processo e CLI instalada em processo separado pertence ao B14, com corpus próprio; aqui o diferencial fica entre implementações Python dentro do mesmo recorte, sem rede e sem segundo processo.</p>
+<div class="box ok"><span class="lbl">Ponte para o laboratório do recorte B08</span><p>Plano em <code>work_intake</code>, sem rede: o contrato congelado do B08-L tem duas peças. <code>tests/test_properties.py</code> com Hypothesis quando o lock do recorte a oferece (grupo dev de <code>lab/pyproject.toml</code>; laço com seed documentado quando não), cobrindo normalização e idempotência com contraexemplo reproduzível. E o corpus diferencial entre os dois caminhos Python existentes, com comparação sobre valores normalizados. Sem módulo novo para mutação: ela é falha semeada reversível sobre o código existente, morta pelos gates da suíte. O corte API contra CLI instalada fica para o B14. Trechos acima são conceituais e rotulados; a forma executável, com seeds, amostras e digests, fica no roteiro final do recorte. Números de casos e amostras são exemplo variável.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Com um só caminho, ou com dois que compartilham a lógica, o diferencial não discrimina. Nesses casos use oráculo de especificação (8.2).</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique teste diferencial com um exemplo em Python: duas formas de calcular o
+mesmo imposto (uma com Decimal, outra com inteiros em centavos). Diga o que o
+corpus precisa conter e o que a comparação não prova.</code></pre>
+<p><strong>Como conferir:</strong> a resposta cita corpus finito e falha comum. Armadilha: comparar floats por igualdade exata.</p>
+<pre><code>Vou colar duas implementações da mesma função. Gere um corpus de 10 entradas com
+bordas e diga onde você espera divergência. [cole as funções]</code></pre>
+<p><strong>Como conferir:</strong> rode o corpus. Divergência inesperada é um achado; concordância total em bordas pede mais casos.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Dois caminhos independentes, mesmo corpus, divergência como alarme.</li>
+<li>Compare valores normalizados e motivos de rejeição, não texto livre.</li>
+<li>Dispensa gabarito, mas não detecta erro comum aos dois caminhos.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Teste diferencial</td><td>Dois caminhos, mesmo corpus, concordância exigida</td><td>8.6</td></tr>
+<tr><td>Corpus</td><td>Conjunto fixo de entradas</td><td>Tentativa 3</td></tr>
+<tr><td>Golden</td><td>Caso de referência guardado</td><td>Tabela</td></tr>
 </tbody></table>
-<div class="box ok"><span class="lbl">Síntese do B08</span><ul><li>Pirâmide por risco: fronteira e política recebem propriedade, mutante e diferencial; acessório recebe exemplo dirigido.</li><li>Todo teste declara oráculo independente; saída congelada da própria implementação é tautologia.</li><li>Propriedade afirma invariante para toda entrada gerada; Hypothesis quando o lock oferece, laço com seed quando não — contraexemplo mínimo e reproduzível.</li><li>Mutação é técnica sobre código existente, sem módulo novo; mutante P0 sobrevivente reprova a suíte, não o produto.</li><li>Defeito semeado precisa falhar no gate da sua classe: tipo no contrato, semântica na política, cancelamento no runtime.</li><li>Relógio, IDs e aleatoriedade são parâmetros com seed; rede e provedor ficam fora do recorte.</li><li>Diferencial compara fronteira estrita contra domínio direto no mesmo corpus; API contra CLI instalada pertence ao B14.</li></ul></div>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O que o teste diferencial não prova?
+<details><summary>Resposta</summary><p>Não prova correção se os dois caminhos erram do mesmo jeito, e só cobre o corpus. Por isso vem junto de propriedades e oráculo de especificação.</p></details></li>
+<li>Por que comparar valores normalizados e não mensagens?
+<details><summary>Resposta</summary><p>Mensagem é texto livre e muda sem mudar a semântica; comparar valores e motivos evita alarme falso.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>W. M. McKeeman, "Differential Testing for Software", Digital Technical Journal, 1998. <em>Paper canônico; sem link direto; não aberto nesta revisão (verificação pendente).</em></p>
+
+<span id="sec-fontes-do-b08"></span>
+<div class="box ok"><span class="lbl">Síntese do B08</span><ul><li>Pirâmide por risco: fronteira e política recebem propriedade, mutante e diferencial; acessório recebe exemplo dirigido.</li><li>Todo teste declara oráculo independente; saída congelada da própria implementação é tautologia.</li><li>Propriedade afirma invariante para toda entrada gerada; Hypothesis quando o lock oferece, laço com seed quando não: contraexemplo mínimo e reproduzível.</li><li>Mutação é técnica sobre código existente, sem módulo novo; mutante P0 sobrevivente reprova a suíte, não o produto.</li><li>Defeito semeado precisa falhar no gate da sua classe: tipo no contrato, semântica na política, cancelamento no runtime.</li><li>Relógio, IDs e aleatoriedade são parâmetros com seed; rede e provedor ficam fora do recorte.</li><li>Diferencial compara fronteira estrita contra domínio direto no mesmo corpus; API contra CLI instalada pertence ao B14.</li></ul></div>
+
 <h3 id="sec-8-7-diagnostico">8.7 Diagnóstico <a class="section-link" href="#sec-8-7-diagnostico" aria-label="Link para esta seção">#</a></h3>
 <table><thead><tr><th>Sintoma</th><th>Hipótese</th><th>Evidência</th><th>Correção</th></tr></thead><tbody>
 <tr><td>cobertura alta, defeito real escapa</td><td>testes visitam linhas sem afirmar invariante</td><td>mutante P0 sobrevive com suíte verde</td><td>trocar exemplos por propriedade e mutante no risco alto</td></tr>
@@ -77,9 +476,9 @@
 <tr><td>caminhos divergem no corpus</td><td>fronteira e domínio normalizam diferente</td><td>mesma entrada, valores canônicos distintos</td><td>unificar a normalização; divergência de texto livre não conta</td></tr>
 </tbody></table>
 <h3 id="sec-8-8-pratica-recuperacao-e-transferencia">8.8 Prática independente, recuperação e transferência <a class="section-link" href="#sec-8-8-pratica-recuperacao-e-transferencia" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Recuperação sem consulta:</strong> dimensione a pirâmide de um fluxo pelo risco, não pela camada; diferencie oráculo de tautologia com um exemplo de cada; enuncie uma propriedade de normalização e uma de idempotência; diga por que mutação não cria módulo novo e o que um mutante sobrevivente prova — e o que o diferencial desta aula não prova sem o B14.</p>
+<p><strong>Recuperação sem consulta:</strong> dimensione a pirâmide de um fluxo pelo risco, não pela camada; diferencie oráculo de tautologia com um exemplo de cada; enuncie uma propriedade de normalização e uma de idempotência; diga por que mutação não cria módulo novo e o que um mutante sobrevivente prova, e o que o diferencial desta aula não prova sem o B14.</p>
 <p><strong>Prática independente:</strong> escolha uma regra P0 da política, semeie sua remoção, confirme que a suíte acusa e reverta; estenda o corpus diferencial com um caso de borda de dinheiro ou prazo e registre seed e digest da divergência ou da concordância.</p>
-<p><strong>Transferência:</strong> num fluxo legado cuja suíte é verde e a produção falha, localize o teste tautológico, proponha a propriedade que o substituiria e mostre qual mutante a nova suíte mataria — sem alegar rede, segundo processo ou cobertura como selo.</p>
+<p><strong>Transferência:</strong> num fluxo legado cuja suíte é verde e a produção falha, localize o teste tautológico, proponha a propriedade que o substituiria e mostre qual mutante a nova suíte mataria, sem alegar rede, segundo processo ou cobertura como selo.</p>
 <div class="quiz" data-answer="c"><span class="ix-title">Teste rápido</span>
 <p class="q">A suíte é verde, mas ao alterar <code>&gt;=</code> para <code>&gt;</code> em uma regra nenhum teste falha. O que isso indica?</p>
 <ol><li data-opt="a">Que a suíte é excelente, pois nada quebra.</li><li data-opt="b">Que o Python tolera operadores diferentes.</li><li data-opt="c">Um mutante sobrevivente: a suíte não é sensível a essa decisão de fronteira. Falta teste (ou o mutante é equivalente e precisa ser justificado).</li><li data-opt="d">Que a cobertura de linhas deve estar em 100%.</li></ol>

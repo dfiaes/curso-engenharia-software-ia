@@ -1,28 +1,180 @@
 <h2 id="b06">Aula 6 · Runtime, concorrência e backpressure<span id="b6"></span></h2>
 
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Cada tópico tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 6
+do módulo M02A ("Runtime, concorrência e backpressure"): escolha de runtime por
+tipo de trabalho, ownership de tasks (TaskGroup), fila limitada e backpressure,
+timeout, cancelamento e cleanup, diagnóstico por evidência.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) um conceito
+por vez, com exemplo curto em Python; (3) depois de cada um, me dê um trecho para
+diagnosticar ANTES da resposta; (4) se eu errar, dê pista, não a resposta; (5) ao
+fim, 5 perguntas de entrevista com rubrica; (6) nunca invente fonte nem API.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se despejar a aula inteira, repita a regra 2.</p>
+</div>
+
 <h3 id="sec-orientacao-concorrencia-e-gestao-de-capacidade-e-lifecycle">Orientação: concorrência é gestão de capacidade e lifecycle <a class="section-link" href="#sec-orientacao-concorrencia-e-gestao-de-capacidade-e-lifecycle" aria-label="Link para esta seção">#</a></h3>
-<p>Async não torna trabalho automaticamente paralelo, thread não torna operação automaticamente cancelável e mais workers não criam capacidade do recurso lento. A pergunta inicial é: qual trabalho espera I/O, qual bloqueia uma thread, qual consome CPU e qual recurso externo precisa de limite? A resposta define o runtime e também define ownership, timeout, cancelamento e evidência.</p>
+
+<h4>A história</h4>
+<p>Pergunta de entrevista: "o serviço está lento; vamos trocar as threads por <code>asyncio</code>?". A resposta que reprova é "sim, async é mais rápido". A que aprova começa por outra pergunta: lento esperando o quê? Se a espera é um banco que aceita 10 consultas ao mesmo tempo, trocar o runtime só muda quem fica na fila.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>I/O.</strong> Esperar algo de fora do processador (disco, rede, banco). É o garçom esperando a cozinha: parado, mas sem trabalhar.</p>
+<p><strong>CPU-bound.</strong> Trabalho limitado pelo cálculo, sem espera. É o cozinheiro picando cebola.</p>
+<p><strong>Event loop.</strong> O laço do <code>asyncio</code> que roda uma coroutine (função <code>async def</code>) até o próximo <code>await</code> e passa para outra. É um garçom atendendo várias mesas enquanto os pratos não ficam prontos; se ele parar para picar cebola, todas esperam.</p>
+<p><strong>Thread e processo.</strong> Linhas de execução dentro de um programa e programas separados. Custos e limites estão no M02 (bloco 6), com os builds free-threaded.</p>
+
+<h4>Tentativas</h4>
+<p>Primeira: reescrever tudo com <code>async def</code>. Quebra quando uma chamada síncrona (<code>time.sleep</code>, cliente HTTP bloqueante, cálculo longo) roda dentro de uma coroutine: o loop congela e todos os pedidos esperam. Segunda: mais workers e tasks. Contra um recurso externo com limite, dobrar workers dobra a fila diante dele e a latência, sem dobrar a vazão. A certa começa por classificar o trabalho: o que espera I/O, o que bloqueia uma thread, o que consome CPU e qual recurso precisa de limite.</p>
 <table><thead><tr><th>Forma</th><th>Boa candidata</th><th>Risco que permanece</th></tr></thead><tbody>
 <tr><td>sync</td><td>fluxo curto e bloqueio aceitável</td><td>thread fica ocupada durante I/O</td></tr>
 <tr><td><code>asyncio</code></td><td>muitas esperas cooperativas com API async</td><td>código síncrono bloqueia o event loop</td></tr>
 <tr><td>thread</td><td>API síncrona inevitável ou I/O bloqueante</td><td>cancelar await não mata a função na thread</td></tr>
 <tr><td>processo</td><td>CPU-bound suficientemente grande</td><td>startup, serialização e IPC</td></tr>
 </tbody></table>
-<p>O B06 escolhe <code>asyncio</code> para demonstrar espera cooperativa local. Isso não recomenda asyncio para todo serviço. O M02 já mostrou que threads, processos e builds free-threaded possuem custos próprios; o critério aqui é workload e contrato do recurso, não preferência de linguagem.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Classificar o trabalho antes de escolher o runtime"><title>O tipo de trabalho define a forma de execução</title>
+<rect class="s-soft" x="20" y="55" width="120" height="40" rx="8"/><text x="80" y="80" text-anchor="middle" font-size="13">Trabalho</text>
+<rect class="s-box" x="300" y="6" width="240" height="30" rx="8"/><text x="420" y="26" text-anchor="middle" font-size="12">espera I/O, API async: asyncio</text>
+<rect class="s-box" x="300" y="42" width="240" height="30" rx="8"/><text x="420" y="62" text-anchor="middle" font-size="12">espera I/O, API sync: thread</text>
+<rect class="s-box" x="300" y="78" width="240" height="30" rx="8"/><text x="420" y="98" text-anchor="middle" font-size="12">cálculo pesado: processo</text>
+<rect class="s-soft" x="300" y="114" width="240" height="30" rx="8"/><text x="420" y="134" text-anchor="middle" font-size="12">recurso lento: limite</text>
+<path class="s-line" d="M140 66L300 21M140 73L300 57M140 80L300 93M140 87L300 129" fill="none" stroke-width="1.6"/></svg>
+<figcaption>Primeiro classifica-se o trabalho; só depois se escolhe o runtime. O recurso lento recebe limite em qualquer forma.</figcaption></figure>
+
+<h4>Teoria a fundo</h4>
+<p>O event loop roda em uma thread e uma coroutine só cede o controle em um <code>await</code> que de fato espera algo. Async é espera cooperativa, não paralelismo: rende quando há muita espera e pouco cálculo. Para I/O bloqueante sem versão async, <code>asyncio.to_thread</code> move a chamada para uma thread. Para CPU-bound grande, um processo separado evita competir com o loop, ao custo de iniciá-lo e serializar os dados.</p>
+<p>O B06 usa <code>asyncio</code> para demonstrar espera cooperativa local, o que não o recomenda para todo serviço. O critério é workload e contrato do recurso. A mesma pergunta define ownership, timeout, cancelamento e evidência, nas próximas seções.</p>
+
+<h4>Quando não usar</h4>
+<p>Serviço síncrono com poucas chamadas e latência aceitável não ganha com <code>asyncio</code> e passa a exigir bibliotecas async em toda a cadeia. Para CPU-bound ele não ajuda.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique em 10 linhas por que async não torna o trabalho paralelo, com outra
+analogia que não seja garçom, e mostre em Python time.sleep(1) versus
+await asyncio.sleep(1) dentro de uma coroutine.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa mostra que <code>time.sleep</code> congela as outras coroutines. Desconfie se disser que async usa várias CPUs.</p>
+<pre><code>Invente 4 serviços com cargas diferentes (300 chamadas HTTP, CSV de 2 GB, banco
+só síncrono, endpoint curto). Peça que eu escolha sync, asyncio, thread ou
+processo para cada um e só então critique minha escolha.</code></pre>
+<p><strong>Como conferir:</strong> a crítica precisa citar o recurso limitante de cada caso. Armadilha: ela aceitar "asyncio para tudo".</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Escolha o runtime pelo tipo de trabalho e pelo recurso lento.</li>
+<li>Código bloqueante congela o loop; mais workers não criam capacidade externa.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>I/O</td><td>Espera por disco, rede ou banco</td><td>Tabela de formas</td></tr>
+<tr><td>CPU-bound</td><td>Trabalho limitado por cálculo</td><td>Linha "processo"</td></tr>
+<tr><td>Event loop</td><td>Laço que alterna coroutines nos <code>await</code></td><td>Teoria a fundo</td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O serviço está lento. Por que trocar threads por <code>asyncio</code> pode não ajudar?
+<details><summary>Resposta</summary><p>A lentidão pode estar no recurso externo, cuja capacidade o runtime não muda, ou em código bloqueante que congela o loop. Mede-se primeiro onde está a espera (I/O, CPU ou limite de recurso) e só então se escolhe a forma.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação do Python 3.14, "Developing with asyncio": como detectar código bloqueante no loop. <em>Fonte oficial; verificação pendente.</em></p>
+
 <h3 id="sec-6-1-ownership-toda-task-precisa-de-dono">6.1 Ownership: toda task precisa de dono <a class="section-link" href="#sec-6-1-ownership-toda-task-precisa-de-dono" aria-label="Link para esta seção">#</a></h3>
-<p>Uma coroutine só avança quando alguém a aguarda ou cria uma Task para ela. Uma task sem owner pode terminar com exceção não observada ou continuar depois que o pedido que a criou já morreu. <code>asyncio.TaskGroup</code> cria um escopo: tasks filhas pertencem ao bloco, são aguardadas e têm uma política de falha conjunta.</p>
+
+<h4>A história</h4>
+<p>Este log apareceu horas depois de um pedido que respondeu 200 sem enviar o recibo:</p>
+<pre><code>Task exception was never retrieved
+future: &lt;Task finished name='Task-7' coro=&lt;enviar_recibo() done&gt; exception=ConnectionError('smtp')&gt;</code></pre>
+<p>Ninguém aguardou a task, então ninguém viu o erro; ele só foi impresso quando o objeto foi descartado.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Coroutine.</strong> O resultado de chamar uma função <code>async def</code>: uma receita escrita, sem prato. Nada executa até alguém aguardá-la ou entregá-la ao loop.</p>
+<p><strong>Task.</strong> A coroutine entregue ao event loop. É o pedido passado à cozinha: a partir daí ele anda sozinho.</p>
+<p><strong>Ownership.</strong> Saber quem cria, limita, aguarda, cancela e observa o erro de um trabalho. É o dono do cachorro: se ele foge, a responsabilidade é de alguém.</p>
+
+<h4>Tentativas</h4>
+<p>Primeira: <code>asyncio.create_task(enviar_recibo())</code> e esquecer. A task pode terminar com exceção não observada ou continuar depois que o pedido morreu, e a documentação avisa que o loop guarda só referência fraca às tasks. Segunda: guardá-las numa lista global. Resolve a coleta, mas ninguém aguarda a lista e os erros seguem silenciosos. A certa é um escopo: <code>asyncio.TaskGroup</code>, em que as tasks filhas pertencem ao bloco, são aguardadas e têm política de falha conjunta.</p>
 <pre><code>async with asyncio.TaskGroup() as group:
     group.create_task(consume(), name="bounded-batch-consumer")
     # produtor admite itens; o grupo só sai quando a consumidora termina</code></pre>
-<p><code>TaskGroup</code> organiza o ciclo de vida das tasks; a fila transporta e limita dados. São responsabilidades distintas: quem cria, limita, aguarda, cancela e observa o trabalho? O laboratório torna essa separação visível no batch local.</p>
+<figure><svg viewBox="0 0 640 110" role="img" aria-label="Tasks vivem dentro do escopo do TaskGroup"><title>Todas as tasks terminam dentro do bloco</title>
+<rect class="s-soft" x="20" y="10" width="420" height="90" rx="10"/><text x="36" y="30" font-size="12">async with TaskGroup()</text>
+<rect class="s-box" x="50" y="44" width="150" height="40" rx="8"/><text x="125" y="69" text-anchor="middle" font-size="12">produtor</text>
+<rect class="s-box" x="250" y="44" width="150" height="40" rx="8"/><text x="325" y="69" text-anchor="middle" font-size="12">consumidora</text>
+<path class="s-line" d="M440 55L500 55" fill="none" stroke-width="1.6"/>
+<text x="570" y="52" text-anchor="middle" font-size="12">só depois do bloco</text><text x="570" y="70" text-anchor="middle" font-size="12">o pedido segue</text></svg>
+<figcaption>Nenhuma task sobrevive ao bloco: o fim do <code>async with</code> espera todas.</figcaption></figure>
+
+<h4>Teoria a fundo</h4>
+<p>Ao sair do <code>async with</code>, o grupo aguarda todas as tasks. Se uma falha, as demais são canceladas e as exceções saem juntas num <code>ExceptionGroup</code>, tratado com <code>except*</code> (PEP 654). Esse desenho, o tempo de vida de cada task contido no bloco que a criou, é a concorrência estruturada. <code>TaskGroup</code> organiza o ciclo de vida das tasks; a fila transporta e limita dados. São responsabilidades distintas, e o laboratório as separa no batch local.</p>
+
+<h4>Quando não usar</h4>
+<p>Para uma única coroutine basta <code>await</code>. Trabalho que deve sobreviver ao pedido (um recibo que precisa sair mesmo se o cliente cair) pede dono de outro escopo, como um worker ou fila durável, nunca uma task solta.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Mostre, em dois exemplos de 10 linhas em Python 3.14, a diferença entre
+asyncio.create_task sem referência e asyncio.TaskGroup quando uma task lança
+exceção. Diga o que o chamador observa em cada caso.</code></pre>
+<p><strong>Como conferir:</strong> o exemplo com <code>TaskGroup</code> deve mostrar <code>ExceptionGroup</code> e cancelamento das irmãs. Rode os dois.</p>
+<pre><code>Vou colar uma função async minha. Liste cada task que ela cria e diga quem a
+aguarda, cancela e vê o erro. Aponte as sem dono. [cole a função]</code></pre>
+<p><strong>Como conferir:</strong> a lista precisa bater com o seu código. Armadilha: a IA inventar tasks que não existem.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Toda task precisa de alguém que a aguarde e observe o erro.</li>
+<li><code>TaskGroup</code> contém o tempo de vida e a falha conjunta; a fila é outra responsabilidade.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Coroutine</td><td>Retorno de <code>async def</code>, ainda não executado</td><td>Termos</td></tr>
+<tr><td>Task</td><td>Coroutine agendada no event loop</td><td>Tentativas</td></tr>
+<tr><td>Ownership</td><td>Quem cria, aguarda, cancela e observa</td><td>Teoria a fundo</td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Qual o risco de <code>asyncio.create_task(f())</code> sem guardar nem aguardar o resultado?
+<details><summary>Resposta</summary><p>A exceção passa sem ser observada, a task pode ser coletada antes de terminar e pode continuar depois que o pedido acabou. A correção é dar um dono: um <code>TaskGroup</code>, ou um worker com ciclo de vida próprio quando o trabalho deve sobreviver ao pedido.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>PEP 654 (<code>ExceptionGroup</code>) e documentação do Python 3.14, "Coroutines and Tasks". <em>PEP 654 aberta em peps.python.org em 20/12/2026; a documentação do asyncio segue com verificação pendente.</em></p>
+
 <h3 id="sec-6-2-backpressure-recusar-e-melhor-que-crescer-sem-limite">6.2 Backpressure: recusar é melhor que crescer sem limite <a class="section-link" href="#sec-6-2-backpressure-recusar-e-melhor-que-crescer-sem-limite" aria-label="Link para esta seção">#</a></h3>
-<p>Uma fila bounded limita itens aguardando. Quando a consumidora está saturada, o produtor espera até o timeout de admissão; se a espera expira, o batch registra rejeição explícita. Isso transforma overload em sinal observável em vez de consumo ilimitado de memória e latência crescente.</p>
+
+<h4>A história</h4>
+<p>O processo de importação era encerrado pelo sistema por falta de memória a cada 40 minutos, sempre sob pico. A fila entre quem lê o arquivo e quem grava no banco não tinha limite: a leitura produzia 5 itens por tick e a gravação consumia 3. A diferença de 2 por tick virava memória. Faltava dizer o que fazer quando o consumo não acompanha.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Fila (queue) bounded.</strong> Área de espera entre quem produz e quem consome, com capacidade máxima. É a padaria que só deixa 10 pessoas entrarem e manda o resto voltar depois.</p>
+<p><strong>Backpressure.</strong> Sinal do consumidor lento que faz o produtor desacelerar ou desistir. É um funil: o gargalo estreito decide o ritmo de quem vem atrás.</p>
+<p><strong>Timeout de admissão e rejeição (shed).</strong> O primeiro é o tempo máximo que o produtor espera por vaga; a segunda é a recusa deliberada de carga, registrada como contagem.</p>
+<p><strong>Vazão (throughput).</strong> Itens concluídos por unidade de tempo; não se confunde com a capacidade da fila.</p>
+
+<h4>Tentativas</h4>
+<p>Primeira: fila sem limite, "para não perder nada". Enquanto a chegada supera o consumo, a espera só cresce, e memória e latência sobem sem teto (o simulador abaixo mostra isso com capacidade 0). Segunda: limitar e descartar em silêncio. Protege a memória, mas apaga o sinal: ninguém sabe que houve perda. A certa limita, espera um prazo e rejeita explicitamente. Uma fila bounded limita itens aguardando; com a consumidora saturada, o produtor espera até o timeout de admissão e, se ele expira, o batch registra rejeição explícita. Overload vira sinal observável em vez de consumo ilimitado de memória e latência crescente.</p>
 <pre><code>queue: asyncio.Queue[int | None] = asyncio.Queue(maxsize=capacity)
 try:
     await asyncio.wait_for(queue.put(item), timeout=admission_timeout)
 except TimeoutError:
     rejected += 1</code></pre>
-<p>Capacidade não é throughput. Uma fila de tamanho um pode proteger memória e ainda entregar taxa insuficiente; uma fila grande pode absorver burst e ainda esconder indisponibilidade. O laboratório registra profundidade máxima e rejeições, mas não fixa threshold universal. Produção precisa ligar esses sinais a SLO, budget, recurso externo e política de shed/queue/retry.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Fila limitada com rejeição"><title>Produtor, fila de capacidade fixa, consumidora e rejeição</title>
+<rect class="s-box" x="20" y="45" width="110" height="44" rx="8"/><text x="75" y="72" text-anchor="middle" font-size="12">produtor</text>
+<rect class="s-soft" x="230" y="45" width="180" height="44" rx="8"/><text x="320" y="72" text-anchor="middle" font-size="12">fila (maxsize = N)</text>
+<rect class="s-box" x="510" y="45" width="110" height="44" rx="8"/><text x="565" y="72" text-anchor="middle" font-size="12">consumidora</text>
+<path class="s-line" d="M130 67L230 67M410 67L510 67" fill="none" stroke-width="1.6"/>
+<text x="180" y="60" text-anchor="middle" font-size="11">put</text><text x="460" y="60" text-anchor="middle" font-size="11">get</text>
+<path class="s-line" d="M75 89L75 125L230 125" fill="none" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="260" y="129" font-size="12">timeout de admissão: rejected += 1</text></svg>
+<figcaption>Com a fila cheia, o produtor espera até o prazo e depois recusa, deixando rastro.</figcaption></figure>
+
+<h4>Teoria a fundo</h4>
+<p>Com <code>maxsize</code> positivo, <code>put</code> suspende o produtor quando a fila está cheia e <code>get</code> abre vaga; com <code>maxsize</code> zero ou negativo a fila é ilimitada. Com chegada A e consumo S por tick, a profundidade cresce A menos S por tick até o limite; depois o excesso espera, e o que passa do timeout é rejeitado.</p>
+<p>Capacidade não é throughput. Uma fila de tamanho um pode proteger memória e ainda entregar taxa insuficiente; uma fila grande pode absorver burst (pico curto) e ainda esconder indisponibilidade. O laboratório registra profundidade máxima e rejeições, mas não fixa threshold universal. Produção liga esses sinais a SLO (meta mensurável de serviço, vista na aula 10), budget, recurso externo e política de shed, fila ou retry.</p>
 <div class="ix"><span class="ix-title">Simulador: backpressure com fila limitada</span>
 <p>Produtor gera itens por tick; a consumidora processa uma taxa fixa. Compare fila ilimitada (capacidade 0) com fila limitada e timeout de admissão.</p>
 <div class="ix-row"><label>Chegada (itens/tick) <input type="number" id="m02a-bp-a" value="5" min="1" max="20"></label>
@@ -52,22 +204,166 @@ except TimeoutError:
   [ia, is, ic, it].forEach(function (e) { e.addEventListener('input', run); }); run();
 });</script>
 
+<h4>Quando não usar</h4>
+<p>Quando perder um item é inaceitável e o produtor não pode esperar (um pagamento recebido), recusar não basta: o item precisa de fila durável ou de devolução de erro ao cliente. Fila limitada em memória também não sobrevive a reinício.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique backpressure em 8 linhas usando uma analogia que não seja fila de
+supermercado. Depois escreva 15 linhas de Python com asyncio.Queue(maxsize=3),
+um produtor rápido e um consumidor lento, e mostre onde o produtor espera.</code></pre>
+<p><strong>Como conferir:</strong> rode o código: o produtor deve parar no <code>put</code> quando a fila enche. Armadilha: exemplo com <code>Queue()</code> sem <code>maxsize</code>.</p>
+<pre><code>Escolha valores de chegada, consumo, capacidade e timeout, preveja sem executar
+quantos itens serão rejeitados em 60 ticks e explique o raciocínio. Eu vou
+digitar os mesmos valores no simulador e comparar com sua previsão.</code></pre>
+<p><strong>Como conferir:</strong> compare no simulador. A previsão deve usar a diferença entre chegada e consumo; divergência grande indica raciocínio errado, não erro do simulador.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Fila sem limite troca falha visível por memória e latência crescentes.</li>
+<li>Fila bounded com timeout de admissão transforma overload em rejeição contada.</li>
+<li>Capacidade de fila não é vazão: meça profundidade e rejeições.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Backpressure</td><td>Consumidor lento faz o produtor desacelerar ou desistir</td><td>Tentativa 3</td></tr>
+<tr><td>Timeout de admissão</td><td>Prazo para conseguir vaga na fila</td><td><code>wait_for(queue.put(...))</code></td></tr>
+<tr><td>Shed</td><td>Rejeição deliberada de carga</td><td>Contador <code>rejected</code></td></tr>
+<tr><td>Burst</td><td>Pico curto de chegada</td><td>Teoria a fundo</td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>A consumidora saturou e a fila cresce. Por que não deixar a fila ilimitada?
+<details><summary>Resposta</summary><p>Porque o excesso vira memória e latência sem teto, e a falha aparece tarde e longe da causa. Uma fila com capacidade, timeout de admissão e rejeição explícita deixa o overload observável. A capacidade e a política (rejeitar, enfileirar, retentar) vêm do SLO e do recurso externo, não de um número universal.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação do Python 3.14, "Queues" (<code>asyncio.Queue</code>, <code>maxsize</code>, <code>put</code>). <em>Fonte oficial; não aberta nesta sessão, verificação pendente.</em></p>
+
 <h3 id="sec-6-3-cancelamento-timeout-e-cleanup">6.3 Cancelamento, timeout e cleanup <a class="section-link" href="#sec-6-3-cancelamento-timeout-e-cleanup" aria-label="Link para esta seção">#</a></h3>
-<p>Cancelamento é sinal de controle, não exceção a ser engolida. O consumidor usa <code>finally</code> para liberar estado e o teste cancela o batch de fora, confirmando que cleanup ocorreu e <code>CancelledError</code> alcançou o chamador. <code>asyncio.timeout</code> delimita o await do advisor local; se ele expira, o operation recebe cancelamento e o <code>finally</code> confirma que não ficou task órfã.</p>
+
+<h4>A história</h4>
+<p>Comentário numa revisão de pull request: "esse <code>except BaseException: log.warning(...)</code> no consumidor trava o desligamento; cancelar a task não termina nada". A autora responde: "era para o job nunca morrer". O revisor insiste: cancelar é um pedido de parada, e quem o engole mantém a task viva contra a vontade do sistema.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Cancelamento.</strong> Pedido de parada feito de fora. É o aviso "desmarque a mesa": quem recebe precisa liberar o que reservou.</p>
+<p><strong><code>CancelledError</code>.</strong> A exceção entregue no <code>await</code> ao cancelar. Desde o Python 3.8 herda de <code>BaseException</code>, para não ser pega por um <code>except Exception</code> comum.</p>
+<p><strong>Timeout e cleanup.</strong> Timeout é o prazo máximo; ao vencer, o trecho aguardado é cancelado. Cleanup é liberar o que a task mantinha (conexão, lock, contador), no <code>finally</code>.</p>
+
+<h4>Tentativas</h4>
+<p>Primeira: engolir a exceção e seguir.</p>
+<pre><code>try:
+    await processar(item)
+except BaseException:   # engole CancelledError
+    log.warning("falhou")</code></pre>
+<p>O cancelamento passa por sucesso e o desligamento trava. Segunda: sem prazo, uma chamada pendurada ocupa a task para sempre; com prazo mas sem <code>finally</code>, o estado fica a meio caminho. A certa trata o cancelamento como sinal de controle, não exceção a ser engolida. O consumidor usa <code>finally</code> para liberar estado e o teste cancela o batch de fora, confirmando que cleanup ocorreu e <code>CancelledError</code> alcançou o chamador. <code>asyncio.timeout</code> delimita o await do advisor local; se ele expira, o operation recebe cancelamento e o <code>finally</code> confirma que não ficou task órfã.</p>
 <pre><code>async def call_with_deadline(operation, *, seconds):
     async with asyncio.timeout(seconds):
         return await operation()</code></pre>
-<p>Timeout não desfaz efeito que já passou para API, banco ou thread. Quando esse efeito existe, o contrato precisa de idempotência, estado de operação e reconciliação. O teste B06 prova apenas ownership e cleanup da coroutine local.</p>
+<figure><svg viewBox="0 0 640 100" role="img" aria-label="Cancelamento percorre o finally e chega ao chamador"><title>Prazo vence, cancelamento entra, finally limpa, erro sobe</title>
+<rect class="s-box" x="20" y="28" width="110" height="44" rx="8"/><text x="75" y="55" text-anchor="middle" font-size="12">prazo vence</text>
+<rect class="s-box" x="190" y="28" width="130" height="44" rx="8"/><text x="255" y="55" text-anchor="middle" font-size="12">CancelledError</text>
+<rect class="s-soft" x="380" y="28" width="100" height="44" rx="8"/><text x="430" y="55" text-anchor="middle" font-size="12">finally</text>
+<rect class="s-box" x="530" y="28" width="90" height="44" rx="8"/><text x="575" y="55" text-anchor="middle" font-size="12">chamador</text>
+<path class="s-line" d="M130 50L190 50M320 50L380 50M480 50L530 50" fill="none" stroke-width="1.6"/></svg>
+<figcaption>O <code>finally</code> limpa e o cancelamento segue até quem pediu.</figcaption></figure>
+
+<h4>Teoria a fundo</h4>
+<p><code>task.cancel()</code> não interrompe uma linha no meio: agenda a <code>CancelledError</code> para o próximo <code>await</code> da task, então um laço sem <code>await</code> não é cancelável. <code>asyncio.timeout</code> usa o mesmo mecanismo e converte o cancelamento em <code>TimeoutError</code> ao sair do bloco; quem engole <code>CancelledError</code> dentro dele quebra o prazo.</p>
+<p>Cancelar o <code>await</code> de uma chamada em thread (<code>to_thread</code>) não mata a função, que termina por conta própria. E timeout não desfaz efeito que já passou para API, banco ou thread: o contrato precisa de idempotência (aula 5 deste módulo), estado de operação e reconciliação. O teste B06 prova apenas ownership e cleanup da coroutine local.</p>
+
+<h4>Quando não usar</h4>
+<p>Cancelar não substitui desligamento ordenado quando há dados em trânsito a concluir: o consumidor drena a fila antes de parar. E timeout curto em escrita sem idempotência convida o retry a duplicar o efeito.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Escreva, em 20 linhas de Python 3.14, um consumidor asyncio com try/finally e
+um teste que o cancela de fora, provando que o cleanup rodou e que
+CancelledError chegou ao chamador.</code></pre>
+<p><strong>Como conferir:</strong> rode o teste. Armadilha: usar <code>except Exception</code> achando que captura o cancelamento (não captura).</p>
+<pre><code>Critique este trecho: onde o CancelledError é engolido e o que quebra
+(desligamento, timeout, task vazada)? Dê a correção mínima. [cole o trecho]</code></pre>
+<p><strong>Como conferir:</strong> a correção deve limpar no <code>finally</code> e relançar, nunca suprimir.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Cancelamento é sinal de controle: limpe no <code>finally</code> e propague.</li>
+<li>Timeout não desfaz efeito externo: idempotência e reconciliação.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Cancelamento</td><td>Pedido externo de parada</td><td>Teoria a fundo</td></tr>
+<tr><td><code>CancelledError</code></td><td>Exceção entregue no <code>await</code> ao cancelar</td><td>Tentativas</td></tr>
+<tr><td>Cleanup</td><td>Liberação de estado no <code>finally</code></td><td>Consumidor</td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que não se deve engolir <code>CancelledError</code>?
+<details><summary>Resposta</summary><p>É o canal pelo qual o sistema pede a parada e pelo qual <code>asyncio.timeout</code> faz o prazo valer. Engolir faz o cancelamento parecer sucesso, trava desligamentos e deixa task viva. Limpa-se no <code>finally</code> e relança-se.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação do Python 3.14, "Coroutines and Tasks" (cancelamento e <code>timeout</code>). <em>Fonte oficial; verificação pendente.</em></p>
+
 <h3 id="sec-6-4-diagnostico">6.4 Diagnóstico <a class="section-link" href="#sec-6-4-diagnostico" aria-label="Link para esta seção">#</a></h3>
+
+<h4>A história</h4>
+<p>O número que não fecha: o time subiu as tasks simultâneas de 50 para 200 e a vazão ficou em 100 itens por segundo. A latência, que era 0,5 s, passou a 2 s. Mais concorrência, o mesmo trabalho concluído, quatro vezes mais espera. Algum recurso estava no limite e as tasks extras só entraram na fila dele.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Gargalo.</strong> O recurso que limita a vazão de todo o sistema, como o gargalo de uma garrafa. <strong>Latência</strong> é o tempo de um item do pedido à conclusão. <strong>Evidência</strong> é a medida que confirma ou derruba a hipótese: profundidade de fila, rejeições, estado de cleanup.</p>
+
+<h4>Tentativas</h4>
+<p>Primeira: aumentar a concorrência, que só ajuda quando o recurso tem folga. Segunda: aumentar o timeout, que esconde o sintoma e prolonga cada item preso. A certa liga sintoma, hipótese, evidência e correção.</p>
 <table><thead><tr><th>Sintoma</th><th>Hipótese</th><th>Evidência</th><th>Correção</th></tr></thead><tbody>
 <tr><td>memória cresce sob carga</td><td>fila sem limite ou produtor sem admissão</td><td>profundidade máxima e itens rejeitados</td><td>capacidade, timeout e política explícita</td></tr>
 <tr><td>timeout retorna, mas trabalho continua</td><td>operação escapou do escopo ou bloqueia fora do loop</td><td>task ownership e <code>finally</code></td><td>manter task no grupo; adaptar I/O bloqueante</td></tr>
 <tr><td>cancelamento vira sucesso</td><td><code>CancelledError</code> foi engolido</td><td>teste externo e estado de cleanup</td><td>limpar e propagar cancelamento</td></tr>
 <tr><td>mais tasks pioram latência</td><td>recurso downstream é gargalo</td><td>fila, rejeição e limite do recurso</td><td>reduzir admissão ou aumentar capacidade comprovada</td></tr>
 </tbody></table>
-<div class="box ok"><span class="lbl">Síntese do B06</span><ul><li>Runtime é escolha de workload e recurso, não identidade do projeto.</li><li>TaskGroup dá ownership; fila bounded dá limite de admissão.</li><li>Overload precisa de resultado explícito.</li><li>Timeout e cancelamento exigem cleanup, não promessa de desfazer o mundo externo.</li></ul></div>
+
+<h4>Teoria a fundo</h4>
+<p>A lei de Little relaciona a média de itens em andamento L, a vazão λ e a latência W: L = λ × W. No caso da história, 50 itens em andamento com vazão de 100 por segundo dão 0,5 s; 200 itens dão 2 s. Com a vazão travada pelo gargalo, aumentar L só aumenta W. Ela vale para qualquer sistema estável, sem depender de <code>asyncio</code>.</p>
+
+<h4>Quando não usar</h4>
+<p>A tabela cobre as falhas desta aula. Um sintoma fora dela, como perda de itens após reinício, pede outra hipótese.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Invente 3 logs curtos de um batch asyncio, cada um com uma causa diferente
+da tabela (fila sem limite, CancelledError engolido, gargalo downstream).
+Não diga a causa: eu diagnostico e depois você corrige minha hipótese.</code></pre>
+<p><strong>Como conferir:</strong> cada log precisa trazer um sinal mensurável. Armadilha: causa que só se vê lendo código que ele não mostrou.</p>
+<pre><code>Explique a lei de Little (L = λ × W) com os números 50, 200 e 100 itens por
+segundo e diga o que ela prevê para a latência se o gargalo não mudar.</code></pre>
+<p><strong>Como conferir:</strong> a resposta deve dar 0,5 s e 2 s. Refaça a conta.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Todo sintoma pede uma medida antes da correção.</li>
+<li>Contra um gargalo, concorrência extra vira latência (L = λ × W).</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table><thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead><tbody>
+<tr><td>Gargalo</td><td>Recurso que limita a vazão</td><td>Tabela, linha 4</td></tr>
+<tr><td>Lei de Little</td><td>L = λ × W</td><td>Teoria a fundo</td></tr>
+</tbody></table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Você dobrou as tasks e a latência piorou. O que investiga?
+<details><summary>Resposta</summary><p>Se há um gargalo downstream: profundidade da fila, rejeições e o limite do recurso. Com vazão travada, pela lei de Little a latência cresce junto com os itens em andamento. A correção é reduzir a admissão ou elevar a capacidade comprovada do recurso.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>J. D. C. Little, "A Proof for the Queuing Formula: L = λW", Operations Research, 1961. <em>Artigo original; não aberto nesta sessão, verificação pendente.</em></p>
+
+<div class="box ok"><span class="lbl">Síntese da aula 6</span><ul><li>Runtime é escolha de workload e recurso, não identidade do projeto.</li><li>TaskGroup dá ownership; fila bounded dá limite de admissão.</li><li>Overload precisa de resultado explícito.</li><li>Timeout e cancelamento exigem cleanup, não promessa de desfazer o mundo externo.</li></ul></div>
 <div class="quiz" data-answer="c"><span class="ix-title">Teste rápido</span>
 <p class="q">A consumidora está saturada e a fila de entrada cresce sem limite "para não perder nada". Qual é o desenho mais saudável?</p>
 <ol><li data-opt="a">Fila ilimitada, porque memória é barata.</li><li data-opt="b">Descartar silenciosamente o que não couber.</li><li data-opt="c">Fila com capacidade, timeout de admissão e rejeição explícita: overload vira sinal observável em vez de memória e latência crescendo sem teto.</li><li data-opt="d">Criar uma task nova por item, sem dono.</li></ol>
 <div class="explain">Recusar é melhor que crescer sem limite. Mas atenção: capacidade da fila não é throughput; uma fila pequena protege memória e ainda pode entregar taxa insuficiente. Use o simulador de backpressure acima e ligue profundidade e rejeições a SLO.</div>
 </div>
+

@@ -1,9 +1,57 @@
 <h2 id="b10">Aula 10 · Observabilidade, confiabilidade e incidentes</h2>
-<p>Do B09 para cá, o sistema já nega abuso na fronteira — mas ainda é mudo quando algo degrada. Teste de segurança pergunta “o ataque foi negado”; observabilidade pergunta “quando a decisão atrasa, erra ou trava, conseguimos reconstruir o caminho sem expor segredo e decidir o que fazer”. Esta aula ensina a correlacionar logs, métricas e traces pelo mesmo identificador, a transformar SLI e SLO em decisão operacional via error budget, a projetar diagnósticos sem cardinalidade explosiva nem dado sensível e a exercitar runbook e postmortem sem culpa. A forma executável fica no recorte B10-L do roteiro final; aqui ficam decisão, mecanismo, limite e contrato.</p>
-<div class="box"><span class="lbl">Contraste-guia</span><p>“Mais logs resolvem incidente” e “SLO alto prova qualidade” são frases que parecem decisão e são apenas metade dela. Log sem correlação vira pilha ilegível; SLO sem consequência declarada vira cartaz. O bloco troca cada frase por mecanismo testável: trace que liga request, advisory, decision e evento pelo mesmo correlation ID; SLI calculado de amostras que consome budget e dispara decisão; diagnóstico sanitizado com cardinalidade limitada; e runbook exercitado que termina em postmortem sem culpa.</p></div>
+
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 10 do
+módulo M02A ("Observabilidade, confiabilidade e incidentes"): correlação de log,
+métrica e trace por correlation ID, SLI, SLO e error budget como decisão, cardinalidade
+e dado sensível em diagnóstico, runbook exercitado e postmortem sem culpa.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar (assuma que já vi
+design de código no S01 e SQL no F05); (2) explique um tópico por vez, com um exemplo
+curto em Python; (3) depois de cada tópico, me dê um cenário (um trecho de log, uma
+métrica, um alerta) para eu diagnosticar ANTES de mostrar a resposta; (4) se eu errar,
+dê uma pista, não a resposta; (5) sempre pergunte qual número eu usaria e de onde ele
+vem, porque número sem amostra é cartaz; (6) ao fim, faça 5 perguntas de entrevista e
+corrija com rubrica; (7) nunca invente fonte, versão ou saída de comando: se não
+souber, diga. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para depois de cada cenário e espera a sua resposta. Se ele aceitar "SLO de 99,9%" sem perguntar a janela, a fonte das amostras e o que acontece quando o budget acaba, repita a regra 5.</p>
+</div>
+
+<p>Da aula 9 para cá, o sistema já nega abuso na fronteira, mas continua mudo quando algo degrada. Um teste de segurança pergunta "o ataque foi negado?". Observabilidade pergunta outra coisa: quando uma decisão atrasa, erra ou trava, dá para reconstruir o caminho sem expor segredo e decidir o que fazer? Esta aula ensina a correlacionar logs, métricas e traces pelo mesmo identificador, a transformar SLI e SLO em decisão operacional por meio do error budget, a projetar diagnósticos sem cardinalidade explosiva nem dado sensível e a exercitar runbook e postmortem sem culpa. A forma executável fica no recorte B10-L do roteiro final; aqui ficam decisão, mecanismo, limite e contrato.</p>
+<div class="box"><span class="lbl">Contraste-guia</span><p>"Mais logs resolvem incidente" e "SLO alto prova qualidade" parecem decisões e são só metade de uma. Log sem correlação vira pilha ilegível; SLO sem consequência declarada vira cartaz. A aula troca cada frase por um mecanismo testável: trace que liga request, advisory, decision e evento pelo mesmo correlation ID; SLI calculado de amostras que consome budget e dispara decisão; diagnóstico sanitizado com cardinalidade limitada; e runbook exercitado que termina em postmortem sem culpa.</p></div>
+
 <h3 id="sec-10-1-correlacao-por-ids-request-advisory-decision-evento">10.1 Correlação por IDs: request, advisory, decision e evento <a class="section-link" href="#sec-10-1-correlacao-por-ids-request-advisory-decision-evento" aria-label="Link para esta seção">#</a></h3>
-<p>Correlacionar é responder “estes quatro rastros falam do mesmo trabalho?” sem ler conteúdo sensível. Cada avaliação do <code>work-intake</code> recebe um <strong>correlation ID</strong> opaco gerado na entrada e um <strong>tenant</strong> validado no domínio; os quatro elos — request, advisory, decision e evento publicado — carregam o par. Log carrega detalhe com retenção, métrica carrega contagem com labels limitados e trace carrega causalidade entre spans; o que os une é o identificador, não o texto da intenção. Sem esse par, quatro emissões corretas continuam sendo quatro histórias soltas.</p>
-<p class="small">Trecho conceitual — elos com o mesmo correlation ID (forma executável no recorte B10-L, em <code>application/slo.py</code> com o trace do fluxo):</p>
+
+<h4>A história</h4>
+<p>Um teste de integração do <code>work-intake</code> falhou de vez em quando, e a única pista era este trecho de log, com dois pedidos que chegaram quase juntos:</p>
+<pre><code>t+412ms  request   recebido   intencao="renovar acesso do time de dados"
+t+418ms  request   recebido   intencao="liberar bucket de relatórios"
+t+455ms  advisory  parecer    revisar
+t+461ms  advisory  parecer    aprovar
+t+470ms  decision  resultado  revisão humana
+t+472ms  decision  resultado  aprovado</code></pre>
+<p>Qual parecer pertence a qual pedido? Quem lê pelo horário supõe que a ordem se repete (o primeiro pedido, o primeiro parecer, a primeira decisão). Quem lê pelo conteúdo não tem como saber: o parecer não repete a intenção. As duas leituras dão respostas diferentes, e nenhuma é verificável.</p>
+<p>O log está correto linha a linha. O que falta é o fio que passa pelas seis linhas e diz quais pertencem ao mesmo trabalho.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Sinal.</strong> Tudo que o sistema emite sobre si mesmo para quem o opera. Funciona como o painel e a caixa-preta de um avião: o piloto não vê o motor, só os sinais dele.</p>
+<p><strong>Log.</strong> O registro do que aconteceu num passo, com detalhe. É o diário de bordo: bom para ler uma ocorrência, ruim para contar milhares.</p>
+<p><strong>Métrica.</strong> Um número agregado ao longo do tempo, como uma contagem de decisões ou o tempo de resposta. É o hodômetro: diz quanto, não diz quem.</p>
+<p><strong>Trace e span.</strong> O trace é o caminho de um trabalho por vários passos; cada passo é um span, com início, fim e o passo que o causou. É o rastreio de uma encomenda: cada parada aparece em ordem, ligada à anterior.</p>
+<p><strong>Elo.</strong> Cada um dos quatro passos do <code>work-intake</code> que esta aula acompanha: <em>request</em> (o pedido que chega), <em>advisory</em> (o parecer do advisor, o componente que sugere, visto na aula 1), <em>decision</em> (o resultado da política, a regra determinística que decide) e <em>evento</em> (o aviso publicado no fim).</p>
+<p><strong>Correlation ID.</strong> Um identificador gerado na entrada e carregado por todos os elos. É a etiqueta de bagagem do aeroporto: o balcão, a esteira e o avião leem a mesma etiqueta e, por isso, sabem que é a mesma mala. Ele é <strong>opaco</strong>, isto é, não carrega significado nem dado do pedido; só serve para comparar igualdade.</p>
+<p><strong>Tenant.</strong> O cliente ou organização cujos dados ficam isolados dos demais (visto na aula 5). Aqui ele é <strong>validado no domínio</strong>: vem do contexto autenticado, nunca do texto do pedido.</p>
+
+<h4>Tentativa 1: juntar por horário ou por texto</h4>
+<p>A primeira ideia é reconstruir a história depois: ordenar as linhas por tempo e agrupar as que "parecem" iguais. Quebra assim que dois trabalhos se sobrepõem, como no log acima, porque 6 ms de diferença não separam nada. A correção natural, pôr a intenção em cada linha para facilitar a busca, copia texto livre do usuário para todo o diagnóstico.</p>
+
+<h4>Tentativa 2: cada elo gera o seu identificador</h4>
+<p>Cada passo recebe um ID próprio e o grava no log. As linhas ficam rastreáveis dentro de cada elo, mas nenhum ID aparece em dois elos. Quatro emissões corretas continuam sendo quatro histórias soltas.</p>
+
+<h4>Tentativa 3: um par opaco, gerado na entrada e propagado</h4>
+<p>O ID nasce uma vez, na entrada, e o par (correlation ID, tenant) acompanha o trabalho até o último elo. É isso que o contrato do lab expressa:</p>
+<p class="small">Trecho conceitual: elos com o mesmo correlation ID (forma executável no recorte B10-L, em <code>application/slo.py</code> com o trace do fluxo):</p>
 <pre><code>def elos_da_avaliacao(correlation_id, tenant):
     # os quatro elos carregam o mesmo par; o conteúdo
     # sensível fica fora do span e da métrica
@@ -13,15 +61,101 @@
         ("decision", correlation_id, tenant),
         ("evento", correlation_id, tenant),
     ]</code></pre>
+<figure><svg viewBox="0 0 640 210" role="img" aria-label="Quatro elos com o mesmo par correlation ID e tenant, ligados a log, trace e métrica"><title>Os quatro elos carregam o mesmo par; cada sinal usa o par de um jeito</title>
+<rect class="s-box" x="20" y="20" width="120" height="40" rx="8"/><text x="80" y="45" text-anchor="middle" font-size="13">request</text>
+<rect class="s-box" x="180" y="20" width="120" height="40" rx="8"/><text x="240" y="45" text-anchor="middle" font-size="13">advisory</text>
+<rect class="s-box" x="340" y="20" width="120" height="40" rx="8"/><text x="400" y="45" text-anchor="middle" font-size="13">decision</text>
+<rect class="s-box" x="500" y="20" width="120" height="40" rx="8"/><text x="560" y="45" text-anchor="middle" font-size="13">evento</text>
+<path class="s-line" d="M140 40L180 40M300 40L340 40M460 40L500 40" fill="none" stroke-width="1.6"/>
+<rect class="s-soft" x="20" y="72" width="600" height="28" rx="8"/><text x="320" y="91" text-anchor="middle" font-size="12">mesmo par em todos os elos: correlation_id + tenant</text>
+<rect class="s-box" x="20" y="130" width="180" height="60" rx="8"/><text x="110" y="152" text-anchor="middle" font-size="13">log</text><text x="110" y="173" text-anchor="middle" font-size="11">detalhe, com o par no campo</text>
+<rect class="s-box" x="230" y="130" width="180" height="60" rx="8"/><text x="320" y="152" text-anchor="middle" font-size="13">trace</text><text x="320" y="173" text-anchor="middle" font-size="11">ordem e causa, com trace_id</text>
+<rect class="s-box" x="440" y="130" width="180" height="60" rx="8"/><text x="530" y="152" text-anchor="middle" font-size="13">métrica</text><text x="530" y="173" text-anchor="middle" font-size="11" class="s-accent" stroke="none">sem o par: só contagem</text>
+<path class="s-line" d="M110 100L110 130M320 100L320 130" fill="none" stroke-width="1.6"/></svg>
+<figcaption>Log e trace carregam o par para ligar os elos; a métrica só conta, e o motivo está no tópico 10.3.</figcaption></figure>
+
+<h4>Teoria a fundo: o que cada sinal responde e o que os une</h4>
 <table><thead><tr><th>Sinal</th><th>Pergunta que responde</th><th>Onde o ID mora</th></tr></thead><tbody>
 <tr><td>log</td><td>o que aconteceu neste passo, com causa preservada dentro</td><td>campo estruturado com retenção declarada</td></tr>
 <tr><td>métrica</td><td>quantos e quão lentos, sem identificar quem</td><td>fora de nomes e labels; só contadores e histogramas</td></tr>
 <tr><td>trace</td><td>qual passo causou qual, de ponta a ponta</td><td>span com <code>trace_id</code> propagado entre os quatro elos</td></tr>
 </tbody></table>
-<div class="box warn"><span class="lbl">Falha típica</span><p>O trace que mais mente é o que liga por timestamp ou por texto livre: dois trabalhos próximos no tempo viram um só, e o diagnóstico passa a expor intenção para “facilitar a busca”. Se a junção não usa correlation ID opaco mais tenant validado, a reconstrução é palpite — e o palpite cobra privacidade.</p></div>
+<p>O que une os três é o identificador, não o texto da intenção. Por isso o ID precisa ser <strong>opaco</strong>: um valor gerado ao acaso, sem derivar do conteúdo. Se ele fosse, por exemplo, um resumo do texto do pedido, qualquer um que pudesse ler o log ganharia uma pista sobre a intenção.</p>
+<p>O <code>trace_id</code> e o correlation ID têm papéis diferentes. O primeiro é do mecanismo de trace e liga spans; o segundo é do negócio e aparece também em logs e no evento publicado. No lab, cada <code>Span</code> carrega os dois, mais o tenant, e a função <code>trace_completo</code> só aceita o trace se os quatro elos estiverem na ordem esperada e compartilharem os três valores.</p>
+<p>"Propagar" tem um custo concreto. Dentro de um processo Python com <code>asyncio</code>, o par costuma ir numa variável de contexto (<code>contextvars</code>), porque um parâmetro repassado à mão se perde na primeira função que esquece de passá-lo. Entre processos, ele viaja num cabeçalho HTTP ou num campo da mensagem. A recomendação W3C Trace Context define, para esse fim, o cabeçalho <code>traceparent</code>, que leva o identificador do trace e o do span pai.</p>
+<p>Há limites. Um trace pode ser amostrado e descartado em parte, então a ausência de um trace não prova que o trabalho não aconteceu. E o lab não usa um SDK de OpenTelemetry: o trace do recorte é local e didático, sem alegar conformidade com a especificação.</p>
+<div class="box warn"><span class="lbl">Falha típica</span><p>O trace que mais mente é o que liga por timestamp ou por texto livre: dois trabalhos próximos no tempo viram um só, e o diagnóstico passa a expor intenção para "facilitar a busca". Se a junção não usa correlation ID opaco mais tenant validado, a reconstrução é palpite, e o palpite cobra privacidade.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Um script de um passo só, que roda e termina, não precisa de correlation ID: o log inteiro já é um único trabalho. O ganho aparece quando há mais de um elo ou mais de um trabalho ao mesmo tempo. Também não use o ID como atalho para métrica: "buscar pelo ID na métrica" é exatamente o erro que o tópico 10.3 desfaz.</p>
+
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de IA ou chat, um por vez.</p>
+<pre><code>Gere um trecho de log com 12 linhas de 3 pedidos concorrentes passando por quatro
+etapas (request, advisory, decision, evento), SEM correlation ID e com horários
+próximos. Não diga a resposta. Eu vou tentar agrupar as linhas e você me mostra onde
+a junção por horário erra.</code></pre>
+<p><strong>Como conferir:</strong> o caso bom tem pelo menos um par de linhas cuja ordem por horário engana. Depois, peça o mesmo log com o ID e confirme que a junção passa a ser única. Armadilha comum: a IA gerar logs tão ordenados que o agrupamento por horário acerta e o exemplo não ensina nada.</p>
+<pre><code>Vou colar uma função assíncrona que chama três etapas em sequência e emite um log em
+cada uma. Aponte os pontos em que o correlation ID pode se perder (tarefa criada com
+asyncio.create_task, thread, exceção) e diga como carregá-lo com contextvars.
+[cole a função]</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa cita a tarefa criada fora do fluxo e o caminho de exceção como pontos de perda, e mostra o valor sendo definido uma vez na entrada. Desconfie de uma solução que passa o ID por parâmetro em todas as funções sem avisar que isso depende de ninguém esquecer.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Log, métrica e trace respondem perguntas diferentes; o que os une é um identificador, não o texto.</li>
+<li>O correlation ID é opaco, nasce na entrada e acompanha os quatro elos junto com o tenant validado.</li>
+<li>Ligar por horário ou por texto é palpite e ainda expõe a intenção.</li>
+<li>A métrica fica de fora do par; o motivo é a cardinalidade, tema do tópico 10.3.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Correlation ID</td><td>Identificador opaco gerado na entrada e carregado por todos os elos</td><td>Logs, spans, evento</td></tr>
+<tr><td>Opaco</td><td>Sem significado nem dado do pedido; serve só para igualdade</td><td>Geração do ID</td></tr>
+<tr><td>Trace e span</td><td>Caminho de um trabalho e cada passo dele, com causalidade</td><td><code>construir_trace</code>, <code>trace_completo</code></td></tr>
+<tr><td>Elo</td><td>Um dos quatro passos: request, advisory, decision, evento</td><td><code>elos_da_avaliacao</code></td></tr>
+<tr><td>Tenant validado</td><td>Tenant que vem do contexto autenticado, não do texto do pedido</td><td>Par propagado</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você liga o log de um pedido ao trace e ao evento publicado sem expor o texto do pedido?
+<details><summary>Resposta</summary><p>Com um correlation ID opaco, gerado na entrada, e o tenant validado no domínio. Os dois vão num campo estruturado do log, em cada span e no evento. A junção usa só esse par; o texto da intenção nunca é usado para buscar nem aparece no span.</p></details></li>
+<li>Por que juntar log por timestamp não é uma solução aceitável?
+<details><summary>Resposta</summary><p>Porque dois trabalhos concorrentes têm horários que se intercalam, e a ordem de chegada de um passo não garante que ele pertença ao pedido anterior. A reconstrução vira palpite. Um identificador compartilhado transforma a pergunta em igualdade, que se verifica.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>W3C, "Trace Context" (recomendação): define o cabeçalho de propagação entre serviços. OpenTelemetry Specification: o vocabulário de logs, métricas e traces correlacionados por contexto. <em>Fontes oficiais; não reabertas nesta sessão (rede restrita), sem data de verificação. Revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
 <h3 id="sec-10-2-sli-slo-e-error-budget-como-decisao-operacional">10.2 SLI, SLO e error budget como decisão operacional <a class="section-link" href="#sec-10-2-sli-slo-e-error-budget-como-decisao-operacional" aria-label="Link para esta seção">#</a></h3>
-<p><strong>SLI</strong> é a medida observada — proporção de avaliações boas sobre o total de amostras do workload. <strong>SLO</strong> é o alvo declarado sobre o SLI — por exemplo, um patamar ilustrativo citado como exemplo variável. <strong>Error budget</strong> é a diferença tolerada — quanto pode falhar antes de a decisão operacional disparar. Sem SLI medido de amostras brutas persistidas, SLO é desejo; sem budget com consequência, SLO é cartaz; sem janela e fonte declaradas, SLI é número solto. A disciplina desta aula exige os três amarrados: amostras, cálculo e decisão.</p>
-<p class="small">Trecho conceitual — SLI e budget a partir de amostras (forma executável no recorte B10-L, em <code>application/slo.py</code>):</p>
+
+<h4>A história</h4>
+<p>Numa entrevista para uma vaga de plataforma, a pergunta parece simples.</p>
+<p>"Seu serviço tem SLO de 99,9% em 30 dias. Quantos minutos de falha ele aguenta?" A candidata responde: "Muito pouco, uns poucos minutos?" O entrevistador pede o número. Ela calcula: 0,1% de 30 × 24 × 60 = 43 200 minutos dá 43,2. Ele continua: "E quando passar disso, o que muda no seu time?" Ela responde: "A gente é avisado." "E depois do aviso?" Silêncio.</p>
+<p>A conta estava certa. O que faltava era a segunda metade: um número só vira meta de verdade quando amarrado a uma ação que muda a rotina de quem o recebe.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Amostra.</strong> Uma observação individual, aqui "esta avaliação foi boa ou ruim". Guardar as amostras brutas é como guardar os recibos em vez de só o total da fatura.</p>
+<p><strong>SLI (indicador de nível de serviço).</strong> A medida observada: a proporção de avaliações boas sobre o total de amostras do workload (o conjunto de trabalho que o serviço atende). É a nota que o serviço de fato tirou.</p>
+<p><strong>SLO (objetivo de nível de serviço).</strong> O alvo declarado sobre o SLI numa janela, por exemplo "pelo menos X% das avaliações boas em 30 dias". É a nota mínima combinada. A <strong>janela</strong> é o período sobre o qual se mede.</p>
+<p><strong>Error budget.</strong> A diferença tolerada entre 100% e o SLO: quanto pode falhar antes de a decisão operacional disparar. É o limite do cartão de crédito. Gastar dentro do limite é permitido; estourar tem consequência.</p>
+<p><strong>Burn rate.</strong> O ritmo de consumo do budget: o percentual de budget consumido dividido pelo percentual da janela já decorrido. Se você gastou 30% do limite com 40% do mês passado, o ritmo é 0,75. Acima de 1, o limite acaba antes do fim do mês.</p>
+
+<h4>Tentativa 1: o número no cartaz</h4>
+<p>"Nosso SLO é 99,9%" numa apresentação. Ninguém mede de onde vem, ninguém sabe quem decide quando o alvo é violado. O número envelhece sem efeito.</p>
+
+<h4>Tentativa 2: medir algo que não é o serviço</h4>
+<p>A correção seguinte é medir. Mas medir o <em>ping</em> do processo (o health check responde) deixa o SLI verde enquanto avaliações falham: o processo está de pé e o trabalho dele está errado. Uma média de tempo de resposta tem o problema oposto, porque esconde a cauda de pedidos lentos atrás dos rápidos. O SLI precisa contar o que o usuário chama de "bom".</p>
+
+<h4>Tentativa 3: amostras, janela, dono e consequência declarados antes de medir</h4>
+<p>O SLI sai de amostras brutas persistidas (com seed e digest, para ser reproduzível), o SLO registra alvo, janela e owner, e o budget esgotado tem uma ação escrita. As duas funções abaixo são o cálculo; a política vive à parte.</p>
+<p class="small">Trecho conceitual: SLI e budget a partir de amostras (forma executável no recorte B10-L, em <code>application/slo.py</code>):</p>
 <pre><code>def sli(amostras):
     # amostras: sequência de booleano (True = boa); SLI é
     # a fração de boas; SLO e janela vivem na política
@@ -38,6 +172,22 @@ def budget_restante(sli_observado, slo_alvo):
 <tr><td>SLO declarado</td><td>alvo e janela registrados na política, com owner</td><td>budget esgotado congela mudança arriscada e prioriza confiabilidade</td></tr>
 <tr><td>error budget</td><td>consumo acumulado monitorado; projeção, não soma solta</td><td>budget saudável libera entrega; budget zerado exige conter, reverter ou degradar</td></tr>
 </tbody></table>
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="Janela com 40 por cento decorrido e budget com 30 por cento consumido, burn rate 0,75"><title>Janela decorrida contra budget consumido: burn rate 0,75</title>
+<text x="20" y="28" font-size="12">janela de 30 dias</text>
+<rect class="s-box" x="20" y="38" width="600" height="28" rx="6"/><rect class="s-soft" x="20" y="38" width="240" height="28" rx="6"/>
+<text x="140" y="57" text-anchor="middle" font-size="12">40% decorrido</text>
+<text x="20" y="100" font-size="12">error budget (43,2 min para SLO de 99,9%)</text>
+<rect class="s-box" x="20" y="110" width="600" height="28" rx="6"/><rect class="s-soft" x="20" y="110" width="180" height="28" rx="6"/>
+<text x="110" y="129" text-anchor="middle" font-size="12">30% consumido</text>
+<path class="s-line" d="M260 66L260 88" fill="none" stroke-width="1.6" stroke-dasharray="4 3"/>
+<text x="320" y="170" text-anchor="middle" font-size="13" class="s-accent" stroke="none">burn rate = 30 / 40 = 0,75: abaixo de 1, a entrega segue</text></svg>
+<figcaption>Com 40% da janela decorrida, o consumo de 30% do budget indica ritmo saudável; acima de 1, o budget acabaria antes do fim da janela.</figcaption></figure>
+
+<h4>Teoria a fundo: a conta, o cálculo e onde ele deixa de valer</h4>
+<p>O budget em tempo é (1 − SLO) × janela. Em janela de 30 dias (43 200 minutos): 99% dá 432 min (7,2 h); 99,9% dá 43,2 min; 99,99% dá 4,32 min. Cada "nove" a mais divide o orçamento por dez, e sustentá-lo costuma custar bem mais. Por isso o SLO é uma decisão de produto e de custo, não um recorde a bater.</p>
+<p>O cálculo do lab usa o recorte de exemplo: 19 avaliações boas e 1 ruim, alvo de 0,9. O SLI é 19/20 = 0,95; o permitido é 0,1 e o consumido é 0,05, então sobra metade do budget. Com 18 boas em 20, o SLI cai para 0,9, o consumido iguala o permitido, o budget zera e a decisão passa a ser conter e reverter. Os números são exemplo variável: o que torna a evidência reproduzível é a amostra bruta persistida com seed e digest, não o valor impresso.</p>
+<p>Duas bordas aparecem no código. A primeira: com alvo de 100%, <code>permitido</code> é zero e a função devolve 0,0, uma escolha declarada de que não há budget. A segunda: o trecho acima divide por <code>len(amostras)</code>; o lab nega amostra vazia com <code>ValueError</code>, porque SLI sem amostra não é zero, é indefinido. E <code>decidir</code> recusa uma política sem owner, janela ou fonte, o que impede o SLO "decorativo" por construção.</p>
+<p>O burn rate antecipa a decisão. Esperar o budget zerar significa agir tarde; um ritmo acima de 1 permite avisar enquanto ainda há margem. O Google SRE Workbook detalha alertas por consumo em janelas combinadas; o recorte usa só o caso simples, e o lab não implementa alerta nenhum. Com 20 amostras, um único pedido ruim muda o SLI em 5 pontos, então o exemplo ilustra a conta e não sustenta nenhum alvo real.</p>
 <div class="box"><span class="lbl">Decisão</span><p>Para cada SLO, declare alvo, janela, fonte das amostras e consequência do budget esgotado antes de medir. Patamares e contagens de amostras citados nesta aula são exemplo variável: o que torna a evidência reproduzível é amostra bruta persistida com seed e digest, não o número impresso nesta página. SLO sem dono e sem ação de budget é métrica decorativa.</p></div>
 <div class="ix"><span class="ix-title">Calculadora: error budget e burn rate</span>
 <div class="ix-row"><label>SLO (%) <input type="number" id="m02a-sl-s" value="99.9" min="50" max="99.9999" step="0.01"></label>
@@ -62,9 +212,81 @@ def budget_restante(sli_observado, slo_alvo):
   [s, d, e, c].forEach(function (x) { x.addEventListener('input', render); }); render();
 });</script>
 
+<h4>Quando não usar</h4>
+<p>SLO não serve para um serviço sem consumidor que o meça, nem para um job que roda uma vez por dia e gera 1 amostra: a janela de 30 dias teria 30 pontos e cada falha pesaria 3 pontos percentuais, só ruído. Também não adianta declarar SLO onde ninguém tem autoridade para congelar mudança: sem a consequência, o budget é só um número a mais no painel.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Tenho um serviço com 20 amostras (19 boas, 1 ruim), SLO de 90% e janela de 100
+avaliações. Calcule o SLI, o budget restante e a decisão. Depois mude para 18 boas e
+mostre o que acontece. Explique cada passo da conta e diga quando 20 amostras são
+pouco para sustentar um SLO.</code></pre>
+<p><strong>Como conferir:</strong> refaça a conta à mão: SLI 0,95, restante 0,5; depois SLI 0,9, restante 0 e decisão de conter. Uma boa resposta aponta que 20 amostras são um exemplo e não uma evidência estatística. Armadilha comum: confundir budget restante (fração do permitido) com SLI.</p>
+<pre><code>Vou descrever um SLO de um serviço meu: alvo, janela, de onde vêm as amostras e o que
+acontece se o budget acabar. Critique: o que está faltando para o SLO ser uma decisão
+e não um cartaz? Aponte se o SLI mede o que o usuário considera bom.
+[descreva o SLO]</code></pre>
+<p><strong>Como conferir:</strong> a crítica boa pergunta quem é o dono, qual a ação concreta no budget zerado e se o SLI conta o resultado do trabalho ou só o processo estar de pé. Desconfie de uma resposta que elogia o número sem perguntar a fonte.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>SLI é a medida, SLO é o alvo com janela e dono, error budget é a diferença tolerada.</li>
+<li>Budget = (1 − SLO) × janela; 99,9% em 30 dias dá 43,2 minutos.</li>
+<li>O SLI vem de amostras brutas persistidas, não de ping nem de média.</li>
+<li>Budget saudável libera entrega; budget zerado exige conter, reverter ou degradar, com ação escrita antes.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>SLI</td><td>Fração de avaliações boas sobre o total de amostras</td><td><code>sli</code></td></tr>
+<tr><td>SLO</td><td>Alvo declarado do SLI, com janela, fonte e owner</td><td><code>PoliticaSLO</code></td></tr>
+<tr><td>Error budget</td><td>O que pode falhar antes da decisão disparar</td><td><code>budget_restante</code></td></tr>
+<tr><td>Burn rate</td><td>Budget consumido (%) dividido pela janela decorrida (%)</td><td>Calculadora</td></tr>
+<tr><td>Janela</td><td>Período sobre o qual o SLI é medido</td><td>Política do SLO</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Um SLO de 99,9% em 30 dias dá quanto de error budget, e o que muda quando ele acaba?
+<details><summary>Resposta</summary><p>43,2 minutos (0,1% de 43 200). Quando acaba, a política declarada antes entra em ação: congelar mudança arriscada, priorizar confiabilidade, conter, reverter ou degradar. Sem essa consequência escrita, o número é só cartaz.</p></details></li>
+<li>O health check do seu serviço está verde, mas usuários reclamam. O que há de errado com o SLI?
+<details><summary>Resposta</summary><p>O SLI mede o processo estar de pé, não o resultado do trabalho. Ele deve contar a fração de avaliações boas a partir de amostras brutas, com janela e fonte declaradas.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Google SRE Book, "Service-Level Objectives": define SLI, SLO e error budget como decisão operacional. Google SRE Workbook, "Alerting on SLOs": alertas por consumo de budget. <em>Fontes de livro canônico; não reabertas nesta sessão (rede restrita), sem data de verificação. Revalidar por edição.</em></p>
+
 <h3 id="sec-10-3-diagnostico-sem-cardinalidade-nem-pii">10.3 Diagnóstico sem cardinalidade nem PII <a class="section-link" href="#sec-10-3-diagnostico-sem-cardinalidade-nem-pii" aria-label="Link para esta seção">#</a></h3>
-<p>Diagnóstico útil distingue “o que agregar” de “o que investigar”. Métrica agrega: nome e labels pertencem a um vocabulário pequeno e estável — veredito, reason code, caminho de fallback. Log investiga: carrega correlation ID, tenant e detalhe redigido, com prazo de retenção. <strong>Cardinalidade</strong> é o número de séries distintas que uma métrica gera; cada ID, tenant ou texto livre em nome ou label multiplica séries até o sistema de métricas travar. <strong>Sanitização</strong> é a redação antes da emissão: segredo canário, texto livre da intenção e dado pessoal nunca entram em nome, label, span ou erro externo — pertencem, quando necessário, a campo de log com retenção e acesso controlado.</p>
-<p class="small">Trecho conceitual — sanitizar antes de emitir (forma executável no recorte B10-L, com varredura de cardinalidade):</p>
+
+<h4>A história</h4>
+<p>No pull request que adiciona a métrica de latência do <code>work-intake</code>, a revisora deixa um comentário:</p>
+<pre><code>lib/metricas.py:41
+  latencia.observe(segundos, labels={"veredito": v, "motivo": m})
+
+revisão: "Põe o correlation_id e o tenant aqui também. Quando der
+problema eu busco direto na métrica."</code></pre>
+<p>A sugestão tem lógica: quem quer achar um pedido ruim precisa do ID. O problema aparece na conta. Com 3 vereditos e 8 motivos, a métrica gera 24 combinações. Com 500 tenants, 12 000. Com um correlation ID, que é diferente a cada pedido, a métrica ganha uma série nova a cada pedido: a 100 pedidos por minuto, 144 000 novas por dia. O sistema que guarda métricas para de responder antes de o tenant que reclamou ser encontrado. Os números são ilustrativos.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Série.</strong> Uma sequência de valores ao longo do tempo para uma combinação de nome de métrica e valores de labels. É uma linha numa planilha de contagem: uma linha por combinação.</p>
+<p><strong>Label.</strong> Um par chave e valor que divide a métrica em categorias, como <code>veredito=aprovado</code>. Cada valor novo de um label cria linhas novas.</p>
+<p><strong>Cardinalidade.</strong> O número de séries distintas que uma métrica gera, ou seja, o produto das quantidades de valores de cada label. Pense no fichário de uma biblioteca: uma gaveta por assunto é gerenciável; uma gaveta por leitor, cada vez que chega um leitor novo, não é.</p>
+<p><strong>Vocabulário fechado.</strong> Uma lista pequena e estável de valores permitidos para um label. Valores fora da lista não entram.</p>
+<p><strong>PII e segredo.</strong> PII é dado pessoal identificável (nome, e-mail, documento, texto livre que o contenha). Segredo é credencial ou token. Os dois não podem aparecer em nome, label, span ou erro devolvido a quem chamou.</p>
+<p><strong>Canário.</strong> Um segredo falso, plantado de propósito num teste. Se ele aparecer em qualquer saída (métrica, span, erro), o teste falha. Como o canário na mina: avisa antes do dano real.</p>
+<p><strong>Sanitização.</strong> A redação feita <em>antes</em> da emissão, trocando o dado sensível por um marcador. <strong>Retenção</strong> é o prazo pelo qual um log é guardado.</p>
+
+<h4>Tentativa 1: tudo na métrica</h4>
+<p>Pôr ID e tenant nos labels resolve a busca e quebra o sistema de métricas pelo crescimento ilimitado de séries, como na conta acima. A variante "só um label a mais por tenant" é a mais perigosa justamente por parecer pequena: ela multiplica tudo o que já existe.</p>
+
+<h4>Tentativa 2: mover o ID para o log, mas logar o texto cru</h4>
+<p>Tirar o ID da métrica é o passo certo. Mas, para "facilitar a busca", o texto da intenção vai para o log e para o erro devolvido ao chamador, com a causa interna anexada. Agora o dado sensível está em dois lugares fora de controle, e um caminho de exceção devolve um caminho de arquivo ou uma stack para quem não deveria vê-la.</p>
+
+<h4>Tentativa 3: agregar com vocabulário fechado, investigar com log redigido</h4>
+<p>A métrica agrega, o log investiga. Cada um recebe só o que cabe.</p>
+<p class="small">Trecho conceitual: sanitizar antes de emitir (forma executável no recorte B10-L, com varredura de cardinalidade):</p>
 <pre><code>def rotular_para_metrica(veredito, reason_code):
     # vocabulário fechado: só valores de baixa cardinalidade
     return {"veredito": veredito, "motivo": reason_code}
@@ -73,43 +295,216 @@ def campo_para_log(correlation_id, tenant, detalhe_redigido):
     # identificadores e detalhe vivem no log com retenção,
     # nunca no nome ou no label da métrica
     return {"correlation_id": correlation_id, "tenant": tenant, "detalhe": detalhe_redigido}</code></pre>
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="Métrica com vocabulário fechado de um lado e log com identificadores redigidos do outro, separados por uma varredura"><title>Métrica agrega com vocabulário fechado; log investiga com identificadores e detalhe redigido</title>
+<rect class="s-box" x="20" y="20" width="270" height="110" rx="8"/><text x="155" y="44" text-anchor="middle" font-size="14">métrica: agrega</text>
+<text x="155" y="68" text-anchor="middle" font-size="12">veredito, motivo</text><text x="155" y="88" text-anchor="middle" font-size="12">24 séries no exemplo</text><text x="155" y="112" text-anchor="middle" font-size="12">nenhum ID, nenhum texto</text>
+<rect class="s-soft" x="350" y="20" width="270" height="110" rx="8"/><text x="485" y="44" text-anchor="middle" font-size="14">log: investiga</text>
+<text x="485" y="68" text-anchor="middle" font-size="12">correlation_id, tenant</text><text x="485" y="88" text-anchor="middle" font-size="12">detalhe redigido</text><text x="485" y="112" text-anchor="middle" font-size="12">retenção e acesso controlados</text>
+<rect class="s-box" x="120" y="150" width="400" height="30" rx="8"/><text x="320" y="170" text-anchor="middle" font-size="12" class="s-accent" stroke="none">varredura reprova ID ou texto em nome ou label</text></svg>
+<figcaption>Cada informação mora onde o custo é aceitável: contagem na métrica, identificador no log com retenção.</figcaption></figure>
+
+<h4>Teoria a fundo: o produto das séries e o caminho de erro</h4>
+<p>Cardinalidade é multiplicativa. Cada label novo multiplica o total pelo número de valores dele, e um label sem teto (ID, tenant crescente, texto livre) torna o total ilimitado. A pergunta de revisão é uma conta: quantos valores distintos esse label pode assumir? Se a resposta é "não sei" ou "um por pedido", ele não é label.</p>
+<p>A defesa estrutural é o vocabulário fechado, uma lista de permissão: só passa o que está na lista. A varredura do lab (<code>varrer_metrica</code>) é uma lista de negação: reprova nome ou label que contenha um identificador conhecido, como o correlation ID ou o tenant. Ela pega o erro comum, mas não vê um identificador que ela não conhece. Por isso o desenho preferido é fechar o vocabulário na origem e usar a varredura como rede de segurança.</p>
 <table><thead><tr><th>Requisito</th><th>Oráculo</th><th>Confusão a evitar</th></tr></thead><tbody>
-<tr><td>sem cardinalidade</td><td>varredura reprova nome ou label com correlation ID, tenant ou texto</td><td>“só um label a mais por tenant” sem contar as séries geradas</td></tr>
+<tr><td>sem cardinalidade</td><td>varredura reprova nome ou label com correlation ID, tenant ou texto</td><td>"só um label a mais por tenant" sem contar as séries geradas</td></tr>
 <tr><td>sem PII nem segredo (ES26-039)</td><td>fixture com canário exige ausência em métrica, span e erro externo</td><td>redigir só no caminho feliz e vazar na exceção</td></tr>
-<tr><td>causa preservada dentro</td><td>log interno guarda causa; resposta externa carrega só motivo seguro</td><td>devolver stack ou caminho interno “para depurar”</td></tr>
+<tr><td>causa preservada dentro</td><td>log interno guarda causa; resposta externa carrega só motivo seguro</td><td>devolver stack ou caminho interno "para depurar"</td></tr>
 </tbody></table>
+<p>O caminho de erro é onde a sanitização costuma falhar. Algumas bibliotecas de validação ecoam o valor recebido na mensagem de exceção; se o handler só trata o caminho feliz, a exceção leva o segredo para o log ou para a resposta. No lab, <code>redigir</code> troca cada segredo por <code>[redigido]</code>, e <code>ErroExterno.para_externo</code> devolve só o motivo seguro, sem a causa interna, que fica no log com retenção.</p>
+<p>O canário prova ausência em cada canal: o teste planta um segredo único, executa o caminho feliz e o de falha, e procura o valor nas saídas. O controle negativo (o mesmo teste com a redação desligada) precisa falhar; se não falhar, o teste não vê nada. Prazo de retenção e base legal para guardar o log são decisões de governança, que o curso trata mais adiante (E03).</p>
+
+<h4>Quando não usar</h4>
+<p>A regra é uma conta, não uma proibição. Num produto com 3 tenants internos, um label <code>tenant</code> tem cardinalidade pequena, conhecida e estável, e pode ser razoável. O que não passa é o label cuja contagem de valores cresce com o uso (ID de pedido, e-mail, texto livre). E redigir não substitui decidir se o dado precisava ser coletado: o que não for necessário ao diagnóstico não entra nem no log.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Tenho uma métrica de latência com labels veredito (3 valores), motivo (8 valores) e
+tenant (500 valores). Calcule o número de séries, explique por que cada label
+multiplica o total e diga qual label eu removeria primeiro e onde o dado dele deve
+morar. Use só aritmética que eu possa refazer.</code></pre>
+<p><strong>Como conferir:</strong> 3 × 8 = 24 sem tenant e 12 000 com tenant. A resposta boa move o tenant para o log e fala de teto de valores. Armadilha comum: afirmar que "500 não é muito" sem considerar que o número cresce com a base de clientes.</p>
+<pre><code>Escreva um teste pytest com um segredo canário que verifique que ele não aparece em
+métrica, span nem mensagem de erro, nem no caminho de exceção. Inclua também o
+controle negativo: o mesmo teste com a redação desligada deve falhar. Explique o que o
+teste NÃO prova.</code></pre>
+<p><strong>Como conferir:</strong> rode o teste. O controle negativo precisa falhar de verdade quando você desliga a redação. Desconfie de um teste que só verifica o caminho feliz ou que busca o segredo só em um canal.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Métrica agrega, com labels de vocabulário fechado; log investiga, com ID, tenant e detalhe redigido.</li>
+<li>Cardinalidade é multiplicativa: conte os valores de cada label antes de criá-lo.</li>
+<li>Segredo e PII ficam fora de nome, label, span e erro externo, inclusive no caminho de exceção.</li>
+<li>Canário com controle negativo é o oráculo; varredura é rede de segurança, não garantia.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Cardinalidade</td><td>Número de séries distintas que uma métrica gera</td><td>Labels de métrica</td></tr>
+<tr><td>Vocabulário fechado</td><td>Lista pequena e estável de valores permitidos</td><td><code>rotular_para_metrica</code></td></tr>
+<tr><td>PII</td><td>Dado pessoal identificável</td><td>Texto livre da intenção</td></tr>
+<tr><td>Canário</td><td>Segredo falso plantado para detectar vazamento</td><td>Fixtures de teste</td></tr>
+<tr><td>Sanitização (redação)</td><td>Troca do dado sensível por marcador antes de emitir</td><td><code>redigir</code></td></tr>
+<tr><td>Retenção</td><td>Prazo pelo qual o log é guardado</td><td>Campo de log</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que colocar <code>user_id</code> como label de uma métrica é um problema, e onde ele deve ficar?
+<details><summary>Resposta</summary><p>Cada valor distinto cria uma série nova, e o total cresce com o número de usuários até travar o sistema de métricas. O identificador também pode vazar dado pessoal. Ele fica no log ou no trace, com retenção e acesso controlados, e a métrica mantém só categorias fixas.</p></details></li>
+<li>Seu teste confirma que o segredo não aparece no log do caminho feliz. O que falta?
+<details><summary>Resposta</summary><p>O caminho de exceção, a mensagem do erro externo, o span e a métrica. E o controle negativo, que mostra que o teste falha quando a redação é desligada. Sem ele não se sabe se o teste enxerga o vazamento.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>OpenTelemetry Specification, seções de métricas e de logs: o vocabulário de sinais. Google SRE Book, capítulo de monitoramento: o princípio de separar o que agregar do que investigar. <em>Fontes oficiais; não reabertas nesta sessão (rede restrita), sem data de verificação. Revalidar por versão.</em></p>
+
 <h3 id="sec-10-4-runbook-exercitado-e-postmortem-sem-culpa">10.4 Runbook exercitado e postmortem sem culpa <a class="section-link" href="#sec-10-4-runbook-exercitado-e-postmortem-sem-culpa" aria-label="Link para esta seção">#</a></h3>
-<p>Runbook é o procedimento que transforma sintoma em ação sem improvisar sob pressão: qual sinal observa, qual hipótese testa, qual comando lógico executa, qual critério decide escalar, conter ou reverter. <strong>Exercitado</strong> significa que cada caminho foi percorrido contra o sistema local com falha injetada e oráculo — não lido em voz alta. Postmortem sem culpa pergunta “que condição permitiu o erro e que barreira faltou”, nunca “quem errou”; termina em ações com dono e prazo, não em advertência. O recorte cobre quatro incidentes locais: overload com shed explícito, banco travado com retry limitado e degradação declarada, provider indisponível com fallback auditado e policy defeituosa com rollback para a versão anterior.</p>
+
+<h4>A história</h4>
+<p>No plantão, o alerta dispara: budget do SLO zerado. Duas pessoas conversam.</p>
+<p>Ana: "Abri o runbook. Está escrito 'investigar a causa e tomar a ação apropriada'."</p>
+<p>Bruno: "E o que é apropriado?"</p>
+<p>Ana: "Não diz. Quem escreveu foi depois do último incidente."</p>
+<p>Bruno: "Alguém rodou isso alguma vez?"</p>
+<p>Ana: "Acho que ninguém."</p>
+<p>O documento existia, tinha título e dono. Faltava o que o torna útil sob pressão: ele nunca foi percorrido contra o sistema, então ninguém sabia se os comandos funcionavam nem se o sinal descrito aparecia de fato.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Runbook.</strong> O procedimento que transforma um sintoma em ação sem improviso: qual sinal observar, qual hipótese testar, qual comando lógico executar, qual critério decide escalar, conter ou reverter. É a lista de verificação do piloto para uma pane, escrita para a hora em que não há tempo de pensar.</p>
+<p><strong>Conter, reverter, degradar, escalar.</strong> Conter é limitar o dano sem resolver a causa. Reverter é voltar à versão anterior que funcionava. Degradar é continuar com uma função reduzida, declarada. Escalar é chamar quem tem autoridade ou conhecimento para decidir.</p>
+<p><strong>Falha injetada e oráculo.</strong> Falha injetada é um defeito provocado de propósito no sistema local. Oráculo é a verificação que diz se o resultado está certo. Exercitar um runbook é percorrer cada caminho dele com falha injetada e conferir o oráculo, e não ler em voz alta.</p>
+<p><strong>Critério de saída.</strong> O estado observável que diz que o incidente acabou, como "a fila drena sem crescer".</p>
+<p><strong>Postmortem sem culpa.</strong> Análise escrita depois do incidente que pergunta "que condição permitiu o erro e que barreira faltou", nunca "quem errou". Uma <strong>barreira</strong> é um controle que impede ou limita a falha (um teste, um limite, uma checagem). O resultado são ações com dono e prazo.</p>
+
+<h4>Tentativa 1: runbook de leitura</h4>
+<p>"Investigar e tomar a ação apropriada" delega a decisão ao plantonista no pior momento. O texto não percorre os caminhos; descreve a intenção. Quebra na primeira vez que o sinal é ambíguo.</p>
+
+<h4>Tentativa 2: improvisar e procurar o culpado</h4>
+<p>Sem runbook, quem está de plantão improvisa; depois, o postmortem nomeia quem executou o comando errado. A pessoa aprende a esconder erro, e a condição que permitiu o erro continua lá. O incidente se repete com outra pessoa.</p>
+
+<h4>Tentativa 3: exercitar contra o sistema local e fechar com barreira</h4>
+<p>O recorte percorre quatro incidentes locais, cada um com sinal, ação e critério de saída verificável:</p>
 <table><thead><tr><th>Incidente exercitado</th><th>Sinal</th><th>Ação do runbook</th><th>Critério de saída</th></tr></thead><tbody>
 <tr><td>overload</td><td>rejeições bounded e profundidade no teto</td><td>conter admissão, priorizar revisão, registrar decisão de shed</td><td>fila drena sem crescimento ilimitado; SLI volta à janela</td></tr>
 <tr><td>DB locked</td><td>conflito de escrita com vencedor observável</td><td>retry limitado com orçamento, depois degradação declarada</td><td>nenhuma avaliação parcial; conflito vira resultado explícito</td></tr>
 <tr><td>provider indisponível</td><td>timeout do advisor com cleanup</td><td>fallback declarado com reason code; sem tarefa órfã</td><td>decisão determinística auditada; advisory ausente não vira aceite</td></tr>
 <tr><td>rollback de policy</td><td>budget zerado após policy defeituosa</td><td>desativar versão defeituosa e restaurar anterior com evidência</td><td>comportamento anterior reproduzido no corpus; causa no postmortem</td></tr>
 </tbody></table>
+<figure><svg viewBox="0 0 640 215" role="img" aria-label="Ciclo do runbook: sinal, hipótese, ação, critério de saída e postmortem, que volta a alterar o runbook"><title>Do sinal ao critério de saída, e do postmortem de volta ao runbook</title>
+<rect class="s-box" x="20" y="20" width="130" height="50" rx="8"/><text x="85" y="50" text-anchor="middle" font-size="13">sinal</text>
+<rect class="s-box" x="180" y="20" width="130" height="50" rx="8"/><text x="245" y="50" text-anchor="middle" font-size="13">hipótese</text>
+<rect class="s-box" x="340" y="20" width="130" height="50" rx="8"/><text x="405" y="45" text-anchor="middle" font-size="13">ação</text><text x="405" y="61" text-anchor="middle" font-size="10">conter, reverter, degradar</text>
+<rect class="s-box" x="500" y="20" width="120" height="50" rx="8"/><text x="560" y="45" text-anchor="middle" font-size="13">critério</text><text x="560" y="61" text-anchor="middle" font-size="11">de saída</text>
+<path class="s-line" d="M150 45L180 45M310 45L340 45M470 45L500 45" fill="none" stroke-width="1.6"/>
+<path class="s-line" d="M560 70L560 110" fill="none" stroke-width="1.6"/>
+<rect class="s-soft" x="300" y="110" width="320" height="50" rx="8"/><text x="460" y="132" text-anchor="middle" font-size="13">postmortem sem culpa</text><text x="460" y="148" text-anchor="middle" font-size="11">condição, barreira, ação com dono e prazo</text>
+<path class="s-line" d="M300 135L85 135L85 70" fill="none" stroke-width="1.6" stroke-dasharray="4 3"/>
+<text x="190" y="180" text-anchor="middle" font-size="12" class="s-accent" stroke="none">a ação do postmortem altera o runbook</text></svg>
+<figcaption>O ciclo só fecha quando o aprendizado do incidente volta ao runbook, com dono e prazo.</figcaption></figure>
+
+<h4>Teoria a fundo: por que exercitar e o que se aprende sem culpa</h4>
+<p>Um runbook não executado é uma hipótese. Executá-lo contra o sistema local com falha injetada converte a hipótese em evidência: o sinal aparece, o comando existe, a ação surte o efeito e o critério de saída é observável. Cada linha da tabela reaproveita um mecanismo já visto: o shed e a fila limitada da aula 6, o conflito de escrita e o retry com orçamento das aulas anteriores, o fallback do advisor com cleanup e a política com versão e rollback. O que muda é a pergunta: não "o mecanismo funciona?", mas "quem opera sabe quando e como acioná-lo?".</p>
+<p>A forma "sem culpa" tem uma razão técnica. Em sistemas complexos, o erro de uma pessoa quase sempre passa por uma condição que o permitiu: um comando perigoso sem confirmação, um limite que não existia, uma checagem que faltava. Trocar "quem errou" por "que barreira faltou" leva a uma ação verificável (um teste novo, um limite novo, um passo do runbook). Uma advertência individual não muda o sistema, então o mesmo erro volta.</p>
+<p>O bom postmortem tem linha do tempo, condição, barreira ausente, ação com dono e prazo, e a mudança correspondente no runbook. Sem dono e prazo, a ação vira intenção; sem mudança no runbook, o aprendizado fica na memória de quem estava lá.</p>
 <div class="box warn"><span class="lbl">Limite</span><p>Runbook exercitado localmente prova resposta aos quatro incidentes do recorte, sem rede e sem carga real. Ele não prova operação de produção: sem tráfego, sem paginação real, sem dependência externa e sem janela de SLO de produção, não há claim de prontidão operacional. Durações, volumes e limiares citados são exemplo variável.</p></div>
+
+<h4>Quando não usar</h4>
+<p>Não escreva runbook para falha que o sistema se recupera sozinho e sem efeito visível, nem para incidente que ninguém consegue simular: nesses casos o texto seria uma hipótese nunca testada, e a decisão é automatizar a recuperação ou aceitar o risco declarado. Para um serviço sem plantão, o postmortem sem culpa continua útil, mas o runbook fica menor: só o que alguém vai de fato executar.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Escreva um runbook de 8 linhas para o incidente "banco travado com conflito de escrita"
+num sistema local com SQLite. Para cada linha: sinal, hipótese, ação e critério de
+saída verificável. Marque qual linha eu consigo exercitar localmente com falha injetada
+e qual exigiria produção.</code></pre>
+<p><strong>Como conferir:</strong> toda linha tem um critério de saída observável (um número, um estado), não "verificar se melhorou". A resposta boa separa o que se exercita localmente do que exigiria produção. Armadilha comum: ação vaga como "investigar".</p>
+<pre><code>Vou colar o rascunho de um postmortem. Reescreva-o em formato sem culpa: troque
+"quem errou" por condição e barreira ausente, e termine em ações com dono e prazo.
+Diga quais frases do meu texto atribuem culpa a pessoas.
+[cole o rascunho]</code></pre>
+<p><strong>Como conferir:</strong> a versão nova não contém nome de pessoa como causa, e cada ação tem dono, prazo e uma mudança verificável (teste, limite, passo do runbook). Desconfie de ação como "ter mais cuidado".</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Runbook é sintoma, hipótese, ação e critério de saída; "exercitado" significa percorrido com falha injetada e oráculo.</li>
+<li>Os quatro incidentes do recorte: overload com shed, banco travado com retry limitado, provider indisponível com fallback auditado, policy defeituosa com rollback.</li>
+<li>Postmortem sem culpa pergunta que condição e que barreira faltou, e termina em ação com dono e prazo.</li>
+<li>O recorte local não prova prontidão de produção.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Runbook</td><td>Procedimento que leva de sintoma a ação sem improvisar</td><td>Plantão</td></tr>
+<tr><td>Falha injetada</td><td>Defeito provocado de propósito para exercitar o procedimento</td><td>Testes do recorte</td></tr>
+<tr><td>Oráculo</td><td>Verificação que decide se o resultado está certo</td><td>Critério de saída</td></tr>
+<tr><td>Conter, reverter, degradar</td><td>Limitar dano, voltar à versão anterior, operar reduzido e declarado</td><td>Ações do runbook</td></tr>
+<tr><td>Barreira</td><td>Controle que impede ou limita a falha</td><td>Postmortem</td></tr>
+<tr><td>Postmortem sem culpa</td><td>Análise de condição e barreira, não de responsável</td><td>Fechamento do incidente</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O que torna um runbook "exercitado" e não só escrito?
+<details><summary>Resposta</summary><p>Cada caminho foi percorrido contra o sistema (local, no recorte) com uma falha injetada e um oráculo que confirma o critério de saída. Ler em voz alta não conta: só a execução mostra se o sinal aparece e se a ação resolve.</p></details></li>
+<li>Um engenheiro executou o comando errado e causou um incidente. Como o postmortem sem culpa trata isso?
+<details><summary>Resposta</summary><p>Pergunta que condição permitiu o comando (sem confirmação, sem ambiente isolado) e que barreira faltou. Termina em ações com dono e prazo, como um limite novo ou um passo no runbook. Não termina em advertência individual.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Google SRE Book, capítulos sobre resposta a incidentes e cultura de postmortem: o formato sem culpa e a lógica de ação com dono. <em>Fonte de livro canônico; não reaberta nesta sessão (rede restrita), sem data de verificação. Revalidar por edição.</em></p>
+
 <h3 id="sec-10-5-ponte-para-o-laboratorio-do-recorte-b10">10.5 Ponte para o laboratório do recorte B10 <a class="section-link" href="#sec-10-5-ponte-para-o-laboratorio-do-recorte-b10" aria-label="Link para esta seção">#</a></h3>
-<div class="box ok"><span class="lbl">Ponte para o laboratório do recorte B10</span><p>Plano em <code>work_intake</code>, sem rede: o contrato congelado do B10-L tem duas peças — <code>application/slo.py</code> com SLI, SLO e error budget calculados a partir de amostras persistidas (fração de boas, consumo de budget e decisão operacional declarada) mais trace que liga request, advisory, decision e evento pelo mesmo correlation ID com sanitização de cardinalidade e PII, e <code>tests/test_slo.py</code> com os oráculos de cálculo, decisão e runbook (trace ponta a ponta, SLI e budget com decisão, overload, DB locked, provider indisponível e rollback, com guarda de métricas). Trechos acima são conceituais e rotulados; a forma executável, com seeds, amostras e digests, fica no roteiro final do recorte. Números de amostras, patamares e janelas são exemplo variável.</p></div>
-<h3 id="sec-fontes-do-b10">Fontes do B10 <a class="section-link" href="#sec-fontes-do-b10" aria-label="Link para esta seção">#</a></h3>
-<table><thead><tr><th>Fonte</th><th>Tipo e versão</th><th>Uso</th><th>Risco</th></tr></thead><tbody>
-<tr><td><a href="https://sre.google/sre-book/service-level-objectives/">Google SRE · Service-Level Objectives</a></td><td>livro canônico, edição online</td><td>SLI, SLO e error budget como decisão operacional</td><td>baixo; revalidar por edição</td></tr>
-<tr><td><a href="https://sre.google/workbook/alerting-on-slos/">Google SRE Workbook · Alerting on SLOs</a></td><td>guia practitioner/canônico, edição online</td><td>consumo de budget e resposta a degradação</td><td>médio; revalidar por edição; recorte usa subconjunto didático</td></tr>
-<tr><td><a href="https://opentelemetry.io/docs/specs/otel/">OpenTelemetry Specification</a></td><td>especificação aberta</td><td>logs, métricas e traces correlacionados por contexto</td><td>médio; revalidar por versão; sem alegar conformidade</td></tr>
-<tr><td><a href="https://www.w3.org/TR/trace-context/">W3C · Trace Context</a></td><td>recomendação normativa</td><td>propagação de <code>trace_id</code> entre os quatro elos</td><td>baixo; revalidar por revisão da recomendação</td></tr>
-<tr><td><a href="https://dora.dev/guides/dora-metrics/">DORA · Metrics guides</a></td><td>guia industrial com método público</td><td>métricas de entrega como sistema, nunca ranking individual</td><td>médio; revalidar por edição; sem tratar como norma</td></tr>
-</tbody></table>
-<div class="box ok"><span class="lbl">Síntese do B10</span><ul><li>Correlação semântica primeiro: correlation ID opaco mais tenant ligam request, advisory, decision e evento (ES26-037).</li><li>SLI medido de amostras, SLO declarado com janela e owner, budget com consequência: esgotou, contém ou reverte (ES26-038).</li><li>Diagnóstico separa agregação de investigação: métrica com vocabulário fechado, log com ID redigido e retenção; canário fora de métrica, span e erro externo (ES26-039).</li><li>Runbook exercitado nos quatro incidentes locais termina em postmortem sem culpa, com ação, dono e prazo (ES26-040).</li><li>Recorte B10-L: <code>application/slo.py</code> mais <code>tests/test_slo.py</code>, planos em <code>work_intake</code>, sem rede; trechos acima conceituais, números exemplo variável.</li></ul></div>
+
+<h4>A história</h4>
+<p>Há duas leituras possíveis de "terminei a aula 10". Na primeira, você entendeu o texto e consegue explicar SLI e correlation ID. Na segunda, você rodou os oráculos e eles passaram. A primeira não é verificável por ninguém além de você. A segunda é: um teste que falha aponta o elo ou a conta errada. O laboratório existe para trocar a primeira leitura pela segunda.</p>
+<div class="box ok"><span class="lbl">Ponte para o laboratório do recorte B10</span><p>Plano em <code>work_intake</code>, sem rede: o contrato congelado do B10-L tem duas peças. <code>application/slo.py</code> traz SLI, SLO e error budget calculados a partir de amostras persistidas (fração de boas, consumo de budget e decisão operacional declarada) e o trace que liga request, advisory, decision e evento pelo mesmo correlation ID, com sanitização de cardinalidade e PII. <code>tests/test_slo.py</code> traz os oráculos de cálculo, decisão e runbook (trace ponta a ponta, SLI e budget com decisão, overload, DB locked, provider indisponível e rollback, com guarda de métricas). Trechos acima são conceituais e rotulados; a forma executável, com seeds, amostras e digests, fica no roteiro final do recorte. Números de amostras, patamares e janelas são exemplo variável.</p></div>
+
+<h4>Teoria a fundo: que oráculo cobre que tópico</h4>
+<p>Os testes do lab mapeiam um a um para os tópicos desta aula: o trace ponta a ponta confere o tópico 10.1, o SLI e o budget com decisão conferem o 10.2, a guarda de métricas e o canário conferem o 10.3, e os quatro incidentes conferem o 10.4. Cada oráculo tem uma versão que deve falhar quando a defesa é removida. Se um teste só passa, ele não prova nada: precisa de um controle negativo.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Vou colar o arquivo tests/test_slo.py. Liste cada teste e diga qual conceito da aula
+10 ele verifica (correlação, SLI e budget, cardinalidade e PII, runbook). Aponte
+qualquer conceito sem teste e qualquer teste sem controle negativo.
+[cole o arquivo]</code></pre>
+<p><strong>Como conferir:</strong> a lista sai com um teste por tópico e aponta lacunas reais. Abra o arquivo e confira cada ligação; desconfie se a IA citar um teste que não existe no arquivo.</p>
+<pre><code>Sugira 3 mutações pequenas no application/slo.py (por exemplo, remover um elo do trace
+ou trocar o sinal de &lt;= por &lt; em decidir) e diga qual teste deveria falhar em cada uma.
+Não rode nada: só a previsão.</code></pre>
+<p><strong>Como conferir:</strong> aplique uma mutação numa cópia de trabalho e rode <code>pytest</code>. Se o teste previsto não falhar, o oráculo é fraco. Armadilha comum: a IA propor mutação que nenhum teste existente deveria pegar.</p>
+
 <h3 id="sec-10-6-diagnostico">10.6 Diagnóstico <a class="section-link" href="#sec-10-6-diagnostico" aria-label="Link para esta seção">#</a></h3>
+<p>Cada sintoma abaixo aponta para um tópico da aula; leia a coluna de evidência como o primeiro lugar a olhar.</p>
 <table><thead><tr><th>Sintoma</th><th>Hipótese</th><th>Evidência</th><th>Correção</th></tr></thead><tbody>
 <tr><td>quatro rastros do mesmo trabalho não se encontram</td><td>junção por tempo ou texto, sem ID comum</td><td>elos sem <code>correlation_id</code> compartilhado no trace</td><td>propagar ID opaco mais tenant pelos quatro elos</td></tr>
-<tr><td>SLO “verde” com usuários degradados</td><td>SLI sem amostra representativa ou janela declarada</td><td>cálculo sem amostra bruta persistida</td><td>recalcular de amostras com seed, digest e janela</td></tr>
+<tr><td>SLO "verde" com usuários degradados</td><td>SLI sem amostra representativa ou janela declarada</td><td>cálculo sem amostra bruta persistida</td><td>recalcular de amostras com seed, digest e janela</td></tr>
 <tr><td>budget estoura sem nenhuma ação</td><td>SLO sem consequência declarada nem dono</td><td>consumo sem decisão registrada</td><td>amarrar budget a conter, reverter ou degradar com owner</td></tr>
 <tr><td>métrica explode em séries</td><td>ID, tenant ou texto em nome ou label</td><td>varredura reprova série com identificador</td><td>mover identificador para campo de log com retenção</td></tr>
 <tr><td>incidente repete a mesma causa</td><td>postmortem com culpa e sem barreira</td><td>ação sem dono, prazo ou mudança no runbook</td><td>registrar condição, barreira e ação verificável</td></tr>
 </tbody></table>
+
 <h3 id="sec-10-7-pratica-recuperacao-e-transferencia">10.7 Prática independente, recuperação e transferência <a class="section-link" href="#sec-10-7-pratica-recuperacao-e-transferencia" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Recuperação sem consulta:</strong> explique o que cada sinal responde — log, métrica e trace — e o que os une; diferencie SLI, SLO e error budget com um exemplo de decisão de budget; diga por que ID em métrica quebra o sistema e onde ele deve morar; descreva os quatro incidentes do runbook e o que o postmortem sem culpa produz — e o que o recorte local não prova sem produção.</p>
+<p><strong>Recuperação sem consulta:</strong> explique o que cada sinal responde (log, métrica e trace) e o que os une; diferencie SLI, SLO e error budget com um exemplo de decisão de budget; diga por que ID em métrica quebra o sistema e onde ele deve morar; descreva os quatro incidentes do runbook e o que o postmortem sem culpa produz, e o que o recorte local não prova sem produção.</p>
 <p><strong>Prática independente:</strong> desenhe o trace request→advisory→decision→evento de um fluxo com correlation ID e tenant; calcule SLI e budget de uma amostra pequena com decisão declarada; escreva uma varredura que reprove métrica com identificador; percorra um dos quatro incidentes com falha injetada e registre sintoma, ação e critério de saída.</p>
-<p><strong>Transferência:</strong> num fluxo legado com logs soltos e SLO-cartaz, proponha a ordem de fechamento — IDs propagados, SLI de amostras com janela e dono, sanitização de métricas, runbook exercitado — mostrando qual elo cada passo religa e qual número permanece exemplo até ter amostra própria.</p>
+<p><strong>Transferência:</strong> num fluxo legado com logs soltos e SLO-cartaz, proponha a ordem de fechamento (IDs propagados, SLI de amostras com janela e dono, sanitização de métricas, runbook exercitado), mostrando qual elo cada passo religa e qual número permanece exemplo até ter amostra própria.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Vou colar a minha ordem de fechamento para um fluxo legado (logs soltos e SLO-cartaz).
+Critique a ordem: o que depende de quê, qual passo eu fiz cedo demais e qual número
+eu ainda não posso afirmar sem amostra própria.
+[cole a ordem]</code></pre>
+<p><strong>Como conferir:</strong> a boa crítica aponta que o SLI de amostras depende de os IDs estarem propagados e que o runbook só vale depois de os sinais existirem. Desconfie de uma crítica que elogia a ordem sem citar dependência.</p>
+<pre><code>Dê-me um cenário de incidente com um alerta, 8 linhas de log e uma métrica, sem dizer a
+causa. Eu vou propor: sinal, hipótese, ação e critério de saída. Depois você aponta o
+que faltou no meu raciocínio e diga se algum dado sensível apareceria no log.</code></pre>
+<p><strong>Como conferir:</strong> a sua resposta tem de ter um critério de saída observável. Compare com a crítica e anote o que ficou fora; se o cenário trouxer um dado que não existe no log, a IA inventou evidência.</p>
+
+<div class="box ok"><span class="lbl">Síntese da aula</span><ul><li>Correlação semântica primeiro: correlation ID opaco mais tenant ligam request, advisory, decision e evento (ES26-037).</li><li>SLI medido de amostras, SLO declarado com janela e owner, budget com consequência: esgotou, contém ou reverte (ES26-038).</li><li>Diagnóstico separa agregação de investigação: métrica com vocabulário fechado, log com ID redigido e retenção; canário fora de métrica, span e erro externo (ES26-039).</li><li>Runbook exercitado nos quatro incidentes locais termina em postmortem sem culpa, com ação, dono e prazo (ES26-040).</li><li>Recorte B10-L: <code>application/slo.py</code> mais <code>tests/test_slo.py</code>, planos em <code>work_intake</code>, sem rede; trechos acima conceituais, números exemplo variável.</li></ul></div>
 <div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
 <p class="q">Um SLO de 99,9% em janela de 30 dias dá aproximadamente quanto de error budget em tempo?</p>
 <ol><li data-opt="a">Cerca de 7 horas.</li><li data-opt="b">Cerca de 43 minutos (0,1% de 30 × 24 × 60 min = 43,2 min).</li><li data-opt="c">Cerca de 4 minutos.</li><li data-opt="d">Zero, porque 99,9% é quase 100%.</li></ol>
