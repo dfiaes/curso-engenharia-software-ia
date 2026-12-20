@@ -1,4 +1,4 @@
-/* M05 · Bloco 6: AI Gateway. Fonte: M05.html#b06. Saídas do exercício "quebre" são exemplo ilustrativo, não execução real. */
+/* M05 · Aula 6: AI Gateway. Fonte: M05.html#b06. Saídas do exercício "quebre" são exemplo ilustrativo, não execução real. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -323,12 +323,12 @@
           explicacao: 'O retry é limitado (2) porque cada tentativa já gerada é cobrada. O cooldown é o circuit breaker: tira o deployment do pool antes que ele contamine a latência. O fallback degrada, e a janela estourada sobe para um modelo com janela maior.' },
         { tipo: 'texto', html:
           '<h3>Resiliência com LLM</h3><p>O kit de resiliência é conhecido: timeout, retry, backoff, circuit breaker, <em>bulkhead</em>. O que muda quando a dependência é um LLM:</p>' +
-          '<ul><li><strong>Timeout tem de ser generoso e existente.</strong> 5 s derruba chamada legítima; "sem timeout" pendura a conexão para sempre. Calibre pelo p99 medido da sua carga (bloco 4), não por chute. Com streaming, o timeout relevante passa a ser o de inatividade entre chunks.</li>' +
+          '<ul><li><strong>Timeout tem de ser generoso e existente.</strong> 5 s derruba chamada legítima; "sem timeout" pendura a conexão para sempre. Calibre pelo p99 medido da sua carga (aula 4), não por chute. Com streaming, o timeout relevante passa a ser o de inatividade entre chunks.</li>' +
           '<li><strong>Retry só em erro transitório, com jitter.</strong> 429 e 5xx, sim. 400 (schema inválido) e 401, nunca: retry de erro determinístico é só gastar dinheiro mais rápido. O jitter é obrigatório: sem ele, N workers falham juntos e voltam juntos (<em>thundering herd</em>).</li>' +
           '<li><strong>Retry custa dinheiro, diferente do seu banco.</strong> Uma requisição que falhou depois de gerar 3k tokens de saída já foi cobrada. Retry cego triplica a fatura numa incidência; por isso o limite baixo (2) e o circuit breaker curto.</li>' +
           '<li><strong>Circuit breaker é sobre custo e latência, não só disponibilidade.</strong> Provedor lento mas vivo é o pior caso: você paga, espera e entrega tarde. <code>allowed_fails</code> mais <code>cooldown_time</code> tiram o deployment do pool antes que ele contamine a latência agregada.</li>' +
           '<li><strong>Bulkhead.</strong> O pool de conexões da ingestão em lote não pode ser o mesmo da API interativa; senão um job de 5.000 arquivos deixa o usuário do chat esperando. Filas e semáforos separados por classe de tráfego (M02, M03).</li></ul>' },
-        { tipo: 'texto', html: '<h3>Ver funcionando</h3><p>Rode o pedido por alias. O percurso do lab é: mesma chamada devolvendo o objeto do bloco 2 agora com telemetria; chave inválida no primário e a chamada sucedendo pelo fallback; e o cooldown tirando o deployment quebrado do pool. Aqui, três falhas possíveis, com saídas ilustrativas.</p>' },
+        { tipo: 'texto', html: '<h3>Ver funcionando</h3><p>Rode o pedido por alias. O percurso do lab é: mesma chamada devolvendo o objeto da aula 2 agora com telemetria; chave inválida no primário e a chamada sucedendo pelo fallback; e o cooldown tirando o deployment quebrado do pool. Aqui, três falhas possíveis, com saídas ilustrativas.</p>' },
         { tipo: 'quebre', id: 'gw-quebre', titulo: 'Provedor cai, cliente não percebe', terminalTitulo: 'gateway · exemplo ilustrativo', prefixo: '$', entrada: CMD, unidade: 'ms', etapas: etapasGw(),
           enunciado: 'Rode sem falha, escolha uma falha e rode de novo, e volte a "Sem falha". As saídas são ilustrativas (variam por provedor e carga), não vêm de execução real.',
           prever: { pergunta: 'O primário responde 429 (rate limit) nas três tentativas. O que o cliente do gateway vê?', opcoes: [
@@ -367,7 +367,7 @@
         { tipo: 'texto', html: '<p>Mesmo usando gateway, mantenha uma fronteira fina no domínio: o gateway pode mudar, o contrato do seu serviço não. Nada no domínio importa <code>litellm</code>.</p>' },
         { tipo: 'codigo', linguagem: 'python', texto: gatewayPy },
         { tipo: 'texto', html:
-          '<p>O campo <code>modelo_usado</code> é o detalhe que separa código de produção de tutorial: com fallback ativo, você precisa saber qual modelo respondeu, para depurar qualidade, para cobrar certo e para o eval do M06 não comparar peras com maçãs. Note também <code>litellm.completion_cost</code>: o gateway conhece a tabela de preços e calcula por chamada, o que alimenta o bloco 7 sem preço fixo no seu código.</p>' +
+          '<p>O campo <code>modelo_usado</code> é o detalhe que separa código de produção de tutorial: com fallback ativo, você precisa saber qual modelo respondeu, para depurar qualidade, para cobrar certo e para o eval do M06 não comparar peras com maçãs. Note também <code>litellm.completion_cost</code>: o gateway conhece a tabela de preços e calcula por chamada, o que alimenta a aula 7 sem preço fixo no seu código.</p>' +
           '<p>Agora implemente a lógica central do gateway sobre provedores fake: retry só em transitório, fallback por falha, fallback por janela e o registro de quem respondeu.</p>' },
         { tipo: 'python', id: 'gw-python', titulo: 'Escreva o laço de retry e fallback', obrigatorio: false,
           enunciado: 'Implemente <code>chamar(alias, prompt, pools, fallbacks, janela, num_retries)</code>. Regras: tente o alias até <code>num_retries + 1</code> vezes, só para erros em <code>TRANSITORIOS</code>; <code>ErroProvedor</code> com outro status (400, 401) sobe na hora; <code>ContextoEstourado</code> pula para o alias de <code>janela</code> sem retry; esgotado o alias, siga a lista de <code>fallbacks</code>; sem sucesso em nada, relance o último erro. Devolva <code>{"texto", "modelo_usado", "tentativas"}</code>.',

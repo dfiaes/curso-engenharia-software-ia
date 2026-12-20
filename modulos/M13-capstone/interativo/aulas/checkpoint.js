@@ -37,7 +37,7 @@ def test_blocked_nao_vira_pass_silenciosamente():
     titulo: 'Fechamento do capstone',
     minutos: 40,
     resumo: 'A decisão final do capstone, sem consulta: o que passou, o que é BLOCKED por ambiente, o que é medido e o que é modelo. Responda com as suas palavras e aponte a evidência.',
-    objetivo: 'Verificar, sem consulta, se você sustenta a decisão final do capstone: integra os blocos B16 a B20, separa PASS de BLOCKED, deriva números de evidência e defende NO-GO quando cabe.',
+    objetivo: 'Verificar, sem consulta, se você sustenta a decisão final do capstone: integra as aulas B16 a B20, separa PASS de BLOCKED, deriva números de evidência e defende NO-GO quando cabe.',
     revisao: [
       { id: 'm13cp-blocked', pergunta: 'Como o capstone trata B19 (piloto com usuário)?',
         opcoes: [
@@ -56,7 +56,7 @@ def test_blocked_nao_vira_pass_silenciosamente():
           opc('c', 'Um diagrama de arquitetura', false, 'diagrama não executa rollback.')] },
       { id: 'm13cp-gate', pergunta: 'O que o fechamento registra como verificação final de B16 a B20?',
         opcoes: [
-          opc('a', 'ruff check, ruff format, mypy strict (38 arquivos), pytest do bloco 28/28 e da suíte 125/125, com transcrições em <code>evidence/m13/</code>', true, 'o número tem transcrição como evidência.'),
+          opc('a', 'ruff check, ruff format, mypy strict (38 arquivos), pytest da aula 28/28 e da suíte 125/125, com transcrições em <code>evidence/m13/</code>', true, 'o número tem transcrição como evidência.'),
           opc('b', 'Uma frase dizendo que tudo passou', false, 'sem transcrição, é claim sem fonte.'),
           opc('c', 'Só o pytest do bloco', false, 'o fechamento inclui lint, formato, tipos e suíte.')] },
       { id: 'm13cp-nogo', pergunta: 'Quando o PRR diz NO-GO e o prazo aperta, o que o capstone faz?',
@@ -68,17 +68,17 @@ def test_blocked_nao_vira_pass_silenciosamente():
     abas: [
       { rotulo: 'Decisão e evidência', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. Cada resposta nomeia a <strong>evidência</strong>: arquivo, teste ou transcrição. Reprovar é permitido: volte ao bloco indicado e tente de novo.</p>' +
+          '<p>Uma pergunta por vez, sem consulta. Cada resposta nomeia a <strong>evidência</strong>: arquivo, teste ou transcrição. Reprovar é permitido: volte à aula indicada e tente de novo.</p>' +
           '<h3>O resumo que você vai defender</h3>' +
           '<table><thead><tr><th>Bloco</th><th>Decisão</th><th>Causa</th></tr></thead><tbody>' +
-          '<tr><td>B1–B15</td><td>PASS (com BLOCKEDs ambientais declarados)</td><td>ver TOC dos blocos</td></tr>' +
+          '<tr><td>B1–B15</td><td>PASS (com BLOCKEDs ambientais declarados)</td><td>ver TOC das aulas</td></tr>' +
           '<tr><td>B16</td><td>PASS</td><td>benchmarks reais medidos com ambiente registrado; cloud = modelo declarado</td></tr>' +
           '<tr><td>B17</td><td>PASS, K8s BLOCKED</td><td>rollback determinístico provado por hash; cluster real indisponível</td></tr>' +
           '<tr><td>B18</td><td>PASS (GO)</td><td>PRR 10/10 evidenciado no disco e game day com injeção real</td></tr>' +
           '<tr><td>B19</td><td>BLOCKED</td><td>sem humano real; exceção estrutural impede validação fabricada</td></tr>' +
           '<tr><td>B20</td><td>PASS</td><td>dossier com métricas verificadas no disco; scan de sigilo limpo</td></tr>' +
           '</tbody></table>' +
-          '<p>Verificações finais de B16–B20: ruff check ✔, ruff format ✔, mypy strict ✔ (38 arquivos), pytest do bloco 28/28 e da suíte 125/125, 0 falhas. Transcrições em <code>evidence/m13/B16..B20/gates-ruff-format-mypy-pytest-completo.txt</code>.</p>', largo: true },
+          '<p>Verificações finais de B16–B20: ruff check ✔, ruff format ✔, mypy strict ✔ (38 arquivos), pytest da aula 28/28 e da suíte 125/125, 0 falhas. Transcrições em <code>evidence/m13/B16..B20/gates-ruff-format-mypy-pytest-completo.txt</code>.</p>', largo: true },
 
         { tipo: 'escolha', id: 'cp-esc-p1', titulo: 'P1 · Aquecimento: B19',
           pergunta: 'Alguém pede para trocar o B19 de BLOCKED para PASS porque o scorecard foi testado. Qual é a resposta?',
@@ -88,7 +88,7 @@ def test_blocked_nao_vira_pass_silenciosamente():
             { id: 'c', texto: 'Aceitar com uma nota de rodapé.', correta: false, porque: 'nota não muda o que foi medido.' }
           ] },
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · Defenda o BLOCKED do B19', obrigatorio: false,
-          enunciado: 'Um avaliador diz que "BLOCKED é desistir". Defenda o B19 como decisão final, dizendo o que existe e o que falta. <em>Bloco 19.</em>',
+          enunciado: 'Um avaliador diz que "BLOCKED é desistir". Defenda o B19 como decisão final, dizendo o que existe e o que falta. <em>Aula 19.</em>',
           placeholder: 'O B19 está BLOCKED porque… O que está pronto é… Falta…',
           rubrica: [
             'Causa ambiental: <strong>sem humano real</strong> neste ambiente.',
@@ -99,7 +99,7 @@ def test_blocked_nao_vira_pass_silenciosamente():
           modelo: '<p>O B19 está BLOCKED porque o ambiente não tem humano real, e isso é garantido no código: <code>PilotLog.validacao()</code> levanta <code>PilotBlocked</code> sem sessão consentida, e a sessão sem consentimento é recusada no registro. Está pronto o kit de recrutamento (roteiro, consentimento, canais, recompensa, critérios) e o scorecard com a matemática da decisão, exercitado só com dados rotulados como exemplo. Não é desistir: é impedir um VALIDADO fabricado e deixar o caminho pronto para quando houver humano.</p>' + reprova('"fazer um piloto com colegas" sem consentimento, ou tratar o dado de exemplo como piloto.') },
 
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · Medido, modelo e BLOCKED', obrigatorio: false,
-          enunciado: 'Na defesa: "quais números são medidos e quais são modelo?" Responda classificando cada resultado do capstone. <em>Blocos 16, 17, 19 e 20.</em>',
+          enunciado: 'Na defesa: "quais números são medidos e quais são modelo?" Responda classificando cada resultado do capstone. <em>Aulas 16, 17, 19 e 20.</em>',
           placeholder: 'Medido: … Modelo declarado: … BLOCKED: …',
           rubrica: [
             '<strong>Medido:</strong> p50/p95/p99 e throughput de saturação, por <code>time.perf_counter</code> com ambiente registrado.',

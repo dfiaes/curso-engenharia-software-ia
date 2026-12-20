@@ -1,4 +1,4 @@
-/* M07 · Bloco 8: Mini-projeto, RAG sobre o sistema legado. Fonte: M07.html#b08. O terminal de ingestão é o código do exercício rodado sobre um corpus de brinquedo. */
+/* M07 · Aula 8: Mini-projeto, RAG sobre o sistema legado. Fonte: M07.html#b08. O terminal de ingestão é o código do exercício rodado sobre um corpus de brinquedo. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -29,7 +29,7 @@
     revisao: [
       { id: 'm07b8-segunda', pergunta: 'Como deve se comportar a segunda execução da ingestão sobre o mesmo corpus?',
         opcoes: [
-          opc('a', 'Quase instantânea e quase de graça: dedup por hash, cache de embeddings e ingestão incremental', true, 'se não for, algo do bloco 2 (id estável, hash) ou do M05 (cache) não está ligado.'),
+          opc('a', 'Quase instantânea e quase de graça: dedup por hash, cache de embeddings e ingestão incremental', true, 'se não for, algo da aula 2 (id estável, hash) ou do M05 (cache) não está ligado.'),
           opc('b', 'Igual à primeira, para garantir consistência', false, 'repetir o custo é o sintoma de que o incremental não está ligado.'),
           opc('c', 'Mais cara, porque o índice é reconstruído', false, 'reconstruir tudo é o que o id estável evita.')] },
       { id: 'm07b8-relacao', pergunta: 'Por que mais k ou um reranker melhor não resolvem as três perguntas que o RAG erra sistematicamente?',
@@ -54,16 +54,16 @@
           '<p>O pipeline completo, rodando sobre o corpus Python do laboratório: código com identificadores, ruído, arquivo gerado e segredo de exemplo. Código é o corpus mais difícil e o mais valioso (verdade verificável, perguntas objetivas), e aqui ele vem com origem declarada, sem exigir outra linguagem.</p>' },
         { tipo: 'abas', rotulo: 'Os quatro passos', itens: [
           { rotulo: '1 · Ingestão com filtro', blocos: [{ tipo: 'texto', html:
-            '<p><strong>Ingestão com filtro sério.</strong> Percorra o corpus aplicando as etapas 1 e 2 do bloco 7 com o coletor do laboratório (extensões conhecidas, teto de tamanho, marcador de gerado).</p>' +
+            '<p><strong>Ingestão com filtro sério.</strong> Percorra o corpus aplicando as etapas 1 e 2 da aula 7 com o coletor do laboratório (extensões conhecidas, teto de tamanho, marcador de gerado).</p>' +
             '<p><em>Resultado esperado:</em> relatório de coleta com encontrados, aproveitados e descartados com motivo: o gerado fora, o resto dentro. Cada arquivo descartado é embedding não pago e ruído não indexado.</p>' }] },
           { rotulo: '2 · Ingestão completa', blocos: [{ tipo: 'texto', html:
             '<p><strong>Pipeline de ingestão completo</strong> (etapas 3 a 9): chunking estrutural por AST, embedding com cache, indexação com metadados e registro de versão. O mascaramento completo de segredo é trilha do M12.</p>' +
-            '<p><em>Resultado esperado:</em> métricas de ingestão impressas no fim: arquivos processados, chunks gerados, chunks deduplicados, embeddings do cache vs. novos, custo total, tempo total. Rode duas vezes: a segunda deve ser quase instantânea e quase de graça (dedup + cache + ingestão incremental). Se não for, algo do bloco 2 ou do M05 não está ligado.</p>' }] },
+            '<p><em>Resultado esperado:</em> métricas de ingestão impressas no fim: arquivos processados, chunks gerados, chunks deduplicados, embeddings do cache vs. novos, custo total, tempo total. Rode duas vezes: a segunda deve ser quase instantânea e quase de graça (dedup + cache + ingestão incremental). Se não for, algo da aula 2 ou do M05 não está ligado.</p>' }] },
           { rotulo: '3 · Consulta completa', blocos: [{ tipo: 'texto', html:
             '<p><strong>Consulta completa</strong> (etapas 10 a 18): híbrida com RRF, rerank, limiar com abstenção e verificação de saída, devolvendo contexto, citações verificadas e o campo de encontro.</p>' +
             '<p><em>Resultado esperado:</em> pergunta literal e conceitual respondidas com arquivo e linhas; abra as linhas para conferir. Depois pergunte algo fora do corpus e confirme a abstenção com motivo. Cada chunk citado passa na verificação de tenant.</p>' }] },
           { rotulo: '4 · Eval e baseline', blocos: [{ tipo: 'texto', html:
-            '<p><strong>Rode o eval completo</strong> (bloco 7) sobre o corpus real e salve a baseline.</p>' +
+            '<p><strong>Rode o eval completo</strong> (aula 7) sobre o corpus real e salve a baseline.</p>' +
             '<p><em>Resultado esperado:</em> recall@5 alto em literais e conceituais, citação válida e abstenção correta, medidos pelo eval do laboratório. Se algum estiver baixo, a tabela de ablação diz onde olhar.</p>' }] }
         ] },
         { tipo: 'ordene', id: 'mp-ordene', titulo: 'Ponha os passos na ordem', obrigatorio: false,
@@ -92,7 +92,7 @@
             { id: 'c', texto: 'Só 1, por causa do parágrafo repetido.', correta: false, porque: 'o repetido é deduplicado, não reembedado.' }
           ] },
           tutorAntes: 'Aperte Enter e compare os contadores de cada execução.',
-          tutorDepois: 'Segunda execução: 0 novos e 3 inalterados. Mudar um chunk custa exatamente um embedding. Se a sua segunda rodada no laboratório for cara, o id estável (bloco 2) ou o cache (M05) não está ligado.',
+          tutorDepois: 'Segunda execução: 0 novos e 3 inalterados. Mudar um chunk custa exatamente um embedding. Se a sua segunda rodada no laboratório for cara, o id estável (aula 2) ou o cache (M05) não está ligado.',
           callout: 'Você viu a segunda execução custar zero e a alteração de um chunk custar um embedding.' },
         { tipo: 'python', id: 'mp-python', titulo: 'Escreva a ingestão incremental', obrigatorio: false,
           enunciado: 'Complete <code>ingerir</code>. Para cada chunk, nesta ordem: se o índice já tem o <code>cid</code> com o mesmo hash, conte <em>inalterado</em>; senão, se o hash já está no índice sob outro id, conte <em>deduplicado</em>; senão, gere o embedding: se o hash está no cache, conte <em>do_cache</em>; se não, grave no cache e conte <em>novos</em>. Só então registre o chunk no índice.',
@@ -107,7 +107,7 @@
 
       { rotulo: 'O que o RAG não alcança', blocos: [
         { tipo: 'texto', html:
-          '<p>Provar o ganho do rerank com números e encontrar <strong>três perguntas que o RAG erra sistematicamente</strong> é o fecho do mini-projeto. O gabarito vive em <code>queries.jsonl</code> (marcadas <code>esperado_falhar</code> com o diagnóstico). O percurso: a tabela do bloco 5 sobre o corpus, com as consultas, e três perguntas respondíveis a partir do código que a busca por trecho não alcança.</p>' +
+          '<p>Provar o ganho do rerank com números e encontrar <strong>três perguntas que o RAG erra sistematicamente</strong> é o fecho do mini-projeto. O gabarito vive em <code>queries.jsonl</code> (marcadas <code>esperado_falhar</code> com o diagnóstico). O percurso: a tabela da aula 5 sobre o corpus, com as consultas, e três perguntas respondíveis a partir do código que a busca por trecho não alcança.</p>' +
           '<p>A forma é a mesma nas três: <strong>exigem percorrer relações</strong>, e relação está <em>entre</em> chunks, não dentro de nenhum. Nenhum k resolve, nenhum reranker resolve. Guarde-as: o M10 responde as três com travessia de grafo. A aplicação ao Capstone (<code>services/retrieval/</code>) é trilha opcional com especificação própria.</p>' },
         { tipo: 'transcript', id: 'mp-transcript', titulo: 'Ache a afirmação sem sustentação', obrigatorio: false, terminalTitulo: 'relato do eval',
           enunciado: 'Um colega relata o resultado do eval. Uma das afirmações não é sustentada pelo que o bloco ensina. Clique na linha e aperte Conferir.',
@@ -127,7 +127,7 @@
             { id: 'a', texto: 'Igual à primeira, para garantir consistência.', correta: false, porque: 'repetir o custo mostra que o incremental não está ligado.' },
             { id: 'b', texto: 'Quase instantânea e quase de graça: dedup por hash, cache de embeddings e ingestão incremental.', correta: true, porque: 'o id estável é o que torna a reindexação incremental possível.' },
             { id: 'c', texto: 'Mais cara, pois o índice precisa ser reconstruído.', correta: false, porque: 'reconstruir é o que se evita.' },
-            { id: 'd', texto: 'Impossível, pois o id do chunk muda a cada execução.', correta: false, porque: 'é justamente o id estável (bloco 2) que impede isso.' }
+            { id: 'd', texto: 'Impossível, pois o id do chunk muda a cada execução.', correta: false, porque: 'é justamente o id estável (aula 2) que impede isso.' }
           ] },
         { tipo: 'escolha', id: 'mp-esc-2', titulo: 'Confira: as três perguntas',
           pergunta: 'Por que mais k ou um reranker melhor não resolvem as três perguntas que o RAG erra sistematicamente?',

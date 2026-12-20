@@ -1,4 +1,4 @@
-/* LT02 · Bloco 4: deadlines, retries, DLQ, sagas e compensação. Fonte: LT02.html#b04. Agenda local de inteiros lógicos; broker real fica em trilha própria. */
+/* LT02 · Aula 4: deadlines, retries, DLQ, sagas e compensação. Fonte: LT02.html#b04. Agenda local de inteiros lógicos; broker real fica em trilha própria. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

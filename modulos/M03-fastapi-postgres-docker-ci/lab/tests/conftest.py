@@ -9,6 +9,7 @@ pulam com motivo BLOCKED — o pulo registra o bloqueio e não aprova nada.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
@@ -41,7 +42,11 @@ def pg_url() -> Iterator[str]:
 
     with PostgresContainer("postgres:16") as pg:
         url: str = pg.get_connection_url()
-        yield url if "+asyncpg" in url else url.replace("postgresql://", "postgresql+asyncpg://")
+        yield (
+            url
+            if "+asyncpg" in url
+            else re.sub(r"^postgresql(\+\w+)?://", "postgresql+asyncpg://", url)
+        )
 
 
 @pytest.fixture(scope="session")

@@ -1,10 +1,10 @@
-/* LT01 · Bloco 4: HTTP, proxies, pools, deadlines e cancelamento. Fonte: LT01.html#b04. Números são exemplo variável (a medição pertence ao lab/); os do simulador vêm do bloco. */
+/* LT01 · Aula 4: HTTP, proxies, pools, deadlines e cancelamento. Fonte: LT01.html#b04. Números são exemplo variável (a medição pertence ao lab/); os do simulador vêm do bloco. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
 
   var refPool = `"""Pool local de conexões: tamanho fixo, fila FIFO e prazo de aquisição.
-Referencia executavel do Bloco 4. So STDLIB (queue, threading).
+Referencia executavel do Aula 4. So STDLIB (queue, threading).
 Conexões nascem da fabrica contratada; nenhum socket externo aqui.
 """
 from __future__ import annotations
@@ -69,7 +69,7 @@ class PoolLocal:
             return`;
 
   var refDeadline = `"""Deadline end-to-end com orçamento por fase e retry só quando seguro.
-Referencia executavel do Bloco 4. So STDLIB (time).
+Referencia executavel do Aula 4. So STDLIB (time).
 Relógio injetado pelo chamador: teste com relógio controlado.
 """
 from __future__ import annotations
@@ -129,7 +129,7 @@ def pode_repetir(metodo: str, tentativa: int, max_tentativas: int, restante_seg:
     return metodo.strip().upper() in METODOS_REPETIVEIS`;
 
   var refCancel = `"""Cancelamento cooperativo: o sinal viaja, o trabalho decide onde parar.
-Referencia executavel do Bloco 4. So STDLIB (threading).
+Referencia executavel do Aula 4. So STDLIB (threading).
 Nunca interrompe thread à força: o trabalho verifica nos limites.
 """
 from __future__ import annotations
@@ -263,7 +263,7 @@ def iterar_cancelavel[T](sinal: SinalCancelamento, itens: Iterable[T]) -> Iterat
           opc('c', '504 é erro do cliente', false, 'é o veredito da borda sobre a espera pelo upstream.')] },
       { id: 'lt01b4-corpo', pergunta: 'Um cliente HTTP/1.1 abandona respostas sem ler nem fechar o corpo. Sob carga, requisições novas esperam. Causa?',
         opcoes: [
-          opc('a', 'Cada corpo abandonado prende uma conexão fora do pool até o timeout ocioso; a fila de aquisição cresce', true, 'é o vazamento do Bloco 2 com outro nome.'),
+          opc('a', 'Cada corpo abandonado prende uma conexão fora do pool até o timeout ocioso; a fila de aquisição cresce', true, 'é o vazamento do Aula 2 com outro nome.'),
           opc('b', 'O DNS está falhando', false, 'o sintoma é fila de aquisição, não resolução.'),
           opc('c', 'O servidor é lento por natureza', false, 'o destino pode estar ocioso enquanto o cliente não tem slot.')] },
       { id: 'lt01b4-retry', pergunta: 'Quais são as três condições do retry seguro?',
@@ -285,7 +285,7 @@ def iterar_cancelavel[T](sinal: SinalCancelamento, itens: Iterable[T]) -> Iterat
     abas: [
       { rotulo: 'Semântica, framing e proxy', blocos: [
         { tipo: 'texto', html:
-          '<p>O Bloco 3 entregou o caminho até o socket atendido. Este decide o que acontece depois que a conversa abre: <strong>quanto custa, quanto pode durar e como termina sem deixar resto</strong>. Pré-requisitos: M02, M03 e Blocos 1 a 3; o cancelamento cooperativo e os orçamentos de tempo retomam o M02A (B06/B08). Todo exemplo é Python 3.14 só com stdlib.</p>' +
+          '<p>O Aula 3 entregou o caminho até o socket atendido. Este decide o que acontece depois que a conversa abre: <strong>quanto custa, quanto pode durar e como termina sem deixar resto</strong>. Pré-requisitos: M02, M03 e Aulas 1 a 3; o cancelamento cooperativo e os orçamentos de tempo retomam o M02A (B06/B08). Todo exemplo é Python 3.14 só com stdlib.</p>' +
           '<h3>A mensagem não é o fio</h3>' +
           '<p><strong>Semântica</strong> é o significado da troca: o método declara a intenção (GET lê, POST entrega para processar, PUT substitui, DELETE remove), o alvo declara sobre o quê, os campos (headers) carregam metadados, o status declara o desfecho e o corpo carrega a representação. <strong>Framing</strong> é como isso viaja codificado: texto com Content-Length no HTTP/1.1, quadros binários numerados no HTTP/2, fluxos sobre QUIC no HTTP/3. O mesmo GET e o mesmo 200 viajam nos três sem mudar de sentido. Conexão que não reutiliza, resposta que trava no meio, proxy que corta corpo grande: nenhum acusa o método ou o status; todos moram abaixo do significado.</p>' },
         { tipo: 'texto', largo: true, html:

@@ -1,4 +1,4 @@
-/* E04 · Bloco 6: Adoção de IA no time. Fonte: E04.html#b06. Fontes verificadas em 11/10/2026; a saída do leadkit dora vem de execução real com dados fictícios. */
+/* E04 · Aula 6: Adoção de IA no time. Fonte: E04.html#b06. Fontes verificadas em 11/10/2026; a saída do leadkit dora vem de execução real com dados fictícios. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

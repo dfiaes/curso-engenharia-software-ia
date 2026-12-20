@@ -1,4 +1,4 @@
-/* M03 · Bloco 2: sessão, transação e migration. Fonte: M03.html#b02. Fontes consultadas em 21/08/2026 (revalidar em até 90 dias). Exemplos SQLAlchemy/Alembic são conceituais; os python desta aula usam sqlite3 da biblioteca padrão. */
+/* M03 · Aula 2: sessão, transação e migration. Fonte: M03.html#b02. Fontes consultadas em 21/08/2026 (revalidar em até 90 dias). Exemplos SQLAlchemy/Alembic são conceituais; os python desta aula usam sqlite3 da biblioteca padrão. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -334,8 +334,8 @@
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
           '<h3>Três falhas que só o banco resolve</h3>' +
-          '<p>O dicionário em memória do bloco 1 perde tudo ao reiniciar, aceita o mesmo slug duas vezes se dois requests chegarem juntos e não tem resposta para "a tabela precisa de uma coluna nova sem apagar as linhas". Cada sintoma aponta para um mecanismo distinto: a <strong>transação</strong> delimita o que é confirmado junto e desfaz o que falhou no meio; a <strong>constraint</strong> proíbe o estado inválido mesmo sob concorrência; a <strong>migration</strong> versiona a evolução do schema com volta declarada. Nenhum dos três vive no framework HTTP; todos vivem entre a aplicação e o PostgreSQL, mediados pelo SQLAlchemy.</p>' },
-        { tipo: 'callout', tom: 'info', titulo: 'Pré-requisitos', html: '<p>Bloco 1 (Depends com yield, correlation id) e M02 (Pydantic na fronteira, asyncio cooperativo, testes com caminho feliz e falha). Este bloco é leitura com exemplos rotulados; os comandos executáveis estão no laboratório guiado, depois do bloco 8.</p>' },
+          '<p>O dicionário em memória da aula 1 perde tudo ao reiniciar, aceita o mesmo slug duas vezes se dois requests chegarem juntos e não tem resposta para "a tabela precisa de uma coluna nova sem apagar as linhas". Cada sintoma aponta para um mecanismo distinto: a <strong>transação</strong> delimita o que é confirmado junto e desfaz o que falhou no meio; a <strong>constraint</strong> proíbe o estado inválido mesmo sob concorrência; a <strong>migration</strong> versiona a evolução do schema com volta declarada. Nenhum dos três vive no framework HTTP; todos vivem entre a aplicação e o PostgreSQL, mediados pelo SQLAlchemy.</p>' },
+        { tipo: 'callout', tom: 'info', titulo: 'Pré-requisitos', html: '<p>Aula 1 (Depends com yield, correlation id) e M02 (Pydantic na fronteira, asyncio cooperativo, testes com caminho feliz e falha). Esta aula é leitura com exemplos rotulados; os comandos executáveis estão no laboratório guiado, depois da aula 8.</p>' },
         { tipo: 'texto', html: '<h3>Vocabulário mínimo</h3><p>Seis termos, definidos aqui porque são usados aqui.</p>' },
         { tipo: 'abas', rotulo: 'Termo', itens: [
           { rotulo: 'Engine', blocos: [{ tipo: 'texto', html: '<p>O objeto que guarda o <strong>pool</strong> de conexões com o banco. É um singleton do processo, criado uma vez no startup.</p>' }] },
@@ -349,7 +349,7 @@
           '<h3>Atomicidade, consistência e isolamento</h3>' +
           '<ul><li><strong>Atomicidade</strong> é o commit/rollback da dependência: ou todas as escritas do request confirmam, ou nenhuma. <strong>Durabilidade</strong> é garantia do PostgreSQL após o commit. As duas que exigem decisão sua são consistência e isolamento.</li>' +
           '<li><strong>Consistência mora em constraints.</strong> <code>unique=True</code> no slug é a única garantia real contra duplicata: uma checagem "existe?" em código tem uma janela entre o SELECT e o INSERT por onde um request concorrente passa. A constraint fecha a janela porque é verificada <em>dentro</em> da escrita.</li>' +
-          '<li><strong>Isolamento.</strong> O padrão do PostgreSQL é <code>READ COMMITTED</code>: duas transações que fazem "ler, somar 1, gravar" sobre o mesmo contador perdem atualizações (<em>lost update</em>). Consertos, do mais simples ao mais forte: update atômico no banco (<code>UPDATE links SET hits = hits + 1</code>), <code>SELECT ... FOR UPDATE</code> (trava pessimista) ou coluna de versão (trava otimista). O bloco 6 prova o lost update com teste concorrente.</li>' +
+          '<li><strong>Isolamento.</strong> O padrão do PostgreSQL é <code>READ COMMITTED</code>: duas transações que fazem "ler, somar 1, gravar" sobre o mesmo contador perdem atualizações (<em>lost update</em>). Consertos, do mais simples ao mais forte: update atômico no banco (<code>UPDATE links SET hits = hits + 1</code>), <code>SELECT ... FOR UPDATE</code> (trava pessimista) ou coluna de versão (trava otimista). A aula 6 prova o lost update com teste concorrente.</li>' +
           '<li><strong>Transação curta</strong> é regra de ouro: transação aberta atravessando uma chamada lenta (uma chamada de modelo no M05, por exemplo) segura uma conexão do pool pelo tempo da chamada. Pool esgotado é API morta. <strong>Transacione o banco, nunca o workflow.</strong></li></ul>' },
         { tipo: 'takeaway', html: '<mark>Transação</mark> desfaz o que falhou no meio, <mark>constraint</mark> fecha a corrida e <mark>migration</mark> versiona o schema; as três moram abaixo do HTTP.' }
       ] },
@@ -432,7 +432,7 @@
         { tipo: 'texto', html:
           '<p>Três regras separam migration revisada de incidente futuro:</p>' +
           '<ul><li><strong>Migration é código revisado.</strong> O <code>--autogenerate</code> escreve um rascunho comparando modelos e banco, e rascunho se revisa.</li>' +
-          '<li><strong>Todo upgrade tem downgrade testado</strong>, porque o rollback de deploy depende dele (bloco 7).</li>' +
+          '<li><strong>Todo upgrade tem downgrade testado</strong>, porque o rollback de deploy depende dele (aula 7).</li>' +
           '<li><strong>Migration destrutiva acontece em duas releases:</strong> primeiro o código para de usar a coluna, depois outra migration a remove.</li></ul>' +
           '<p>E a proibição que o laboratório verifica com oráculo: nenhum startup de produção cria schema com <code>create_all</code>; o schema nasce de migration, sempre.</p>' },
         { tipo: 'ordene', id: 'b2-ordene-ciclo', titulo: 'Ponha o ciclo da migration na ordem', obrigatorio: false,
@@ -505,7 +505,7 @@
             { id: 'b', texto: 'Tirar o commit da rota: a dependência com <code>yield</code> confirma no sucesso e faz rollback no erro.', correta: true, porque: 'unidade de trabalho por request: a rota declara a intenção, a fronteira transaciona.' },
             { id: 'c', texto: 'Trocar por <code>create_all</code> no startup.', correta: false, porque: '<code>create_all</code> trata de schema, não de transação.' }
           ], tutorDepois: 'Um lugar único para commit e rollback torna cada rota mais curta e mais segura.' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do SQLAlchemy (asyncio, Session basics), Alembic cookbook, PostgreSQL MVCC e transações. Consultadas em 21/08/2026; documentação de framework e banco deve ser revalidada em até 90 dias.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes desta aula: documentação do SQLAlchemy (asyncio, Session basics), Alembic cookbook, PostgreSQL MVCC e transações. Consultadas em 21/08/2026; documentação de framework e banco deve ser revalidada em até 90 dias.</p>' },
         { tipo: 'takeaway', html: 'A <mark>rota</mark> declara a intenção; a <mark>fronteira</mark> transaciona; a <mark>constraint</mark> decide quem ganha a corrida.' }
       ] }
     ]

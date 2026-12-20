@@ -1,4 +1,4 @@
-/* M02A · Bloco 15: engenharia AI-native e liderança. Fonte: M02A.html#b15. */
+/* M02A · Aula 15: engenharia AI-native e liderança. Fonte: M02A.html#b15. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

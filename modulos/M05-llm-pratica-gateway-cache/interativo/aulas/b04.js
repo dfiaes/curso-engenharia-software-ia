@@ -1,4 +1,4 @@
-/* M05 · Bloco 4: streaming e latência percebida. Fonte: M05.html#b04. Números do exemplo: TTFT de 0,8 s e 50 tokens por segundo (os do teste rápido do bloco). Streams do laboratório e destas saídas são simulados (modelo fake). */
+/* M05 · Aula 4: streaming e latência percebida. Fonte: M05.html#b04. Números do exemplo: TTFT de 0,8 s e 50 tokens por segundo (os do teste rápido do bloco). Streams do laboratório e destas saídas são simulados (modelo fake). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -16,7 +16,7 @@
         L('hint', 'a saída domina: 40 dos 40,8 segundos são geração')] },
       { id: 'curta', nome: 'Mesma conta com 400 tokens', descricao: 'Não entra na barra: é a comparação', tom: 'request', ms: 0, linhas: [
         L('out', 'total = 0,8 + 400 / 50 = 8,8 s'),
-        L('hint', 'o custo de output cai na mesma proporção; imponha a brevidade no schema (bloco 2), não no pedido')] },
+        L('hint', 'o custo de output cai na mesma proporção; imponha a brevidade no schema (aula 2), não no pedido')] },
       { id: 'leitura', nome: 'Leitura', descricao: 'Antes de otimizar infraestrutura', tom: 'ink', ms: 0, linhas: [
         L('in', 'pergunte primeiro se você precisa mesmo daquele texto todo')] }
     ];
@@ -212,15 +212,15 @@
         { tipo: 'texto', largo: true, html:
           '<h3>As três métricas de latência de LLM</h3>' +
           '<table><thead><tr><th>Métrica</th><th>O que é</th><th>Do que depende</th><th>Alvo típico</th></tr></thead><tbody>' +
-          '<tr><td><strong>TTFT</strong> (time to first token)</td><td>Do envio até o primeiro token chegar</td><td>Tamanho do <em>input</em>, fila do provedor, cache (bloco 5)</td><td>Menos de 1 s é bom; mais de 3 s parece travado</td></tr>' +
+          '<tr><td><strong>TTFT</strong> (time to first token)</td><td>Do envio até o primeiro token chegar</td><td>Tamanho do <em>input</em>, fila do provedor, cache (aula 5)</td><td>Menos de 1 s é bom; mais de 3 s parece travado</td></tr>' +
           '<tr><td><strong>TPOT</strong> (time per output token)</td><td>Intervalo entre tokens gerados</td><td>Modelo e carga do provedor: você quase não controla</td><td>20 a 100 tokens/s</td></tr>' +
           '<tr><td><strong>Total</strong></td><td>TTFT + (TPOT x tokens gerados)</td><td>Sobretudo o <strong>tamanho da saída</strong></td><td>É o que a fatura e o timeout enxergam</td></tr>' +
           '</tbody></table>' +
-          '<p>A consequência prática que muda projeto: <strong>a saída domina o tempo total</strong>. Reduzir a resposta de 2.000 para 400 tokens corta cerca de 5 vezes a latência <em>e</em> o custo de output. Antes de otimizar infraestrutura, pergunte se você precisa mesmo daquele texto todo, e imponha a resposta curta no schema (bloco 2), não no pedido.</p>' },
+          '<p>A consequência prática que muda projeto: <strong>a saída domina o tempo total</strong>. Reduzir a resposta de 2.000 para 400 tokens corta cerca de 5 vezes a latência <em>e</em> o custo de output. Antes de otimizar infraestrutura, pergunte se você precisa mesmo daquele texto todo, e imponha a resposta curta no schema (aula 2), não no pedido.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'SSE (Server-Sent Events)', html:
           '<p><strong>SSE</strong> é um padrão HTTP para o servidor empurrar eventos ao cliente por uma conexão que fica aberta: a resposta tem <code>Content-Type: text/event-stream</code> e o corpo é uma sequência de linhas <code>data: {...}</code> separadas por linha em branco. É unidirecional (servidor para cliente), roda sobre HTTP comum (atravessa proxy e CDN sem cerimônia) e reconecta sozinho no navegador via <code>EventSource</code>. Comparado a WebSocket é mais simples e sem handshake especial, mas só vai numa direção, o que basta para streaming de LLM, porque o cliente não fala durante a geração. É o transporte que praticamente todos os provedores usam.</p>' },
         { tipo: 'callout', tom: 'neutral', titulo: 'Para quem vem de endpoints síncronos', html:
-          '<p>Em SSE com FastAPI, o <em>tipo de retorno muda</em>: você não devolve um objeto, devolve um <strong>gerador async</strong> (M02, bloco 5: <code>yield</code> em função assíncrona). Consequência de arquitetura: <strong>cada stream aberto é uma conexão ocupada</strong>, barata em memória no event loop, mas contando no limite de conexões do proxy e do provedor.</p>' },
+          '<p>Em SSE com FastAPI, o <em>tipo de retorno muda</em>: você não devolve um objeto, devolve um <strong>gerador async</strong> (M02, aula 5: <code>yield</code> em função assíncrona). Consequência de arquitetura: <strong>cada stream aberto é uma conexão ocupada</strong>, barata em memória no event loop, mas contando no limite de conexões do proxy e do provedor.</p>' },
         { tipo: 'takeaway', html: 'O tempo total é dominado pela <mark>saída</mark>: antes de otimizar infraestrutura, <mark>encurte a resposta</mark> no schema.' }
       ] },
 
@@ -278,7 +278,7 @@
         { tipo: 'callout', tom: 'danger', titulo: 'Os quatro detalhes que quebram streaming em produção', html:
           '<ol>' +
           '<li><strong>Buffering do proxy.</strong> Nginx e vários PaaS acumulam a resposta antes de enviar: o stream chega tudo de uma vez no final, anulando o benefício. O header <code>X-Accel-Buffering: no</code> resolve no nginx; em outros, procure a opção equivalente. Sintoma: funciona no <code>curl</code> local, não funciona em produção.</li>' +
-          '<li><strong>Erro no meio do stream.</strong> Você já mandou <code>200 OK</code>: não dá para virar 500. O contrato precisa prever um evento de erro (<code>data: {"error": "..."}</code>) e o cliente precisa tratá-lo. Falha silenciosa no meio de um stream é o bug mais difícil de diagnosticar deste bloco.</li>' +
+          '<li><strong>Erro no meio do stream.</strong> Você já mandou <code>200 OK</code>: não dá para virar 500. O contrato precisa prever um evento de erro (<code>data: {"error": "..."}</code>) e o cliente precisa tratá-lo. Falha silenciosa no meio de um stream é o bug mais difícil de diagnosticar desta aula.</li>' +
           '<li><strong>Cliente desconectou.</strong> Sem tratamento, você continua pagando tokens para ninguém. O FastAPI cancela o gerador quando a conexão cai (a corrotina recebe <code>CancelledError</code>), <em>desde que</em> você não engula exceção genérica no meio do loop.</li>' +
           '<li><strong>Structured output mais streaming é combinação ruim.</strong> JSON parcial não é JSON: você só pode validar no fim, e o usuário vê chaves e aspas surgindo na tela. Para saída estruturada, prefira não streamar (ou streame apenas um campo de texto do schema).</li></ol>' },
         { tipo: 'quebre', id: 'm05b4-quebre', titulo: 'Quebre o stream em produção', obrigatorio: false,
@@ -317,7 +317,7 @@
           '<tr><td>2 a 30 s, com humano esperando</td><td><strong>Streaming SSE</strong></td><td>Explicar um trecho de código no chat</td></tr>' +
           '<tr><td>Mais de 30 s, ou sem humano na frente</td><td><strong>Assíncrono</strong>: 202, job e status ou webhook</td><td>Ingerir e analisar um repositório inteiro</td></tr>' +
           '</tbody></table>' +
-          '<p>O padrão assíncrono é o do M03 (bloco 8) e o do Capstone: <code>POST /analises</code> devolve <strong>202 Accepted</strong> com um id, um worker processa, e o cliente acompanha por <code>GET /analises/{id}</code> (ou recebe webhook). Ele traz de brinde o que streaming não dá: <strong>retomada após falha</strong> (M10), controle de concorrência, prioridade de fila e a possibilidade de o processo morrer sem perder o trabalho.</p>' },
+          '<p>O padrão assíncrono é o do M03 (aula 8) e o do Capstone: <code>POST /analises</code> devolve <strong>202 Accepted</strong> com um id, um worker processa, e o cliente acompanha por <code>GET /analises/{id}</code> (ou recebe webhook). Ele traz de brinde o que streaming não dá: <strong>retomada após falha</strong> (M10), controle de concorrência, prioridade de fila e a possibilidade de o processo morrer sem perder o trabalho.</p>' },
         { tipo: 'abas', rotulo: 'Os três padrões', itens: [
           { rotulo: 'Síncrono (menos de 2 s)', blocos: [
             { tipo: 'codigo', linguagem: 'http', texto: 'POST /classificar\n200 OK\n{"categoria": "alto"}' },
@@ -334,7 +334,7 @@
           '<p>Assim que você põe uma fila entre a API e o trabalho pesado, herda a teoria clássica, com um consumidor novo.</p>' +
           '<ul>' +
           '<li><strong>Backpressure é obrigatório.</strong> Fila sem limite não é resiliência, é adiamento: ela cresce até estourar memória ou até a latência ficar inaceitável. Fila com limite força uma decisão honesta: recusar (429), degradar (modelo mais barato) ou enfileirar com prazo declarado. <em>Escolher explicitamente</em> é a diferença entre sistema e reza.</li>' +
-          '<li><strong>Lei de Little de novo (M02, bloco 4).</strong> <code>L = λ x W</code>. Se cada análise leva W = 40 s e chegam λ = 2 por segundo, você precisa de L = 80 em processamento simultâneo. Não tem? A fila cresce para sempre. Essa conta dimensiona seus workers e o limite de concorrência do provedor.</li>' +
+          '<li><strong>Lei de Little de novo (M02, aula 4).</strong> <code>L = λ x W</code>. Se cada análise leva W = 40 s e chegam λ = 2 por segundo, você precisa de L = 80 em processamento simultâneo. Não tem? A fila cresce para sempre. Essa conta dimensiona seus workers e o limite de concorrência do provedor.</li>' +
           '<li><strong>O consumidor tem rate limit.</strong> Diferente de CPU, o provedor de LLM te corta (429), às vezes por <em>tokens por minuto</em> e não só por requisições. O pool de workers precisa de um semáforo global (M02) alinhado com a cota, e de retry com backoff exponencial e <em>jitter</em>; senão todos os workers voltam juntos e você se auto-DDoSa (thundering herd).</li>' +
           '<li><strong>Idempotência do job.</strong> O worker morre no meio, a mensagem volta para a fila, o job roda de novo, e você paga a chamada de LLM duas vezes ou, pior, duplica o efeito. Chave de idempotência e checkpoint (M10) não são luxo.</li></ul>' },
         { tipo: 'cenario', id: 'm05b4-cenario', titulo: 'Análise de 60 s, sem usuário esperando', obrigatorio: false,

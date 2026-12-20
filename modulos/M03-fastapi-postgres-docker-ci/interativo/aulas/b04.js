@@ -1,4 +1,4 @@
-/* M03 · Bloco 4: fronteiras internas, camadas e guardrails. Fonte: M03.html#b04. Fontes consultadas em 13/09/2026 (revalidar em até 90 dias). Esboço do Protocol/fake é ilustrativo; o código real está no lab. */
+/* M03 · Aula 4: fronteiras internas, camadas e guardrails. Fonte: M03.html#b04. Fontes consultadas em 13/09/2026 (revalidar em até 90 dias). Esboço do Protocol/fake é ilustrativo; o código real está no lab. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -161,7 +161,7 @@
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
           '<p>Até aqui o encurtador vive em módulos planos: suficiente para aprender, frágil para crescer. Quando a regra de negócio mora na rota, cada endpoint novo duplica decisão; quando a rota importa o banco diretamente, trocar persistência exige reescrever HTTP; quando nada verifica a estrutura, ela decai no primeiro prazo apertado. Esta aula define as fronteiras que o laboratório usa daqui em diante: o que cada camada pode importar, como a aplicação troca a infraestrutura sem mudar de regra e como uma regra de arquitetura vira verificação executável em vez de convenção oral.</p>' },
-        { tipo: 'callout', tom: 'info', titulo: 'Pré-requisitos', html: '<p>Blocos 1 a 3 (contrato HTTP, sessão por request, constraints e índices). Este bloco é leitura; a execução (service, repositório, app com override e guardrail verde) fica no laboratório guiado.</p>' },
+        { tipo: 'callout', tom: 'info', titulo: 'Pré-requisitos', html: '<p>Aulas 1 a 3 (contrato HTTP, sessão por request, constraints e índices). Esta aula é leitura; a execução (service, repositório, app com override e guardrail verde) fica no laboratório guiado.</p>' },
         { tipo: 'texto', html: '<h3>A estrutura e o contrato de cada pacote</h3>' },
         { tipo: 'codigo', linguagem: 'text', texto: [
           'src/link_shortener/',
@@ -264,7 +264,7 @@
             { id: 'b', texto: 'A camada <code>api</code>, que traduz erro de domínio em status.', correta: true, porque: 'o service decide e levanta o erro de domínio (por exemplo, conflito); a tradução para HTTP é transporte.' },
             { id: 'c', texto: 'O <code>domain</code>, que conhece os códigos HTTP.', correta: false, porque: 'domain não importa framework nenhum.' }
           ], tutorDepois: 'Decisão no service, transporte na api.' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do Python (the import system, typing Protocol) e do FastAPI (dependencies). Consultadas em 13/09/2026; documentação de framework deve ser revalidada em até 90 dias.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes desta aula: documentação do Python (the import system, typing Protocol) e do FastAPI (dependencies). Consultadas em 13/09/2026; documentação de framework deve ser revalidada em até 90 dias.</p>' },
         { tipo: 'takeaway', html: 'Registre a fronteira num <mark>ADR</mark>, com <mark>custo</mark> e <mark>condição de revisão</mark>, e proteja-a com um teste que <mark>sabe falhar</mark>.' }
       ] }
     ]

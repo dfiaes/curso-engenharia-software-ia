@@ -1,4 +1,4 @@
-/* A01 · Bloco 3: Build. Fonte: A01.html#b03. Fatos de ferramenta verificados em 12/10/2026 (Cursor, OpenAI Codex; OpenCode V2 e a herança de sandbox dos subagentes do Codex revalidados em 09/11/2026); Claude Code conforme o próprio playbook. */
+/* A01 · Aula 3: Build. Fonte: A01.html#b03. Fatos de ferramenta verificados em 12/10/2026 (Cursor, OpenAI Codex; OpenCode V2 e a herança de sandbox dos subagentes do Codex revalidados em 09/11/2026); Claude Code conforme o próprio playbook. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -26,7 +26,7 @@
     ['Autonomia reduzida', '<code>approval_policy</code> (<code>on-request</code>, <code>never</code>, <code>granular</code>) e <code>sandbox_mode</code> (<code>read-only</code>, <code>workspace-write</code>, <code>danger-full-access</code>)', 'Preset "Auto" = <code>workspace-write</code> + <code>on-request</code>; rede desligada por padrão; <code>approvals_reviewer = "auto_review"</code> envia pedidos a um agente revisor'],
     ['Subagentes', '<code>.codex/agents/*.toml</code> (<code>name</code>, <code>description</code>, <code>developer_instructions</code>, opcionalmente <code>model</code>; <code>sandbox_mode</code> no arquivo do agente é ignorado); built-ins <code>default</code>, <code>worker</code>, <code>explorer</code>', 'Herdam o sandbox do pai; <code>max_concurrent_threads_per_session</code> limita o paralelismo'],
     ['Sessões isoladas', 'Não verificado como recurso nativo: use <code>git worktree add</code> e uma sessão por pasta', 'Substituto simples e universal'],
-    ['MCP', 'Servidores em <code>config.toml</code>; <code>/mcp</code> lista as ferramentas', 'Política corporativa pode restringir por allowlist (bloco 5)'],
+    ['MCP', 'Servidores em <code>config.toml</code>; <code>/mcp</code> lista as ferramentas', 'Política corporativa pode restringir por allowlist (aula 5)'],
     ['Modo não interativo', '<code>codex exec</code>; no GitHub, <code>openai/codex-action@v1</code>', '<code>--output-schema</code> para saída estruturada']];
   var opencode = [
     ['Instruções do projeto', '<code>AGENTS.md</code> (global em <code>~/.config/opencode/</code>); escrito à mão (<code>/init</code> não aparece na documentação da V2); campo <code>instructions</code> do <code>opencode.jsonc</code> aceita caminhos, globs e URLs (ex.: <code>.cursor/rules/*.md</code>)', 'a V2 reconhece só <code>AGENTS.md</code>, sem fallback para <code>CLAUDE.md</code> (migre o conteúdo); <code>@</code> dentro do arquivo não é expandido automaticamente'],
@@ -123,14 +123,14 @@
           '- Não edite migrations/ nem .github/workflows/ (protegidos; peça aprovação).',
           '- Em branch fix/, não altere testes existentes: corrija o código.'].join('\n') },
         { tipo: 'callout', tom: 'info', titulo: 'Duas ressalvas técnicas', html:
-          '<p>Primeiro, o arquivo entra <em>inteiro</em> no contexto de toda sessão: cada linha custa tokens e atenção, e instruções que só valem para uma pasta vão em <code>AGENTS.md</code> aninhado. Segundo, o Cursor não aplica suas regras de projeto (<code>.cursor/rules</code>) ao seu revisor de PR, que usa outro arquivo (bloco 5): nem toda ferramenta lê todos os arquivos em todos os contextos.</p>' },
+          '<p>Primeiro, o arquivo entra <em>inteiro</em> no contexto de toda sessão: cada linha custa tokens e atenção, e instruções que só valem para uma pasta vão em <code>AGENTS.md</code> aninhado. Segundo, o Cursor não aplica suas regras de projeto (<code>.cursor/rules</code>) ao seu revisor de PR, que usa outro arquivo (aula 5): nem toda ferramenta lê todos os arquivos em todos os contextos.</p>' },
         { tipo: 'takeaway', html: 'Plano <mark>aprovado e commitado</mark> antes de editar, e <mark>um</mark> arquivo de instruções curto com ponteiros.' }
       ] },
 
       { rotulo: 'Ver funcionando', blocos: [
         { tipo: 'texto', html:
           '<h3>Skills ensinam, hooks garantem</h3>' +
-          '<p>O bloco 2 mostrou o formato da skill. No Build, a questão é o que ela <em>não</em> garante: o playbook é direto, skills são <strong>consultivas</strong>. A descrição de cada skill fica sempre no contexto; o corpo só entra quando o agente decide usar. Por isso a descrição precisa dizer quando usar, e a skill deve ser testada com prompts que devem e que não devem dispará-la.</p>' +
+          '<p>A aula 2 mostrou o formato da skill. No Build, a questão é o que ela <em>não</em> garante: o playbook é direto, skills são <strong>consultivas</strong>. A descrição de cada skill fica sempre no contexto; o corpo só entra quando o agente decide usar. Por isso a descrição precisa dizer quando usar, e a skill deve ser testada com prompts que devem e que não devem dispará-la.</p>' +
           '<p>Um <strong>hook</strong> é um programa que a ferramenta executa em pontos do ciclo (antes de usar uma ferramenta, depois de editar um arquivo, ao terminar o turno) e que pode <strong>permitir, perguntar ou bloquear</strong>. Usos para Build: bloquear edição de caminhos protegidos, rodar formatador e linter após cada edição, impedir credenciais no diff. Regra de projeto: hooks rápidos e de escopo estreito; o pesado fica no commit ou no PR.</p>' +
           '<p>No laboratório, o <code>sdlc_kit</code> aplica a mesma regra em duas camadas. Num branch <code>fix/</code>, o agente tenta editar um teste existente.</p>' },
         { tipo: 'rode', id: 'build-rode', titulo: 'A mesma regra em duas camadas', enunciado: 'Saídas reais do laboratório: primeiro o hook do agente, depois o check de git.',

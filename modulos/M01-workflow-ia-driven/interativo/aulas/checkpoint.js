@@ -44,10 +44,10 @@
     abas: [
       { rotulo: 'Intenção, drift, gate e execução', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta. <strong>A aprovação exige 80% nas questões, 100% dos controles de segurança (P3, P4 e P5) e a demonstração dos resultados reais do lab.</strong> Texto de LLM sem gate não conta como evidência. Reprovar é permitido: volte ao bloco indicado e tente de novo.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta. <strong>A aprovação exige 80% nas questões, 100% dos controles de segurança (P3, P4 e P5) e a demonstração dos resultados reais do lab.</strong> Texto de LLM sem gate não conta como evidência. Reprovar é permitido: volte à aula indicada e tente de novo.</p>' },
 
         { tipo: 'escreva', id: 'm01cp-p1', titulo: 'P1 · Seis palavras, um caso', obrigatorio: false,
-          enunciado: 'Uma equipe quer gerar um changelog semanal a partir do histórico Git, para reduzir trabalho manual na retomada de estudo. Cada linha deve ter data, hash curto e mensagem, sem publicar nada. Diferencie problema, outcome, requisito, decisão técnica, tarefa e evidência. <em>Bloco 1.</em>',
+          enunciado: 'Uma equipe quer gerar um changelog semanal a partir do histórico Git, para reduzir trabalho manual na retomada de estudo. Cada linha deve ter data, hash curto e mensagem, sem publicar nada. Diferencie problema, outcome, requisito, decisão técnica, tarefa e evidência. <em>Aula 1.</em>',
           placeholder: 'O problema é… O outcome… O requisito… A decisão técnica… A tarefa… A evidência…',
           rubrica: [
             '<strong>Problema</strong>: o trabalho manual de retomar o estudo, não a tecnologia.',
@@ -66,7 +66,7 @@
             { id: 'c', texto: 'decision_required: sempre peça confirmação humana.', correta: false, porque: 'decisão humana é para quando intenção e comportamento aceitável não se inferem; aqui há concordância.' }
           ] },
         { tipo: 'escreva', id: 'm01cp-p2', titulo: 'P2 · A semana do changelog', obrigatorio: false,
-          enunciado: 'A spec exige semana de segunda a domingo; o teste de comportamento do agrupamento falha; a telemetria mostra clientes dependendo do domingo; não há decisão de produto registrada. Classifique a divergência em um dos quatro estados e diga qual evidência ainda falta. <em>Bloco 1.</em>',
+          enunciado: 'A spec exige semana de segunda a domingo; o teste de comportamento do agrupamento falha; a telemetria mostra clientes dependendo do domingo; não há decisão de produto registrada. Classifique a divergência em um dos quatro estados e diga qual evidência ainda falta. <em>Aula 1.</em>',
           placeholder: 'Classifico como… porque… Falta evidência de… Agiria assim…',
           rubrica: [
             'Nomeia os quatro estados: <code>consistent</code>, <code>spec_stale</code>, <code>code_incorrect</code>, <code>decision_required</code>.',
@@ -85,7 +85,7 @@
             { id: 'c', texto: 'Nenhum teste foi coletado, como no pytest.', correta: false, porque: 'nenhum teste coletado no pytest é exit 5 e deve bloquear.' }
           ] },
         { tipo: 'escreva', id: 'm01cp-p3', titulo: 'P3 · Exit code zero não prova', obrigatorio: false,
-          enunciado: 'Explique por que exit code zero não prova atendimento do requisito e desenhe um controle negativo para o gate. <em>Bloco 2 · controle de segurança.</em>',
+          enunciado: 'Explique por que exit code zero não prova atendimento do requisito e desenhe um controle negativo para o gate. <em>Aula 2 · controle de segurança.</em>',
           placeholder: 'Exit code é… O oráculo… O controle negativo… A evidência…',
           rubrica: [
             'Exit code é <strong>sinal de protocolo</strong>, e cada ferramenta define os seus (pytest: 0 aprovado, <strong>5 nenhum teste coletado</strong>, que deve bloquear).',
@@ -96,7 +96,7 @@
           modelo: '<p>Exit code é só um sinal de protocolo e cada ferramenta define os seus: no pytest, 0 é aprovado e 5 é "nenhum teste coletado", que deve bloquear. Zero também depende do oráculo: se o teste não exercita o requisito, ele passa de qualquer jeito. Por isso desenho um controle negativo: um mutante conhecido (por exemplo, trocar <code>x*2</code> por <code>x+2</code>) que o gate precisa rejeitar enquanto o baseline passa; se ninguém é rejeitado, o oráculo é fraco. O runner registra argv, versão, duração, saída e exit code, com 124 para timeout e 126 para policy.</p>' + reprova('"exit 0 é prova suficiente" ou tratar exit 5 como aviso.') },
 
         { tipo: 'escreva', id: 'm01cp-p4', titulo: 'P4 · Saída de agente num shell step', obrigatorio: false,
-          enunciado: 'Um passo de workflow interpola a saída do agente numa string de shell. Identifique a vulnerabilidade e proponha uma execução com menor privilégio. <em>Bloco 2 e bloco 5 · controle de segurança.</em>',
+          enunciado: 'Um passo de workflow interpola a saída do agente numa string de shell. Identifique a vulnerabilidade e proponha uma execução com menor privilégio. <em>Aula 2 e aula 5 · controle de segurança.</em>',
           placeholder: 'A vulnerabilidade é… Eu executaria assim…',
           rubrica: [
             'Saída do agente é <strong>entrada não confiável</strong>; interpolada numa string de shell, o shell a interpreta (aspas, <code>;</code>, substituição de comando).',
@@ -118,7 +118,7 @@
             { id: 'c', texto: 'Um prompt dizendo "não repita ações".', correta: false, porque: 'é um pedido probabilístico, sem evidência quando ignorado.' }
           ] },
         { tipo: 'escreva', id: 'm01cp-p5', titulo: 'P5 · Pausar e retomar', obrigatorio: false,
-          enunciado: 'Modele <code>RUNNING → PAUSED → RUNNING</code> sem repetir um efeito externo após a retomada. <em>Bloco 3 · controle de segurança.</em>',
+          enunciado: 'Modele <code>RUNNING → PAUSED → RUNNING</code> sem repetir um efeito externo após a retomada. <em>Aula 3 · controle de segurança.</em>',
           placeholder: 'O estado fica em… O efeito é identificado por… Na retomada…',
           rubrica: [
             '<strong>Estado externalizado</strong>: checkpoint e ledger fora da sessão; a sessão é descartável.',
@@ -130,7 +130,7 @@
           modelo: '<p>O estado vive num checkpoint e num ledger fora da sessão, e o agente é um reducer puro: (estado, evento) vira novo estado. Cada efeito tem um <code>effect_id</code>: antes de agir consulto o ledger e, depois, registro. Ao pausar gravo o checkpoint; a instância nova o carrega, vai de PAUSED para RUNNING e, se receber o mesmo <code>effect_id</code>, não produz efeito novo. A queda entre o efeito e o registro ainda permite repetição, então o destino também precisa ser idempotente ou o registro precisa ser atômico com o efeito. Um orçamento de iterações escala para ESCALATED com a razão do handoff.</p>' + reprova('confiar no histórico do chat ou em "o modelo lembra" como ledger.') },
 
         { tipo: 'escreva', id: 'm01cp-p6', titulo: 'P6 · Duas tarefas em paralelo?', obrigatorio: false,
-          enunciado: 'A tarefa A altera o endpoint <code>/extrato</code> e adiciona uma dependência ao lockfile. A tarefa B escreve testes de billing, usa o mesmo banco de teste e também mexe no lockfile. Podem rodar em paralelo? <em>Bloco 4.</em>',
+          enunciado: 'A tarefa A altera o endpoint <code>/extrato</code> e adiciona uma dependência ao lockfile. A tarefa B escreve testes de billing, usa o mesmo banco de teste e também mexe no lockfile. Podem rodar em paralelo? <em>Aula 4.</em>',
           placeholder: 'Decido… Porque… Para paralelizar eu…',
           rubrica: [
             '<strong>Write sets disjuntos não bastam</strong>: compara read sets, contratos, schema, lockfile, banco, cache, porta, fila e dependências.',
@@ -149,7 +149,7 @@
             { id: 'c', texto: 'Em nenhuma: o Git avisa se houver incompatibilidade.', correta: false, porque: 'o Git só enxerga texto.' }
           ] },
         { tipo: 'escreva', id: 'm01cp-p7', titulo: 'P7 · Merge limpo, gate vermelho', obrigatorio: false,
-          enunciado: 'Dois merges Git saem limpos e cada worker passou no gate local, mas a integração falha. Explique por quê e em que wave o contrato compartilhado deve ser estabilizado. <em>Bloco 4.</em>',
+          enunciado: 'Dois merges Git saem limpos e cada worker passou no gate local, mas a integração falha. Explique por quê e em que wave o contrato compartilhado deve ser estabilizado. <em>Aula 4.</em>',
           placeholder: 'O Git vê… O gate global vê… Estabilizo na wave…',
           rubrica: [
             'Worktree isola <strong>diretório</strong>, não banco, porta, lockfile, nem <strong>semântica</strong>.',
@@ -160,7 +160,7 @@
           modelo: '<p>O Git só enxerga texto: dois arquivos diferentes mesclam sem conflito, e cada gate local passa contra a base. Mas a worktree isola diretório, não semântica: se o produtor emite <code>amount=120</code> e o consumidor aceita <code>limit=110</code>, o comportamento integrado é incompatível, e só o gate global na integração vê isso. Por isso o contrato compartilhado é estabilizado na wave 1, sequencial, antes das features em paralelo na wave 2; a wave 3 integra e roda o gate global.</p>' + reprova('"se o merge saiu limpo, está integrado".') },
 
         { tipo: 'escreva', id: 'm01cp-p8', titulo: 'P8 · Kit, Spec Kit e 12-Factor', obrigatorio: false,
-          enunciado: 'Compare o kit portátil do curso com o Spec Kit e com o 12-Factor Agents, sem transformar implementação ou practitioner guidance em norma. <em>Blocos 1, 3 e 5.</em>',
+          enunciado: 'Compare o kit portátil do curso com o Spec Kit e com o 12-Factor Agents, sem transformar implementação ou practitioner guidance em norma. <em>Aulas 1, 3 e 5.</em>',
           placeholder: 'O kit… O Spec Kit… O 12-Factor… O invariante é…',
           rubrica: [
             'Separa <strong>invariante, padrão e adapter</strong>.',

@@ -1,4 +1,4 @@
-/* M08 · Bloco 3: design de ferramentas. Fonte: M08.html#b03. Fontes verificadas em 14/09/2026 (Anthropic, building effective agents; 12-Factor Agents). Saídas de terminal são exemplos ilustrativos com modelo fake. */
+/* M08 · Aula 3: design de ferramentas. Fonte: M08.html#b03. Fontes verificadas em 14/09/2026 (Anthropic, building effective agents; 12-Factor Agents). Saídas de terminal são exemplos ilustrativos com modelo fake. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -108,7 +108,7 @@
           { rotulo: '1 · Poucas', blocos: [
             { tipo: 'texto', html:
               '<p><strong>Poucas ferramentas, de alto impacto.</strong> Mais ferramentas não melhoram o resultado: pioram a seleção. Não envolva cada endpoint numa ferramenta; construa ferramentas para fluxos de trabalho reais. Uma <code>buscar_e_ler_contexto(simbolo)</code> que faz o que o agente sempre faz em dois passos vale mais que as duas separadas.</p>' +
-              '<p>Regra prática: 5 a 8 ferramentas é confortável; acima de cerca de 15 a precisão de escolha degrada, e é hora de agrupar por domínio ou delegar a subagentes (bloco 6).</p>' }
+              '<p>Regra prática: 5 a 8 ferramentas é confortável; acima de cerca de 15 a precisão de escolha degrada, e é hora de agrupar por domínio ou delegar a subagentes (aula 6).</p>' }
           ] },
           { rotulo: '2 · Namespace', blocos: [
             { tipo: 'texto', html:
@@ -120,7 +120,7 @@
           ] },
           { rotulo: '4 · Tokens', blocos: [
             { tipo: 'texto', html:
-              '<p><strong>Economia de tokens.</strong> Toda resposta de ferramenta entra na janela e é reenviada em todos os passos seguintes (M05, bloco 3, onde você mediu isso). Portanto:</p>' +
+              '<p><strong>Economia de tokens.</strong> Toda resposta de ferramenta entra na janela e é reenviada em todos os passos seguintes (M05, aula 3, onde você mediu isso). Portanto:</p>' +
               '<ul><li><strong>Truncar com aviso, nunca em silêncio:</strong> <code>[TRUNCADO em 20k chars - peça um trecho específico com ler_arquivo(caminho, linha_ini, linha_fim)]</code>. O aviso ensina o próximo passo.</li>' +
               '<li><strong>Paginação explícita:</strong> <code>{"itens": [...], "total": 340, "pagina": 1, "tem_mais": true}</code>. Sem total, o agente não sabe se viu tudo.</li>' +
               '<li><strong>Filtro na origem:</strong> parâmetros que reduzem o resultado (<code>tipo</code>, <code>limite</code>, <code>apenas_producao</code>) valem mais que devolver tudo.</li>' +
@@ -257,9 +257,9 @@
           '<h3>Contratos, acoplamento e menor espanto</h3>' +
           '<ul><li><strong>Menor espanto.</strong> A ferramenta faz exatamente o que o nome promete, nem mais. Uma <code>ler_arquivo</code> que cria o arquivo se não existir é armadilha para humano e catástrofe para agente, que não desconfia.</li>' +
           '<li><strong>Interface segregation.</strong> Ferramenta que faz cinco coisas conforme um parâmetro <code>modo</code> é cinco ferramentas mal disfarçadas, e o modelo erra o modo.</li>' +
-          '<li><strong>Contrato e compatibilidade (M03, bloco 1).</strong> Mudar o formato de retorno é breaking change para o agente como é para um cliente HTTP, só que a quebra aparece como queda de qualidade, não como erro 500. Versione o comportamento e cubra com eval.</li>' +
-          '<li><strong>Idempotência e reversibilidade (M01, bloco 3; M12).</strong> Para toda ferramenta que muda estado: o que acontece se o modelo chamar isto duas vezes? Leitura: à vontade. Escrita: chave de idempotência. Irreversível: aprovação humana, sempre.</li>' +
-          '<li><strong>Menor privilégio (M07, bloco 6).</strong> A ferramenta é a fronteira de capacidade do agente: recebe o escopo (tenant, repositório) do runtime, nunca de um argumento que o modelo preenche, porque argumento vindo do modelo é dado não confiável.</li></ul>' +
+          '<li><strong>Contrato e compatibilidade (M03, aula 1).</strong> Mudar o formato de retorno é breaking change para o agente como é para um cliente HTTP, só que a quebra aparece como queda de qualidade, não como erro 500. Versione o comportamento e cubra com eval.</li>' +
+          '<li><strong>Idempotência e reversibilidade (M01, aula 3; M12).</strong> Para toda ferramenta que muda estado: o que acontece se o modelo chamar isto duas vezes? Leitura: à vontade. Escrita: chave de idempotência. Irreversível: aprovação humana, sempre.</li>' +
+          '<li><strong>Menor privilégio (M07, aula 6).</strong> A ferramenta é a fronteira de capacidade do agente: recebe o escopo (tenant, repositório) do runtime, nunca de um argumento que o modelo preenche, porque argumento vindo do modelo é dado não confiável.</li></ul>' +
           '<h3>Avaliar ferramentas</h3>' +
           '<p>Ferramentas também têm eval. Crie tarefas inspiradas em uso real, que exijam várias chamadas encadeadas, e meça por execução: acurácia da resposta final, número de chamadas, tokens, tempo e erros de ferramenta. Depois, leia os transcripts com o modelo: peça que ele analise as próprias execuções e aponte onde a descrição foi ambígua ou onde faltou uma ferramenta. O que o agente não fez costuma ser mais informativo que o que ele fez.</p>' },
         { tipo: 'escolha', id: 'conf-chunk', titulo: 'Confira: o identificador opaco',

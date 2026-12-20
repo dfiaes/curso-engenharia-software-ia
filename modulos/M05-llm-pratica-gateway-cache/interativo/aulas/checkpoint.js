@@ -44,7 +44,7 @@
     abas: [
       { rotulo: 'Custo, determinismo e forma', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. Cada pergunta cobre uma família de cenários; a rubrica diz o que basta e o que reprova. Reprovar é permitido: volte ao bloco indicado e tente de novo. Quem tem o lab à mão pode demonstrar cada resposta com a referência executando.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. Cada pergunta cobre uma família de cenários; a rubrica diz o que basta e o que reprova. Reprovar é permitido: volte à aula indicada e tente de novo. Quem tem o lab à mão pode demonstrar cada resposta com a referência executando.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-p1', titulo: 'P1 · Aquecimento: a cauda do custo',
           pergunta: 'Você apresenta o custo mensal médio por request e o gestor pergunta se a margem está segura. O que a média esconde?',
@@ -54,7 +54,7 @@
             { id: 'c', texto: 'O preço do plano.', correta: false, porque: 'o preço do plano é dado, não é o que a média esconde.' }
           ] },
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · Custo', obrigatorio: false,
-          enunciado: 'Dado um volume mensal, calcule o custo com a fórmula e apresente duas otimizações com impacto em moeda, defendendo a escolha. <em>Blocos 5 a 7.</em>',
+          enunciado: 'Dado um volume mensal, calcule o custo com a fórmula e apresente duas otimizações com impacto em moeda, defendendo a escolha. <em>Aulas 5 a 7.</em>',
           placeholder: 'O volume é… O custo por request é… A otimização 1… A 2… Meço…',
           rubrica: [
             'Conta com <strong>input, output, cache write e cache read separados</strong>, cada um com seu preço.',
@@ -72,7 +72,7 @@
             { id: 'c', texto: 'O teste deveria usar temperatura 1.', correta: false, porque: 'aumentaria a variação.' }
           ] },
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · Determinismo', obrigatorio: false,
-          enunciado: 'Explique por que temperatura 0 não garante determinismo e as consequências para testes e dependências. <em>Bloco 1.</em>',
+          enunciado: 'Explique por que temperatura 0 não garante determinismo e as consequências para testes e dependências. <em>Aula 1.</em>',
           placeholder: 'Temperatura 0 não garante porque… Nos testes eu… Nas dependências eu…',
           rubrica: [
             'Temperatura 0 <strong>não garante</strong> resposta idêntica.',
@@ -90,7 +90,7 @@
             { id: 'c', texto: 'Nada: structured output é inútil.', correta: false, porque: 'ele elimina o parsing frágil; só não garante verdade.' }
           ] },
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · Forma versus verdade', obrigatorio: false,
-          enunciado: 'O que um schema garante e não garante? Dê um exemplo de cada lado e diga como a abstenção entra. <em>Bloco 2.</em>',
+          enunciado: 'O que um schema garante e não garante? Dê um exemplo de cada lado e diga como a abstenção entra. <em>Aula 2.</em>',
           placeholder: 'O schema garante… Não garante… Exemplo… Abstenção…',
           rubrica: [
             'Garante <strong>forma</strong> (campos, tipos); a <strong>rejeição</strong> de saída inválida vira erro tipado.',
@@ -104,7 +104,7 @@
 
       { rotulo: 'Tools, cache, streaming e gateway', blocos: [
         { tipo: 'escreva', id: 'cp-p4', titulo: 'P4 · Tools', obrigatorio: false,
-          enunciado: 'Alguém diz que "o modelo executou a ferramenta". Corrija com precisão de segurança e mostre o guardrail. <em>Bloco 3.</em>',
+          enunciado: 'Alguém diz que "o modelo executou a ferramenta". Corrija com precisão de segurança e mostre o guardrail. <em>Aula 3.</em>',
           placeholder: 'Quem executa de fato é… O guardrail é… O loop tem…',
           rubrica: [
             'O modelo <strong>pede</strong> a ferramenta; o <strong>seu código</strong> executa.',
@@ -123,7 +123,7 @@
             { id: 'c', texto: 'Não importa onde.', correta: false, porque: 'o prefixo é comparado byte a byte.' }
           ] },
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · Cache', obrigatorio: false,
-          enunciado: 'Explique a ordem do prefixo, por que variável no início destrói tudo e a desigualdade em que o cache aumenta o custo. <em>Bloco 5.</em>',
+          enunciado: 'Explique a ordem do prefixo, por que variável no início destrói tudo e a desigualdade em que o cache aumenta o custo. <em>Aula 5.</em>',
           placeholder: 'A ordem é… Variável no início… O cache sai mais caro quando…',
           rubrica: [
             'Ordem <strong>tools, system, messages</strong>; mudar uma peça invalida o que vem depois.',
@@ -134,7 +134,7 @@
           modelo: '<p>O prefixo é tools, depois system, depois messages, comparado byte a byte, então mudar uma peça invalida tudo o que vem depois dela. Um timestamp no começo do system faz toda chamada escrever cache novo a 1,25x e nunca ler. O breakpoint vai no último bloco estável. O cache sai mais caro quando o custo esperado, hit x 0,1 + (1 - hit) x 1,25, passa de 1, o que ocorre com hit rate abaixo de cerca de 22% (chamadas espaçadas além do TTL, prefixo instável, ou prefixo abaixo do mínimo do modelo, que não cacheia e não avisa). Eu demonstro o hit e o TTL pelos campos de <code>usage</code> no lab.</p>' + reprova('"cache por fé", sem medir o hit rate.') },
 
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · Streaming', obrigatorio: false,
-          enunciado: 'Quando streamar e quando responder 202 com um job? O que o assíncrono dá a mais? <em>Bloco 4.</em>',
+          enunciado: 'Quando streamar e quando responder 202 com um job? O que o assíncrono dá a mais? <em>Aula 4.</em>',
           placeholder: 'Streamo quando… Uso 202 e job quando… O assíncrono dá…',
           rubrica: [
             'Critério por <strong>tempo de resposta</strong> (latência percebida, tempo total).',
@@ -152,7 +152,7 @@
             { id: 'c', texto: 'Nunca fazer retry em nenhum erro.', correta: false, porque: '429 e 5xx são transitórios e merecem retry limitado.' }
           ] },
         { tipo: 'escreva', id: 'cp-p7', titulo: 'P7 · Gateway', obrigatorio: false,
-          enunciado: 'Derrube o primário e prove, com telemetria, que o cliente não percebeu. Explique o teto de retry. <em>Bloco 6.</em>',
+          enunciado: 'Derrube o primário e prove, com telemetria, que o cliente não percebeu. Explique o teto de retry. <em>Aula 6.</em>',
           placeholder: 'Derrubo o primário com… A telemetria mostra… O teto de retry é…',
           rubrica: [
             'Fallback que responde: a chamada <strong>sucede pelo alias de fallback</strong>.',

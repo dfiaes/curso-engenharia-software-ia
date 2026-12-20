@@ -1,4 +1,4 @@
-/* M12 · Bloco 4: Multi-tenancy e RLS como propriedade verificável. Fonte: M12.html#b4. Exemplos ilustrativos (valores variáveis); a prova em PostgreSQL real mora no laboratório. */
+/* M12 · Aula 4: Multi-tenancy e RLS como propriedade verificável. Fonte: M12.html#b4. Exemplos ilustrativos (valores variáveis); a prova em PostgreSQL real mora no laboratório. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -40,7 +40,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Um desenvolvedor esquece o <code>WHERE tenant_id = ?</code> numa consulta nova, e o cliente A passa a ver contratos do cliente B. A causa não é descuido isolado: é um desenho em que o isolamento depende de que <em>toda</em> consulta futura lembre de filtrar. Este bloco troca essa promessa por uma propriedade que se testa. Pré-requisitos: identidade e tenant resolvidos na fronteira (Bloco 3) e o invariante de que conteúdo recuperado nunca amplia autoridade (Bloco 2).</p>' +
+          '<p>Um desenvolvedor esquece o <code>WHERE tenant_id = ?</code> numa consulta nova, e o cliente A passa a ver contratos do cliente B. A causa não é descuido isolado: é um desenho em que o isolamento depende de que <em>toda</em> consulta futura lembre de filtrar. Esta aula troca essa promessa por uma propriedade que se testa. Pré-requisitos: identidade e tenant resolvidos na fronteira (Aula 3) e o invariante de que conteúdo recuperado nunca amplia autoridade (Aula 2).</p>' +
           '<h3>Isolamento como negação observável</h3>' +
           '<p><strong>Multi-tenancy</strong> é o compartilhamento de infraestrutura entre clientes isolados por identidade. <strong>Tenant</strong> é a identidade de isolamento: tudo que pertence a um cliente carrega esse identificador. <strong>Propriedade verificável</strong> quer dizer que o isolamento é uma asserção executável (“nenhuma linha, objeto ou mensagem de outro tenant é visível ou gravável”) e não uma promessa. <strong>Row Level Security (RLS)</strong> é o mecanismo do PostgreSQL que anexa essa asserção à tabela: cada acesso passa por uma política antes de tocar nas linhas.</p>' +
           '<p>O modelo mental tem quatro topologias com o mesmo invariante e custos diferentes:</p>' },
@@ -51,7 +51,7 @@
           '<tr><td>Banco por tenant</td><td>Mais isolamento</td><td>Custo de migração, backup e operação</td></tr>' +
           '<tr><td>Conta ou projeto separado</td><td>Atende requisito regulatório ou reduz blast radius</td><td>Operar N ambientes</td></tr>' +
           '</tbody></table>' +
-          '<p class="ta-nota">Valores de custo, latência ou escala neste bloco são exemplo variável, nunca medição. A decisão depende de risco, escala, capacidade operacional e recuperação; porte do contrato nunca determina sozinho a topologia.</p>' },
+          '<p class="ta-nota">Valores de custo, latência ou escala nesta aula são exemplo variável, nunca medição. A decisão depende de risco, escala, capacidade operacional e recuperação; porte do contrato nunca determina sozinho a topologia.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'Conceito', html:
           '<p>Sem política aplicável, o acesso com RLS <strong>nega por padrão</strong>: nenhuma linha passa. O mecanismo da falha é confiar só no filtro escrito pela aplicação, onde um <code>WHERE</code> esquecido vaza tudo. A consequência arquitetural: a fronteira decisiva fica no banco, que nega mesmo quando a aplicação erra, e o tenant chega pelo <strong>contexto da transação</strong>, não pelo argumento do pedido.</p>' },
         { tipo: 'takeaway', html: 'Multi-tenancy é <mark>propriedade verificável</mark>: o banco <mark>nega por padrão</mark>, e a prova é um teste que tenta vazar.' }

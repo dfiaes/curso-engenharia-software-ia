@@ -1,4 +1,4 @@
-/* LT04 · Bloco 4: Observabilidade de release. Fonte: LT04.html#b04. Saídas executadas com lab/sinais_release.py; números são exemplo variável, não evidência. */
+/* LT04 · Aula 4: Observabilidade de release. Fonte: LT04.html#b04. Saídas executadas com lab/sinais_release.py; números são exemplo variável, não evidência. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -54,7 +54,7 @@
           opc('c', 'p99 = 10 ms, porque 95% estão rápidos', false, 'nearest-rank toma a posição ⌈p% de n⌉: o p99 cai na posição 99, que já está na cauda.')] },
       { id: 'lt04b4-vazio', pergunta: 'O coletor não entregou amostras do intervalo. O que o sinal deve fazer?',
         opcoes: [
-          opc('a', 'Levantar erro explícito e registrar a lacuna nomeada', true, 'percentil de vazio e taxa de erro com total zero são erro, nunca 0,0: zero inventado desarma o stop do Bloco 3.'),
+          opc('a', 'Levantar erro explícito e registrar a lacuna nomeada', true, 'percentil de vazio e taxa de erro com total zero são erro, nunca 0,0: zero inventado desarma o stop do Aula 3.'),
           opc('b', 'Publicar 0 ms', false, 'o gate leria "tudo bem" onde deveria ler "sem leitura".'),
           opc('c', 'Repetir o último valor', false, 'também inventa um dado que não foi medido neste intervalo.')] },
       { id: 'lt04b4-slice', pergunta: 'O p99 global é 300 ms (teto 800 ms), mas o slice checkout, com 2% do tráfego, está em 1.200 ms. Qual é a leitura?',
@@ -71,17 +71,17 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>O Bloco 3 deixou um stop que dispara por sinal. Este bloco cuida do sinal em si: o stop e o gate só valem o que a medida vale. Três resultados saem daqui: medir <strong>p50/p95/p99</strong> sobre amostras brutas, acusar dado ausente em vez de inventar zero e detectar regressão <strong>por slice</strong>. Tudo é Python 3.14 só com a biblioteca padrão, e a leitura de <code>lab/sinais_release.py</code> não exige carga real. Pré-requisitos: Bloco 3 e estatística descritiva básica (M06).</p>' +
+          '<p>O Aula 3 deixou um stop que dispara por sinal. Esta aula cuida do sinal em si: o stop e o gate só valem o que a medida vale. Três resultados saem daqui: medir <strong>p50/p95/p99</strong> sobre amostras brutas, acusar dado ausente em vez de inventar zero e detectar regressão <strong>por slice</strong>. Tudo é Python 3.14 só com a biblioteca padrão, e a leitura de <code>lab/sinais_release.py</code> não exige carga real. Pré-requisitos: Aula 3 e estatística descritiva básica (M06).</p>' +
           '<h3>N1 · Percentis: a cauda tem número</h3>' +
           '<p><strong>Percentil</strong> p é o valor abaixo do qual caem p% das amostras: p99 de 900 ms significa que 1% das requisições está acima disso, e é gente real esperando. O <strong>nearest-rank</strong> ordena as amostras e toma a posição teto(p% de n): cálculo auditável sobre o raw, sem modelo. Média de 54,5 ms com p99 de 900 ms não é "quase 50 ms": é 95% rápido e 5% quebrado.</p>' +
           '<p>O oráculo exige média mais p50/p95/p99 do <em>mesmo</em> raw, com <code>n</code> declarado. Número sem amostra não é evidência.</p>' },
         { tipo: 'texto', html:
           '<h3>N2 · Dado ausente: o zero que não se inventa</h3>' +
-          '<p>Sinal sem amostra não vale zero. Percentil de lista vazia e taxa de erro com total zero levantam <strong>erro explícito</strong>, nunca retornam 0,0. Zero inventado desarma o stop do Bloco 3: o gate lê "tudo bem" onde deveria ler "sem leitura". O oráculo cobra as duas recusas, e também recusa <code>p</code> fora de (0, 100], porque percentil 0 ou 120 é pergunta mal feita. No dossiê, dado ausente aparece como <em>lacuna nomeada</em>, não como verde.</p>' +
+          '<p>Sinal sem amostra não vale zero. Percentil de lista vazia e taxa de erro com total zero levantam <strong>erro explícito</strong>, nunca retornam 0,0. Zero inventado desarma o stop do Aula 3: o gate lê "tudo bem" onde deveria ler "sem leitura". O oráculo cobra as duas recusas, e também recusa <code>p</code> fora de (0, 100], porque percentil 0 ou 120 é pergunta mal feita. No dossiê, dado ausente aparece como <em>lacuna nomeada</em>, não como verde.</p>' +
           '<h3>N3 · Slices: o agregado não absolve o segmento</h3>' +
           '<p><strong>Slice</strong> é o recorte que importa para alguém: checkout, busca, login, ou plano, região, dispositivo. Regressão que só aparece num slice some na média global, então o agregado verde absolve o segmento vermelho se ninguém olhar por recorte. O oráculo lista os slices com p99 acima do teto, em ordem. Lista vazia é saúde segmentada, não sorte. Slice sem amostras cai no N2: ausente, nunca zero.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'Defeito raiz do catálogo', html:
-          '<p>Média como único sinal: o stop dispara tarde, o gate aprova cedo, e o incidente do Bloco 6 chega sem aviso que já existia no raw.</p>' },
+          '<p>Média como único sinal: o stop dispara tarde, o gate aprova cedo, e o incidente do Aula 6 chega sem aviso que já existia no raw.</p>' },
         { tipo: 'takeaway', html: 'Sinal que alimenta stop e gate carrega <mark>raw</mark>, <mark>método</mark> e <mark>limite</mark>; sem isso é opinião.' }
       ] },
 
@@ -143,7 +143,7 @@
             'Diz que o p99 de 900 ms mostra o que a média apaga e que o stop deve olhar a cauda.',
             'Exige o <strong>raw</strong> com <code>n</code> declarado e o <strong>método</strong> (nearest-rank) junto de média, p50, p95 e p99.'
           ],
-          modelo: '<p>A média de 54,5 ms mistura 95% de requisições rápidas (10 ms) com 5% quebradas (900 ms) e não descreve nenhum grupo. O p99 de 900 ms mostra que uma parte real dos usuários espera quase um segundo, e é nele que o stop do Bloco 3 deve olhar. Para virar evidência falta publicar média e p50/p95/p99 calculados sobre o mesmo raw, com n declarado e o método fixado (nearest-rank), para que outro painel chegue ao mesmo número.</p>' },
+          modelo: '<p>A média de 54,5 ms mistura 95% de requisições rápidas (10 ms) com 5% quebradas (900 ms) e não descreve nenhum grupo. O p99 de 900 ms mostra que uma parte real dos usuários espera quase um segundo, e é nele que o stop do Aula 3 deve olhar. Para virar evidência falta publicar média e p50/p95/p99 calculados sobre o mesmo raw, com n declarado e o método fixado (nearest-rank), para que outro painel chegue ao mesmo número.</p>' },
         { tipo: 'takeaway', html: 'Zero inventado e média solta são o mesmo defeito: <mark>número sem lastro</mark>.' }
       ] },
 

@@ -1,4 +1,4 @@
-/* M13 · Bloco 18: Production Readiness Review e game day. Fonte: M13.html#h-b18. Saídas do rode: execução registrada no bloco (5 testes) e linhas do prr.py. */
+/* M13 · Aula 18: Production Readiness Review e game day. Fonte: M13.html#h-b18. Saídas do rode: execução registrada no bloco (5 testes) e linhas do prr.py. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

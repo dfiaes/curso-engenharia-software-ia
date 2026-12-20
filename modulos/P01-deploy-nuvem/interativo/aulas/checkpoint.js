@@ -44,7 +44,7 @@
     abas: [
       { rotulo: 'Plataforma, imagem e probes', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta e o modelo diz o que reprova. Justifique pelo <strong>invariante</strong> (E/S com conexões longas, imagem como contrato, identidade em vez de chave, reversibilidade) e, quando fizer sentido, diga como ficaria em AWS ou GCP. Reprovar é permitido: volte ao bloco indicado e tente de novo.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta e o modelo diz o que reprova. Justifique pelo <strong>invariante</strong> (E/S com conexões longas, imagem como contrato, identidade em vez de chave, reversibilidade) e, quando fizer sentido, diga como ficaria em AWS ou GCP. Reprovar é permitido: volte à aula indicada e tente de novo.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-p1', titulo: 'P1 · Aquecimento: a plataforma',
           pergunta: 'Serviço com LLM para 8 times internos, tráfego só em horário comercial, respostas em streaming de até 60 s. A diretoria sugere AKS "porque é padrão". Qual é a postura certa?',
@@ -54,7 +54,7 @@
             { id: 'c', texto: 'Decidir por critérios: carga de E/S com streams longos e concorrência, custo de operar cluster, escala a zero contra partida a frio medida, limite de 240 s do ingresso, e o que justificaria AKS (CRDs, GPU, malha, multi-times).', correta: true, porque: 'nomear o que justificaria AKS é o que torna a recusa defensável.' }
           ] },
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · Defenda ou refute o AKS', obrigatorio: false,
-          enunciado: 'Um serviço com LLM para 8 times internos, tráfego só em horário comercial, respostas em streaming de até 60 s. A diretoria sugere AKS "porque é padrão". Defenda ou refute com critérios. <em>Bloco 1.</em>',
+          enunciado: 'Um serviço com LLM para 8 times internos, tráfego só em horário comercial, respostas em streaming de até 60 s. A diretoria sugere AKS "porque é padrão". Defenda ou refute com critérios. <em>Aula 1.</em>',
           placeholder: 'A carga é… O custo de operar… A escala a zero… O limite do ingresso… AKS se…',
           rubrica: [
             'A <strong>forma da carga</strong>: E/S pura, concorrência alta, <strong>streams longos</strong>.',
@@ -67,7 +67,7 @@
             reprova('"serverless é sempre mais barato" ou "Kubernetes é sempre melhor".') },
 
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · Imagem confiável', obrigatorio: false,
-          enunciado: 'Dois deploys do mesmo commit rodam comportamentos diferentes. Liste as causas possíveis na construção e na publicação e as correções. <em>Bloco 2.</em>',
+          enunciado: 'Dois deploys do mesmo commit rodam comportamentos diferentes. Liste as causas possíveis na construção e na publicação e as correções. <em>Aula 2.</em>',
           placeholder: 'Na construção… Na publicação… Correções…',
           rubrica: [
             'Imagem base e ferramentas <strong>sem versão</strong>.',
@@ -79,7 +79,7 @@
             reprova('"use <code>:latest</code> para sempre ter a mais nova".') },
 
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · Probes', obrigatorio: false,
-          enunciado: 'O provedor de modelo degrada e todas as réplicas reiniciam juntas, piorando o incidente. Diagnostique e conserte. <em>Bloco 2.</em>',
+          enunciado: 'O provedor de modelo degrada e todas as réplicas reiniciam juntas, piorando o incidente. Diagnostique e conserte. <em>Aula 2.</em>',
           placeholder: 'A causa é… A liveness deve… A readiness… A conectividade…',
           rubrica: [
             'Diagnóstico: <strong>liveness dependente de rede externa</strong>.',
@@ -93,7 +93,7 @@
 
       { rotulo: 'Identidade, segredos e IaC', blocos: [
         { tipo: 'escreva', id: 'cp-p4', titulo: 'P4 · Sem chave', obrigatorio: false,
-          enunciado: 'Explique, de ponta a ponta, como o contêiner chama o modelo sem nenhuma chave, e dê três causas de 403 com a identidade "certa". <em>Bloco 4.</em>',
+          enunciado: 'Explique, de ponta a ponta, como o contêiner chama o modelo sem nenhuma chave, e dê três causas de 403 com a identidade "certa". <em>Aula 4.</em>',
           placeholder: 'A identidade… O token… O papel… Três causas de 403…',
           rubrica: [
             '<strong>Identidade gerenciada</strong> e <strong>token Entra com escopo</strong>.',
@@ -105,7 +105,7 @@
             reprova('"dar Contributor no grupo".') },
 
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · Segredos que sobram', obrigatorio: false,
-          enunciado: 'Um parceiro exige uma chave de API. Onde ela vive, quem a lê, como entra no app e o que acontece na rotação? <em>Bloco 4.</em>',
+          enunciado: 'Um parceiro exige uma chave de API. Onde ela vive, quem a lê, como entra no app e o que acontece na rotação? <em>Aula 4.</em>',
           placeholder: 'Ela vive em… Quem lê… Entra no app por… Na rotação…',
           rubrica: [
             '<strong>Key Vault com RBAC</strong>; referência no app <strong>por identidade</strong>.',
@@ -123,7 +123,7 @@
             { id: 'c', texto: 'Ignorar o <code>~</code>: modificações não importam, só exclusões.', correta: false, porque: 'um <code>~</code> em acesso de rede pode abrir ou fechar o serviço.' }
           ] },
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · IaC e what-if', obrigatorio: false,
-          enunciado: 'Seu <code>what-if</code> mostra uma exclusão de identidade e um <code>~</code> em <code>publicNetworkAccess</code>. O que você faz antes de aprovar, e por que "o what-if passou" não garante o deploy? <em>Bloco 3.</em>',
+          enunciado: 'Seu <code>what-if</code> mostra uma exclusão de identidade e um <code>~</code> em <code>publicNetworkAccess</code>. O que você faz antes de aprovar, e por que "o what-if passou" não garante o deploy? <em>Aula 3.</em>',
           placeholder: 'A exclusão significa… O ~ muda… Antes de aprovar… O what-if não garante porque…',
           rubrica: [
             'Identidade recriada <strong>perde os papéis</strong>.',
@@ -138,7 +138,7 @@
 
       { rotulo: 'Pipeline, fatura e entregáveis', blocos: [
         { tipo: 'escreva', id: 'cp-p7', titulo: 'P7 · Pipeline com OIDC', obrigatorio: false,
-          enunciado: 'Desenhe o fluxo e o modelo de confiança do deploy, incluindo as duas identidades e o ambiente protegido. <em>Bloco 6.</em>',
+          enunciado: 'Desenhe o fluxo e o modelo de confiança do deploy, incluindo as duas identidades e o ambiente protegido. <em>Aula 6.</em>',
           placeholder: 'O job pede… O Entra confere… As identidades… O ambiente…',
           rubrica: [
             '<code>id-token: write</code>, <strong>JWT</strong> e <strong>credencial federada por subject</strong>.',
@@ -157,7 +157,7 @@
             { id: 'c', texto: 'Esperar o aviso do orçamento.', correta: false, porque: 'o orçamento avisa com atraso, depois do gasto.' }
           ] },
         { tipo: 'escreva', id: 'cp-p8', titulo: 'P8 · Fatura e incidente', obrigatorio: false,
-          enunciado: 'O custo dobrou e o p95 subiu, sem erro. Conduza a investigação e proponha os controles permanentes. <em>Bloco 5.</em>',
+          enunciado: 'O custo dobrou e o p95 subiu, sem erro. Conduza a investigação e proponha os controles permanentes. <em>Aula 5.</em>',
           placeholder: 'Eu separaria… A consulta… A causa provável… Os controles permanentes…',
           rubrica: [
             'Separar <strong>TTFT</strong> de total; <strong>tokens</strong> de contagem de chamadas.',

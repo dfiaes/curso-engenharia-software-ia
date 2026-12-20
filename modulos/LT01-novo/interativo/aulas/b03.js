@@ -1,10 +1,10 @@
-/* LT01 · Bloco 3: DNS, endereços, TCP, TLS e o caminho da conexão. Fonte: LT01.html#b03. Saídas do diagrama de camadas são ilustrativas (a medição pertence ao lab/). */
+/* LT01 · Aula 3: DNS, endereços, TCP, TLS e o caminho da conexão. Fonte: LT01.html#b03. Saídas do diagrama de camadas são ilustrativas (a medição pertence ao lab/). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
 
   var refResolucao = `"""Resolução local: nome vira endereço sem rede externa.
-Referencia executavel do Bloco 3. So STDLIB (socket, time).
+Referencia executavel do Aula 3. So STDLIB (socket, time).
 Opera sobre localhost e nomes .invalid; nenhum DNS externo.
 """
 from __future__ import annotations
@@ -55,7 +55,7 @@ def resolver_com_atraso(hostname: str, prazo: float, atraso: float) -> list[str]
     return resolver_local(hostname, prazo)`;
 
   var refTcp = `"""Conexão TCP local: refused nasce no connect, reset nasce na leitura.
-Referencia executavel do Bloco 3. So STDLIB (socket, struct, threading).
+Referencia executavel do Aula 3. So STDLIB (socket, struct, threading).
 Servidores só em 127.0.0.1 com porta efêmera; nenhum tráfego externo.
 """
 from __future__ import annotations
@@ -120,7 +120,7 @@ def ler_ate_reset(conexao: socket.socket, prazo: float) -> None:
         raise ConexaoResetada("par abortou a conversa (RST)") from erro`;
 
   var refTls = `"""TLS local: hostname e validade verificados, verificação nunca desligada.
-Referencia executavel do Bloco 3. So STDLIB (socket, ssl, time).
+Referencia executavel do Aula 3. So STDLIB (socket, ssl, time).
 Handshake só contra 127.0.0.1 com material da folha L; sem rede externa.
 """
 from __future__ import annotations
@@ -469,7 +469,7 @@ def apertar_mao(host: str, porta: int, cafile: str, hostname: str, prazo: float)
     abas: [
       { rotulo: 'Do nome ao endereço', blocos: [
         { tipo: 'texto', html:
-          '<p>Os Blocos 1 e 2 mostraram onde o programa mora (o processo) e onde pisa (nomes, permissões, descritores). Este mostra <strong>por onde ele chega</strong>: o caminho entre o nome digitado e o socket atendido. Pré-requisitos: M02, M03 e Blocos 1 e 2. Todo exemplo é Python 3.14 só com stdlib (<code>socket</code>, <code>ssl</code>), e todo experimento acontece contra <code>localhost</code>.</p>' +
+          '<p>Os Aulas 1 e 2 mostraram onde o programa mora (o processo) e onde pisa (nomes, permissões, descritores). Este mostra <strong>por onde ele chega</strong>: o caminho entre o nome digitado e o socket atendido. Pré-requisitos: M02, M03 e Aulas 1 e 2. Todo exemplo é Python 3.14 só com stdlib (<code>socket</code>, <code>ssl</code>), e todo experimento acontece contra <code>localhost</code>.</p>' +
           '<h3>O nome precisa virar número</h3>' +
           '<p><strong>Hostname</strong> é o nome legível que precisa virar endereço antes de qualquer byte viajar. Quem traduz é o <strong>resolver</strong>, a rotina do sistema que consulta fontes locais primeiro e a rede de nomes depois. A confusão a desfazer: <em>resolver não é conectar</em>. Um nome pode resolver perfeitamente para um endereço onde nada escuta; uma conexão pode recusar num endereço que resolveu sem erro.</p>' +
           '<p>A rede de nomes guarda <strong>records</strong> tipados: <strong>A</strong> responde com IPv4, <strong>AAAA</strong> com IPv6, <strong>CNAME</strong> com outro nome (um apelido que exige nova resolução até alcançar um A ou AAAA). Cada resposta carrega um <strong>TTL</strong>, o prazo em segundos em que pode ser reutilizada. <strong>Cache</strong> é essa reutilização; <strong>negative caching</strong> aplica o mesmo mecanismo à resposta "este nome não existe", memorizada pelo TTL negativo.</p>' },
@@ -492,7 +492,7 @@ def apertar_mao(host: str, porta: int, cafile: str, hostname: str, prazo: float)
           callout: 'O cache respeita o TTL nos dois sentidos, com o negativo memorizado.' },
         { tipo: 'texto', html:
           '<h3>O endereço precisa virar conversa: IP, porta e socket</h3>' +
-          '<p><strong>IP</strong> identifica a máquina, não o programa. <strong>Porta</strong> identifica o programa dentro da máquina; o par IP mais porta identifica a conversa. <strong>Socket</strong> é o descritor que o processo segura para essa conversa: um FD como os do Bloco 2, com o mesmo teto e o mesmo vazamento. <strong>Localhost</strong> é o nome contratado deste bloco: resolve para a própria máquina, o que dá determinismo (sem DNS externo, rota ou firewall) e segurança do laboratório (nenhum byte de teste alcança serviço alheio). IPv6 aparece como segundo endereço do mesmo nome quando a pilha local o oferece; a referência publica a lista completa.</p>' +
+          '<p><strong>IP</strong> identifica a máquina, não o programa. <strong>Porta</strong> identifica o programa dentro da máquina; o par IP mais porta identifica a conversa. <strong>Socket</strong> é o descritor que o processo segura para essa conversa: um FD como os do Aula 2, com o mesmo teto e o mesmo vazamento. <strong>Localhost</strong> é o nome contratado desta aula: resolve para a própria máquina, o que dá determinismo (sem DNS externo, rota ou firewall) e segurança do laboratório (nenhum byte de teste alcança serviço alheio). IPv6 aparece como segundo endereço do mesmo nome quando a pilha local o oferece; a referência publica a lista completa.</p>' +
           '<p>Limites: IP alcançável não implica serviço escutando (roteamento certo com porta fechada recusa, e isso é transporte, não nome); número de porta não carrega semântica de protocolo; sucesso contra localhost prova as camadas locais, nunca a rede externa.</p>' },
         { tipo: 'codigo', linguagem: 'python', texto: refResolucao },
         { tipo: 'takeaway', html: 'Resolver <mark>não é conectar</mark>: NXDOMAIN afirma ausência, timeout desiste no prazo, e o cache vale pelo <mark>TTL</mark>, inclusive o negativo.' }
@@ -545,7 +545,7 @@ def apertar_mao(host: str, porta: int, cafile: str, hostname: str, prazo: float)
         { tipo: 'callout', tom: 'danger', titulo: '"O certificado atrapalha o teste, desligo a verificação"', html:
           '<p>Nunca. Desativar a verificação converte o handshake em teatro: a cifra continua, a autenticação some, e o teste passa contra impostor, expirado ou interceptador sem registrar diferença. A suíte fica verde no laboratório e o incidente chega em produção. A conduta é fixa: verificação sempre ligada, cadeia contra âncora declarada, hostname e validade a cada handshake. Falha de certificado se conserta no certificado, no nome ou no relógio.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'O que TLS autentica e o que não autentica', html:
-          '<p>Handshake verde declara três coisas: o par possui a chave do nome pedido, a conversa está cifrada com chaves efêmeras, e ninguém no meio lê ou altera sem detecção. Nada declara sobre autorização, correção dos dados ou saúde do serviço: essas camadas moram acima, nos Blocos 4 a 6.</p>' },
+          '<p>Handshake verde declara três coisas: o par possui a chave do nome pedido, a conversa está cifrada com chaves efêmeras, e ninguém no meio lê ou altera sem detecção. Nada declara sobre autorização, correção dos dados ou saúde do serviço: essas camadas moram acima, nos Aulas 4 a 6.</p>' },
         { tipo: 'codigo', linguagem: 'python', texto: refTls },
         { tipo: 'callout', tom: 'neutral', titulo: 'Leia a referência com ceticismo', html:
           '<p>Compare o <code>_casa</code> acima com a regra escrita: o curinga cobre um rótulo. A linha <code>"." in alvo[: -len(sufixo)]</code> exige que o resto contenha um ponto, o que aceita <code>a.b.exemplo.com</code> e rejeita <code>api.exemplo.com</code>. Se o seu exercício passou com a regra escrita, o seu código está certo e a referência precisa de revisão (<code>not in</code>). Revisar código de referência também é parte do ofício.</p>' },
@@ -563,7 +563,7 @@ def apertar_mao(host: str, porta: int, cafile: str, hostname: str, prazo: float)
         { tipo: 'texto', html:
           '<h3>O atalho tem limite honesto: QUIC</h3>' +
           '<p><strong>QUIC</strong> é o transporte do HTTP/3: roda sobre UDP, integra o handshake TLS 1.3 na abertura e multiplexa fluxos independentes. O problema que o tornou necessário está no TCP: numa conexão com várias requisições, a perda de um pacote trava todas até a retransmissão (bloqueio de cabeça de fila). QUIC move a recuperação para cada fluxo, e a migração de conexão sobrevive à troca de endereço sem novo handshake completo.</p>' +
-          '<p>Limite deste bloco: a stdlib Python <strong>não implementa QUIC</strong>, e nenhuma referência abre conexão QUIC. Diante de HTTP/3, "handshake", "reset" e "retransmissão" mudam de número de pacote sem mudar de significado, e o raciocínio por camadas transfere.</p>' },
+          '<p>Limite desta aula: a stdlib Python <strong>não implementa QUIC</strong>, e nenhuma referência abre conexão QUIC. Diante de HTTP/3, "handshake", "reset" e "retransmissão" mudam de número de pacote sem mudar de significado, e o raciocínio por camadas transfere.</p>' },
         { tipo: 'takeaway', html: 'TLS autentica o <mark>servidor</mark> pelo nome e pela janela, sobre cadeia íntegra; verificação desligada é <mark>teatro</mark>, nunca correção.' }
       ] },
 

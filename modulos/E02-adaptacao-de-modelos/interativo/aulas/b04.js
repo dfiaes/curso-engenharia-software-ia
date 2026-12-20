@@ -1,4 +1,4 @@
-/* E02 · Bloco 4: preferência (RLHF, DPO) e destilação, com dados sintéticos. Fonte: E02.html#b04. Números do funil e do DPO são ilustrativos/calculados; o caso "os dois polos caem" foi calculado para esta aula com a fórmula da fonte. */
+/* E02 · Aula 4: preferência (RLHF, DPO) e destilação, com dados sintéticos. Fonte: E02.html#b04. Números do funil e do DPO são ilustrativos/calculados; o caso "os dois polos caem" foi calculado para esta aula com a fórmula da fonte. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   var J = function (a) { return a.join('\n'); };
@@ -199,7 +199,7 @@
           '<li><strong>Dados fora da política.</strong> Pares de outro modelo informam menos que pares amostrados do próprio modelo ajustado. Recomendação comum: SFT primeiro, depois DPO com pares amostrados do SFT.</li>' +
           '<li><strong>A qualidade da preferência é a qualidade do modelo.</strong> Julgamentos inconsistentes viram política inconsistente; se o juiz é outro LLM, herdam-se os vieses dele (M06 B03).</li></ul>' },
         { tipo: 'texto', html:
-          '<p><strong>RL com recompensa verificável</strong> (GRPO e variantes, DeepSeekMath, 2024; DeepSeek-R1, 2025) troca o modelo de recompensa humana por um verificador programático: o código passa nos testes, a resposta numérica confere. É a base dos modelos de raciocínio (bloco 5) e só funciona onde há verificador barato.</p>' },
+          '<p><strong>RL com recompensa verificável</strong> (GRPO e variantes, DeepSeekMath, 2024; DeepSeek-R1, 2025) troca o modelo de recompensa humana por um verificador programático: o código passa nos testes, a resposta numérica confere. É a base dos modelos de raciocínio (aula 5) e só funciona onde há verificador barato.</p>' },
         { tipo: 'takeaway', html: 'DPO elimina o modelo de recompensa, mas a perda mede só a <mark>razão</mark>: monitore a <mark>probabilidade da preferida</mark> e o comprimento.' }
       ] },
 
@@ -244,7 +244,7 @@
       { rotulo: 'Destilação', blocos: [
         { tipo: 'texto', html:
           '<p>A <strong>destilação</strong> treina um modelo <em>aluno</em> (pequeno) a reproduzir um <em>professor</em> (grande). Em Hinton et al. (2015), o aluno aprende as distribuições suavizadas do professor: <code>KL( softmax(z_t/T) ‖ softmax(z_s/T) )</code> multiplicado por <code>T²</code>, em que a temperatura <code>T &gt; 1</code> revela a "matéria escura" (a probabilidade relativa das classes erradas, que carrega informação sobre semelhança).</p>' +
-          '<p>Com LLMs acessados por API você tem texto, não logits; a forma dominante é a <strong>destilação em nível de sequência</strong>: gerar saídas com o professor e fazer SFT do aluno nelas. Duas variantes úteis: destilar o <em>raciocínio</em> (o aluno aprende com a cadeia de passos do professor) e destilar um <em>prompt longo</em> (o aluno aprende o comportamento que o professor tinha só porque recebia 1.800 tokens de instrução, o caso do exemplo do bloco 1). É a forma mais comum de o fine-tuning realmente se pagar.</p>' },
+          '<p>Com LLMs acessados por API você tem texto, não logits; a forma dominante é a <strong>destilação em nível de sequência</strong>: gerar saídas com o professor e fazer SFT do aluno nelas. Duas variantes úteis: destilar o <em>raciocínio</em> (o aluno aprende com a cadeia de passos do professor) e destilar um <em>prompt longo</em> (o aluno aprende o comportamento que o professor tinha só porque recebia 1.800 tokens de instrução, o caso do exemplo da aula 1). É a forma mais comum de o fine-tuning realmente se pagar.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Aspecto</th><th>Pergunta de verificação</th></tr></thead><tbody>' +
           '<tr><td>Teto</td><td>O aluno raramente supera o professor; o teto é o professor nos seus dados. Meça o professor primeiro.</td></tr>' +

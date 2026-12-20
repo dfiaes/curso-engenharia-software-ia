@@ -1,4 +1,4 @@
-/* E02 · Bloco 3: PEFT e LoRA. Fonte: E02.html#b03. Números do lab: execução real em 11/10/2026 (numpy, float64, semente 7). Dimensões do exemplo de 8B são hipotéticas. */
+/* E02 · Aula 3: PEFT e LoRA. Fonte: E02.html#b03. Números do lab: execução real em 11/10/2026 (numpy, float64, semente 7). Dimensões do exemplo de 8B são hipotéticas. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   var J = function (a) { return a.join('\n'); };
@@ -290,7 +290,7 @@
           { rotulo: 'QLoRA', blocos: [{ tipo: 'texto', html:
             '<p>O <strong>QLoRA</strong> carrega o base em 4 bits (formato NF4, com dupla quantização das constantes e otimizadores paginados para absorver picos de memória) e treina adapters em 16 bits por cima, propagando o gradiente através dos pesos dequantizados em tempo de uso. Troca memória por tempo (a dequantização custa) e por uma pequena perda de fidelidade do base. Quando a GPU cabe com o base em 16 bits, LoRA simples é mais rápido.</p>' }] },
           { rotulo: 'Vários adapters', blocos: [{ tipo: 'texto', html:
-            '<p>Um adapter por tarefa, cliente ou idioma é o padrão de multilocação: o base é compartilhado e carregado uma vez; os adapters (dezenas de MB) são trocados por requisição. Servidores como o vLLM suportam isso (ver bloco 7). Combinar adapters por soma ponderada (<code>ΔW₁ + ΔW₂</code>) é possível, mas interferências não são garantidas de se cancelar: avalie a combinação como um artefato novo.</p>' }] },
+            '<p>Um adapter por tarefa, cliente ou idioma é o padrão de multilocação: o base é compartilhado e carregado uma vez; os adapters (dezenas de MB) são trocados por requisição. Servidores como o vLLM suportam isso (ver aula 7). Combinar adapters por soma ponderada (<code>ΔW₁ + ΔW₂</code>) é possível, mas interferências não são garantidas de se cancelar: avalie a combinação como um artefato novo.</p>' }] },
           { rotulo: 'Merge', blocos: [{ tipo: 'texto', html:
             '<p>Fundir é uma operação exata em precisão infinita: <code>W\' = W + (α/r)·B·A</code>, e o resultado é um modelo comum, sem custo extra de inferência. O lab verifica: a diferença máxima entre o forward com adapter separado e o do modelo fundido, na tarefa B, é de <code>2,00e-15</code> (ruído de ponto flutuante em float64). Em 16 bits o arredondamento é maior, e sobre base quantizada em 4 bits o erro de re-quantização pode apagar parte do delta.</p>' +
             '<p><strong>Regra:</strong> funda em bf16/fp16 sobre o base de precisão alta e avalie o <em>fundido</em>, não o adapter, porque o fundido é o que irá a produção. Fundir mata a flexibilidade (trocar de adapter por requisição) e a reversibilidade barata: o adapter separado é um arquivo; o fundido é outro modelo inteiro de dezenas de GB.</p>' }] }

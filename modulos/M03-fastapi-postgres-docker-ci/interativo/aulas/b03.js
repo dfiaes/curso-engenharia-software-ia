@@ -1,4 +1,4 @@
-/* M03 · Bloco 3: Postgres para valer (índices, planos, transações, JSONB). Fonte: M03.html#b03. Saídas de EXPLAIN são ilustrativas (exemplo variável), como na fonte. Fontes consultadas em 21/08/2026 (revalidar em até 90 dias). Os python usam sqlite3 (EXPLAIN QUERY PLAN) como equivalente didático. */
+/* M03 · Aula 3: Postgres para valer (índices, planos, transações, JSONB). Fonte: M03.html#b03. Saídas de EXPLAIN são ilustrativas (exemplo variável), como na fonte. Fontes consultadas em 21/08/2026 (revalidar em até 90 dias). Os python usam sqlite3 (EXPLAIN QUERY PLAN) como equivalente didático. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -264,7 +264,7 @@
           '<h3>Do sintoma ao conserto</h3>' +
           '<ul><li><strong>Listagem "recentes" lenta.</strong> Ordenar por <code>created_at</code> sem índice dá Seq Scan + Sort. O índice <code>(created_at DESC)</code> leva o plano a Index Scan; o preço é cada escrita ficar mais lenta.</li>' +
           '<li><strong>Contador <code>hits</code> incrementado em Python.</strong> Sob concorrência duas transações leem o mesmo valor e perdem updates. O conserto é somar no banco; o laboratório prova os dois comportamentos com teste concorrente.</li>' +
-          '<li><strong>Metadados de origem e campanha que variam a cada trimestre.</strong> Viram coluna <code>meta</code> JSONB com índice GIN e consulta por contenção (<code>@&gt;</code>), adicionada por migration Alembic com downgrade, o ciclo do bloco 2 aplicado a um tipo novo.</li></ul>' },
+          '<li><strong>Metadados de origem e campanha que variam a cada trimestre.</strong> Viram coluna <code>meta</code> JSONB com índice GIN e consulta por contenção (<code>@&gt;</code>), adicionada por migration Alembic com downgrade, o ciclo da aula 2 aplicado a um tipo novo.</li></ul>' },
         { tipo: 'callout', tom: 'danger', titulo: 'Contraste: medir uma vez não é provar para sempre', html:
           '<ul><li><strong>Plano lido, estatística velha.</strong> Um <code>EXPLAIN</code> de hoje não garante o plano de amanhã; sem <code>ANALYZE</code> após carga relevante, o planejador decide com mapa desatualizado.</li>' +
           '<li><strong>Índice em tudo.</strong> Cada índice acelera uma leitura e taxa todas as escritas. Índice sem predicado que o use é custo puro.</li>' +
@@ -279,7 +279,7 @@
           codigo: b3Codigo, testes: b3Testes,
           dica: 'Índice: <code>CREATE INDEX ix_links_created_at ON links (created_at DESC)</code>. Incremento: <code>UPDATE links SET hits = hits + 1 WHERE slug = ?</code>; <code>cursor.rowcount</code> diz se alguma linha foi afetada.',
           solucao: b3Solucao,
-          tutorDepois: 'Repare que a busca por slug já usava índice sem você criar nada: a constraint <code>UNIQUE</code> do bloco 2 cria o índice. E o atômico fecha exato porque a soma acontece dentro do UPDATE.',
+          tutorDepois: 'Repare que a busca por slug já usava índice sem você criar nada: a constraint <code>UNIQUE</code> da aula 2 cria o índice. E o atômico fecha exato porque a soma acontece dentro do UPDATE.',
           callout: 'Plano com índice e incremento atômico passaram, e o controle negativo perdeu incrementos como previsto.' },
         { tipo: 'complete', id: 'b3-complete-jsonb', titulo: 'Monte a consulta por contenção', obrigatorio: false, linguagem: 'sql',
           enunciado: 'Escolha, em cada lacuna, a peça que faz a consulta por chave do JSONB usar índice em vez de varrer a tabela.',
@@ -327,7 +327,7 @@
             { id: 'c', texto: 'As estatísticas do planejador estão desatualizadas; o primeiro passo é <code>ANALYZE</code> na tabela.', correta: true, porque: 'divergência grande entre estimativa e realidade é sintoma de estatística velha: o planejador decide com um mapa desatualizado.' },
             { id: 'd', texto: 'O JSONB deveria virar texto simples.', correta: false, porque: 'não tem relação com a estimativa de linhas.' }
           ], tutorDepois: 'Reflexo novo: consulta nova em tabela grande passa por EXPLAIN antes do deploy, não depois do incidente.' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do PostgreSQL (EXPLAIN, ANALYZE, JSON types, MVCC, transactions). Consultadas em 21/08/2026; documentação de banco deve ser revalidada em até 90 dias. Os planos mostrados são exemplos variáveis.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes desta aula: documentação do PostgreSQL (EXPLAIN, ANALYZE, JSON types, MVCC, transactions). Consultadas em 21/08/2026; documentação de banco deve ser revalidada em até 90 dias. Os planos mostrados são exemplos variáveis.</p>' },
         { tipo: 'takeaway', html: 'Consulta nova em tabela grande passa por <mark>EXPLAIN</mark> antes do deploy; o que se consulta sempre é <mark>coluna</mark>; contador se soma <mark>no banco</mark>.' }
       ] }
     ]

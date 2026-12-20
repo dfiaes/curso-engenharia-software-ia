@@ -1,4 +1,4 @@
-/* M10 · Bloco 8: Grafo como memória e fatos com validade. Fonte: M10.html#b08. O exercício usa sqlite3 e commits numerados (c1, c2...) no lugar de hashes. */
+/* M10 · Aula 8: Grafo como memória e fatos com validade. Fonte: M10.html#b08. O exercício usa sqlite3 e commits numerados (c1, c2...) no lugar de hashes. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -179,7 +179,7 @@ def test_o_passado_continua_consultavel_apos_fechar():
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>No M08 bloco 6 você construiu a tabela <code>fatos_agente</code> e a regra: <strong>fato durável precisa de evidência e de gatilho de invalidação</strong>. Era a versão relacional, deliberadamente simples. Com o grafo, vale perguntar se a memória ganha algo sendo grafo. Ganha, por três motivos.</p>' +
+          '<p>No M08 aula 6 você construiu a tabela <code>fatos_agente</code> e a regra: <strong>fato durável precisa de evidência e de gatilho de invalidação</strong>. Era a versão relacional, deliberadamente simples. Com o grafo, vale perguntar se a memória ganha algo sendo grafo. Ganha, por três motivos.</p>' +
           '<ul><li><strong>Memória é relacional.</strong> "O método X é chamado por Y" é uma aresta, não uma frase. Guardar como frase obriga a reparsear na leitura; como aresta, "que fatos eu já sei sobre este módulo?" vira uma travessia de um salto.</li>' +
           '<li><strong>Invalidação em cascata</strong> (o motivo forte). Quando <code>PagamentoService.cs</code> muda, quais fatos morrem? Na tabela, uma consulta por padrão de evidência; no grafo, travessia: <em>tudo que deriva daquele nó</em>. Um fato que dependia de três símbolos, dois dos quais mudaram, é identificável estruturalmente.</li>' +
           '<li><strong>Proveniência é aresta.</strong> "Estabelecido a partir destas evidências, por esta execução, neste commit" é um subgrafo, e responde "por que você acha isso?" com o caminho, não com uma string.</li></ul>' },
@@ -198,7 +198,7 @@ def test_o_passado_continua_consultavel_apos_fechar():
 
       { rotulo: 'Validade e invalidação', blocos: [
         { tipo: 'codigo', linguagem: 'sql', texto: [
-          '-- migration: fatos como grafo temporal (evolui a tabela do M08 bloco 6)',
+          '-- migration: fatos como grafo temporal (evolui a tabela do M08 aula 6)',
           'CREATE TABLE fatos_agente (',
           '    id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,',
           '    tenant_id     bigint NOT NULL,',
@@ -227,7 +227,7 @@ def test_o_passado_continua_consultavel_apos_fechar():
           'CREATE INDEX ix_fatos_vigentes ON fatos_agente (tenant_id, repo_id, sujeito_fqn)',
           '    WHERE valido_ate IS NULL;'].join('\n') },
         { tipo: 'callout', tom: 'danger', titulo: 'Invalidação: nunca delete, feche o intervalo', html:
-          '<p>Quando um fato deixa de valer, a operação é <code>UPDATE ... SET valido_ate = :commit</code>, não <code>DELETE</code>. Três razões: <strong>auditoria</strong> (explicar um relatório antigo), <strong>depuração</strong> ("quando isso mudou?") e a regra do M04 bloco 3: histórico é o produto. É o mesmo princípio do ADR substituído e do dataset de eval com <code>deprecated</code> em vez de edição (M06 bloco 2). <strong>Três vezes o mesmo padrão em módulos diferentes é sinal de fundamento, não de convenção.</strong></p>' },
+          '<p>Quando um fato deixa de valer, a operação é <code>UPDATE ... SET valido_ate = :commit</code>, não <code>DELETE</code>. Três razões: <strong>auditoria</strong> (explicar um relatório antigo), <strong>depuração</strong> ("quando isso mudou?") e a regra do M04 aula 3: histórico é o produto. É o mesmo princípio do ADR substituído e do dataset de eval com <code>deprecated</code> em vez de edição (M06 aula 2). <strong>Três vezes o mesmo padrão em módulos diferentes é sinal de fundamento, não de convenção.</strong></p>' },
         { tipo: 'codigo', linguagem: 'python', texto: [
           'async def invalidar_por_mudanca(session, escopo, fqns_alterados: set[str], commit: str) -> int:',
           '    """Fecha os fatos cujo SUJEITO ou OBJETO mudou. Chamado na ingestão incremental."""',
@@ -241,14 +241,14 @@ def test_o_passado_continua_consultavel_apos_fechar():
           '    return len(resultado.fetchall())',
           '',
           'async def fatos_vigentes(session, escopo, sujeito: str):',
-          '    """O que o agente já sabe sobre este símbolo: vira contexto inicial (M08 bloco 6)."""',
+          '    """O que o agente já sabe sobre este símbolo: vira contexto inicial (M08 aula 6)."""',
           '    # SELECT predicado, objeto, confianca, evidencia, valido_de',
           '    #   FROM fatos_agente WHERE ... AND sujeito_fqn = :s AND valido_ate IS NULL',
           '    #  ORDER BY confianca DESC'].join('\n') },
         { tipo: 'codigo', linguagem: 'text', texto: [
           'ingestão incremental (M07)  ->  detecta arquivos alterados pelo hash',
           '        |',
-          'extração (bloco 5)          ->  fqns que mudaram',
+          'extração (aula 5)          ->  fqns que mudaram',
           '        |',
           'invalidar_por_mudanca()     ->  fecha os fatos afetados (valido_ate = commit)',
           '        |',
@@ -258,8 +258,8 @@ def test_o_passado_continua_consultavel_apos_fechar():
         { tipo: 'callout', tom: 'info', titulo: 'Consistência eventual e honestidade sobre o que você sabe', html:
           '<ul><li><strong>Sua memória é sempre uma réplica atrasada da realidade.</strong> O erro não é <em>ter</em> atraso, é <strong>não declará-lo</strong>. Toda resposta carrega o commit de referência: "analisado em <code>a1b2c3d</code>, há 4 horas".</li>' +
           '<li><strong>CAP na prática:</strong> com o grafo em reconstrução, servir o antigo (disponibilidade, com aviso) ou recusar (consistência)? Para uma ferramenta de análise, servir o antigo <em>marcado</em>; mas é uma escolha e vai no ADR.</li>' +
-          '<li><strong>Idempotência da invalidação.</strong> Fechar duas vezes o mesmo intervalo é inofensivo (o <code>WHERE valido_ate IS NULL</code> garante). Como o pipeline retoma por replay (bloco 3), isso não é opcional.</li>' +
-          '<li><strong>Custo do esquecimento seletivo.</strong> Invalidar demais joga fora trabalho caro; de menos, serve mentira. A granularidade certa é a do <em>símbolo</em>, não a do arquivo, e por isso o <code>fqn</code> estável do bloco 5 importa tanto.</li></ul>' },
+          '<li><strong>Idempotência da invalidação.</strong> Fechar duas vezes o mesmo intervalo é inofensivo (o <code>WHERE valido_ate IS NULL</code> garante). Como o pipeline retoma por replay (aula 3), isso não é opcional.</li>' +
+          '<li><strong>Custo do esquecimento seletivo.</strong> Invalidar demais joga fora trabalho caro; de menos, serve mentira. A granularidade certa é a do <em>símbolo</em>, não a do arquivo, e por isso o <code>fqn</code> estável da aula 5 importa tanto.</li></ul>' },
         { tipo: 'callout', tom: 'neutral', titulo: 'Onde parar: memória não é banco de tudo', html:
           '<p>Se você não consegue preencher <code>sujeito/predicado/objeto</code> + <code>evidencia</code> + <code>valido_de</code>, <strong>não é fato, é observação</strong>, e observação morre com a execução. Não entram: "a busca devolveu 12 resultados", "o arquivo tem 400 linhas" (propriedade do nó) e "o usuário perguntou sobre pagamentos" (histórico episódico, outra tabela, outro propósito).</p>' +
           '<p>Sintoma: o agente afirma algo que era verdade e não é mais. Causa: fato sem <code>valido_ate</code> ou invalidação por arquivo em vez de por símbolo. Conserto: fechar intervalo na ingestão incremental, granularidade de símbolo e commit de referência na resposta.</p>' },
@@ -295,7 +295,7 @@ def test_o_passado_continua_consultavel_apos_fechar():
           codigo: codigoFatos, testes: testesFatos,
           dica: 'Use <code>UPDATE fatos SET valido_ate = ? WHERE valido_ate IS NULL AND (sujeito IN (...) OR objeto IN (...))</code> com tantos <code>?</code> quantos fqns, e <code>cur.rowcount</code>. A consulta histórica é <code>valido_de &lt;= ? AND (valido_ate IS NULL OR ? &lt; valido_ate)</code>. Sem fqns, devolva 0.',
           solucao: solucaoFatos,
-          tutorDepois: 'O <code>WHERE valido_ate IS NULL</code> é o que torna a invalidação idempotente, e a retomada por replay do bloco 3 depende disso.',
+          tutorDepois: 'O <code>WHERE valido_ate IS NULL</code> é o que torna a invalidação idempotente, e a retomada por replay da aula 3 depende disso.',
           callout: 'Invalidação idempotente e consulta ao passado passaram nos testes.' },
         { tipo: 'takeaway', html: 'O <mark>WHERE valido_ate IS NULL</mark> torna a invalidação <mark>idempotente</mark>; o passado continua consultável.' }
       ] },
@@ -325,7 +325,7 @@ def test_o_passado_continua_consultavel_apos_fechar():
             ] },
             gran: { texto: 'Dos 40 fatos, só 6 envolvem o método que realmente mudou. Qual a granularidade?', opcoes: [
               { texto: 'Por arquivo: fecha os 40.', vai: 'f-arquivo', tom: 'ruim', consequencia: 'invalida demais e joga fora trabalho caro.' },
-              { texto: 'Por símbolo (fqn): fecha os 6 cujo sujeito ou objeto mudou.', vai: 'f-bom', tom: 'ok', consequencia: 'o fqn estável do bloco 5 sustenta a precisão.' }
+              { texto: 'Por símbolo (fqn): fecha os 6 cujo sujeito ou objeto mudou.', vai: 'f-bom', tom: 'ok', consequencia: 'o fqn estável da aula 5 sustenta a precisão.' }
             ] }
           },
           finais: {

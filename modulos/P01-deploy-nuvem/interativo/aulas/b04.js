@@ -1,4 +1,4 @@
-/* P01 · Bloco 4: Identidade e segredos. Fonte: P01.html#b04. Saídas do deploycheck são execuções reais do laboratório (lab/), com a edição indicada. */
+/* P01 · Aula 4: Identidade e segredos. Fonte: P01.html#b04. Saídas do deploycheck são execuções reais do laboratório (lab/), com a edição indicada. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

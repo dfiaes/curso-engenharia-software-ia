@@ -1,4 +1,4 @@
-/* LT04 · Bloco 5: Comunicação e stakeholders. Fonte: LT04.html#b05. Saídas executadas com lab/comunicar_release.py; números são exemplo variável, não evidência. */
+/* LT04 · Aula 5: Comunicação e stakeholders. Fonte: LT04.html#b05. Saídas executadas com lab/comunicar_release.py; números são exemplo variável, não evidência. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -81,7 +81,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Este bloco troca "todo mundo foi avisado" por <strong>aprovação vinculada</strong> e decisão reproduzível. Três resultados: exigir aprovadores por tier de risco (quem pode dizer não, antes do sim), bloquear publicação sem os exigidos (risco sem dono não comunica, veta) e permitir que um revisor refaça claims e cálculos do mesmo digest sem a sala original. Pré-requisitos: Bloco 2 (vereditos com motivo) e Bloco 4 (números com proveniência). A referência é <code>lab/comunicar_release.py</code>, só stdlib.</p>' +
+          '<p>Esta aula troca "todo mundo foi avisado" por <strong>aprovação vinculada</strong> e decisão reproduzível. Três resultados: exigir aprovadores por tier de risco (quem pode dizer não, antes do sim), bloquear publicação sem os exigidos (risco sem dono não comunica, veta) e permitir que um revisor refaça claims e cálculos do mesmo digest sem a sala original. Pré-requisitos: Aula 2 (vereditos com motivo) e Aula 4 (números com proveniência). A referência é <code>lab/comunicar_release.py</code>, só stdlib.</p>' +
           '<h3>N1 · Tiers: o risco diz quem precisa estar na sala</h3>' +
           '<p><strong>Tier</strong> classifica o risco pelo impacto: médio exige engenharia, alto soma segurança, crítico soma negócio. A matriz é pré-declarada e curta, com três tiers e sem "apocalíptico" inventado na hora: tier desconhecido levanta erro, porque aprovar risco sem categoria é aprovar sem critério. Quem aprova qual risco está escrito antes da decisão, não negociado depois dela.</p>' },
         { tipo: 'texto', largo: true, html:
@@ -95,7 +95,7 @@
           '<h3>N3 · Reprodução: o revisor fora da sala</h3>' +
           '<p><strong>Reprodução independente</strong> é o teste da comunicação: um revisor que não estava na sala refaz a decisão do mesmo <strong>digest</strong> (identificador do conteúdo do release), com cada <strong>claim</strong> (afirmação do dossiê) ligada à evidência bruta. Digest trocado não reproduz, porque é outro release. Claim sem bruto não reproduz: é alegação sem lastro. Registro sem claims não reproduz: é veredito sem conta. O oráculo cobra os quatro casos: um reproduz, três não.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'Defeito raiz do catálogo', html:
-          '<p>Comunicado sem aprovador vinculado: quando o incidente chega, ninguém sabe quem aceitou qual risco, e o Bloco 6 começa sem dono. Dossiê que só a sala original entende é segredo, não comunicação.</p>' },
+          '<p>Comunicado sem aprovador vinculado: quando o incidente chega, ninguém sabe quem aceitou qual risco, e o Aula 6 começa sem dono. Dossiê que só a sala original entende é segredo, não comunicação.</p>' },
         { tipo: 'takeaway', html: 'O sim só vale <mark>completo</mark>, e a decisão só vale se um revisor de fora a <mark>reproduz</mark>.' }
       ] },
 
@@ -154,7 +154,7 @@
           },
           finais: {
             'f-bom': { bom: true, texto: 'Release adiado com pendência registrada. Na segunda, o negócio aprova (ou não) sobre um dossiê que qualquer revisor reproduz.' },
-            'f-sem-dono': { bom: false, texto: 'O incidente veio e ninguém sabia quem tinha aceitado o risco. O Bloco 6 começou sem dono.' },
+            'f-sem-dono': { bom: false, texto: 'O incidente veio e ninguém sabia quem tinha aceitado o risco. O Aula 6 começou sem dono.' },
             'f-tier': { bom: false, texto: 'O tier mudou na véspera e a matriz perdeu o sentido: o próximo crítico também será rebaixado.' },
             'f-segredo': { bom: false, texto: 'O aprovador disse sim sem ver nada, e nenhum revisor conseguiu refazer a decisão depois.' }
           },

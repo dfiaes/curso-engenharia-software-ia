@@ -1,4 +1,4 @@
-/* M06 · Bloco 7: Avaliar agentes, skills e a troca de modelo. Fonte: M06.html#b07. Saídas do rode são cálculos reais (math.comb) das fórmulas do bloco; números de custo são hipotéticos, como na fonte. */
+/* M06 · Aula 7: Avaliar agentes, skills e a troca de modelo. Fonte: M06.html#b07. Saídas do rode são cálculos reais (math.comb) das fórmulas do bloco; números de custo são hipotéticos, como na fonte. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -47,7 +47,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Até aqui o objeto avaliado era uma chamada: entrada, saída, grader. Um agente é outra coisa: um laço que lê, decide, executa ferramentas e muda o ambiente ao longo de dezenas de passos. Este bloco leva graders, comparação pareada e gate para esse objeto e responde duas perguntas que aparecem toda semana: <strong>"essa skill ainda ajuda?"</strong> e <strong>"o modelo mais barato dá conta?"</strong>. A versão prática, com o kit em mãos, está na Trilha rápida (Passo 10) e em <code>kit/template/evals</code>.</p>' +
+          '<p>Até aqui o objeto avaliado era uma chamada: entrada, saída, grader. Um agente é outra coisa: um laço que lê, decide, executa ferramentas e muda o ambiente ao longo de dezenas de passos. Esta aula leva graders, comparação pareada e gate para esse objeto e responde duas perguntas que aparecem toda semana: <strong>"essa skill ainda ajuda?"</strong> e <strong>"o modelo mais barato dá conta?"</strong>. A versão prática, com o kit em mãos, está na Trilha rápida (Passo 10) e em <code>kit/template/evals</code>.</p>' +
           '<h3>Eval de prompt x eval de agente</h3>' +
           '<p>No eval de prompt você compara uma resposta com uma expectativa. No de agente, a resposta final é só parte do que importa:</p>' +
           '<ul><li><strong>Trajetória:</strong> quais ferramentas, em que ordem, quantas vezes, com que argumentos. Dois agentes chegam ao mesmo resultado, um em 6 passos e outro em 40 (com 7 vezes o custo) ou passando por um comando destrutivo.</li>' +
@@ -114,14 +114,14 @@
               '<ul><li><strong>Teste A/B com e sem a skill.</strong> Mesmo agente, mesmo modelo, mesmos casos, k repetições; só a skill muda (no kit, <code>--skill-ab nome</code>, com <code>[variante.com_skill]</code> e <code>[variante.sem_skill]</code>). O ganho é a diferença de pass^k contra a tolerância, mais o McNemar.</li>' +
               '<li><strong>Precisão e revocação do acionamento.</strong> Precisão = acionamentos corretos / todos os acionamentos (o contrário é o <em>falso positivo</em>: acionou à toa). Revocação = acionamentos corretos / casos em que devia acionar (o contrário é o <em>falso negativo</em>). Exemplo <em>hipotético</em>: 30 casos em que deve acionar e 30 em que não deve; aciona em 24 dos primeiros e em 6 dos segundos. Precisão = 24/30 = 80%; revocação = 24/30 = 80%. Sem os 30 negativos você mediria só a revocação e nunca veria os 6 falsos positivos. O relatório do kit entrega as contagens; as taxas saem de uma divisão.</li>' +
               '<li><strong>Skill como dependência a aposentar.</strong> Custa contexto a cada acionamento e manutenção a cada mudança; um modelo novo pode já fazer sem ela. O veredito <em>neutra</em> do kit (sem ganho acima da tolerância) é convite a enxugar ou remover; <em>prejudicial</em>, motivo para remover já. Reavalie a cada troca de modelo.</li>' +
-              '<li><strong>LLM-as-judge só calibrado.</strong> Se o critério é irredutivelmente subjetivo, use juiz com rubrica de notas discretas, de outro modelo que o avaliado, calibrado contra notas humanas em 30+ casos (bloco 3). Se dá para escrever um teste, escreva o teste. No kit, o juiz entra como script chamado pelo <code>verificar.comando</code> que devolve exit 0 ou 1.</li></ul>' }
+              '<li><strong>LLM-as-judge só calibrado.</strong> Se o critério é irredutivelmente subjetivo, use juiz com rubrica de notas discretas, de outro modelo que o avaliado, calibrado contra notas humanas em 30+ casos (aula 3). Se dá para escrever um teste, escreva o teste. No kit, o juiz entra como script chamado pelo <code>verificar.comando</code> que devolve exit 0 ou 1.</li></ul>' }
           ] },
           { rotulo: 'Regressão contínua', blocos: [
             { tipo: 'texto', html:
               '<p>O mesmo nome de modelo pode mudar de comportamento sem que você mude uma linha. A avaliação do agente não é um evento, é uma rotina: guarde o relatório aprovado como referência e rode de novo ao <strong>trocar de modelo, criar ou editar uma skill, mudar o <code>AGENTS.md</code></strong> e quando o fornecedor atualizar o modelo.</p>' +
-              '<ul><li>Suíte rápida no gate de CI (bloco 6): no PR, quando mexerem em <code>.agents/skills/</code> ou <code>AGENTS.md</code>.</li>' +
+              '<ul><li>Suíte rápida no gate de CI (aula 6): no PR, quando mexerem em <code>.agents/skills/</code> ou <code>AGENTS.md</code>.</li>' +
               '<li>Suíte agendada (nightly ou semanal), para pegar a mudança do lado do fornecedor sem nenhum commit seu.</li>' +
-              '<li>A tolerância de pass^k é o limiar do gate, e a regra de decisão fica escrita antes. É a ideia das "evals contínuas da configuração do agente" do A01 (bloco 4), vista pelo lado da estatística.</li></ul>' }
+              '<li>A tolerância de pass^k é o limiar do gate, e a regra de decisão fica escrita antes. É a ideia das "evals contínuas da configuração do agente" do A01 (aula 4), vista pelo lado da estatística.</li></ul>' }
           ] }
         ] },
         { tipo: 'callout', tom: 'danger', titulo: 'Armadilha que pega sênior', html:

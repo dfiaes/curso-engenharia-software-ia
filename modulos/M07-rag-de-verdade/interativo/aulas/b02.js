@@ -1,4 +1,4 @@
-/* M07 · Bloco 2: chunking. Fonte: M07.html#b02. Texto de exemplo do rode: o mesmo do simulador do módulo (117 palavras, frase-alvo nas palavras 51 a 65). */
+/* M07 · Aula 2: chunking. Fonte: M07.html#b02. Texto de exemplo do rode: o mesmo do simulador do módulo (117 palavras, frase-alvo nas palavras 51 a 65). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -69,7 +69,7 @@
           '<h3>Por que dividir o documento</h3>' +
           '<p>Três razões, em ordem de importância:</p>' +
           '<ul><li><strong>Precisão de recuperação.</strong> Um vetor representa um significado; um documento de 40 páginas tem dezenas, e o vetor médio deles não é próximo de nenhum. Chunk pequeno tem vetor específico.</li>' +
-          '<li><strong>Orçamento de contexto.</strong> Você vai colocar N trechos no prompt (M05, bloco 1: custo, latência e context rot), então cada trecho precisa ser denso em informação útil.</li>' +
+          '<li><strong>Orçamento de contexto.</strong> Você vai colocar N trechos no prompt (M05, aula 1: custo, latência e context rot), então cada trecho precisa ser denso em informação útil.</li>' +
           '<li><strong>Precisão da citação.</strong> O produto precisa apontar onde está a resposta: "arquivo X, linhas 120 a 180" vale mais que "arquivo X".</li></ul>' },
         { tipo: 'texto', largo: true, html:
           '<h3>O dilema do tamanho</h3>' +
@@ -122,8 +122,8 @@
               'Dê um contexto curto e sucinto para situar este trecho no documento,\n' +
               'com o objetivo de melhorar a recuperação em busca. Responda só com o contexto.' },
             { tipo: 'texto', html:
-              '<p>Números reportados pela Anthropic, em relação a um baseline de busca vetorial: <strong>-35%</strong> na taxa de falha de recuperação com embeddings contextualizados; <strong>-49%</strong> combinando com BM25 contextualizado; <strong>-67%</strong> adicionando reranking. Contexto, híbrido e rerank compõem, e é por isso que os blocos 4 e 5 vêm depois. <em>O módulo não registra data de verificação desses números: confirme na fonte original antes de citá-los.</em></p>' +
-              '<p><strong>Custo:</strong> uma chamada de LLM por chunk na ingestão. Num repositório de 50 mil chunks parece proibitivo, e seria sem duas coisas que você já tem: <strong>prompt caching</strong> (M05, bloco 5: o documento inteiro é o prefixo estável e todos os chunks dele reaproveitam) e <strong>modelo barato</strong> (tarefa simples: alias <code>rapido</code> do M05, bloco 6). É custo de ingestão, pago uma vez, contra ganho em toda consulta. Ainda assim, meça antes de aplicar ao corpus inteiro.</p>' }] },
+              '<p>Números reportados pela Anthropic, em relação a um baseline de busca vetorial: <strong>-35%</strong> na taxa de falha de recuperação com embeddings contextualizados; <strong>-49%</strong> combinando com BM25 contextualizado; <strong>-67%</strong> adicionando reranking. Contexto, híbrido e rerank compõem, e é por isso que os aulas 4 e 5 vêm depois. <em>O módulo não registra data de verificação desses números: confirme na fonte original antes de citá-los.</em></p>' +
+              '<p><strong>Custo:</strong> uma chamada de LLM por chunk na ingestão. Num repositório de 50 mil chunks parece proibitivo, e seria sem duas coisas que você já tem: <strong>prompt caching</strong> (M05, aula 5: o documento inteiro é o prefixo estável e todos os chunks dele reaproveitam) e <strong>modelo barato</strong> (tarefa simples: alias <code>rapido</code> do M05, aula 6). É custo de ingestão, pago uma vez, contra ganho em toda consulta. Ainda assim, meça antes de aplicar ao corpus inteiro.</p>' }] },
           { rotulo: '5 · Late chunking', blocos: [{ tipo: 'texto', html:
             '<p>Inverte a ordem: passa o documento inteiro pelo modelo de embedding (modelos de contexto longo), obtém vetores por token já influenciados por todo o documento e só então agrega em chunks. O vetor do chunk "sabe" do documento sem LLM prepondo texto.</p>' +
             '<p>Exige modelo de embedding com janela longa e saída por token. É uma alternativa elegante ao contextual retrieval quando disponível; conheça o nome, e prefira o contextual retrieval se o seu modelo não suportar.</p>' }] }

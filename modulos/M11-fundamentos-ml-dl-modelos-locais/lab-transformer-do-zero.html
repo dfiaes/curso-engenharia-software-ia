@@ -13,38 +13,38 @@
 
 <h1>M11 · Laboratório — o transformer do zero</h1>
 <p class="meta">
-  <span class="badge">M11 · blocos 2 a 4</span>
-  3 blocos de 2h (6h) · <strong>Pré-requisito:</strong> bloco 1 do <code>M11.html</code><br>
-  <em>Arquivo companheiro. Faça estes três blocos e volte para o bloco 5 no arquivo principal.</em>
+  <span class="badge">M11 · aulas 2 a 4</span>
+  3 aulas de 2h (6h) · <strong>Pré-requisito:</strong> aula 1 do <code>M11.html</code><br>
+  <em>Arquivo companheiro. Faça estes três blocos e volte para a aula 5 no arquivo principal.</em>
 </p>
 
 <div class="box">
-<p><strong>O que este laboratório é, e o que ele não é.</strong> São seis horas em que você escreve PyTorch com as próprias mãos: implementa uma cabeça de atenção e prova que ela calcula exatamente a mesma coisa que a implementação oficial; monta um transformer completo com ~800 mil parâmetros; treina sobre o código do próprio Capstone e vê o loss cair. <strong>Nada disso vai para o produto</strong> — é a única parte do curso que produz apenas entendimento, e isso é deliberado. O retorno vem nos blocos 5 a 8 e em todos os módulos seguintes: depois de escrever a matriz T×T você não precisa mais aceitar "atenção é quadrática" como dogma, e depois de escrever a linha <code>torch.multinomial</code> a palavra "alucinação" muda de significado. Roda tudo em CPU; se você tem GPU, vai mais rápido e nada mais muda.</p>
+<p><strong>O que este laboratório é, e o que ele não é.</strong> São seis horas em que você escreve PyTorch com as próprias mãos: implementa uma cabeça de atenção e prova que ela calcula exatamente a mesma coisa que a implementação oficial; monta um transformer completo com ~800 mil parâmetros; treina sobre o código do próprio Capstone e vê o loss cair. <strong>Nada disso vai para o produto</strong> — é a única parte do curso que produz apenas entendimento, e isso é deliberado. O retorno vem nos aulas 5 a 8 e em todos os módulos seguintes: depois de escrever a matriz T×T você não precisa mais aceitar "atenção é quadrática" como dogma, e depois de escrever a linha <code>torch.multinomial</code> a palavra "alucinação" muda de significado. Roda tudo em CPU; se você tem GPU, vai mais rápido e nada mais muda.</p>
 </div>
 
 <div class="toc">
 <strong>Roteiro do laboratório</strong>
 <ol start="2">
-  <li><a href="#b02"><strong>Bloco 2 ·</strong> Tensor, gradiente e o loop de treino</a></li>
-  <li><a href="#b03"><strong>Bloco 3 ·</strong> Atenção — o mecanismo, em código, e o preço do O(n²)</a></li>
-  <li><a href="#b04"><strong>Bloco 4 ·</strong> O transformer completo: montar, treinar, ver o loss cair</a></li>
+  <li><a href="#b02"><strong>Aula 2 ·</strong> Tensor, gradiente e o loop de treino</a></li>
+  <li><a href="#b03"><strong>Aula 3 ·</strong> Atenção — o mecanismo, em código, e o preço do O(n²)</a></li>
+  <li><a href="#b04"><strong>Aula 4 ·</strong> O transformer completo: montar, treinar, ver o loss cair</a></li>
 </ol>
 <p style="margin:10px 0 0"><em>A tabela de diagnóstico e o checkpoint dos oito blocos estão no fim de <code>M11.html</code>.</em></p>
 </div>
-<h2 id="b02">Bloco 2 · Tensor, gradiente e o loop de treino</h2>
-<h3>Orientação: o que este bloco entrega</h3>
+<h2 id="b02">Aula 2 · Tensor, gradiente e o loop de treino</h2>
+<h3>Orientação: o que esta aula entrega</h3>
 <div class="box">
-<p><span class="lbl">Orientação</span><strong>O que será aprendido.</strong> Este bloco transforma o vocabulário do Bloco 1 em objeto manipulado. Cinco resultados saem daqui:</p>
+<p><span class="lbl">Orientação</span><strong>O que será aprendido.</strong> Esta aula transforma o vocabulário do Aula 1 em objeto manipulado. Cinco resultados saem daqui:</p>
 <ul>
 <li>descrever tensor por forma, tipo e dispositivo, e aplicar a convenção B/T/C na leitura de qualquer forma;</li>
 <li>aplicar as três operações — produto escalar, multiplicação de matrizes, broadcasting — e detectar a expansão silenciosa e a junção com forma errada;</li>
 <li>explicar autograd como grafo dinâmico por passagem direta, e por que <code>backward()</code> soma no <code>.grad</code> existente;</li>
 <li>executar o loop de cinco passos com <code>nn.Linear</code>, <code>MSELoss</code> e SGD, e dizer o que Adam e AdamW mudam no passo;</li>
-<li>prever quando profundidade colapsa sem ativação e quando parar por overfitting, com ponte ao Bloco 4.</li>
+<li>prever quando profundidade colapsa sem ativação e quando parar por overfitting, com ponte ao Aula 4.</li>
 </ul>
-<p><strong>Pré-requisitos.</strong> Bloco 1 (tensor, inferência × treino, logprobs como instrumento). Cada termo novo é definido no ponto de uso. Todo exemplo é Python. Nenhuma outra stack é pressuposta.</p>
+<p><strong>Pré-requisitos.</strong> Aula 1 (tensor, inferência × treino, logprobs como instrumento). Cada termo novo é definido no ponto de uso. Todo exemplo é Python. Nenhuma outra stack é pressuposta.</p>
 <p><strong>Saída observável.</strong> Ao fim da leitura, você lê formas como <code>(4, 16, 32)</code> sem hesitar, explica por que a limpeza de gradiente decide entre convergir e divergir, e lê as duas referências executáveis — <code>lab/regressao.py</code> e <code>lab/nao_linear.py</code> — sabendo o que cada linha prova. A execução pertence ao <code>Laboratório guiado M11</code>, ao final do módulo.</p>
-<p><strong>Ponte com o B01.</strong> O B01 definiu tensor, camada e treino como vocabulário. Este bloco abre cada um: tensor vira forma concreta na memória, camada vira <code>xW + b</code> com parâmetros aprendidos, treino vira cinco passos repetidos até o critério de parada.</p>
+<p><strong>Ponte com o B01.</strong> O B01 definiu tensor, camada e treino como vocabulário. Esta aula abre cada um: tensor vira forma concreta na memória, camada vira <code>xW + b</code> com parâmetros aprendidos, treino vira cinco passos repetidos até o critério de parada.</p>
 </div>
 
 <h3>Tensor: forma, tipo e dispositivo</h3>
@@ -65,7 +65,7 @@ assert lote.shape == torch.Size([4, 16, 32])</code></pre>
 <table>
 <thead><tr><th>Operação</th><th>Definição</th><th>Por que importa</th></tr></thead>
 <tbody>
-<tr><td><strong>Produto escalar</strong></td><td><code>a @ b</code> soma os produtos posição a posição; mede concordância entre dois vetores.</td><td>É a busca vetorial do M07 e a concordância query-key do Bloco 3. Vetores normalizados reduzem o produto ao cosseno.</td></tr>
+<tr><td><strong>Produto escalar</strong></td><td><code>a @ b</code> soma os produtos posição a posição; mede concordância entre dois vetores.</td><td>É a busca vetorial do M07 e a concordância query-key do Aula 3. Vetores normalizados reduzem o produto ao cosseno.</td></tr>
 <tr><td><strong>Multiplicação de matrizes</strong></td><td><code>(n, k) @ (k, m)</code> devolve <code>(n, m)</code>; a dimensão do meio casa e some.</td><td>Uma camada linear é isso mais um viés: <code>xW + b</code>. Empilhar camadas é encadear essas transformações.</td></tr>
 <tr><td><strong>Broadcasting</strong></td><td>Dimensões de tamanho 1 (ou ausentes) são replicadas até casar, alinhando pela direita.</td><td>Evita cópia explícita de viés por linha. A mesma regra que economiza memória esconde o bug do próximo quadro.</td></tr>
 </tbody>
@@ -133,14 +133,14 @@ assert x.grad is not None</code></pre>
 
 <h3>Sem ativação, profundidade colapsa</h3>
 <p><strong>Ativação</strong> é uma função não linear aplicada entre camadas, como <code>Tanh</code>. Sem ela, duas camadas lineares em série equivalem a uma só: <code>(xW1)W2 = x(W1W2)</code>. O produto <code>W1W2</code> é outra matriz; nenhuma profundidade linear cria função nova. A ativação quebra a linearidade e dá poder expressivo ao empilhamento. A referência <code>nao_linear.py</code> mostra o colapso na prática: a reta não acompanha o seno, o MLP com <code>Tanh</code> acompanha.</p>
-<h3>Overfitting: o critério de parada, com ponte ao Bloco 4</h3>
-<p><strong>Overfitting</strong> é decorar o treino e piorar fora dele. A perda de treino continua caindo enquanto a perda em dados separados — <strong>validação</strong>, o conjunto que o modelo não usa para atualizar peso — para de cair e começa a subir. O ponto de virada é o critério de parada: interromper ali preserva generalização (<strong>early stopping</strong>). O Bloco 4 torna o fenômeno visível com treino e validação separados sobre código. A regra atravessa domínios: nunca valide um sistema só com os dados que o construíram.</p>
+<h3>Overfitting: o critério de parada, com ponte ao Aula 4</h3>
+<p><strong>Overfitting</strong> é decorar o treino e piorar fora dele. A perda de treino continua caindo enquanto a perda em dados separados — <strong>validação</strong>, o conjunto que o modelo não usa para atualizar peso — para de cair e começa a subir. O ponto de virada é o critério de parada: interromper ali preserva generalização (<strong>early stopping</strong>). O Aula 4 torna o fenômeno visível com treino e validação separados sobre código. A regra atravessa domínios: nunca valide um sistema só com os dados que o construíram.</p>
 <h3>Exemplo trabalhado: referência executável</h3>
 <p><strong>Estatuto do código.</strong> Os dois blocos abaixo são referência executável: o contrato que a folha B02-L implementa verbatim em <code>lab/</code>. Leitura aqui; execução no <code>Laboratório guiado M11</code>. Nomes de módulo, funções e comportamento estão congelados. Trechos anteriores rotulados como conceituais ilustram mecanismo; só estes dois são programa completo.</p>
 <p><strong>Referência executável 1 — <code>lab/regressao.py</code>.</strong> Aprende <code>y = 3x + 2</code> com ruído, semente fixa, loop de cinco passos e impressão periódica. Tipagem estrita, só CPU:</p>
 <pre><code>"""Regressao linear y = 3x + 2 com ruido.
 
-Referencia executavel do Bloco 2.
+Referencia executavel do Aula 2.
 Implementacao verbatim na folha B02-L.
 CPU-only: sem `.to(cuda)`; GPU opcional.
 """
@@ -207,7 +207,7 @@ if __name__ == "__main__":
 <p><strong>Referência executável 2 — <code>lab/nao_linear.py</code>.</strong> O seno separa o que é linear do que exige ativação: baseline <code>Linear</code> contra MLP <code>Linear-Tanh-Linear</code>. Tipagem estrita, só CPU:</p>
 <pre><code>"""Seno: reta contra MLP com ativacao.
 
-Referencia executavel do Bloco 2.
+Referencia executavel do Aula 2.
 Implementacao verbatim na folha B02-L.
 CPU-only: sem `.to(cuda)`; GPU opcional.
 """
@@ -274,17 +274,17 @@ if __name__ == "__main__":
     main()</code></pre>
 <p><strong>Leitura do resultado (exemplo variável, não evidência).</strong> No caminho feliz, a perda impressa desce ao longo dos passos e os pesos se aproximam de 3 e 2; na variante sem limpeza, a sequência diverge. No seno, a perda final do MLP fica abaixo da reta por margem clara. Formatos ilustrativos. A folha L mede no ambiente real e registra os números observados; nenhum valor aqui é prova.</p>
 <div class="box">
-<p><span class="lbl">Ponte ao laboratório</span><strong>O que a folha B02-L constrói em <code>lab/</code>.</strong> <code>lab/regressao.py</code> e <code>lab/nao_linear.py</code> com estes contratos verbatim; prova (mesma semente reproduz a sequência, semente solta diverge); prova (caminho com <code>limpar_grad=True</code> converge, com <code>False</code> diverge); oráculo (assert de forma detecta <code>(4, 1) + (1, 4) -&gt; (4, 4)</code>); oráculo (junção com forma errada falha antes do treino); oráculo (MLP sem ativação equivale à reta, com <code>Tanh</code> acompanha o seno). CPU é o baseline; GPU opcional só acelera. Nenhum passo de construção ou execução vive neste bloco: o passo a passo mora no <code>Laboratório guiado M11</code>.</p>
+<p><span class="lbl">Ponte ao laboratório</span><strong>O que a folha B02-L constrói em <code>lab/</code>.</strong> <code>lab/regressao.py</code> e <code>lab/nao_linear.py</code> com estes contratos verbatim; prova (mesma semente reproduz a sequência, semente solta diverge); prova (caminho com <code>limpar_grad=True</code> converge, com <code>False</code> diverge); oráculo (assert de forma detecta <code>(4, 1) + (1, 4) -&gt; (4, 4)</code>); oráculo (junção com forma errada falha antes do treino); oráculo (MLP sem ativação equivale à reta, com <code>Tanh</code> acompanha o seno). CPU é o baseline; GPU opcional só acelera. Nenhum passo de construção ou execução vive nesta aula: o passo a passo mora no <code>Laboratório guiado M11</code>.</p>
 </div>
 <div class="box ok">
-<p><span class="lbl">Síntese</span><strong>Bloco 2 em seis frases.</strong></p>
+<p><span class="lbl">Síntese</span><strong>Aula 2 em seis frases.</strong></p>
 <ul>
 <li>Tensor se lê por forma, tipo e dispositivo; B/T/C nomeia cada dimensão.</li>
 <li>Produto escalar mede concordância; matmul encadeia transformações; broadcasting alinha pela direita e pode expandir em silêncio.</li>
 <li>Autograd reconstrói o grafo a cada passagem; <code>backward()</code> soma, por isso a limpeza decide o treino.</li>
 <li>O loop tem cinco passos e é idêntico em qualquer escala; lr escolhe o tamanho do passo.</li>
 <li>Adam adapta o passo por parâmetro; AdamW corrige o weight decay; ambos são o padrão em transformers.</li>
-<li>Sem ativação, profundidade colapsa; sem validação separada, o treino decora — o Bloco 4 mostra o segundo.</li>
+<li>Sem ativação, profundidade colapsa; sem validação separada, o treino decora — o Aula 4 mostra o segundo.</li>
 </ul>
 </div>
 <div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
@@ -297,16 +297,16 @@ if __name__ == "__main__":
 <ol><li data-opt="a">A uma rede mais expressiva, porque tem mais parâmetros</li><li data-opt="b">A uma camada com ativação Tanh</li><li data-opt="c">A uma só camada linear: (xW1)W2 = x(W1W2). Profundidade linear não cria função nova; a ativação quebra a linearidade</li><li data-opt="d">A nada: só funcionam em GPU</li></ol>
 <div class="explain">O produto W1W2 é outra matriz. Ter mais parâmetros não basta: sem não linearidade, empilhar não adiciona poder. Por isso o transformer intercala atenção e MLP com ativação.</div></div>
 
-<h3>Fontes do Bloco 2</h3>
+<h3>Fontes do Aula 2</h3>
 <ul>
 <li>SRC-M11-01 — PyTorch docs — documentação oficial — Tensor, autograd, <code>nn</code>. URLs na spec §6. Consulta: 14/09/2026. Risco: médio. Versão a fixar na folha L; nenhuma versão afirmada aqui.</li>
 <li>SRC-M11-11 — Adam — científica — momento e escala por parâmetro; base do contexto Adam/AdamW. URLs na spec §6. Consulta: 14/09/2026. Risco: baixo.</li>
-<li>Execução CPU baseline, GPU opcional; sem rede, conta, download de pesos ou serviço externo neste bloco.</li>
+<li>Execução CPU baseline, GPU opcional; sem rede, conta, download de pesos ou serviço externo nesta aula.</li>
 </ul>
-<h2 id="b03">Bloco 3 · Atenção — o mecanismo, em código, e o preço do O(n²)</h2>
-<h3>Orientação: o que este bloco entrega</h3>
+<h2 id="b03">Aula 3 · Atenção — o mecanismo, em código, e o preço do O(n²)</h2>
+<h3>Orientação: o que esta aula entrega</h3>
 <div class="box">
-<p><span class="lbl">Orientação</span><strong>O que será aprendido.</strong> Este bloco abre a peça que decide custo e qualidade no transformer: a atenção. Cinco resultados saem daqui:</p>
+<p><span class="lbl">Orientação</span><strong>O que será aprendido.</strong> Esta aula abre a peça que decide custo e qualidade no transformer: a atenção. Cinco resultados saem daqui:</p>
 <ul>
 <li>explicar por que um vetor fixo por token falha (polissemia) e o que a mistura contextual muda na representação;</li>
 <li>ler <code>softmax(QKᵀ/√d)V</code> peça por peça, com formas, e dizer onde nasce o O(n²);</li>
@@ -314,9 +314,9 @@ if __name__ == "__main__":
 <li>distinguir a implementação oficial (SDPA) do kernel otimizado (FlashAttention): o que economiza memória, o que mantém computação, e por que dobrar o contexto multiplica o tempo por ~4×;</li>
 <li>descrever multi-head sem loop, com a cabeça como dimensão de lote, e a exigência de <code>contiguous()</code> após <code>transpose</code>.</li>
 </ul>
-<p><strong>Pré-requisitos.</strong> Bloco 2 (leitura B/T/C, produto escalar, matmul, broadcasting, <code>nn.Linear</code> como <code>xW + b</code>). Cada termo novo — query, key, value, máscara causal, softmax, SDPA, TTFT — é definido no ponto de uso. Todo exemplo é Python. Nenhuma outra stack é pressuposta.</p>
+<p><strong>Pré-requisitos.</strong> Aula 2 (leitura B/T/C, produto escalar, matmul, broadcasting, <code>nn.Linear</code> como <code>xW + b</code>). Cada termo novo — query, key, value, máscara causal, softmax, SDPA, TTFT — é definido no ponto de uso. Todo exemplo é Python. Nenhuma outra stack é pressuposta.</p>
 <p><strong>Saída observável.</strong> Ao fim da leitura, você deriva a forma de cada etapa sem consultar tabela, explica cada divisão e cada <code>-inf</code>, prevê três falhas por inspeção (máscara invertida, escala ausente, <code>view</code> sem <code>contiguous</code>) e lê as três referências executáveis — <code>lab/atencao.py</code>, <code>lab/custo_quadratico.py</code>, <code>lab/multihead.py</code> — sabendo o que cada nome prova. A execução pertence ao <code>Laboratório guiado M11</code>, ao final do módulo.</p>
-<p><strong>Ponte com o B02.</strong> O B02 entregou produto escalar como medida de concordância, matmul como transformação e <code>Linear</code> como projeção aprendida. Este bloco combina os três: cada token é projetado em três papéis, a concordância entre papéis vira peso, o peso mistura conteúdo. O preço aparece na mesma operação que já era quadrática no papel.</p>
+<p><strong>Ponte com o B02.</strong> O B02 entregou produto escalar como medida de concordância, matmul como transformação e <code>Linear</code> como projeção aprendida. Esta aula combina os três: cada token é projetado em três papéis, a concordância entre papéis vira peso, o peso mistura conteúdo. O preço aparece na mesma operação que já era quadrática no papel.</p>
 </div>
 <h3>O problema: o mesmo token, sentidos distintos</h3>
 <p>Um vetor fixo por token não distingue uso. A palavra <code>Cliente</code> em <code>class Cliente</code> (definição), em <code>cliente.salvar()</code> (instância em chamada) e em "o cliente reclamou do prazo" (pessoa fora do código) exigiria três significados; um embedding estático entrega um só. O modelo precisa de representação que depende da vizinhança.</p>
@@ -326,7 +326,7 @@ if __name__ == "__main__":
 
 <h3>Q, K, V: busca difusa por produto escalar</h3>
 <p>Cada token produz três vetores por projeção linear aprendida sobre a entrada. <strong>Query (Q)</strong> declara o que a posição procura. <strong>Key (K)</strong> declara o que cada posição oferece à procura alheia. <strong>Value (V)</strong> carrega o conteúdo que será misturado quando a posição for selecionada. Três projeções separadas permitem que "procurar", "ser encontrado" e "entregar" aprendam geometrias distintas.</p>
-<p>A busca é difusa: nenhuma chave vence sozinha. O escore entre a posição <code>i</code> e a posição <code>j</code> é o produto escalar entre <code>Q[i]</code> e <code>K[j]</code> — a operação de concordância do Bloco 2, reaproveitada sem mudança. Escores altos viram pesos altos na mistura; escores baixos viram pesos próximos de zero. Difuso significa ponderado, não indeciso: a soma final carrega mais dos vizinhos relevantes.</p>
+<p>A busca é difusa: nenhuma chave vence sozinha. O escore entre a posição <code>i</code> e a posição <code>j</code> é o produto escalar entre <code>Q[i]</code> e <code>K[j]</code> — a operação de concordância do Aula 2, reaproveitada sem mudança. Escores altos viram pesos altos na mistura; escores baixos viram pesos próximos de zero. Difuso significa ponderado, não indeciso: a soma final carrega mais dos vizinhos relevantes.</p>
 <p><strong>Trecho conceitual — escores como concordância.</strong> Ilustra o mecanismo; a prova com oráculo pertence à folha L:</p>
 <pre><code>import torch
 
@@ -349,7 +349,7 @@ assert escores.shape == torch.Size([2, 3])</code></pre>
 </table>
 
 <div class="box">
-<p><span class="lbl">Contexto</span><strong>O que softmax faz, em números.</strong> Dado um vetor qualquer, devolve vetor positivo de mesma dimensão somando 1, por <code>exp(x) / soma(exp(x))</code>. <code>[1, 2, 3]</code> vira aproximadamente <code>[0.09, 0.24, 0.67]</code>: ordem preservada, distância exagerada. Com magnitudes grandes o exagero vira colapso (quase tudo no máximo). A divisão por <code>sqrt(d)</code> controla esse colapso na atenção; a temperatura controla o mesmo exagero na amostragem do Bloco 5.</p>
+<p><span class="lbl">Contexto</span><strong>O que softmax faz, em números.</strong> Dado um vetor qualquer, devolve vetor positivo de mesma dimensão somando 1, por <code>exp(x) / soma(exp(x))</code>. <code>[1, 2, 3]</code> vira aproximadamente <code>[0.09, 0.24, 0.67]</code>: ordem preservada, distância exagerada. Com magnitudes grandes o exagero vira colapso (quase tudo no máximo). A divisão por <code>sqrt(d)</code> controla esse colapso na atenção; a temperatura controla o mesmo exagero na amostragem do Aula 5.</p>
 </div>
 <div class="box warn">
 <p><span class="lbl">Contraste</span><strong>"Softmax ordena por importância absoluta" — não.</strong> Softmax preserva a ordem relativa dos escores e exagera a separação; não atribui sentido absoluto a nenhum peso. Um peso 0.67 em <code>[1, 2, 3]</code> não significa "67% importante em geral": significa "maior que os vizinhos desta linha, nesta escala". Trocar a escala ou os vizinhos muda todos os pesos sem mudar nenhuma key. Comparar pesos entre linhas ou entre sequências distintas como se fossem escores universais produz leitura falsa do que o modelo julga importante.</p>
@@ -381,7 +381,7 @@ def softmax_estavel(x: torch.Tensor) -&gt; torch.Tensor:
 
 <h3>Multi-head sem loop: a cabeça como dimensão de lote</h3>
 <p>Uma cabeça aprende um tipo de relação. Um token precisa consultar várias ao mesmo tempo — a quem um pronome se refere, qual o tipo de um identificador, onde o bloco atual começou. A solução executa <code>h</code> cabeças em paralelo, cada uma com projeção Q/K/V própria e dimensão <code>C/h</code>, e concatena as saídas. A referência <code>lab/multihead.py</code> usa uma projeção única que produz Q, K e V de uma vez, divide o resultado em três, reorganiza cada parte e aplica SDPA causal uma única vez.</p>
-<p>O truque está na reorganização: <code>(B, T, C)</code> vira <code>(B, h, T, d)</code> por <code>view</code> seguido de <code>transpose</code>, de modo que a dimensão de cabeça ocupa a posição de lote. Uma multiplicação calcula todas as cabeças juntas. Na volta, <code>transpose</code> + <code>contiguous()</code> + <code>view</code> recola as cabeças em <code>(B, T, C)</code>, e uma projeção linear de saída mistura as cabeças. Forma de saída igual à de entrada: a propriedade que permite empilhar camadas no Bloco 4.</p>
+<p>O truque está na reorganização: <code>(B, T, C)</code> vira <code>(B, h, T, d)</code> por <code>view</code> seguido de <code>transpose</code>, de modo que a dimensão de cabeça ocupa a posição de lote. Uma multiplicação calcula todas as cabeças juntas. Na volta, <code>transpose</code> + <code>contiguous()</code> + <code>view</code> recola as cabeças em <code>(B, T, C)</code>, e uma projeção linear de saída mistura as cabeças. Forma de saída igual à de entrada: a propriedade que permite empilhar camadas no Aula 4.</p>
 
 <p><strong>Trecho conceitual — cabeça como lote.</strong> Ilustra a reorganização; a prova de forma pertence à folha L:</p>
 <pre><code>import torch
@@ -400,7 +400,7 @@ assert junta.shape == x.shape</code></pre>
 <p><strong>Referência executável 1 — <code>lab/atencao.py</code>.</strong> Uma cabeça causal escrita passo a passo, mais a prova contra SDPA. Tipagem estrita, só CPU:</p>
 <pre><code>"""Cabeca de atencao causal manual + prova contra SDPA.
 
-Referencia executavel do Bloco 3.
+Referencia executavel do Aula 3.
 Implementacao verbatim na folha B03-L.
 CPU-only: sem `.to(cuda)`; GPU opcional.
 """
@@ -472,7 +472,7 @@ if __name__ == "__main__":
 <p><strong>Referência executável 2 — <code>lab/custo_quadratico.py</code>.</strong> Varredura de comprimentos com aquecimento, cronometragem por <code>perf_counter</code> e razão entre dobras. Tipagem estrita, só CPU:</p>
 <pre><code>"""Varredura do custo quadratico da atencao.
 
-Referencia executavel do Bloco 3.
+Referencia executavel do Aula 3.
 Implementacao verbatim na folha B03-L.
 CPU-only: mede na maquina local; GPU opcional.
 """
@@ -524,10 +524,10 @@ def main() -&gt; None:
 if __name__ == "__main__":
     main()</code></pre>
 
-<p><strong>Referência executável 3 — <code>lab/multihead.py</code>.</strong> Multi-head causal sem loop, no formato que o Bloco 4 reutiliza. Tipagem estrita, só CPU:</p>
+<p><strong>Referência executável 3 — <code>lab/multihead.py</code>.</strong> Multi-head causal sem loop, no formato que o Aula 4 reutiliza. Tipagem estrita, só CPU:</p>
 <pre><code>"""Atencao multi-cabeca causal sem loop por cabeca.
 
-Referencia executavel do Bloco 3.
+Referencia executavel do Aula 3.
 Implementacao verbatim na folha B03-L.
 CPU-only: sem `.to(cuda)`; GPU opcional.
 """
@@ -581,10 +581,10 @@ if __name__ == "__main__":
     main()</code></pre>
 <p><strong>Leitura do resultado (exemplo variável, não evidência).</strong> No caminho feliz, a prova de equivalência publica erro máximo na casa de <code>1e-7</code> ou melhor (neste lab, 0.0) dentro de tolerância <code>1e-5</code>; a varredura publica razão próxima de <code>4×</code> a cada dobra de contexto onde a computação domina; a multi-head preserva a forma de entrada e publica a contagem de parâmetros das quatro projeções sem viés. Formatos ilustrativos. A folha L mede no ambiente real e registra os números observados; nenhum valor aqui é prova.</p>
 <div class="box">
-<p><span class="lbl">Ponte ao laboratório</span><strong>O que a folha B03-L constrói em <code>lab/</code>.</strong> <code>lab/atencao.py</code> com o contrato acima; prova (mesma semente, mesma entrada, <code>allclose</code> com <code>atol=1e-5</code>, erro máximo publicado); caso negativo (máscara trocada prende a perda em <code>ln(vocab)</code>); <code>lab/custo_quadratico.py</code> com o contrato acima; prova (tabela tokens, tempo, células, razão por dobra); <code>lab/multihead.py</code> com o contrato acima; prova (forma preservada, erro de stride sem <code>contiguous()</code>, divisão indivisível rejeitada). CPU é o baseline; GPU opcional só acelera. Nenhum passo de construção ou execução vive neste bloco: o passo a passo mora no <code>Laboratório guiado M11</code>.</p>
+<p><span class="lbl">Ponte ao laboratório</span><strong>O que a folha B03-L constrói em <code>lab/</code>.</strong> <code>lab/atencao.py</code> com o contrato acima; prova (mesma semente, mesma entrada, <code>allclose</code> com <code>atol=1e-5</code>, erro máximo publicado); caso negativo (máscara trocada prende a perda em <code>ln(vocab)</code>); <code>lab/custo_quadratico.py</code> com o contrato acima; prova (tabela tokens, tempo, células, razão por dobra); <code>lab/multihead.py</code> com o contrato acima; prova (forma preservada, erro de stride sem <code>contiguous()</code>, divisão indivisível rejeitada). CPU é o baseline; GPU opcional só acelera. Nenhum passo de construção ou execução vive nesta aula: o passo a passo mora no <code>Laboratório guiado M11</code>.</p>
 </div>
 <div class="box ok">
-<p><span class="lbl">Síntese</span><strong>Bloco 3 em seis frases.</strong></p>
+<p><span class="lbl">Síntese</span><strong>Aula 3 em seis frases.</strong></p>
 <ul>
 <li>Atenção troca vetor fixo por mistura contextual: cada posição pondera os vizinhos permitidos.</li>
 <li>Q declara procura, K declara oferta, V carrega conteúdo; o produto escalar mede a concordância.</li>
@@ -604,17 +604,17 @@ if __name__ == "__main__":
 <ol><li data-opt="a">Dobra: o custo é linear no comprimento</li><li data-opt="b">Não muda: só o cache de KV cresce</li><li data-opt="c">Cresce com o logaritmo de T</li><li data-opt="d">Cresce cerca de 4 vezes (matriz T × T); cortar 30% do contexto corta cerca de 51% do trabalho (0,7² ≈ 0,49)</li></ol>
 <div class="explain">Cada token novo compara-se com todos os anteriores: T linhas × T colunas por lote e por cabeça. É por isso que "dobrei o contexto e a latência quadruplicou" é o comportamento esperado, e aparece na fatura.</div></div>
 
-<h3>Fontes do Bloco 3</h3>
+<h3>Fontes do Aula 3</h3>
 <ul>
 <li>SRC-M11-02 — Attention Is All You Need — científica — QKV, fórmula, máscara, multi-head. URLs na spec §6. Consulta: 14/09/2026. Risco: baixo.</li>
 <li>SRC-M11-07 — PagedAttention — científica — cache KV em páginas, throughput em serving. URLs na spec §6. Consulta: 14/09/2026. Risco: médio.</li>
 <li>SRC-M11-08 — FlashAttention — científica — economia de memória em blocos, sem remover computação O(n²). URLs na spec §6. Consulta: 14/09/2026. Risco: baixo.</li>
-<li>Execução CPU baseline, GPU opcional; sem rede, conta, download de pesos ou serviço externo neste bloco. Versão de biblioteca a fixar na folha L; nenhuma versão afirmada aqui.</li>
+<li>Execução CPU baseline, GPU opcional; sem rede, conta, download de pesos ou serviço externo nesta aula. Versão de biblioteca a fixar na folha L; nenhuma versão afirmada aqui.</li>
 </ul>
-<h2 id="b04">Bloco 4 · O transformer completo: montar, treinar, ver o loss cair</h2>
-<h3>Orientação: o que este bloco entrega</h3>
+<h2 id="b04">Aula 4 · O transformer completo: montar, treinar, ver o loss cair</h2>
+<h3>Orientação: o que esta aula entrega</h3>
 <div class="box">
-<p><span class="lbl">Orientação</span><strong>O que será aprendido.</strong> Este bloco monta o transformer a partir das peças dos Blocos 2 e 3 e mostra o treino até o diagnóstico. Cinco resultados saem daqui:</p>
+<p><span class="lbl">Orientação</span><strong>O que será aprendido.</strong> Esta aula monta o transformer a partir das peças dos Aulas 2 e 3 e mostra o treino até o diagnóstico. Cinco resultados saem daqui:</p>
 <ul>
 <li>explicar BPE como fusão por frequência e prever por que dígitos vizinhos caem em segmentos distintos;</li>
 <li>descrever residual, LayerNorm, MLP e embedding posicional, com a forma preservada que permite empilhar blocos;</li>
@@ -622,9 +622,9 @@ if __name__ == "__main__":
 <li>distinguir encoder-only, decoder-only e encoder-decoder por máscara e tarefa, e prever a degradação ao trocá-las;</li>
 <li>declarar overfitting por treino contra validação separada e aplicar holdout com parada antecipada.</li>
 </ul>
-<p><strong>Pré-requisitos.</strong> Bloco 2 (tensor B/T/C, loop de cinco passos, ativação, validação) e Bloco 3 (<code>AtencaoMultiCabeca</code>, máscara causal, custo quadrático). Cada termo novo — token, vocabulário, residual, LayerNorm, holdout — é definido no ponto de uso. Todo exemplo é Python. Nenhuma outra stack é pressuposta.</p>
+<p><strong>Pré-requisitos.</strong> Aula 2 (tensor B/T/C, loop de cinco passos, ativação, validação) e Aula 3 (<code>AtencaoMultiCabeca</code>, máscara causal, custo quadrático). Cada termo novo — token, vocabulário, residual, LayerNorm, holdout — é definido no ponto de uso. Todo exemplo é Python. Nenhuma outra stack é pressuposta.</p>
 <p><strong>Saída observável.</strong> Ao fim da leitura, você explica por que aritmética falha por tokenização, deriva a forma em cada ponto do bloco, descreve cada arquitetura pela máscara que usa e lê as três referências executáveis — <code>lab/bpe_mini.py</code>, <code>lab/gpt.py</code>, <code>lab/treinar.py</code> — sabendo o que cada nome prova. A execução pertence ao <code>Laboratório guiado M11</code>, ao final do módulo.</p>
-<p><strong>Ponte com o B03.</strong> O B03 entregou atenção causal multi-cabeça com forma preservada. Este bloco reutiliza essa classe sem alteração como comunicação entre posições, acrescenta processamento por posição e fecha o laço com treino e validação. A linha <code>torch.multinomial</code> em <code>gerar()</code> abre o Bloco 5.</p>
+<p><strong>Ponte com o B03.</strong> O B03 entregou atenção causal multi-cabeça com forma preservada. Esta aula reutiliza essa classe sem alteração como comunicação entre posições, acrescenta processamento por posição e fecha o laço com treino e validação. A linha <code>torch.multinomial</code> em <code>gerar()</code> abre o Aula 5.</p>
 </div>
 
 <h3>Tokenização BPE: de bytes a fusões por frequência</h3>
@@ -664,7 +664,7 @@ x = x + mlp(ln2(x))  # processa por posição</code></pre>
 <thead><tr><th>Arquitetura</th><th>Máscara</th><th>Quando cada</th></tr></thead>
 <tbody>
 <tr><td><strong>Encoder-only</strong></td><td>Nenhuma; cada token vê todos</td><td>Compreender texto inteiro: classificação, embedding, reranking, extração. É o modelo do M07.</td></tr>
-<tr><td><strong>Decoder-only</strong></td><td>Causal; cada token vê só os anteriores</td><td>Gerar texto token a token. É o modelo do M05 em diante; é o <code>lab/gpt.py</code> deste bloco.</td></tr>
+<tr><td><strong>Decoder-only</strong></td><td>Causal; cada token vê só os anteriores</td><td>Gerar texto token a token. É o modelo do M05 em diante; é o <code>lab/gpt.py</code> desta aula.</td></tr>
 <tr><td><strong>Encoder-decoder</strong></td><td>Livre no encoder, causal no decoder, com atenção cruzada</td><td>Transformar sequência em sequência com fronteira nítida: tradução e sumarização clássica.</td></tr>
 </tbody>
 </table>
@@ -677,28 +677,28 @@ x = x + mlp(ln2(x))  # processa por posição</code></pre>
 <div class="frame" data-caption="1. O texto vira inteiros: o modelo nunca vê letras"><svg viewBox="0 0 640 235" role="img" style="width:100%;height:auto;max-width:640px;color:var(--fg)" xmlns="http://www.w3.org/2000/svg"><title>Fluxo de um token pelo transformer</title><defs><marker id="ixs1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="12" y="14" width="285" height="28" rx="8" class="s-soft" stroke-width="2.6" /><text x="24" y="32.5" font-size="12.5" text-anchor="start" fill="currentColor" font-weight="600" >1. texto → ids (BPE)</text><rect x="12" y="49" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="67.5" font-size="12.5" text-anchor="start" fill="currentColor" >2. emb. token + emb. posição</text><rect x="12" y="84" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="102.5" font-size="12.5" text-anchor="start" fill="currentColor" >3. bloco ×N: atenção</text><rect x="12" y="119" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="137.5" font-size="12.5" text-anchor="start" fill="currentColor" >4. bloco ×N: MLP</text><rect x="12" y="154" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="172.5" font-size="12.5" text-anchor="start" fill="currentColor" >5. LN final + cabeça</text><rect x="12" y="189" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="207.5" font-size="12.5" text-anchor="start" fill="currentColor" >6. ÷T → softmax → sorteio</text><rect x="318" y="14" width="312" height="205" rx="8" class="s-box" stroke-width="1.3" /><text x="474" y="36" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600" >texto → ids (BPE)</text><text x="474" y="70" font-size="12" text-anchor="middle" fill="currentColor" >"Cliente" vira inteiros do vocabulário</text><text x="474" y="98" font-size="12" text-anchor="middle" fill="currentColor" >(tokenizer BPE, fusões por frequência)</text><text x="474" y="126" font-size="12" text-anchor="middle" fill="currentColor" >Forma: idx (B, T) — dtype long</text></svg></div>
 <div class="frame" data-caption="2. Embedding de token somado ao de posição: nasce o tensor (B, T, C)"><svg viewBox="0 0 640 235" role="img" style="width:100%;height:auto;max-width:640px;color:var(--fg)" xmlns="http://www.w3.org/2000/svg"><title>Fluxo de um token pelo transformer</title><defs><marker id="ixs2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="12" y="14" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="32.5" font-size="12.5" text-anchor="start" fill="currentColor" >1. texto → ids (BPE)</text><rect x="12" y="49" width="285" height="28" rx="8" class="s-soft" stroke-width="2.6" /><text x="24" y="67.5" font-size="12.5" text-anchor="start" fill="currentColor" font-weight="600" >2. emb. token + emb. posição</text><rect x="12" y="84" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="102.5" font-size="12.5" text-anchor="start" fill="currentColor" >3. bloco ×N: atenção</text><rect x="12" y="119" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="137.5" font-size="12.5" text-anchor="start" fill="currentColor" >4. bloco ×N: MLP</text><rect x="12" y="154" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="172.5" font-size="12.5" text-anchor="start" fill="currentColor" >5. LN final + cabeça</text><rect x="12" y="189" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="207.5" font-size="12.5" text-anchor="start" fill="currentColor" >6. ÷T → softmax → sorteio</text><rect x="318" y="14" width="312" height="205" rx="8" class="s-box" stroke-width="1.3" /><text x="474" y="36" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600" >emb. token + emb. posição</text><text x="474" y="70" font-size="12" text-anchor="middle" fill="currentColor" >Cada id vira um vetor (tabela vocab × C)</text><text x="474" y="98" font-size="12" text-anchor="middle" fill="currentColor" >+ vetor de posição (sem ele, ordem some)</text><text x="474" y="126" font-size="12" text-anchor="middle" fill="currentColor" >Forma: x (B, T, C)</text></svg></div>
 <div class="frame" data-caption="3. Primeiro sub-bloco do bloco: a atenção mistura informação entre posições (só olha para trás)"><svg viewBox="0 0 640 235" role="img" style="width:100%;height:auto;max-width:640px;color:var(--fg)" xmlns="http://www.w3.org/2000/svg"><title>Fluxo de um token pelo transformer</title><defs><marker id="ixs3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="12" y="14" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="32.5" font-size="12.5" text-anchor="start" fill="currentColor" >1. texto → ids (BPE)</text><rect x="12" y="49" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="67.5" font-size="12.5" text-anchor="start" fill="currentColor" >2. emb. token + emb. posição</text><rect x="12" y="84" width="285" height="28" rx="8" class="s-soft" stroke-width="2.6" /><text x="24" y="102.5" font-size="12.5" text-anchor="start" fill="currentColor" font-weight="600" >3. bloco ×N: atenção</text><rect x="12" y="119" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="137.5" font-size="12.5" text-anchor="start" fill="currentColor" >4. bloco ×N: MLP</text><rect x="12" y="154" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="172.5" font-size="12.5" text-anchor="start" fill="currentColor" >5. LN final + cabeça</text><rect x="12" y="189" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="207.5" font-size="12.5" text-anchor="start" fill="currentColor" >6. ÷T → softmax → sorteio</text><rect x="318" y="14" width="312" height="205" rx="8" class="s-box" stroke-width="1.3" /><text x="474" y="36" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600" >bloco ×N: atenção</text><text x="474" y="70" font-size="12" text-anchor="middle" fill="currentColor" >x = x + atenção(LN1(x))</text><text x="474" y="98" font-size="12" text-anchor="middle" fill="currentColor" >Comunicação entre posições, com máscara causal</text><text x="474" y="126" font-size="12" text-anchor="middle" fill="currentColor" >Matriz (B, h, T, T): aqui nasce o O(n²)</text></svg></div>
-<div class="frame" data-caption="4. Segundo sub-bloco: o MLP processa cada posição; a forma não muda, então os blocos empilham"><svg viewBox="0 0 640 235" role="img" style="width:100%;height:auto;max-width:640px;color:var(--fg)" xmlns="http://www.w3.org/2000/svg"><title>Fluxo de um token pelo transformer</title><defs><marker id="ixs4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="12" y="14" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="32.5" font-size="12.5" text-anchor="start" fill="currentColor" >1. texto → ids (BPE)</text><rect x="12" y="49" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="67.5" font-size="12.5" text-anchor="start" fill="currentColor" >2. emb. token + emb. posição</text><rect x="12" y="84" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="102.5" font-size="12.5" text-anchor="start" fill="currentColor" >3. bloco ×N: atenção</text><rect x="12" y="119" width="285" height="28" rx="8" class="s-soft" stroke-width="2.6" /><text x="24" y="137.5" font-size="12.5" text-anchor="start" fill="currentColor" font-weight="600" >4. bloco ×N: MLP</text><rect x="12" y="154" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="172.5" font-size="12.5" text-anchor="start" fill="currentColor" >5. LN final + cabeça</text><rect x="12" y="189" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="207.5" font-size="12.5" text-anchor="start" fill="currentColor" >6. ÷T → softmax → sorteio</text><rect x="318" y="14" width="312" height="205" rx="8" class="s-box" stroke-width="1.3" /><text x="474" y="36" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600" >bloco ×N: MLP</text><text x="474" y="70" font-size="12" text-anchor="middle" fill="currentColor" >x = x + MLP(LN2(x))  (expande 4×, volta)</text><text x="474" y="98" font-size="12" text-anchor="middle" fill="currentColor" >Computação por posição; ~2/3 dos parâmetros</text><text x="474" y="126" font-size="12" text-anchor="middle" fill="currentColor" >Saída (B, T, C): a mesma forma empilha N blocos</text></svg></div>
+<div class="frame" data-caption="4. Segundo sub-bloco: o MLP processa cada posição; a forma não muda, então as aulas empilham"><svg viewBox="0 0 640 235" role="img" style="width:100%;height:auto;max-width:640px;color:var(--fg)" xmlns="http://www.w3.org/2000/svg"><title>Fluxo de um token pelo transformer</title><defs><marker id="ixs4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="12" y="14" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="32.5" font-size="12.5" text-anchor="start" fill="currentColor" >1. texto → ids (BPE)</text><rect x="12" y="49" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="67.5" font-size="12.5" text-anchor="start" fill="currentColor" >2. emb. token + emb. posição</text><rect x="12" y="84" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="102.5" font-size="12.5" text-anchor="start" fill="currentColor" >3. bloco ×N: atenção</text><rect x="12" y="119" width="285" height="28" rx="8" class="s-soft" stroke-width="2.6" /><text x="24" y="137.5" font-size="12.5" text-anchor="start" fill="currentColor" font-weight="600" >4. bloco ×N: MLP</text><rect x="12" y="154" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="172.5" font-size="12.5" text-anchor="start" fill="currentColor" >5. LN final + cabeça</text><rect x="12" y="189" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="207.5" font-size="12.5" text-anchor="start" fill="currentColor" >6. ÷T → softmax → sorteio</text><rect x="318" y="14" width="312" height="205" rx="8" class="s-box" stroke-width="1.3" /><text x="474" y="36" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600" >bloco ×N: MLP</text><text x="474" y="70" font-size="12" text-anchor="middle" fill="currentColor" >x = x + MLP(LN2(x))  (expande 4×, volta)</text><text x="474" y="98" font-size="12" text-anchor="middle" fill="currentColor" >Computação por posição; ~2/3 dos parâmetros</text><text x="474" y="126" font-size="12" text-anchor="middle" fill="currentColor" >Saída (B, T, C): a mesma forma empilha N blocos</text></svg></div>
 <div class="frame" data-caption="5. LayerNorm final e cabeça linear: um escore (logit) por token do vocabulário, em cada posição"><svg viewBox="0 0 640 235" role="img" style="width:100%;height:auto;max-width:640px;color:var(--fg)" xmlns="http://www.w3.org/2000/svg"><title>Fluxo de um token pelo transformer</title><defs><marker id="ixs5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="12" y="14" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="32.5" font-size="12.5" text-anchor="start" fill="currentColor" >1. texto → ids (BPE)</text><rect x="12" y="49" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="67.5" font-size="12.5" text-anchor="start" fill="currentColor" >2. emb. token + emb. posição</text><rect x="12" y="84" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="102.5" font-size="12.5" text-anchor="start" fill="currentColor" >3. bloco ×N: atenção</text><rect x="12" y="119" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="137.5" font-size="12.5" text-anchor="start" fill="currentColor" >4. bloco ×N: MLP</text><rect x="12" y="154" width="285" height="28" rx="8" class="s-soft" stroke-width="2.6" /><text x="24" y="172.5" font-size="12.5" text-anchor="start" fill="currentColor" font-weight="600" >5. LN final + cabeça</text><rect x="12" y="189" width="285" height="28" rx="8" class="s-box" stroke-width="1.1" stroke-dasharray="4 4" opacity=".75"/><text x="24" y="207.5" font-size="12.5" text-anchor="start" fill="currentColor" >6. ÷T → softmax → sorteio</text><rect x="318" y="14" width="312" height="205" rx="8" class="s-box" stroke-width="1.3" /><text x="474" y="36" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600" >LN final + cabeça</text><text x="474" y="70" font-size="12" text-anchor="middle" fill="currentColor" >LayerNorm final + Linear(C → vocab)</text><text x="474" y="98" font-size="12" text-anchor="middle" fill="currentColor" >Forma: logits (B, T, vocab)</text><text x="474" y="126" font-size="12" text-anchor="middle" fill="currentColor" >Só logits[-1] interessa para o próximo token</text></svg></div>
 <div class="frame" data-caption="6. Divide por T, softmax, sorteia o próximo token e repete com o contexto aumentado"><svg viewBox="0 0 640 235" role="img" style="width:100%;height:auto;max-width:640px;color:var(--fg)" xmlns="http://www.w3.org/2000/svg"><title>Fluxo de um token pelo transformer</title><defs><marker id="ixs6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="12" y="14" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="32.5" font-size="12.5" text-anchor="start" fill="currentColor" >1. texto → ids (BPE)</text><rect x="12" y="49" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="67.5" font-size="12.5" text-anchor="start" fill="currentColor" >2. emb. token + emb. posição</text><rect x="12" y="84" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="102.5" font-size="12.5" text-anchor="start" fill="currentColor" >3. bloco ×N: atenção</text><rect x="12" y="119" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="137.5" font-size="12.5" text-anchor="start" fill="currentColor" >4. bloco ×N: MLP</text><rect x="12" y="154" width="285" height="28" rx="8" class="s-soft" stroke-width="1.1" /><text x="24" y="172.5" font-size="12.5" text-anchor="start" fill="currentColor" >5. LN final + cabeça</text><rect x="12" y="189" width="285" height="28" rx="8" class="s-soft" stroke-width="2.6" /><text x="24" y="207.5" font-size="12.5" text-anchor="start" fill="currentColor" font-weight="600" >6. ÷T → softmax → sorteio</text><rect x="318" y="14" width="312" height="205" rx="8" class="s-box" stroke-width="1.3" /><text x="474" y="36" font-size="13" text-anchor="middle" fill="currentColor" font-weight="600" >÷T → softmax → sorteio</text><text x="474" y="70" font-size="12" text-anchor="middle" fill="currentColor" >passo = logits[:, -1, :] / T → softmax</text><text x="474" y="98" font-size="12" text-anchor="middle" fill="currentColor" >torch.multinomial sorteia (amostra, não argmax)</text><text x="474" y="126" font-size="12" text-anchor="middle" fill="currentColor" >Concatena ao contexto e repete</text></svg></div>
 </div>
 
 <h3>Gerar: recorte, temperatura, sorteio</h3>
-<p>Geração autoregressiva repete um passo: recorte de janela com os últimos <code>contexto</code> tokens, passagem direta, leitura só de <code>logits[-1]</code>, divisão por temperatura <code>T</code>, softmax e sorteio. Recorte impõe a janela literal: nada além dos últimos tokens condiciona o próximo. Temperatura repondera sem inverter a ordem: <code>T &lt; 1</code> afia, <code>T &gt; 1</code> achata, com a massa redistribuída sobre a mesma ordenação. O Bloco 5 mede esse efeito por entropia.</p>
+<p>Geração autoregressiva repete um passo: recorte de janela com os últimos <code>contexto</code> tokens, passagem direta, leitura só de <code>logits[-1]</code>, divisão por temperatura <code>T</code>, softmax e sorteio. Recorte impõe a janela literal: nada além dos últimos tokens condiciona o próximo. Temperatura repondera sem inverter a ordem: <code>T &lt; 1</code> afia, <code>T &gt; 1</code> achata, com a massa redistribuída sobre a mesma ordenação. O Aula 5 mede esse efeito por entropia.</p>
 <p><code>torch.multinomial</code> sorteia da distribuição. A mesma entrada e os mesmos pesos produzem continuações distintas entre chamadas, porque a saída é amostra, não máximo. Confundir amostra com escolha troca o objeto de estudo do próximo bloco.</p>
 <p><strong>Trecho conceitual — o passo de geração.</strong> Ilustra a ordem; o programa completo pertence à referência <code>lab/gpt.py</code>:</p>
 <pre><code>recorte = idx[:, -contexto:]  # janela literal
 passo = logits[:, -1, :] / T  # só a última posição, reponderada
 prox = torch.multinomial(softmax(passo), 1)  # sorteia, não escolhe</code></pre>
 <div class="box warn">
-<p><span class="lbl">Contraste</span><strong>"Argmax é a geração correta" — não.</strong> Argmax devolve sempre o token de maior probabilidade e colapsa a distribuição num ponto; útil para depurar, pobre para texto. Amostragem preserva a incerteza aprendida e é o comportamento que o Bloco 5 controla com temperatura, top-p e top-k.</p>
+<p><span class="lbl">Contraste</span><strong>"Argmax é a geração correta" — não.</strong> Argmax devolve sempre o token de maior probabilidade e colapsa a distribuição num ponto; útil para depurar, pobre para texto. Amostragem preserva a incerteza aprendida e é o comportamento que o Aula 5 controla com temperatura, top-p e top-k.</p>
 </div>
 
 <h3>Exemplo trabalhado: referências executáveis</h3>
 <p><strong>Estatuto do código.</strong> Os três blocos abaixo são referência executável: o contrato que a folha B04-L implementa verbatim em <code>lab/</code>, layout flat. Leitura aqui; execução no <code>Laboratório guiado M11</code>. Nomes de módulo, classes, funções e comportamento estão congelados. Trechos anteriores rotulados como conceituais ilustram mecanismo; só estes três são programa completo. Versão de biblioteca a fixar na folha L; nenhuma versão afirmada aqui.</p>
 <p><strong>Referência executável 1 — <code>lab/gpt.py</code>.</strong> <code>Config</code>, embeddings de token e posição, N blocos Pre-LN com <code>AtencaoMultiCabeca</code> do B03 mais MLP e residual, <code>ln_final</code>, cabeça sobre o vocabulário sem viés, <code>gerar()</code> com <code>multinomial</code>. Tipagem estrita, só CPU:</p>
-<pre><code>"""GPT mínimo Pre-LN sobre a atenção do Bloco 3.
+<pre><code>"""GPT mínimo Pre-LN sobre a atenção do Aula 3.
 
-Referencia executavel do Bloco 4.
+Referencia executavel do Aula 4.
 Implementacao verbatim na folha B04-L.
 CPU-only: sem `.to(cuda)`; GPU opcional.
 """
@@ -786,7 +786,7 @@ if __name__ == "__main__":
 <p><strong>Referência executável 2 — <code>lab/treinar.py</code>.</strong> Corpus local em <code>lab/fixtures/corpus.txt</code> com split treino/validação 90/10, tokenizador char-level local como default offline; tiktoken ou HF só em trilha opcional com cache declarado, nunca default. Treino curto em CPU com impressão de perda de treino e validação, mais demo de overfitting. Tipagem estrita, só CPU:</p>
 <pre><code>"""Treino curto CPU do GPT mínimo sobre corpus local.
 
-Referencia executavel do Bloco 4.
+Referencia executavel do Aula 4.
 Implementacao verbatim na folha B04-L.
 CPU-only: sem `.to(cuda)`; GPU opcional.
 Default offline: char-level local. Tiktoken/HF só em trilha
@@ -855,7 +855,7 @@ if __name__ == "__main__":
 <p><strong>Referência executável 3 — <code>lab/bpe_mini.py</code>.</strong> BPE mínimo em Python puro sobre corpus-toy local; prova <code>1234</code> contra <code>1235</code> em segmentos distintos, oráculo offline, sem tiktoken e sem rede. Tipagem estrita, só CPU:</p>
 <pre><code>"""BPE mínimo em Python puro sobre corpus-toy local.
 
-Referencia executavel do Bloco 4.
+Referencia executavel do Aula 4.
 Implementacao verbatim na folha B04-L.
 Oráculo offline de AT-012: sem tiktoken, sem HF, sem rede.
 """
@@ -929,7 +929,7 @@ if __name__ == "__main__":
 <p><span class="lbl">Ponte ao laboratório</span><strong>O que a folha B04-L constrói em <code>lab/</code>.</strong> <code>lab/gpt.py</code> com o contrato acima, reutilizando <code>AtencaoMultiCabeca</code> do B03 sem alteração; prova (mesma semente, duas gerações distintas pelo sorteio) e oráculo (máscara ligada contra desligada, mesmos pesos). <code>lab/treinar.py</code> com o contrato acima sobre <code>lab/fixtures/corpus.txt</code>; prova (treino desce, validação sobe, parada declarada). <code>lab/bpe_mini.py</code> com o contrato acima; prova (<code>1234</code> contra <code>1235</code> em segmentos distintos, sem rede). CPU é o baseline; GPU opcional só acelera.</p>
 </div>
 <div class="box ok">
-<p><span class="lbl">Síntese</span><strong>Bloco 4 em seis frases.</strong></p>
+<p><span class="lbl">Síntese</span><strong>Aula 4 em seis frases.</strong></p>
 <ul>
 <li>BPE funde por frequência e nunca falha; dígitos vizinhos caem em pedaços distintos porque relação numérica é estatística.</li>
 <li>Residual soma o delta, LayerNorm contém a escala, MLP 4× processa por posição, posição rompe a invariância à permutação.</li>
@@ -954,7 +954,7 @@ if __name__ == "__main__":
 <ol><li data-opt="a">É overfitting: parar antecipadamente no ponto em que a validação vira (early stopping), em vez de continuar treinando</li><li data-opt="b">Treinar mais, até a validação alcançar o treino</li><li data-opt="c">Usar também a validação para atualizar os pesos</li><li data-opt="d">Aumentar a taxa de aprendizado</li></ol>
 <div class="explain">Validação e holdout nunca atualizam peso: servem para medir generalização. A mesma disciplina vale nos evals do M06: nunca valide um sistema só com os dados que o construíram.</div></div>
 
-<h3>Fontes do Bloco 4</h3>
+<h3>Fontes do Aula 4</h3>
 <ul>
 <li>SRC-M11-02 — Attention Is All You Need — científica — transformer, residual, ordem e máscara. URLs na spec §6. Consulta: 14/09/2026. Risco: baixo.</li>
 <li>SRC-M11-03 — BERT — científica — encoder-only bidirecional e por que não gera. URLs na spec §6. Consulta: 14/09/2026. Risco: baixo.</li>
@@ -965,15 +965,15 @@ if __name__ == "__main__":
 <hr>
 
 <div class="box ok">
-<p><strong>Fim do laboratório — volte para <code>M11.html</code>, bloco 5.</strong></p>
+<p><strong>Fim do laboratório — volte para <code>M11.html</code>, aula 5.</strong></p>
 <p>Você sai daqui com quatro coisas na cabeça que o resto do módulo vai cobrar:</p>
 <ul>
-<li><strong>O loop de treino</strong> tem cinco passos e é o mesmo em qualquer escala — o que torna o custo de fine-tuning (bloco 8) uma conta, não um mistério.</li>
+<li><strong>O loop de treino</strong> tem cinco passos e é o mesmo em qualquer escala — o que torna o custo de fine-tuning (aula 8) uma conta, não um mistério.</li>
 <li><strong>A matriz T×T</strong> que você mediu crescer 4× a cada dobra de contexto é a justificativa física do orçamento de atenção do M08 e do cache de prompt do M05.</li>
-<li><strong>A tokenização BPE</strong> quebra números em pedaços arbitrários — é a resposta completa sobre aritmética, e o bloco 5 a usa.</li>
-<li><strong>A linha <code>torch.multinomial</code></strong> em <code>gerar()</code>: geração é amostragem de uma distribuição, não busca em base de dados. O bloco 5 inteiro sai dessa linha.</li>
+<li><strong>A tokenização BPE</strong> quebra números em pedaços arbitrários — é a resposta completa sobre aritmética, e a aula 5 a usa.</li>
+<li><strong>A linha <code>torch.multinomial</code></strong> em <code>gerar()</code>: geração é amostragem de uma distribuição, não busca em base de dados. A aula 5 inteiro sai dessa linha.</li>
 </ul>
-<p>Guarde o diretório <code>~/lab-transformer</code>: o bloco 5 pede uma última geração com três temperaturas diferentes a partir do modelo que você treinou aqui.</p>
+<p>Guarde o diretório <code>~/lab-transformer</code>: a aula 5 pede uma última geração com três temperaturas diferentes a partir do modelo que você treinou aqui.</p>
 </div>
 
 </div>

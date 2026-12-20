@@ -1,4 +1,4 @@
-/* E03 · Bloco 3: EU AI Act. Fonte: E03.html#b03. Cronograma verificado em 11/10/2026; itens com * vêm de fonte secundária (escritórios de advocacia): conferir no EUR-Lex. Saídas do aigov são execuções reais do laboratório. */
+/* E03 · Aula 3: EU AI Act. Fonte: E03.html#b03. Cronograma verificado em 11/10/2026; itens com * vêm de fonte secundária (escritórios de advocacia): conferir no EUR-Lex. Saídas do aigov são execuções reais do laboratório. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -146,7 +146,7 @@
           'Material de 2024 e do início de 2025, inclusive de bons escritórios, ainda diz "alto risco em agosto de 2026". Essa afirmação ficou desatualizada em julho de 2026. Registre a data de verificação ao lado de qualquer data que citar em documento interno e releia a fonte primária antes de planejar roadmap em cima dela. Se você não conseguir confirmar uma data, escreva "a verificar" em vez de inventar.' },
         { tipo: 'texto', html:
           '<h3>O aviso de IA no laboratório</h3>' +
-          '<p>O art. 50 virou, no registro, a regra AIG-015: sistema generativo voltado ao usuário sem <code>ai_disclosure</code> gera um <strong>aviso</strong>, não um erro. A diferença aparece no código de saída, e é uma decisão de política do bloco 5. Rode o mesmo registro (o <code>good.yaml</code> com o aviso desligado) sem e com <code>--strict</code>.</p>' },
+          '<p>O art. 50 virou, no registro, a regra AIG-015: sistema generativo voltado ao usuário sem <code>ai_disclosure</code> gera um <strong>aviso</strong>, não um erro. A diferença aparece no código de saída, e é uma decisão de política da aula 5. Rode o mesmo registro (o <code>good.yaml</code> com o aviso desligado) sem e com <code>--strict</code>.</p>' },
         { tipo: 'rode', id: 'ai-rode', titulo: 'Aviso de IA ausente: erro ou aviso?', enunciado: 'Saídas reais do laboratório (11/10/2026). O registro é o <code>good.yaml</code> com <code>ai_disclosure: false</code>. Faça a previsão, aperte Enter e depois clique na segunda etapa.',
           prefixo: '$', entrada: 'uv run python -m aigov validate /tmp/semaviso.yaml --today 2026-10-11', unidade: 's', terminalTitulo: 'aigov', etapas: [
             { id: 'sem-strict', nome: 'Sem --strict', descricao: 'Aviso informa', tom: 'tcp', ms: 1, linhas: [
@@ -162,7 +162,7 @@
               L('hint', 'exit=1')] }
           ],
           prever: { pergunta: 'Sem a flag <code>--strict</code>, qual o código de saída quando só há um aviso (WARN) e nenhum erro?', opcoes: [
-            { id: 'a', texto: '0: aviso informa, erro bloqueia.', correta: true, porque: 'é a política "erro bloqueia, aviso informa" do bloco 5; o <code>--strict</code> promove o aviso a bloqueio.' },
+            { id: 'a', texto: '0: aviso informa, erro bloqueia.', correta: true, porque: 'é a política "erro bloqueia, aviso informa" da aula 5; o <code>--strict</code> promove o aviso a bloqueio.' },
             { id: 'b', texto: '1: qualquer achado bloqueia.', correta: false, porque: 'então não haveria diferença entre erro e aviso, e o time contornaria a regra.' },
             { id: 'c', texto: '2: aviso é erro de uso.', correta: false, porque: 'o 2 é erro de uso ou de carga, como um campo digitado errado no schema.' }
           ] },

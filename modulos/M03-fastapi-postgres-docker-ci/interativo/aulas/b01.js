@@ -1,4 +1,4 @@
-/* M03 · Bloco 1: fronteira HTTP. Fonte: M03.html#b01. Exemplo condutor: encurtador de links. Fontes consultadas em 21/08/2026 (revalidar em até 90 dias). */
+/* M03 · Aula 1: fronteira HTTP. Fonte: M03.html#b01. Exemplo condutor: encurtador de links. Fontes consultadas em 21/08/2026 (revalidar em até 90 dias). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -88,7 +88,7 @@
         L('hint', 'validação de representação, não decisão de negócio')] },
       { id: 'rota', nome: 'Rota e dependência', descricao: 'get_repo entrega o repositório', tom: 'tls', ms: 2, linhas: [
         L('info', 'Depends(get_repo) resolvido; criar_link grava demo-1'),
-        L('hint', 'o dicionário em memória só visualiza o fluxo; persistência é o bloco 2')] },
+        L('hint', 'o dicionário em memória só visualiza o fluxo; persistência é a aula 2')] },
       { id: 'volta', nome: 'Resposta', descricao: 'LinkOut + headers do middleware', tom: 'response', ms: 1, linhas: [
         L('out', 'HTTP/1.1 201 Created'),
         L('out', 'x-request-id: <uuid gerado>'),
@@ -145,8 +145,8 @@
         { tipo: 'texto', html:
           '<h3>Uma API não começa na rota</h3>' +
           '<p>Um cliente precisa criar um link e recuperá-lo depois. Ele não deveria saber se o serviço usa um dicionário, PostgreSQL ou outro processo. Também não deveria receber uma exceção Python, uma página HTML ou uma resposta cujo formato muda a cada endpoint. A <strong>fronteira HTTP</strong> existe para estabilizar esse acordo.</p>' +
-          '<p>Ela recebe bytes e metadados de HTTP, valida uma representação, chama a aplicação e devolve uma representação com status, headers e corpo. Isso é <em>transporte</em>. A regra que decide se um link pode existir pertence à aplicação, e a persistência só aparece no bloco 2.</p>' },
-        { tipo: 'callout', tom: 'info', titulo: 'Pré-requisitos', html: '<p>Pydantic e testes do M02 (modelo de validação na borda, caminho feliz e falha) e o modelo de concorrência cooperativa do M02, bloco 5. Este bloco é leitura com exemplos rotulados; o roteiro executável fica no laboratório guiado, depois do bloco 8.</p>' },
+          '<p>Ela recebe bytes e metadados de HTTP, valida uma representação, chama a aplicação e devolve uma representação com status, headers e corpo. Isso é <em>transporte</em>. A regra que decide se um link pode existir pertence à aplicação, e a persistência só aparece na aula 2.</p>' },
+        { tipo: 'callout', tom: 'info', titulo: 'Pré-requisitos', html: '<p>Pydantic e testes do M02 (modelo de validação na borda, caminho feliz e falha) e o modelo de concorrência cooperativa do M02, aula 5. Esta aula é leitura com exemplos rotulados; o roteiro executável fica no laboratório guiado, depois da aula 8.</p>' },
         { tipo: 'texto', html: '<h3>ASGI, Uvicorn e FastAPI fazem trabalhos diferentes</h3><p>Escolha uma peça para ver o que ela faz e o que não faz.</p>' },
         { tipo: 'abas', rotulo: 'Peça', itens: [
           { rotulo: 'ASGI', blocos: [{ tipo: 'texto', html: '<p><strong>ASGI</strong> é uma interface Python entre servidor e aplicação assíncrona. Ela descreve como uma conexão HTTP, WebSocket ou lifecycle chega à aplicação. É um contrato, não um programa.</p><p>Por causa dele você testa o app em memória por um transporte ASGI e troca o servidor sem reescrever endpoints.</p>' }] },
@@ -158,8 +158,8 @@
           '<h3>Depends: a DI que é função, não container</h3>' +
           '<p><code>Depends</code> não é um contêiner genérico de injeção de dependências. É uma instrução para o FastAPI resolver uma <em>callable</em> para a operação e suas subdependências, de modo que o grafo fica ao lado do endpoint. A dependência pode ser síncrona ou assíncrona; a escolha segue o trabalho realizado.</p>' +
           '<ul><li><strong>Alias reutilizável.</strong> <code>Repo = Annotated[dict[str, str], Depends(get_repo)]</code> preserva o tipo que o endpoint recebe sem repetir a declaração. Não torna o dicionário seguro entre requests.</li>' +
-          '<li><strong>Escopo por request com <code>yield</code>.</strong> Preparo antes da operação e teardown depois. No bloco 2 ela abre, confirma ou reverte e fecha a sessão de banco; a limpeza precisa de oráculo, não de confiança no framework.</li>' +
-          '<li><strong>Override em teste.</strong> <code>app.dependency_overrides[get_repo] = get_repo_fake</code>, sem container de teste nem builder (o bloco 6 usa).</li>' +
+          '<li><strong>Escopo por request com <code>yield</code>.</strong> Preparo antes da operação e teardown depois. Na aula 2 ela abre, confirma ou reverte e fecha a sessão de banco; a limpeza precisa de oráculo, não de confiança no framework.</li>' +
+          '<li><strong>Override em teste.</strong> <code>app.dependency_overrides[get_repo] = get_repo_fake</code>, sem container de teste nem builder (a aula 6 usa).</li>' +
           '<li><strong>Autenticação e autorização também são dependências:</strong> uma função lê o header, valida o token e devolve o usuário ou levanta 401. O M12 constrói isso com a mesma mecânica.</li></ul>' },
         { tipo: 'takeaway', html: 'O FastAPI <mark>traduz HTTP</mark> e lê a <mark>assinatura como contrato</mark>; semântica, autorização e transação continuam sendo <mark>decisões suas</mark>.' }
       ] },
@@ -184,14 +184,14 @@
           '',
           '@asynccontextmanager',
           'async def lifespan(app: FastAPI) -> AsyncIterator[None]:',
-          '    # startup: abrir pool de conexões, aquecer cache... (o bloco 2 usa de verdade)',
+          '    # startup: abrir pool de conexões, aquecer cache... (a aula 2 usa de verdade)',
           '    print("subindo")',
           '    yield',
           '    # shutdown: fechar pool, drenar filas',
           '    print("descendo")',
           '',
           'app = FastAPI(title="Shortener", lifespan=lifespan)',
-          '_fake_db: dict[str, str] = {}          # até o bloco 2 chegar com Postgres',
+          '_fake_db: dict[str, str] = {}          # até a aula 2 chegar com Postgres',
           '',
           'def get_repo() -> dict[str, str]:      # a "dependência"; vira sessão de banco depois',
           '    return _fake_db',
@@ -200,7 +200,7 @@
           '',
           '@app.post("/links", response_model=LinkOut, status_code=status.HTTP_201_CREATED)',
           'async def criar_link(body: LinkIn, repo: Repo) -> LinkOut:',
-          '    slug = f"demo-{len(repo) + 1}"  # só para visualizar; o bloco 2 troca por constraint',
+          '    slug = f"demo-{len(repo) + 1}"  # só para visualizar; a aula 2 troca por constraint',
           '    repo[slug] = body.url',
           '    return LinkOut(slug=slug, url=body.url)',
           '',
@@ -219,7 +219,7 @@
           '    try:',
           '        yield resource',
           '    finally:',
-          '        # o bloco 2 prova cleanup e rollback com PostgreSQL real',
+          '        # a aula 2 prova cleanup e rollback com PostgreSQL real',
           '        resource = "fechado"'].join('\n') },
         { tipo: 'texto', html:
           '<h3>Middleware e o pipeline</h3>' +
@@ -269,7 +269,7 @@
           '<tr><td>criação aceita</td><td><code>201 Created</code> + representação</td><td>o recurso existe; a URL final pode entrar depois, quando o slug for estável</td></tr>' +
           '<tr><td>schema inválido</td><td><code>422 Unprocessable Content</code></td><td>a representação não atende ao schema; a forma do erro precisa ser documentada</td></tr>' +
           '<tr><td>slug ausente</td><td><code>404 Not Found</code> + Problem Detail</td><td>o endpoint é válido, aquele recurso não existe</td></tr>' +
-          '<tr><td>colisão de slug</td><td><code>409 Conflict</code></td><td>o bloco 2 prova que a constraint do banco, não um <code>if</code> prévio, fecha a corrida</td></tr>' +
+          '<tr><td>colisão de slug</td><td><code>409 Conflict</code></td><td>a aula 2 prova que a constraint do banco, não um <code>if</code> prévio, fecha a corrida</td></tr>' +
           '<tr><td>falha inesperada</td><td><code>5xx</code>, correlação e log seguro</td><td>não vazar stack trace nem segredo ao cliente; o diagnóstico detalhado fica do lado do operador</td></tr>' +
           '</tbody></table>' },
         { tipo: 'callout', tom: 'danger', titulo: '422 não é política de negócio, e documentação não é autorização', html:
@@ -306,7 +306,7 @@
             { quem: 'agente', texto: 'O 422 sai antes de a função de rota rodar: é validação de representação, não decisão de negócio.' },
             { quem: 'agente', texto: 'O handler usa requests.get() dentro de async def para checar a URL. Como o FastAPI roda tudo em threads, as outras requisições não esperam.' },
             { quem: 'agente', texto: 'Repasso o x-request-id do cliente ao log exatamente como chegou, para o rastreio ficar fiel.' },
-            { quem: 'agente', texto: 'Colisão de slug deve virar 409; a garantia real virá da constraint no bloco 2, não de um if.' }
+            { quem: 'agente', texto: 'Colisão de slug deve virar 409; a garantia real virá da constraint na aula 2, não de um if.' }
           ],
           erradas: [4, 5],
           explicacao: {
@@ -330,7 +330,7 @@
             { id: 'c', texto: '500, porque a validação falhou dentro do servidor.', correta: false, porque: 'validação de entrada nunca deve cair em 5xx.' },
             { id: 'd', texto: '409 Conflict, porque o estado enviado conflita com o contrato.', correta: false, porque: '409 é conflito com o estado do recurso, como slug repetido.' }
           ], tutorDepois: '4xx diz que o cliente pode corrigir; 5xx diz que a culpa é do servidor.' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do FastAPI (dependencies, dependencies with yield, lifespan, async, OpenAPI), RFC 9110 e RFC 9457. Consultadas em 21/08/2026; documentação de framework deve ser revalidada em até 90 dias.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes desta aula: documentação do FastAPI (dependencies, dependencies with yield, lifespan, async, OpenAPI), RFC 9110 e RFC 9457. Consultadas em 21/08/2026; documentação de framework deve ser revalidada em até 90 dias.</p>' },
         { tipo: 'takeaway', html: 'Valide a <mark>representação</mark> na borda, escolha o <mark>status</mark> de propósito e não deixe o <mark>event loop</mark> esperando I/O bloqueante.' }
       ] }
     ]

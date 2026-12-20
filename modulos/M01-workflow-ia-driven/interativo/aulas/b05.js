@@ -1,4 +1,4 @@
-/* M01 · Bloco 5: mini-projeto, seu kit SDD e a spec do Capstone. Fonte: M01.html#b05. Saídas do rode: execução real do lab (adapters-demo, test_speckit_capstone, test_policy_adapters, authorize_external_workflow). Fontes técnicas verificadas em 14/08/2026. */
+/* M01 · Aula 5: mini-projeto, seu kit SDD e a spec do Capstone. Fonte: M01.html#b05. Saídas do rode: execução real do lab (adapters-demo, test_speckit_capstone, test_policy_adapters, authorize_external_workflow). Fontes técnicas verificadas em 14/08/2026. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -334,7 +334,7 @@ def test_a_checagem_de_hash_vem_antes_da_allowlist():
           'O que viola qualquer item volta como NÃO CONCLUÍDO, sem negociação.'
         ].join('\n') },
         { tipo: 'texto', html:
-          '<p>Os itens 1 e 2 são verificáveis por máquina; os itens 3 a 5, por revisão rápida. A mistura é intencional: é a rubrica do harness (bloco 2, guardrail 5), e a definição de pronto fica fora da opinião do executor.</p>' +
+          '<p>Os itens 1 e 2 são verificáveis por máquina; os itens 3 a 5, por revisão rápida. A mistura é intencional: é a rubrica do harness (aula 2, guardrail 5), e a definição de pronto fica fora da opinião do executor.</p>' +
           '<h3>As três skills</h3>' +
           '<p>A estrutura das três skills é a mesma; muda o contrato de saída. Cada uma é uma pasta em <code>skills/</code> com um <code>SKILL.md</code> válido segundo a Agent Skills Specification. Configuração específica de produto, quando necessária, fica no adapter: não duplique validação de requisito dentro dele.</p>' },
         { tipo: 'abas', rotulo: 'As skills', itens: [
@@ -391,7 +391,7 @@ def test_a_checagem_de_hash_vem_antes_da_allowlist():
             '.\nO que viola qualquer item volta como ', { lacuna: 'volta', opcoes: ['NÃO CONCLUÍDO, sem negociação', 'CONCLUÍDO com ressalva', 'aviso a revisar depois'], correta: 'NÃO CONCLUÍDO, sem negociação' },
             '.\n'
           ],
-          explicacao: 'O item 3 é o que impede o teste que prova nada: sem a mudança ele falha, com ela passa. O item 4 evita a spec-fóssil do bloco 1 e o item 2 executa o escopo negativo (write set fechado). Os itens 1 e 2 são de máquina; 3 a 5 pedem revisão rápida, e nenhum fica na opinião do executor.',
+          explicacao: 'O item 3 é o que impede o teste que prova nada: sem a mudança ele falha, com ela passa. O item 4 evita a spec-fóssil da aula 1 e o item 2 executa o escopo negativo (write set fechado). Os itens 1 e 2 são de máquina; 3 a 5 pedem revisão rápida, e nenhum fica na opinião do executor.',
           callout: 'Contrato de pronto montado: máquina nos itens 1 e 2, revisão por risco nos demais.' },
         { tipo: 'python', id: 'm01b5-python', titulo: 'Valide o contrato da feature', obrigatorio: false,
           enunciado: 'Complete <code>validar_contrato(c)</code> para devolver os códigos de achado do validador do laboratório, na mesma ordem. Já estão prontos: <code>missing_non_goals</code>, <code>vague_requirement</code>, <code>missing_verification</code> e <code>missing_examples</code>. Falta: <code>unsafe_path</code> (por path em <code>read_set</code> ou <code>write_set</code>), <code>shell_string</code> (<code>argv</code> que é string), <code>untraced_requirement</code> (um por requisito sem tarefa) e <code>missing_gates</code>. A fixture inválida do lab precisa dar os oito achados.',

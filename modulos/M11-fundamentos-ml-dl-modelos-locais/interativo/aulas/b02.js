@@ -1,4 +1,4 @@
-/* M11 · Bloco 5 (aula 2): do pré-treino ao comportamento e por que ele alucina. Fonte: M11.html#b05. Números de amostragem são calculados sobre LOGITS_EXEMPLO do contrato lab/amostragem.py (execução real em CPython). */
+/* M11 · Aula 5 (aula 2): do pré-treino ao comportamento e por que ele alucina. Fonte: M11.html#b05. Números de amostragem são calculados sobre LOGITS_EXEMPLO do contrato lab/amostragem.py (execução real em CPython). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -98,7 +98,7 @@
       { rotulo: 'Etapas e chat template', blocos: [
         { tipo: 'texto', html:
           '<h3>As três etapas: o que cada uma faz com o comportamento</h3>' +
-          '<p>Este bloco continua o anterior: o <code>gerar()</code> do Bloco 4 sorteia o próximo token com <code>multinomial</code>, isto é, amostra, não escolhe. Aqui você controla esse sorteio por dentro e vê o que o treino anterior não ensinou: formato de assistente, preferência e abstenção.</p>' +
+          '<p>Esta aula continua o anterior: o <code>gerar()</code> do Aula 4 sorteia o próximo token com <code>multinomial</code>, isto é, amostra, não escolhe. Aqui você controla esse sorteio por dentro e vê o que o treino anterior não ensinou: formato de assistente, preferência e abstenção.</p>' +
           '<ul><li><strong>Pré-treino</strong> ensina continuação: prever o próximo token em corpus amplo. O produto é linguagem, sintaxe, estilo e fatos frequentes. Sai um continuador: completa texto, não responde pergunta, não segue instrução, não recusa.</li>' +
           '<li><strong>SFT</strong> (<em>supervised fine-tuning</em>) ensina formato: prever o próximo token sobre diálogos exemplares curados, já com marcadores de papel. É o molde de assistente: responder em vez de continuar, separar system de user, encerrar no token de parada.</li>' +
           '<li><strong>RLHF/DPO</strong> ensina preferência: desloca a distribuição para a resposta que avaliadores preferiram. O produto é tom e qualidade. O preço é sistemático: avaliador premia concordância, confiança e fluência mesmo sem verdade.</li></ul>' },
@@ -118,7 +118,7 @@
         { tipo: 'codigo', linguagem: 'text', texto: '<|im_start|>system\nVoce e um analista de codigo.<|im_end|>\n<|im_start|>user\nO que faz PedidoService?<|im_end|>\n<|im_start|>assistant\n' },
         { tipo: 'texto', html:
           '<p>Modelo <strong>base</strong> não passou por SFT: não conhece marcador algum, recebe o prompt e continua como texto, sem responder e sem parar no ponto esperado. Modelo <strong>instruct</strong> conhece um template específico; servido com outro, responde mas degrada: ignora o system, não emite o token de parada e gera até o limite, ou simula a fala do usuário depois de responder.</p>' +
-          '<p><strong>Template errado não levanta erro; degrada.</strong> Um formato de fio binário com campo trocado falha na desserialização. Template errado produz texto pior sem sinal de falha, e a caça ao defeito cai no prompt quando o defeito está na serialização. O diagnóstico é inspecionar o template declarado pelo servidor local e comparar caractere a caractere com o cartão do modelo no Hub. Ao rodar local (Bloco 7), é a primeira verificação, antes de qualquer ajuste de prompt.</p>' },
+          '<p><strong>Template errado não levanta erro; degrada.</strong> Um formato de fio binário com campo trocado falha na desserialização. Template errado produz texto pior sem sinal de falha, e a caça ao defeito cai no prompt quando o defeito está na serialização. O diagnóstico é inspecionar o template declarado pelo servidor local e comparar caractere a caractere com o cartão do modelo no Hub. Ao rodar local (Aula 7), é a primeira verificação, antes de qualquer ajuste de prompt.</p>' },
         { tipo: 'takeaway', html: 'Pré-treino <mark>continua</mark>, SFT <mark>formata</mark>, RLHF/DPO <mark>agrada</mark>; template errado <mark>degrada sem erro</mark>.' }
       ] },
 
@@ -132,7 +132,7 @@
           '<p>A medida que vira meta deixa de medir: cobertura como meta produz teste sem assert; ticket fechado como meta produz ticket fatiado; acurácia como meta produz chute. Em ML o efeito é literal, porque a otimização não interpreta o espírito da métrica. A disciplina: antes de otimizar um número, escrever qual comportamento degenerado o maximiza e adicionar a contramedida no mesmo movimento.</p>' },
         { tipo: 'texto', html:
           '<h3>Contramedida: a rubrica assimétrica</h3>' +
-          '<p>Resposta certa recebe <strong>+1</strong>, abstenção correta recebe <strong>+0,5</strong> pelo reconhecimento do limite, erro confiante recebe <strong>-1</strong>. Chutar passa a custar mais que calar. O grader é determinístico e roda sobre casos em que não há resposta no contexto e abster-se é a resposta correta (<code>lab/abstencao.py</code> e <code>lab/fixtures/abstencao.json</code>, com cinco casos locais). O Bloco 8 roda a matriz completa com essa categoria.</p>' +
+          '<p>Resposta certa recebe <strong>+1</strong>, abstenção correta recebe <strong>+0,5</strong> pelo reconhecimento do limite, erro confiante recebe <strong>-1</strong>. Chutar passa a custar mais que calar. O grader é determinístico e roda sobre casos em que não há resposta no contexto e abster-se é a resposta correta (<code>lab/abstencao.py</code> e <code>lab/fixtures/abstencao.json</code>, com cinco casos locais). O Aula 8 roda a matriz completa com essa categoria.</p>' +
           '<p>Duas frases erradas aparecem com frequência. "T=0 elimina alucinação" confunde remover sorteio com adicionar conhecimento. "Abstenção é preguiça" confunde reconhecer limite com recusar trabalho: sem incentivo à abstenção, o pipeline sempre devolve um valor em vez de sinalizar a falha, e o chamador nunca sabe quando a resposta é chute.</p>' },
         { tipo: 'takeaway', html: 'Alucinação é <mark>fato sem padrão</mark> mais <mark>avaliação que premia chute</mark>; a rubrica +1 / +0,5 / -1 inverte o incentivo.' }
       ] },

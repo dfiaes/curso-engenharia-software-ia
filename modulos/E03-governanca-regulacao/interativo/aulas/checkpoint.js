@@ -39,7 +39,7 @@
     abas: [
       { rotulo: 'Registro, eliminação e alcance', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta. Cite campos do registro, regras (AIG) e, quando houver data regulatória, a data de verificação. Reprovar é permitido: volte ao bloco indicado e tente de novo.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta. Cite campos do registro, regras (AIG) e, quando houver data regulatória, a data de verificação. Reprovar é permitido: volte à aula indicada e tente de novo.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-c1', titulo: 'Cenário 1 · Aquecimento: a base legal',
           pergunta: 'O assistente resume prontuários (dado de saúde) para médicos. Qual base legal o registro pode declarar?',
@@ -49,7 +49,7 @@
             opc('c', 'Uma hipótese do art. 11 (por exemplo, consentimento específico e destacado, ou as do inciso II), escolhida com o jurídico.', true, 'e o sistema precisa sustentar as consequências da base escolhida.')
           ] },
         { tipo: 'escreva', id: 'cp-c1', titulo: 'Cenário 1 · O assistente de prontuários', obrigatorio: false,
-          enunciado: 'Seu time lança um assistente que resume prontuários para médicos, com um provedor de LLM nos EUA. Liste os campos do registro que você preenche e as regras que esperaria ver disparar se estiverem incompletos. <em>Blocos 1, 2 e 5.</em>',
+          enunciado: 'Seu time lança um assistente que resume prontuários para médicos, com um provedor de LLM nos EUA. Liste os campos do registro que você preenche e as regras que esperaria ver disparar se estiverem incompletos. <em>Aulas 1, 2 e 5.</em>',
           placeholder: 'Dados sensíveis… base legal… RIPD… retenção e eliminação… transferência… eval e incidente…',
           rubrica: [
             'Dado <strong>sensível</strong> (saúde) exigindo base do <strong>art. 11</strong> (não contrato nem legítimo interesse): AIG-002.',
@@ -61,7 +61,7 @@
           modelo: '<p>Declaro dado pessoal sensível (saúde), então a base vem do art. 11 (consentimento específico e destacado ou uma hipótese do inciso II), nunca contrato ou legítimo interesse; sem isso, a AIG-002 reprova. Preciso do RIPD (AIG-010). Cada store que guarda dado pessoal tem <code>retention_days</code> e eliminação por titular (AIG-003 e AIG-004), em log, cache e vector store. O provedor nos EUA exige <code>transfer_mechanism</code> (AIG-006), e verifico se ele treina sobre entradas (AIG-007). Se o assistente alimentar alguma decisão, há avaliação de impacto, revisão humana e, em produção, relatório de eval e plano de incidente (AIG-009, 011, 013, 012).</p>' + reprova('"o provedor é responsável" ou "dado de saúde usa legítimo interesse".') },
 
         { tipo: 'escreva', id: 'cp-c2', titulo: 'Cenário 2 · O pedido de eliminação', obrigatorio: false,
-          enunciado: 'Chega um pedido de eliminação de um titular que conversou com o assistente por seis meses. Descreva o plano técnico e o que você não consegue prometer. <em>Bloco 2.</em>',
+          enunciado: 'Chega um pedido de eliminação de um titular que conversou com o assistente por seis meses. Descreva o plano técnico e o que você não consegue prometer. <em>Aula 2.</em>',
           placeholder: 'Localizo por… apago em… registro… limites…',
           rubrica: [
             'Localizar por <strong>identificador ou pseudônimo</strong> em logs, histórico, cache, <strong>vector store (filtro de metadado)</strong> e datasets de eval.',
@@ -79,7 +79,7 @@
             opc('c', 'Omitir a data para não envelhecer.', false, 'sem data, o documento não serve para planejar.')
           ] },
         { tipo: 'escreva', id: 'cp-c3', titulo: 'Cenário 3 · O diretor e o EU AI Act', obrigatorio: false,
-          enunciado: 'Um diretor diz: "só temos usuários no Brasil, o EU AI Act não é problema, e de toda forma só vale em agosto de 2026". Responda. <em>Bloco 3.</em>',
+          enunciado: 'Um diretor diz: "só temos usuários no Brasil, o EU AI Act não é problema, e de toda forma só vale em agosto de 2026". Responda. <em>Aula 3.</em>',
           placeholder: 'O alcance depende de… A data… O que já vale…',
           rubrica: [
             'O critério de alcance inclui o <strong>uso da saída na UE</strong>; confirmar com dados reais se há exposição (<code>eu_exposure</code>).',
@@ -93,7 +93,7 @@
 
       { rotulo: 'Operação e limites', blocos: [
         { tipo: 'escreva', id: 'cp-c4', titulo: 'Cenário 4 · O comitê quinzenal', obrigatorio: false,
-          enunciado: 'Um colega propõe um comitê quinzenal que aprova todo uso de IA. Proponha o desenho alternativo. <em>Blocos 1 e 5.</em>',
+          enunciado: 'Um colega propõe um comitê quinzenal que aprova todo uso de IA. Proponha o desenho alternativo. <em>Aulas 1 e 5.</em>',
           placeholder: 'Registro… CI… exceção… comitê só para… revisão…',
           rubrica: [
             '<strong>Registro versionado</strong>, com <strong>schema e regras no CI</strong>.',
@@ -104,7 +104,7 @@
           modelo: '<p>Cada sistema tem um registro versionado no repositório, com dono, validado por schema fechado e regras a cada PR (erro bloqueia, aviso informa). Exceção é decisão registrada com dono e prazo, não <code>--no-verify</code>. O comitê só vê o que exige julgamento: alto risco, dado sensível e exceções. O registro vence a cada 365 dias e a avaliação é refeita quando muda modelo, dado, finalidade ou provedor. Assim o chatbot interno e a triagem de sinistros não seguem o mesmo processo.</p>' + reprova('eliminar a revisão humana de alto risco ou tornar tudo aviso.') },
 
         { tipo: 'escreva', id: 'cp-c5', titulo: 'Cenário 5 · O scanner passou', obrigatorio: false,
-          enunciado: 'O scanner de PII passou em todos os logs. O gerente conclui "não há dado pessoal". Corrija. <em>Blocos 2 e 5.</em>',
+          enunciado: 'O scanner de PII passou em todos os logs. O gerente conclui "não há dado pessoal". Corrija. <em>Aulas 2 e 5.</em>',
           placeholder: 'O scanner só acha… Pseudonimização… O que fazer…',
           rubrica: [
             '<strong>Limite do detector</strong>: só CPF, e-mail e telefone convencionais; não nome, endereço, saúde em texto livre.',

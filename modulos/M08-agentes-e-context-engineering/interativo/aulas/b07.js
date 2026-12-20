@@ -1,4 +1,4 @@
-/* M08 · Bloco 7: Frameworks. Fonte: M08.html#b07. Panorama de frameworks verificado em 14/09/2026 (revalidar em até 90 dias, política da seção Fontes). */
+/* M08 · Aula 7: Frameworks. Fonte: M08.html#b07. Panorama de frameworks verificado em 14/09/2026 (revalidar em até 90 dias, política da seção Fontes). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -61,7 +61,7 @@ def test_problema_tem_precedencia_sobre_transparencia():
     id: 'm08-b7',
     titulo: 'Frameworks: panorama honesto e critério de escolha',
     minutos: 30,
-    resumo: 'Você chega ao bloco 7 tendo construído loop, ferramentas, contexto, memória e subagente à mão. A pergunta deixa de ser "qual framework aprender?" e vira "que parte do que eu já tenho vale a pena delegar, e a que custo?".',
+    resumo: 'Você chega à aula 7 tendo construído loop, ferramentas, contexto, memória e subagente à mão. A pergunta deixa de ser "qual framework aprender?" e vira "que parte do que eu já tenho vale a pena delegar, e a que custo?".',
     objetivo: 'Aplicar as quatro perguntas de escolha de framework, separar o que ele entrega do que você já tem e escrever a decisão com gatilho.',
     revisao: [
       { id: 'm08b7-valor', pergunta: 'Dado que você já escreveu loop, gateway de provedor e observabilidade, qual valor real um framework ainda entrega neste curso?',
@@ -95,11 +95,11 @@ def test_problema_tem_precedencia_sobre_transparencia():
           '<h3>O que um framework entrega, e o que você já tem</h3>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Entrega</th><th>Valor real</th><th>Você já tem?</th></tr></thead><tbody>' +
-          '<tr><td>Loop de tool calling</td><td>baixo: são cerca de 80 linhas</td><td>sim (bloco 5, e melhor: com orçamento triplo)</td></tr>' +
+          '<tr><td>Loop de tool calling</td><td>baixo: são cerca de 80 linhas</td><td>sim (aula 5, e melhor: com orçamento triplo)</td></tr>' +
           '<tr><td>Abstração de provedor</td><td>médio</td><td>sim: é o gateway do M05 b6</td></tr>' +
           '<tr><td>Grafo de estados / orquestração</td><td>alto, se você precisa de ramificação complexa</td><td>não (é o M10)</td></tr>' +
           '<tr><td>Checkpointing e retomada durável</td><td>alto: é chato de implementar direito</td><td>não (é o M10)</td></tr>' +
-          '<tr><td>Human-in-the-loop com pausa/retomada</td><td>alto</td><td>parcial: gancho no bloco 5; completo no M10/M12</td></tr>' +
+          '<tr><td>Human-in-the-loop com pausa/retomada</td><td>alto</td><td>parcial: gancho na aula 5; completo no M10/M12</td></tr>' +
           '<tr><td>Observabilidade integrada</td><td>médio</td><td>sim (M06 b5, com OTel padrão)</td></tr>' +
           '<tr><td>Integrações prontas (conectores)</td><td>variável</td><td>MCP resolve melhor e de forma agnóstica (M09)</td></tr>' +
           '</tbody></table>' +
@@ -115,7 +115,7 @@ def test_problema_tem_precedencia_sobre_transparencia():
           '<table><thead><tr><th>Framework</th><th>Modelo mental</th><th>Forte em</th><th>Cuidado</th></tr></thead><tbody>' +
           '<tr><td>LangGraph (LangChain)</td><td>grafo de estados explícito: nós, arestas condicionais, estado tipado</td><td>checkpointing, retomada, human-in-the-loop, ramificação complexa; é o que o curso adota no M10</td><td>API mudou bastante entre versões: pinne e leia a doc da SUA versão; o ecossistema LangChain traz peso que você pode não querer</td></tr>' +
           '<tr><td>Pydantic AI</td><td>agente tipado, no espírito do FastAPI: dependências injetadas, saída validada</td><td>alinhamento com este curso (Pydantic, tipagem, mypy); ótimo para agente único bem tipado</td><td>menos maduro em orquestração durável de grafo</td></tr>' +
-          '<tr><td>CrewAI</td><td>"equipe" de agentes com papéis e tarefas</td><td>prototipagem rápida de multi-agente; metáfora fácil de explicar</td><td>a metáfora de papéis induz multi-agente onde não precisa (bloco 6); menos controle fino</td></tr>' +
+          '<tr><td>CrewAI</td><td>"equipe" de agentes com papéis e tarefas</td><td>prototipagem rápida de multi-agente; metáfora fácil de explicar</td><td>a metáfora de papéis induz multi-agente onde não precisa (aula 6); menos controle fino</td></tr>' +
           '<tr><td>OpenAI Agents SDK</td><td>agentes com handoffs e guardrails</td><td>simplicidade; bom com o ecossistema do provedor</td><td>gravidade para um provedor: pesar contra a tese de agnosticismo do curso</td></tr>' +
           '<tr><td>Google ADK</td><td>agentes e workflows com forte integração ao ecossistema Google/A2A</td><td>quem está em GCP; suporte de primeira classe a A2A (M09)</td><td>mesma observação de gravidade de plataforma</td></tr>' +
           '<tr><td>Microsoft Agent Framework</td><td>SDK unificado para agentes e workflows em grafo, com MCP e A2A</td><td>ambientes corporativos Microsoft</td><td>fora do caminho deste curso (Python); avaliar pelo mesmo critério</td></tr>' +

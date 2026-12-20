@@ -1,4 +1,4 @@
-/* M02A · Bloco 7: falha parcial, entrega e consistência. Fonte: M02A.html#b7. */
+/* M02A · Aula 7: falha parcial, entrega e consistência. Fonte: M02A.html#b7. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
