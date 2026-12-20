@@ -82,3 +82,18 @@ Ferramenta do autor para medir a profundidade de um tópico, não etapa de aprov
 - [ ] Fontes com data; `python3 tools/check_course.py` sem erro.
 - [ ] Desktop, 390 px, teclado e impressão verificados.
 - [ ] Estado atualizado em [`STATUS.md`](../STATUS.md); `PROGRESSO.md` intocado.
+
+## 10. Rubrica de revisão de tópico reescrito
+
+Nota de 0 a 2 por critério. Aprovado com 13 ou mais de 16 e nenhum critério zerado.
+
+| Critério | 0 | 2 |
+| --- | --- | --- |
+| Abertura | começa por definição | começa por problema concreto |
+| Termos | aparecem sem explicação | explicados antes, com analogia |
+| Ritmo | parágrafos densos, releitura | uma ideia por parágrafo |
+| Evolução | só a solução final | ingênua, falha, certa |
+| Figura | ausente ou ilegível | simples e conferida |
+| Teoria | lista de termos | mecanismo, fórmula, limites |
+| Fechamento | termina sem síntese | resumo, glossário, perguntas |
+| Fonte | sem fonte ou sem data | oficial, com data de verificação |

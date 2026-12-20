@@ -63,7 +63,7 @@ def headings(path: Path) -> list[dict[str, str]]:
 
 
 def block_number(title: str) -> int | None:
-    match = re.match(r"^(?:Bloco|B)\s*0?(\d+)\b", title, flags=re.IGNORECASE)
+    match = re.match(r"^(?:Aula|Bloco|B)\s*0?(\d+)\b", title, flags=re.IGNORECASE)
     return int(match.group(1)) if match else None
 
 
@@ -127,7 +127,7 @@ def build_manifest(allow_missing: bool = False) -> dict[str, Any]:
 
         ordered = [blocks_by_number[number] for number in sorted(blocks_by_number)]
         if not ordered and not allow_missing:
-            raise ValueError(f"{code}: no 'Bloco N' headings found in {content_files[0]}")
+            raise ValueError(f"{code}: no 'Aula N' (or legacy 'Bloco N') headings found in {content_files[0]}")
         main_headings = parsed_by_file[0][1] if parsed_by_file else []
         unit["blocks"] = ordered
         unit["optional"] = {

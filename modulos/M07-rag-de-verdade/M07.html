@@ -29,19 +29,19 @@
 <div class="toc">
 <strong>Roteiro</strong>
 <ol>
-<li><a href="#b01"><strong>Bloco 1</strong> — Embeddings por dentro: o que o vetor sabe e o que ele não sabe</a></li>
-<li><a href="#b02"><strong>Bloco 2</strong> — Chunking é 60% do resultado</a></li>
-<li><a href="#b03"><strong>Bloco 3</strong> — pgvector: tipos, operadores, HNSW × IVFFlat e tuning</a></li>
-<li><a href="#b04"><strong>Bloco 4</strong> — Busca híbrida: léxico + vetorial + fusão de ranking</a></li>
-<li><a href="#b05"><strong>Bloco 5</strong> — Reranking e transformação de query</a></li>
-<li><a href="#b06"><strong>Bloco 6</strong> — ACL antes da relevância, e abstenção</a></li>
-<li><a href="#b07"><strong>Bloco 7</strong> — O pipeline de 18 etapas e a avaliação de RAG</a></li>
-<li><a href="#b08"><strong>Bloco 8</strong> — Pipeline completo sobre o corpus</a></li>
+<li><a href="#b01"><strong>Aula 1</strong> — Embeddings por dentro: o que o vetor sabe e o que ele não sabe</a></li>
+<li><a href="#b02"><strong>Aula 2</strong> — Chunking é 60% do resultado</a></li>
+<li><a href="#b03"><strong>Aula 3</strong> — pgvector: tipos, operadores, HNSW × IVFFlat e tuning</a></li>
+<li><a href="#b04"><strong>Aula 4</strong> — Busca híbrida: léxico + vetorial + fusão de ranking</a></li>
+<li><a href="#b05"><strong>Aula 5</strong> — Reranking e transformação de query</a></li>
+<li><a href="#b06"><strong>Aula 6</strong> — ACL antes da relevância, e abstenção</a></li>
+<li><a href="#b07"><strong>Aula 7</strong> — O pipeline de 18 etapas e a avaliação de RAG</a></li>
+<li><a href="#b08"><strong>Aula 8</strong> — Pipeline completo sobre o corpus</a></li>
 <li><a href="#lab-guiado"><strong>Laboratório guiado M07</strong> — prática executável reunida, retomável por etapa</a></li>
 </ol>
 </div>
 <!-- ============================================ BLOCO 1 -->
-<h2 id="b01">Bloco 1 · Embeddings por dentro: o que o vetor sabe e o que não sabe</h2>
+<h2 id="b01">Aula 1 · Embeddings por dentro: o que o vetor sabe e o que não sabe</h2>
 <h3>Por que isso importa</h3>
 <p>Embedding é a peça que quase todo mundo trata como caixa preta — "transforma texto em vetor e a busca funciona". As falhas mais comuns de RAG em produção vêm exatamente das propriedades que essa simplificação esconde: o sistema não entende negação, é ruim com números e datas, confunde "parecido" com "relevante", e quebra silenciosamente no dia em que você troca o modelo. Saber <em>o que o vetor sabe</em> é o que permite prever onde o RAG vai errar — e projetar o híbrido do bloco 4 para cobrir a lacuna.</p>
 
@@ -119,7 +119,7 @@
 <div class="explain">Vetores de modelos (ou versões, ou dimensões) diferentes não são comparáveis; misturar gera ruído com aparência de busca. Por isso grava-se <code>embedding_model</code> em cada linha e a migração é blue-green. Truncar/preencher vetores antigos produz coordenadas sem significado.</div></div>
 
 <!-- ============================================ BLOCO 2 -->
-<h2 id="b02">Bloco 2 · Chunking é 60% do resultado</h2>
+<h2 id="b02">Aula 2 · Chunking é 60% do resultado</h2>
 <h3>Por que isso importa</h3>
 <p>Chunking é a etapa mais subestimada e a que mais determina o teto de qualidade do sistema: <strong>nenhum reranker salva um chunk que foi cortado no meio de uma ideia, e nenhum modelo responde bem a partir de um chunk que não contém a resposta</strong>. É também a etapa mais barata de melhorar — é código determinístico, sem custo de token. A regra: gaste no chunking o esforço que você seria tentado a gastar em prompt.</p>
 
@@ -256,7 +256,7 @@ com o objetivo de melhorar a recuperação em busca. Responda só com o contexto
 <div class="explain">A saída é <strong>desacoplar a unidade de busca da unidade de resposta</strong>. Não existe tamanho mágico; documento inteiro tem vetor médio que não se aproxima de nenhuma pergunta; subir o k só traz mais ruído.</div></div>
 
 <!-- ============================================ BLOCO 3 -->
-<h2 id="b03">Bloco 3 · pgvector: tipos, operadores, HNSW × IVFFlat e tuning</h2>
+<h2 id="b03">Aula 3 · pgvector: tipos, operadores, HNSW × IVFFlat e tuning</h2>
 <h3>Por que isso importa</h3>
 <p>Você já decidiu isso no ADR-0001 (M04 bloco 3): Postgres único, com pgvector e AGE, em vez de banco vetorial dedicado + banco de grafo. Este bloco é onde a decisão se paga ou se prova errada — e onde você aprende a operar o índice em vez de torcer. A tese: <strong>para o volume de um micro-SaaS, pgvector entrega recall e latência suficientes, e a economia de operar UM banco (transação única, backup único, RLS único, um container no cliente) supera o ganho marginal de um vetorial dedicado</strong>. Passando de certa escala, a conta muda — e você vai saber medir quando.</p>
 
@@ -427,7 +427,7 @@ function calc() {
 <div class="explain">ef_search é o número de candidatos que o índice considera; ele não consegue devolver 50 vizinhos de uma lista de 40. É o botão de recall em tempo de execução: ajustável por sessão, sem reconstruir o índice.</div></div>
 
 <!-- ============================================ BLOCO 4 -->
-<h2 id="b04">Bloco 4 · Busca híbrida: léxico + vetorial + fusão de ranking</h2>
+<h2 id="b04">Aula 4 · Busca híbrida: léxico + vetorial + fusão de ranking</h2>
 <h3>Por que isso importa</h3>
 <p>No bloco 1 você provou que o embedding perde o identificador exato: <code>CalcularJurosCompostosV2</code> some no meio de "cálculo de juros". A busca léxica acha isso trivialmente — e, em compensação, não acha nada quando a pergunta usa palavras diferentes do documento. <strong>As duas falham em lugares opostos</strong>, e é por isso que combiná-las quase sempre bate cada uma isolada. Em corpus de código isso não é "quase sempre": é praticamente sempre, porque metade das perguntas de um dev contém um identificador literal.</p>
 
@@ -605,7 +605,7 @@ LIMIT 20;                              -- entra no reranker (bloco 5)</code></pr
 <div class="explain">É o comportamento desejado: consenso entre métodos independentes é sinal mais forte do que ser o melhor em um só. Note que a última opção está errada por construção: RRF não olha scores.</div></div>
 
 <!-- ============================================ BLOCO 5 -->
-<h2 id="b05">Bloco 5 · Reranking e transformação de query</h2>
+<h2 id="b05">Aula 5 · Reranking e transformação de query</h2>
 <h3>Por que isso importa</h3>
 <p>Reranking é <strong>o maior ganho por linha de código de todo o pipeline</strong>. A razão é arquitetural, não mágica: até aqui, pergunta e documento foram transformados em vetores <em>separadamente</em>, e a comparação é geométrica. O reranker faz o contrário — coloca a pergunta e o documento <em>juntos</em> na mesma passagem de um modelo, que pode então avaliar a relação entre eles. É a diferença entre comparar dois resumos e ler os dois textos lado a lado.</p>
 
@@ -751,7 +751,7 @@ def rerankear(
 <div class="explain">Sintoma clássico: rerank "não faz nada" em chunks longos. Soluções: reranker de janela maior ou pontuar um resumo/cabeça do chunk. E "score não é probabilidade": o limiar se calibra no corpus, nunca se copia de um blog.</div></div>
 
 <!-- ============================================ BLOCO 6 -->
-<h2 id="b06">Bloco 6 · ACL antes da relevância, e abstenção</h2>
+<h2 id="b06">Aula 6 · ACL antes da relevância, e abstenção</h2>
 <h3>Por que isso importa</h3>
 <p>Este é o bloco que transforma um protótipo em sistema corporativo — e o que mais reprova produtos de IA em avaliação de segurança. A frase para gravar: <strong>RAG mal feito é um mecanismo sofisticado de vazamento de dados</strong>. Diferente de um <code>SELECT</code> indevido, que deixa rastro e é detectável, aqui o vazamento sai <em>reescrito em linguagem natural</em>, dentro de uma resposta plausível, sem log de acesso ao registro original. O cliente A pergunta sobre autenticação e recebe, parafraseado, o código do cliente B — e ninguém percebe.</p>
 
@@ -891,7 +891,7 @@ Toda afirmação deve citar arquivo e linhas dos trechos.
 <div class="explain">Os dois erros de calibração são opostos: limiar baixo gera resposta confiante e errada; limiar alto gera "não sei" onde ele saberia. Não há número universal: calibre no seu dataset medindo as duas taxas, e monitore a taxa de abstenção em produção (queda brusca = parou de dizer "não sei").</div></div>
 
 <!-- ============================================ BLOCO 7 -->
-<h2 id="b07">Bloco 7 · O pipeline de 18 etapas e a avaliação de RAG</h2>
+<h2 id="b07">Aula 7 · O pipeline de 18 etapas e a avaliação de RAG</h2>
 <h3>Por que isso importa</h3>
 <p>Você construiu as peças. Este bloco monta o mapa completo — para você <em>ver</em> quanto do RAG de produção fica invisível num tutorial — e resolve o problema de medição que é específico deste padrão: <strong>quando a resposta sai errada, a culpa é da recuperação ou da geração?</strong> Sem separar as duas, você fica ajustando prompt para consertar um problema de chunking, o que não converge nunca.</p>
 
@@ -1019,7 +1019,7 @@ def citacao_valida(citacao: dict[str, object], raiz: Path) -> tuple[bool, str]:
 <div class="explain">Código tem verdade verificável (a linha 412 existe ou não existe). Faithfulness e relevância de texto livre exigem juiz. Graders determinísticos são mais baratos, rápidos e confiáveis, e rodam em todo PR.</div></div>
 
 <!-- ============================================ BLOCO 8 -->
-<h2 id="b08">Bloco 8 · Mini-projeto: RAG sobre o sistema legado</h2>
+<h2 id="b08">Aula 8 · Mini-projeto: RAG sobre o sistema legado</h2>
 <h3>O que você vai construir</h3>
 <p>O pipeline completo, rodando sobre o corpus Python do laboratório: código com identificadores, ruído, arquivo gerado e segredo de exemplo. Código é o corpus mais difícil e o mais valioso (verdade verificável, perguntas objetivas) — e aqui ele vem com origem declarada, sem exigir outra linguagem.</p>
 

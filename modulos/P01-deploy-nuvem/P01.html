@@ -29,39 +29,39 @@
 <h2>Diagnóstico rápido</h2>
 <p>Responda de cabeça, sem consultar. Se acertar todas com segurança (mecanismo, não só o nome do serviço), leia apenas o "Em resumo" de cada bloco, faça o <a href="#checkpoint-p01">Checkpoint P01</a> e siga para o LT04. Qualquer resposta hesitante marca o bloco que vale ler inteiro.</p>
 <ol>
-<li><strong>(Bloco 1)</strong> Seu serviço recebe rajadas de 0 a 50 req/s, cada resposta faz streaming por 20 a 90 segundos e o gargalo é esperar o provedor de modelo. Por que Container Apps costuma encaixar melhor que Functions ou AKS, e qual métrica deve comandar o escalonamento?
+<li><strong>(Aula 1)</strong> Seu serviço recebe rajadas de 0 a 50 req/s, cada resposta faz streaming por 20 a 90 segundos e o gargalo é esperar o provedor de modelo. Por que Container Apps costuma encaixar melhor que Functions ou AKS, e qual métrica deve comandar o escalonamento?
 <details><summary>Resposta</summary><p>O trabalho é de E/S: cada réplica atende muitas requisições simultâneas esperando o provedor, então o sinal de carga é <strong>concorrência de requisições</strong> por réplica, não CPU (que fica baixa). Container Apps entrega isso (regra HTTP com <code>concurrentRequests</code>, escala a partir de zero, ingresso e revisões prontos) sem cluster para operar. Functions é um modelo por gatilho e invocação, com limites de duração por execução, pior para um servidor ASGI com streams longos. AKS resolve, mas você passa a operar o plano de dados do Kubernetes (versões, nós, ingress) sem precisar de nada que ele ofereça a mais.</p></details></li>
-<li><strong>(Bloco 2)</strong> O Dockerfile termina em <code>FROM python:latest</code> sem <code>USER</code>, e o pipeline publica a imagem como <code>app:latest</code>. Liste três problemas e diga se o <code>HEALTHCHECK</code> do Dockerfile ajuda no Container Apps.
+<li><strong>(Aula 2)</strong> O Dockerfile termina em <code>FROM python:latest</code> sem <code>USER</code>, e o pipeline publica a imagem como <code>app:latest</code>. Liste três problemas e diga se o <code>HEALTHCHECK</code> do Dockerfile ajuda no Container Apps.
 <details><summary>Resposta</summary><p>(1) <code>:latest</code> na base e na publicação são tags mutáveis: o mesmo commit gera imagens diferentes e "voltar para a versão anterior" não tem referente. (2) Sem <code>USER</code>, o processo roda como root: uma falha na aplicação vira controle do container. (3) Build não reproduzível: sem lockfile e sem versão fixa, o resultado depende do dia. O <code>HEALTHCHECK</code> do Dockerfile <strong>não é usado</strong> pelo Container Apps; quem decide saúde ali são as <em>probes</em> declaradas na configuração do app.</p></details></li>
-<li><strong>(Bloco 3)</strong> O <code>what-if</code> do Bicep mostra "nenhuma mudança" e o <code>create</code> falha por falta de cota de modelo. O <code>what-if</code> mentiu?
+<li><strong>(Aula 3)</strong> O <code>what-if</code> do Bicep mostra "nenhuma mudança" e o <code>create</code> falha por falta de cota de modelo. O <code>what-if</code> mentiu?
 <details><summary>Resposta</summary><p>Não: <code>what-if</code> compara o template com o estado atual dos recursos usando o plano do Resource Manager; ele <strong>não prevê</strong> o que só o provedor do recurso decide na hora (cota, política de região, nome indisponível, propagação de permissão). É um diff, não uma garantia de sucesso. Também gera ruído (propriedades que a API normaliza) e precisa ser lido, não só aprovado.</p></details></li>
-<li><strong>(Bloco 4)</strong> A identidade do app tem <code>Contributor</code> no recurso do modelo, o endpoint está certo, e a chamada devolve 401/403. Dê duas causas.
+<li><strong>(Aula 4)</strong> A identidade do app tem <code>Contributor</code> no recurso do modelo, o endpoint está certo, e a chamada devolve 401/403. Dê duas causas.
 <details><summary>Resposta</summary><p><code>Contributor</code> e <code>Owner</code> são papéis do plano de controle: gerenciam o recurso, mas não incluem as ações de dados de inferência. Falta o papel de dados (<em>Cognitive Services OpenAI User</em>) no escopo do recurso. Outras causas: o token pede o escopo errado, a identidade <em>user-assigned</em> não foi selecionada (<code>AZURE_CLIENT_ID</code> ausente), o recurso não tem subdomínio personalizado (Entra ID não funciona no endpoint regional) ou a atribuição ainda propaga (pode levar alguns minutos).</p></details></li>
-<li><strong>(Bloco 4)</strong> Você rotaciona um segredo no Key Vault e o app continua usando o valor antigo. Por quê, e o que muda entre referência com e sem versão?
+<li><strong>(Aula 4)</strong> Você rotaciona um segredo no Key Vault e o app continua usando o valor antigo. Por quê, e o que muda entre referência com e sem versão?
 <details><summary>Resposta</summary><p>O Container Apps resolve a referência ao Key Vault e entrega o valor ao contêiner como variável de ambiente: ele é lido na partida da réplica. Sem versão na URL, a plataforma passa a enxergar a nova versão depois de um intervalo (da ordem de 30 minutos) e reinicia as revisões afetadas; com versão fixa, nada muda até você editar a URL. O processo em execução nunca "relê" a variável por conta própria.</p></details></li>
-<li><strong>(Bloco 5)</strong> A latência p95 subiu e o custo do dia dobrou. Qual a primeira separação a fazer antes de mexer em réplicas?
+<li><strong>(Aula 5)</strong> A latência p95 subiu e o custo do dia dobrou. Qual a primeira separação a fazer antes de mexer em réplicas?
 <details><summary>Resposta</summary><p>Separar <strong>tempo até o primeiro token</strong> do tempo total, e <strong>tokens por chamada</strong> do número de chamadas. Se os tokens de entrada por chamada dobraram (prompt maior, contexto sem corte), nenhuma réplica nova resolve e mais réplicas só aumentam retentativas contra um provedor que já está limitando. Computação costuma ser a menor parte da conta de um serviço com LLM.</p></details></li>
-<li><strong>(Bloco 6)</strong> O <code>azure/login</code> falha com "No matching federated identity record found for presented assertion". O que isso diz sobre o token?
+<li><strong>(Aula 6)</strong> O <code>azure/login</code> falha com "No matching federated identity record found for presented assertion". O que isso diz sobre o token?
 <details><summary>Resposta</summary><p>O token OIDC do GitHub foi emitido, mas o campo <code>sub</code> dele (por exemplo <code>repo:org/repo:environment:production</code>) não coincide com nenhuma credencial federada cadastrada na identidade. O erro é de <strong>correspondência de subject</strong> (ambiente versus branch versus pull request, ou nome do repositório), não de permissão nem de segredo expirado, porque não existe segredo.</p></details></li>
-<li><strong>(Bloco 6)</strong> A revisão nova está no ar com 100% do tráfego e quebra. Qual o caminho mais rápido de volta, e o que ele <em>não</em> desfaz?
+<li><strong>(Aula 6)</strong> A revisão nova está no ar com 100% do tráfego e quebra. Qual o caminho mais rápido de volta, e o que ele <em>não</em> desfaz?
 <details><summary>Resposta</summary><p>Em modo de revisão múltipla, reapontar o tráfego para a revisão anterior (que continua ativa): segundos, sem build nem deploy. Não desfaz o que a revisão nova já fez fora dela: migrações de banco, mensagens consumidas, mudanças de configuração de escopo de aplicação (segredos, ingresso) ou de recursos como a implantação do modelo.</p></details></li>
 </ol>
 
 <div class="toc">
 <strong>Roteiro</strong>
 <ol>
-<li><a href="#b01"><strong>Bloco 1</strong> — Onde rodar: IaaS, PaaS, contêineres, serverless e Kubernetes; por que Container Apps</a></li>
-<li><a href="#b02"><strong>Bloco 2</strong> — Empacotar: Dockerfile multi-stage com uv, usuário sem privilégio, probes, ACR e tags imutáveis</a></li>
-<li><a href="#b03"><strong>Bloco 3</strong> — Infraestrutura como código com Bicep: ambiente, app, logs, Key Vault, identidade e <code>what-if</code></a></li>
-<li><a href="#b04"><strong>Bloco 4</strong> — Identidade e segredos: managed identity, RBAC mínimo, Key Vault e acesso ao modelo sem chave</a></li>
-<li><a href="#b05"><strong>Bloco 5</strong> — Observabilidade e custo: OpenTelemetry, Application Insights, tokens, alertas, orçamento e escala</a></li>
-<li><a href="#b06"><strong>Bloco 6</strong> — Pipeline: GitHub Actions com OIDC, revisões, divisão de tráfego e rollback</a></li>
+<li><a href="#b01"><strong>Aula 1</strong> — Onde rodar: IaaS, PaaS, contêineres, serverless e Kubernetes; por que Container Apps</a></li>
+<li><a href="#b02"><strong>Aula 2</strong> — Empacotar: Dockerfile multi-stage com uv, usuário sem privilégio, probes, ACR e tags imutáveis</a></li>
+<li><a href="#b03"><strong>Aula 3</strong> — Infraestrutura como código com Bicep: ambiente, app, logs, Key Vault, identidade e <code>what-if</code></a></li>
+<li><a href="#b04"><strong>Aula 4</strong> — Identidade e segredos: managed identity, RBAC mínimo, Key Vault e acesso ao modelo sem chave</a></li>
+<li><a href="#b05"><strong>Aula 5</strong> — Observabilidade e custo: OpenTelemetry, Application Insights, tokens, alertas, orçamento e escala</a></li>
+<li><a href="#b06"><strong>Aula 6</strong> — Pipeline: GitHub Actions com OIDC, revisões, divisão de tráfego e rollback</a></li>
 <li><a href="#lab-guiado"><strong>Laboratório guiado P01</strong> — serviço, Dockerfile, Bicep, workflow e o <code>deploycheck</code> (sem conta Azure; parte opcional paga)</a></li>
 </ol>
 </div>
 
 <!-- ============================================ BLOCO 1 -->
-<h2 id="b01">Bloco 1 · Onde rodar: do IaaS ao Kubernetes, e por que Container Apps</h2>
+<h2 id="b01">Aula 1 · Onde rodar: do IaaS ao Kubernetes, e por que Container Apps</h2>
 
 <h3>Por que isso importa</h3>
 <p>A escolha de plataforma é a decisão mais cara de desfazer em um deploy: ela define o formato do artefato, o modelo de escala, a conta no fim do mês e quem acorda às três da manhã. Times costumam escolher pela familiaridade ("já temos AKS") ou pela promessa ("serverless não custa nada parado"). Ambas as razões são verdadeiras e incompletas. O que decide é a <em>forma da carga</em>, e a carga de um serviço com LLM tem uma forma bem particular.</p>
@@ -167,7 +167,7 @@
 <ol><li data-opt="a">O tráfego é baixo e só em horário comercial</li><li data-opt="b">O time precisa de CRDs/operadores, GPU dedicada ou malha de serviço e tem quem opere o cluster</li><li data-opt="c">Escalar a zero réplicas fora do expediente</li><li data-opt="d">Evitar escrever YAML ou Bicep</li></ol>
 <div class="explain">B. AKS compensa quando você precisa do ecossistema Kubernetes completo e aceita o custo de operar o cluster. A e C são argumentos a favor de Container Apps (escala a zero, menos operação); D é falso, pois Kubernetes exige ainda mais manifestos.</div></div>
 
-<h2 id="b02">Bloco 2 · Empacotar: Dockerfile multi-stage com uv, usuário sem privilégio e tags imutáveis</h2>
+<h2 id="b02">Aula 2 · Empacotar: Dockerfile multi-stage com uv, usuário sem privilégio e tags imutáveis</h2>
 
 <h3>Por que isso importa</h3>
 <p>A imagem é o contrato entre o seu time e a plataforma: o que foi testado é o que roda, byte a byte, ou não existe garantia nenhuma. Quase todo incidente de "funciona na minha máquina" em contêiner vem de uma de quatro fontes: dependências resolvidas em momentos diferentes, base que mudou por baixo, processo rodando como root e tag que aponta para outra coisa hoje. O Dockerfile do lab fecha as quatro. O <a href="../M03-fastapi-postgres-docker-ci/M03.html#b05">M03</a> cobriu imagens e Compose localmente; aqui o foco é o que muda quando a imagem vai para um registro e para uma plataforma que a executa sem você olhar.</p>
@@ -281,7 +281,7 @@ docker stop svc                                     # deve encerrar em segundos:
 <ol><li data-opt="a">A imagem é grande demais</li><li data-opt="b">O processo é filho de /bin/sh e não recebe o SIGTERM, então a plataforma o mata à força após o prazo</li><li data-opt="c">O uv.lock está desatualizado</li><li data-opt="d">A porta exposta está errada</li></ol>
 <div class="explain">B. Na forma shell, o PID 1 é o shell, que não repassa sinais ao app. O app não faz o desligamento gracioso e é morto com SIGKILL. A forma exec (CMD ["uvicorn", ...]) coloca o app como PID 1, recebendo o SIGTERM.</div></div>
 
-<h2 id="b03">Bloco 3 · Infraestrutura como código com Bicep: ambiente, app, logs, Key Vault, identidade e <code>what-if</code></h2>
+<h2 id="b03">Aula 3 · Infraestrutura como código com Bicep: ambiente, app, logs, Key Vault, identidade e <code>what-if</code></h2>
 
 <h3>Por que isso importa</h3>
 <p>Infraestrutura criada no portal não tem histórico, revisão nem repetição. Quando o ambiente de produção diverge do de homologação, ninguém sabe qual clique causou a diferença. IaC troca cliques por um arquivo em Git: a mudança vira pull request, o estado desejado é legível, e o ambiente pode ser recriado do zero (o que é a única prova de que você sabe recriá-lo). O <a href="../LT03-novo/LT03.html#b04">LT03</a> trata IaC, estado, drift e ciclo de vida em geral; aqui vai o essencial aplicado ao Azure, com um arquivo real que o laboratório compila.</p>
@@ -468,7 +468,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (!empty(image)) {
 <ol><li data-opt="a">Tornar o app condicional a um parâmetro de imagem: cria-se a infraestrutura, publica-se a imagem e então se implanta o app</li><li data-opt="b">Usar :latest para que qualquer imagem sirva</li><li data-opt="c">Criar o ACR manualmente fora do template</li><li data-opt="d">Desligar a validação do Bicep</li></ol>
 <div class="explain">A. É o problema do ovo e da galinha do registro: a infraestrutura vem primeiro, depois a imagem, depois o app, tudo pelo mesmo template com um parâmetro. C quebra a reprodutibilidade e D não resolve a dependência.</div></div>
 
-<h2 id="b04">Bloco 4 · Identidade e segredos: managed identity, RBAC mínimo, Key Vault e acesso ao modelo sem chave</h2>
+<h2 id="b04">Aula 4 · Identidade e segredos: managed identity, RBAC mínimo, Key Vault e acesso ao modelo sem chave</h2>
 
 <h3>Por que isso importa</h3>
 <p>Uma chave de API em variável de ambiente resolve o problema de autenticar e cria quatro novos: ela vaza (log, <code>docker history</code>, captura de tela, repositório), não expira, não diz <em>quem</em> a usou e dá o mesmo poder a quem a copiar. O padrão de nuvem para isso é trocar "algo que você sabe" por "algo que você é": a plataforma atesta a identidade do seu workload, e o recurso de destino decide por papel o que essa identidade pode fazer. O resultado é um serviço sem segredo para o modelo, para o registro e para o cofre. É o que o <a href="../M12-producao-seguranca-sre-billing/M12.html#b3">M12</a> chama de identidade como fronteira; aqui está a prática no Azure.</p>
@@ -604,7 +604,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = if (!empty(image)) {
 <ol><li data-opt="a">O Key Vault não suporta rotação</li><li data-opt="b">O valor é lido na partida do contêiner; é preciso reiniciar ou criar nova revisão para ele pegar o valor novo</li><li data-opt="c">O RBAC bloqueia a leitura da nova versão</li><li data-opt="d">O segredo foi gravado em saída do Bicep</li></ol>
 <div class="explain">B. Referências a segredos entregam o valor quando a réplica inicia. Planeje a rotação com reinício controlado (nova revisão). Segredo em saída do Bicep (D) seria outro erro: vazaria nos registros de deploy.</div></div>
 
-<h2 id="b05">Bloco 5 · Observabilidade e custo: OpenTelemetry, Application Insights, tokens, alertas, orçamento e escala</h2>
+<h2 id="b05">Aula 5 · Observabilidade e custo: OpenTelemetry, Application Insights, tokens, alertas, orçamento e escala</h2>
 
 <h3>Por que isso importa</h3>
 <p>Em produção você não depurará com um depurador; depurará com o que o serviço emitiu antes de falhar. E em um serviço com LLM há duas contas correndo ao mesmo tempo: a de latência e erro (a que o SRE vê) e a de tokens (a que o financeiro vê). Uma mudança de prompt que dobra os tokens de entrada não derruba nada, não dispara nenhum alerta clássico e dobra a fatura. O <a href="../M06-evals-observabilidade/M06.html">M06</a> trata a observabilidade de qualidade (evals, traces de agentes); este bloco trata o que o <em>deploy</em> precisa entregar: sinais operacionais e de custo, ligados ao Azure.</p>
@@ -744,7 +744,7 @@ run();
 <ol><li data-opt="a">Sim, mais réplicas dividem a cota</li><li data-opt="b">Sim, mas só com mais memória</li><li data-opt="c">Não: a cota é do recurso do modelo; mais réplicas aumentam a pressão sobre ela</li><li data-opt="d">Depende apenas do ingresso</li></ol>
 <div class="explain">C. Réplicas escalam o seu código, não a cota de tokens do provedor. Os freios reais são maxReplicas, limitação no cliente (backoff, fila) e cota/capacidade do deployment do modelo. O orçamento do Azure só avisa, não bloqueia.</div></div>
 
-<h2 id="b06">Bloco 6 · Pipeline: GitHub Actions com OIDC, revisões, divisão de tráfego e rollback</h2>
+<h2 id="b06">Aula 6 · Pipeline: GitHub Actions com OIDC, revisões, divisão de tráfego e rollback</h2>
 
 <h3>Por que isso importa</h3>
 <p>O pipeline de deploy é a credencial mais poderosa da sua organização: quem controla o job controla a produção. Historicamente ele guardava um <em>service principal</em> com segredo de longa vida num cofre do CI, com permissões largas e sem data para expirar. Ele é o alvo preferido de ataques à cadeia de suprimentos. A resposta moderna tem duas partes: trocar o segredo por federação (OIDC) e transformar "colocar no ar" numa sequência de passos reversíveis. O gate de release, versionamento e pós-mortem é tema do <a href="../LT04-novo/LT04.html">LT04</a>; aqui está o pipeline que o LT04 vai governar.
