@@ -35,9 +35,9 @@ O modo **interativo é o padrão**: quando existe, `modulos/<pasta>/<CÓDIGO>-in
 
 ## Estilo de escrita das aulas (reescrita em andamento)
 
-Cada aula (`h2 id="bNN"`) se divide em tópicos (`h3`). Regras e ordem completas em [`docs/PROMPT-REESCRITA.md`](docs/PROMPT-REESCRITA.md); modelo vivo: `PE01.html`, etapa C2 e semana 2.
+Cada aula (`h2 id="bNN"`) se divide em tópicos (`h3`) e abre com a caixa "Tutor de IA para esta aula" (prompt de tutor copiável). Regras e ordem completas em [`docs/PROMPT-REESCRITA.md`](docs/PROMPT-REESCRITA.md); modelo vivo: `PE01.html`, etapa C2 e semana 2.
 
-1. Abrir com uma história e o problema real; mostrar o que quebra sem a tecnologia.
+1. Abrir com uma história e o problema real; mostrar o que quebra sem a tecnologia. Variar o tipo de abertura (PR, diálogo, log, entrevista, analogia, comparação); não começar por "dia e hora"; incidente em produção em no máximo 1 de cada 3 tópicos.
 2. Uma ideia por parágrafo. Todo termo novo é explicado antes de ser usado, com analogia do cotidiano.
 3. Um diagrama SVG simples (`s-box`, `s-soft`, `s-line`, `s-accent`) em `figure` com `figcaption`.
 4. Evoluir em tentativas: ingênua, o que quebra, próxima, até a certa.
