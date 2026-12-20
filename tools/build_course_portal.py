@@ -142,6 +142,13 @@ def build_manifest(allow_missing: bool = False) -> dict[str, Any]:
             unit["fileInterativo"] = interactive.as_posix()
         units.append(unit)
 
+    counters: dict[str, int] = {}
+    for unit in units:
+        match = re.match(r"Fase (\d+)", unit["phase"])
+        key = match.group(1) if match else "T"
+        counters[key] = counters.get(key, 0) + 1
+        unit["numero"] = f"{key}.{counters[key]}"
+
     position = {unit["code"]: index for index, unit in enumerate(units)}
     for index, unit in enumerate(units):
         for prerequisite in unit["prerequisites"]:
