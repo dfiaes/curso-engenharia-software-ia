@@ -1,0 +1,314 @@
+<h2 id="b04">Aula 4 · Manutenção automatizada: doc drift, linter e o agente que cobra no PR</h2>
+
+<h3>Por que isso importa</h3>
+<p>Gerar documentação nunca foi o problema — com IA, gerar ficou trivial. O problema é o <strong>segundo mês</strong>: o código andou, a doc não, e agora ela mente com a autoridade de um documento oficial. Isso tem nome, <strong>doc drift</strong>, e é o mecanismo pelo qual toda iniciativa de documentação morre. A solução é a mesma do M01 aula 2, transposta: <em>se a regra é inegociável, ela vira mecanismo com exit code</em>. Você não vai pedir educadamente para o time (ou para o agente) atualizar a doc; você vai fazer o CI reprovar.</p>
+
+<div class="box net">
+<span class="lbl">Mecânico primeiro, semântico depois</span>
+<p>A combinação desta aula tem uma ordem: <strong>o linter determinístico cobra o que é verificável mecanicamente; o agente cobra o que exige semântica</strong> — e nunca o contrário, porque modelo de linguagem para contar seções é caro, lento e não-determinístico. A versão fraca que precede isso em muitos times é o aviso de compilador que só cobra <em>existência</em> de comentário ("todo membro público precisa de doc"): funciona por ser mecânico e falha porque todo mundo escreve prosa vazia para calar o aviso. O que muda agora é existir ferramenta capaz de julgar veracidade — o agente lendo diff e doc lado a lado.</p>
+</div>
+
+<h3>As quatro classes de doc drift (e quem cobra cada uma)</h3>
+<table>
+<thead><tr><th>Classe</th><th>Exemplo</th><th>Quem detecta</th></tr></thead>
+<tbody>
+<tr><td><strong>Referência quebrada</strong></td><td>doc cita <code>services/parser.py</code> que foi renomeado</td><td>linter (determinístico, barato)</td></tr>
+<tr><td><strong>Estrutura violada</strong></td><td>ADR sem seção "Decisão"; diagrama Mermaid com sintaxe inválida</td><td>linter</td></tr>
+<tr><td><strong>Obsolescência por idade</strong></td><td>doc do módulo X não muda há 6 meses, mas o código de X mudou 40 vezes</td><td>linter (heurística via git)</td></tr>
+<tr><td><strong>Contradição semântica</strong></td><td>doc diz "o worker processa em lote de 100"; o código agora usa 500</td><td><strong>agente</strong> (só ele lê os dois e compara)</td></tr>
+</tbody>
+</table>
+<p>As três primeiras são 80% dos casos e custam microssegundos. A quarta é a mais perigosa e a única que justifica gastar tokens.</p>
+
+<div class="ix"><span class="ix-title">Jogo: quem cobra este doc drift?</span>
+<p>Para cada situação, escolha quem deve detectar: o linter (mecânico, barato) ou o agente (semântico, caro).</p>
+<div class="ix-row"><strong id="m04-dr-s"></strong></div>
+<div class="ix-row"><button class="ix-btn" id="m04-dr-l" type="button">Linter</button><button class="ix-btn" id="m04-dr-a" type="button">Agente revisor</button><button class="ix-btn primary" id="m04-dr-n" type="button" style="display:none">Próxima</button></div>
+<div class="ix-out" id="m04-dr-out" aria-live="polite"></div></div>
+<script>(function(f){if(window.Course)Course.ready(f);else document.addEventListener("DOMContentLoaded",function(){Course.ready(f)});})(function(C){
+ function $(i){return document.getElementById('m04-dr-'+i);}
+ var Q=[
+  ['O doc cita <code>services/parser.py</code>, que foi renomeado para <code>services/reader.py</code>.','l','Referência quebrada: verificável por existência de arquivo, microssegundos.'],
+  ['O ADR não tem a seção "Decisão".','l','Estrutura violada: basta procurar o cabeçalho.'],
+  ['O doc diz "o worker processa em lote de 100", mas o código agora usa 500.','a','Contradição semântica: só quem lê doc e código juntos percebe.'],
+  ['O doc do módulo X não muda há 6 meses, mas o código de X mudou 40 vezes.','l','Obsolescência por idade: heurística via git, determinística.'],
+  ['O diagrama Mermaid tem erro de sintaxe e não renderiza.','l','Estrutura inválida: o parser acusa com exit code.'],
+  ['O README diz "a API exige token", mas a rota agora é pública.','a','Contradição de comportamento: exige entender o diff.']];
+ var i=0,score=0,done=false;
+ function show(){ $('s').innerHTML=(i+1)+'/'+Q.length+'. '+Q[i][0];$('out').textContent='Placar: '+score+'.';$('n').style.display='none';done=false;}
+ function ans(k){ if(done)return; done=true; var ok=(k===Q[i][1]); if(ok)score++; $('out').textContent=(ok?'Certo. ':'Não. ')+Q[i][2]+'\nPlacar: '+score+'/'+(i+1)+'.'; $('n').style.display=''; $('n').textContent=(i<Q.length-1)?'Próxima':'Recomeçar';}
+ $('l').addEventListener('click',function(){ans('l');});$('a').addEventListener('click',function(){ans('a');});
+ $('n').addEventListener('click',function(){ if(i<Q.length-1){i++;}else{i=0;score=0;} show();});
+ show();
+})</script>
+<h3>O linter de docs</h3>
+<p>Código completo, tipado, sem dependência externa além da stdlib. A cópia executável e testada vive no laboratório (<code>lab/src/design_guard/</code>); abaixo, a mesma lógica como exemplo trabalhado de leitura:</p>
+
+<pre><code># tools/doc_lint.py
+"""Linter determinístico de documentação.
+
+Verifica, sem LLM:
+  1. referências a arquivos do repositório que não existem mais;
+  2. estrutura obrigatória dos ADRs;
+  3. blocos mermaid com cerca fechada e tipo de diagrama conhecido;
+  4. obsolescência: doc parada enquanto o código que ela descreve andou.
+
+Uso:  uv run python tools/doc_lint.py [--raiz .]
+Exit: 0 = limpo | 1 = violações encontradas
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+
+# --- configuração do processo (mudar isto É mudar a política; faça via PR) ---
+
+ADR_SECOES_OBRIGATORIAS: tuple[str, ...] = (
+    "## Contexto",
+    "## Opções consideradas",
+    "## Decisão",
+    "## Consequências",
+)
+ADR_STATUS_VALIDOS: tuple[str, ...] = ("proposta", "aceita", "substituída por")
+
+MERMAID_TIPOS_CONHECIDOS: tuple[str, ...] = (
+    "flowchart", "graph", "sequenceDiagram", "classDiagram", "erDiagram",
+    "stateDiagram-v2", "C4Context", "C4Container", "C4Component",
+    "C4Dynamic", "C4Deployment", "gantt", "journey", "mindmap",
+)
+
+# doc que descreve código: se o código andou N+ commits e a doc zero, alerta
+LIMITE_COMMITS_SEM_DOC = 15
+
+# regex de caminho de arquivo citado em prosa ou crase: src/app/x.py, docs/y.md
+RE_CAMINHO = re.compile(r"[`(\s](((?:src|app|tools|capstone|docs|tests)/[\w./-]+\.\w{1,5}))[`)\s,.]")
+RE_MERMAID = re.compile(r"^```mermaid\s*$(.*?)^```\s*$", re.MULTILINE | re.DOTALL)
+
+
+@dataclass(frozen=True, slots=True)
+class Violacao:
+    arquivo: Path
+    regra: str
+    detalhe: str
+
+    def __str__(self) -> str:
+        return f"{self.arquivo}: [{self.regra}] {self.detalhe}"
+
+
+def _git(*args: str, cwd: Path) -> str:
+    """Roda git e devolve stdout (string vazia se o comando falhar)."""
+    resultado = subprocess.run(
+        ["git", *args], cwd=cwd, capture_output=True, text=True, check=False
+    )
+    return resultado.stdout.strip() if resultado.returncode == 0 else ""
+
+
+def checar_referencias(doc: Path, raiz: Path) -> list[Violacao]:
+    """Regra 1: todo caminho de arquivo citado na doc precisa existir."""
+    texto = doc.read_text(encoding="utf-8")
+    problemas: list[Violacao] = []
+    for match in RE_CAMINHO.finditer(texto):
+        caminho = match.group(1)
+        if not (raiz / caminho).exists():
+            problemas.append(
+                Violacao(doc, "ref-quebrada", f"cita '{caminho}', que não existe")
+            )
+    return problemas
+
+
+def checar_adr(doc: Path) -> list[Violacao]:
+    """Regra 2: ADR precisa das seções obrigatórias e de status válido."""
+    if doc.parent.name != "adr" or doc.name.startswith("0000-"):
+        return []
+    texto = doc.read_text(encoding="utf-8")
+    problemas = [
+        Violacao(doc, "adr-estrutura", f"seção obrigatória ausente: '{secao}'")
+        for secao in ADR_SECOES_OBRIGATORIAS
+        if secao not in texto
+    ]
+    if not any(status in texto.lower() for status in ADR_STATUS_VALIDOS):
+        problemas.append(
+            Violacao(doc, "adr-status", f"status ausente ou inválido (use {ADR_STATUS_VALIDOS})")
+        )
+    # a linha que importa: decisão sem justificativa é anotação
+    if "## Decisão" in texto:
+        corpo = texto.split("## Decisão", 1)[1].split("##", 1)[0]
+        if "porque" not in corpo.lower() and "por que" not in corpo.lower():
+            problemas.append(
+                Violacao(doc, "adr-sem-porque", "seção Decisão não contém um 'porque'")
+            )
+    return problemas
+
+
+def checar_mermaid(doc: Path) -> list[Violacao]:
+    """Regra 3: bloco mermaid precisa declarar um tipo de diagrama conhecido."""
+    texto = doc.read_text(encoding="utf-8")
+    problemas: list[Violacao] = []
+    if texto.count("```mermaid") != len(RE_MERMAID.findall(texto)):
+        problemas.append(Violacao(doc, "mermaid-cerca", "bloco ```mermaid sem fechamento"))
+    for i, bloco in enumerate(RE_MERMAID.findall(texto), start=1):
+        primeira = next((l.strip() for l in bloco.splitlines() if l.strip()), "")
+        if not primeira.startswith(MERMAID_TIPOS_CONHECIDOS):
+            problemas.append(
+                Violacao(doc, "mermaid-tipo", f"bloco {i}: tipo desconhecido em '{primeira[:40]}'")
+            )
+    return problemas
+
+
+def checar_obsolescencia(doc: Path, raiz: Path, codigo: str) -> list[Violacao]:
+    """Regra 4: doc parada enquanto o código que ela descreve andou muito.
+
+    'codigo' é o diretório que a doc documenta (convenção: front matter
+    `documenta: src/app/services` ou o diretório irmão da doc).
+    """
+    ultimo_doc = _git("log", "-1", "--format=%H", "--", str(doc), cwd=raiz)
+    if not ultimo_doc:
+        return []
+    commits_depois = _git(
+        "rev-list", "--count", f"{ultimo_doc}..HEAD", "--", codigo, cwd=raiz
+    )
+    if commits_depois.isdigit() and int(commits_depois) >= LIMITE_COMMITS_SEM_DOC:
+        return [
+            Violacao(
+                doc,
+                "obsoleta",
+                f"'{codigo}' mudou em {commits_depois} commits desde a última "
+                f"atualização desta doc (limite: {LIMITE_COMMITS_SEM_DOC})",
+            )
+        ]
+    return []
+
+
+def _documenta(doc: Path) -> str | None:
+    """Lê o front matter YAML procurando a chave 'documenta:'."""
+    texto = doc.read_text(encoding="utf-8")
+    if not texto.startswith("---"):
+        return None
+    frente = texto.split("---", 2)[1]
+    for linha in frente.splitlines():
+        if linha.strip().startswith("documenta:"):
+            return linha.split(":", 1)[1].strip()
+    return None
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Linter de documentação")
+    parser.add_argument("--raiz", type=Path, default=Path("."))
+    args = parser.parse_args()
+    raiz: Path = args.raiz.resolve()
+
+    docs = sorted(p for p in raiz.rglob("*.md") if ".venv" not in p.parts)
+    violacoes: list[Violacao] = []
+    for doc in docs:
+        violacoes += checar_referencias(doc, raiz)
+        violacoes += checar_adr(doc)
+        violacoes += checar_mermaid(doc)
+        if (alvo := _documenta(doc)) is not None:
+            violacoes += checar_obsolescencia(doc, raiz, alvo)
+
+    print(f"doc_lint: {len(docs)} documentos analisados")
+    for v in violacoes:
+        print(f"  {v}")
+    if violacoes:
+        print(f"DOC LINT FALHOU — {len(violacoes)} violação(ões)")
+        raise SystemExit(1)
+    print("DOC LINT OK")
+
+
+if __name__ == "__main__":
+    main()</code></pre>
+
+<div class="box">
+<span class="lbl">Contexto · Python usado neste código</span>
+<ul>
+<li><code>from __future__ import annotations</code> — adia a avaliação das anotações de tipo para o uso: evita erro com sintaxes novas em import e acelera a carga. Idioma padrão em ferramentas.</li>
+<li><code>subprocess.run([...], capture_output=True, text=True, check=False)</code> — executa um processo externo capturando a saída como texto. <code>check=False</code> significa não levantar exceção quando o exit code é diferente de zero — o chamador trata o resultado.</li>
+<li><code>tuple[str, ...]</code> — tupla imutável de tamanho variável. Para constante de configuração, tupla é melhor que lista: ninguém acrescenta item por engano.</li>
+<li><code>str.startswith(tupla)</code> — aceita várias opções de uma vez, sem laço explícito.</li>
+<li><code>if (alvo := _documenta(doc)) is not None:</code> — o operador <em>walrus</em> <code>:=</code> atribui dentro da condição, economizando uma linha e uma variável temporária.</li>
+<li><code>Path.rglob("*.md")</code> — busca recursiva de arquivos a partir de um diretório.</li>
+</ul>
+</div>
+
+<div class="stepper"><span class="ix-title">Passo a passo: do PR ao merge com a doc verificada</span>
+<div class="frame" data-caption="1. O PR muda código e docs. Nada ainda foi cobrado."><svg viewBox="0 0 760 150" role="img" aria-label="Pipeline de doc no PR: PR com diff de código e docs" xmlns="http://www.w3.org/2000/svg"><title>Pipeline de doc no PR: PR com diff de código e docs</title><defs><marker id="ar8981594802746092099" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><rect class="s-soft" x="10.0" y="40" width="136.8" height="64" rx="8" stroke-width="2.5"/><text x="78.4" y="69" text-anchor="middle" font-size="13" font-weight="700">PR aberto</text><text x="78.4" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">diff + docs</text><line class="s-line" x1="147.8" y1="72" x2="159.8" y2="72" stroke-width="1.5" marker-end="url(#ar8981594802746092099)" style="color:var(--fg)"/><rect class="s-box" x="160.8" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="229.2" y="69" text-anchor="middle" font-size="13" font-weight="700">Linter</text><text x="229.2" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">exit code</text><line class="s-line" x1="298.6" y1="72" x2="310.6" y2="72" stroke-width="1.5" marker-end="url(#ar8981594802746092099)" style="color:var(--fg)"/><rect class="s-box" x="311.6" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="380.0" y="69" text-anchor="middle" font-size="13" font-weight="700">Agente revisor</text><text x="380.0" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">só se linter verde</text><line class="s-line" x1="449.4" y1="72" x2="461.4" y2="72" stroke-width="1.5" marker-end="url(#ar8981594802746092099)" style="color:var(--fg)"/><rect class="s-box" x="462.4" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="530.8" y="69" text-anchor="middle" font-size="13" font-weight="700">Comentário</text><text x="530.8" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">até 5 achados</text><line class="s-line" x1="600.2" y1="72" x2="612.2" y2="72" stroke-width="1.5" marker-end="url(#ar8981594802746092099)" style="color:var(--fg)"/><rect class="s-box" x="613.2" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="681.6" y="69" text-anchor="middle" font-size="13" font-weight="700">Humano</text><text x="681.6" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">decide</text><text x="380" y="136" text-anchor="middle" font-size="12">PR com diff de código e docs</text></svg></div>
+<div class="frame" data-caption="2. O linter roda primeiro: referências quebradas, seções faltando, Mermaid inválido, doc velha. Barato e determinístico; falhou, o PR para."><svg viewBox="0 0 760 150" role="img" aria-label="Pipeline de doc no PR: Mecânico primeiro" xmlns="http://www.w3.org/2000/svg"><title>Pipeline de doc no PR: Mecânico primeiro</title><defs><marker id="ar637222284550966218" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><rect class="s-box" x="10.0" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="78.4" y="69" text-anchor="middle" font-size="13" font-weight="700">PR aberto</text><text x="78.4" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">diff + docs</text><line class="s-line" x1="147.8" y1="72" x2="159.8" y2="72" stroke-width="1.5" marker-end="url(#ar637222284550966218)" style="color:var(--fg)"/><rect class="s-soft" x="160.8" y="40" width="136.8" height="64" rx="8" stroke-width="2.5"/><text x="229.2" y="69" text-anchor="middle" font-size="13" font-weight="700">Linter</text><text x="229.2" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">exit code</text><line class="s-line" x1="298.6" y1="72" x2="310.6" y2="72" stroke-width="1.5" marker-end="url(#ar637222284550966218)" style="color:var(--fg)"/><rect class="s-box" x="311.6" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="380.0" y="69" text-anchor="middle" font-size="13" font-weight="700">Agente revisor</text><text x="380.0" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">só se linter verde</text><line class="s-line" x1="449.4" y1="72" x2="461.4" y2="72" stroke-width="1.5" marker-end="url(#ar637222284550966218)" style="color:var(--fg)"/><rect class="s-box" x="462.4" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="530.8" y="69" text-anchor="middle" font-size="13" font-weight="700">Comentário</text><text x="530.8" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">até 5 achados</text><line class="s-line" x1="600.2" y1="72" x2="612.2" y2="72" stroke-width="1.5" marker-end="url(#ar637222284550966218)" style="color:var(--fg)"/><rect class="s-box" x="613.2" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="681.6" y="69" text-anchor="middle" font-size="13" font-weight="700">Humano</text><text x="681.6" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">decide</text><text x="380" y="136" text-anchor="middle" font-size="12">Mecânico primeiro</text></svg></div>
+<div class="frame" data-caption="3. Só com o linter verde entra o agente: lê diff e doc juntos e procura contradições factuais, como lote de 100 que virou 500."><svg viewBox="0 0 760 150" role="img" aria-label="Pipeline de doc no PR: Semântico depois" xmlns="http://www.w3.org/2000/svg"><title>Pipeline de doc no PR: Semântico depois</title><defs><marker id="ar5895496331867302851" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><rect class="s-box" x="10.0" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="78.4" y="69" text-anchor="middle" font-size="13" font-weight="700">PR aberto</text><text x="78.4" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">diff + docs</text><line class="s-line" x1="147.8" y1="72" x2="159.8" y2="72" stroke-width="1.5" marker-end="url(#ar5895496331867302851)" style="color:var(--fg)"/><rect class="s-box" x="160.8" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="229.2" y="69" text-anchor="middle" font-size="13" font-weight="700">Linter</text><text x="229.2" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">exit code</text><line class="s-line" x1="298.6" y1="72" x2="310.6" y2="72" stroke-width="1.5" marker-end="url(#ar5895496331867302851)" style="color:var(--fg)"/><rect class="s-soft" x="311.6" y="40" width="136.8" height="64" rx="8" stroke-width="2.5"/><text x="380.0" y="69" text-anchor="middle" font-size="13" font-weight="700">Agente revisor</text><text x="380.0" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">só se linter verde</text><line class="s-line" x1="449.4" y1="72" x2="461.4" y2="72" stroke-width="1.5" marker-end="url(#ar5895496331867302851)" style="color:var(--fg)"/><rect class="s-box" x="462.4" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="530.8" y="69" text-anchor="middle" font-size="13" font-weight="700">Comentário</text><text x="530.8" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">até 5 achados</text><line class="s-line" x1="600.2" y1="72" x2="612.2" y2="72" stroke-width="1.5" marker-end="url(#ar5895496331867302851)" style="color:var(--fg)"/><rect class="s-box" x="613.2" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="681.6" y="69" text-anchor="middle" font-size="13" font-weight="700">Humano</text><text x="681.6" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">decide</text><text x="380" y="136" text-anchor="middle" font-size="12">Semântico depois</text></svg></div>
+<div class="frame" data-caption="4. O agente comenta no máximo 5 divergências, ou responde exatamente Sem divergências. Ele acusa; não reescreve."><svg viewBox="0 0 760 150" role="img" aria-label="Pipeline de doc no PR: Saída previsível" xmlns="http://www.w3.org/2000/svg"><title>Pipeline de doc no PR: Saída previsível</title><defs><marker id="ar6402049196995279453" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><rect class="s-box" x="10.0" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="78.4" y="69" text-anchor="middle" font-size="13" font-weight="700">PR aberto</text><text x="78.4" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">diff + docs</text><line class="s-line" x1="147.8" y1="72" x2="159.8" y2="72" stroke-width="1.5" marker-end="url(#ar6402049196995279453)" style="color:var(--fg)"/><rect class="s-box" x="160.8" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="229.2" y="69" text-anchor="middle" font-size="13" font-weight="700">Linter</text><text x="229.2" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">exit code</text><line class="s-line" x1="298.6" y1="72" x2="310.6" y2="72" stroke-width="1.5" marker-end="url(#ar6402049196995279453)" style="color:var(--fg)"/><rect class="s-box" x="311.6" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="380.0" y="69" text-anchor="middle" font-size="13" font-weight="700">Agente revisor</text><text x="380.0" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">só se linter verde</text><line class="s-line" x1="449.4" y1="72" x2="461.4" y2="72" stroke-width="1.5" marker-end="url(#ar6402049196995279453)" style="color:var(--fg)"/><rect class="s-soft" x="462.4" y="40" width="136.8" height="64" rx="8" stroke-width="2.5"/><text x="530.8" y="69" text-anchor="middle" font-size="13" font-weight="700">Comentário</text><text x="530.8" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">até 5 achados</text><line class="s-line" x1="600.2" y1="72" x2="612.2" y2="72" stroke-width="1.5" marker-end="url(#ar6402049196995279453)" style="color:var(--fg)"/><rect class="s-box" x="613.2" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="681.6" y="69" text-anchor="middle" font-size="13" font-weight="700">Humano</text><text x="681.6" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">decide</text><text x="380" y="136" text-anchor="middle" font-size="12">Saída previsível</text></svg></div>
+<div class="frame" data-caption="5. A pessoa revisora decide: corrige a doc, corrige o código ou justifica. A decisão continua humana."><svg viewBox="0 0 760 150" role="img" aria-label="Pipeline de doc no PR: Decisão humana" xmlns="http://www.w3.org/2000/svg"><title>Pipeline de doc no PR: Decisão humana</title><defs><marker id="ar295536803553548942" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><rect class="s-box" x="10.0" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="78.4" y="69" text-anchor="middle" font-size="13" font-weight="700">PR aberto</text><text x="78.4" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">diff + docs</text><line class="s-line" x1="147.8" y1="72" x2="159.8" y2="72" stroke-width="1.5" marker-end="url(#ar295536803553548942)" style="color:var(--fg)"/><rect class="s-box" x="160.8" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="229.2" y="69" text-anchor="middle" font-size="13" font-weight="700">Linter</text><text x="229.2" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">exit code</text><line class="s-line" x1="298.6" y1="72" x2="310.6" y2="72" stroke-width="1.5" marker-end="url(#ar295536803553548942)" style="color:var(--fg)"/><rect class="s-box" x="311.6" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="380.0" y="69" text-anchor="middle" font-size="13" font-weight="700">Agente revisor</text><text x="380.0" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">só se linter verde</text><line class="s-line" x1="449.4" y1="72" x2="461.4" y2="72" stroke-width="1.5" marker-end="url(#ar295536803553548942)" style="color:var(--fg)"/><rect class="s-box" x="462.4" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="530.8" y="69" text-anchor="middle" font-size="13" font-weight="700">Comentário</text><text x="530.8" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">até 5 achados</text><line class="s-line" x1="600.2" y1="72" x2="612.2" y2="72" stroke-width="1.5" marker-end="url(#ar295536803553548942)" style="color:var(--fg)"/><rect class="s-soft" x="613.2" y="40" width="136.8" height="64" rx="8" stroke-width="2.5"/><text x="681.6" y="69" text-anchor="middle" font-size="13" font-weight="700">Humano</text><text x="681.6" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">decide</text><text x="380" y="136" text-anchor="middle" font-size="12">Decisão humana</text></svg></div>
+</div>
+<h3>O agente revisor de PR — a camada semântica</h3>
+<p>O linter não sabe que "lote de 100" virou 500. Isso exige ler o diff e a doc juntos. A implementação é uma <em>skill</em> (M00 aula 2) + um job de CI (M03 aula 7) — e o ponto de design importante: <strong>o agente não escreve a doc, ele acusa a divergência</strong>. Escrever mudança de doc sem revisão humana é como deixar o agente commitar direto na main.</p>
+
+<pre><code># .github/workflows/doc-drift.yml
+name: doc-drift
+on: pull_request
+
+jobs:
+  lint-deterministico:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }        # precisa do histórico para a regra de obsolescência
+      - uses: astral-sh/setup-uv@v4
+      - run: uv run python tools/doc_lint.py
+
+  revisao-semantica:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write              # para comentar no PR
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Gerar diff da PR
+        run: git diff origin/${{ github.base_ref }}...HEAD -- '*.py' > /tmp/diff.patch
+      - name: Perguntar ao agente
+        run: |
+          # o comando exato depende do harness (claude/codex/opencode);
+          # o que importa é o CONTRATO do prompt, abaixo.
+          cat prompts/doc-drift.md /tmp/diff.patch | seu-agente-cli --output /tmp/parecer.md
+      - name: Comentar no PR
+        run: gh pr comment ${{ github.event.number }} --body-file /tmp/parecer.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}</code></pre>
+
+<p>E o prompt, que é o artefato de verdade (versionado, como manda o fator 2 do M01) — <code>prompts/doc-drift.md</code>:</p>
+<pre><code>Você é um revisor de documentação. Recebe um diff de código e tem
+acesso ao diretório docs/.
+
+Tarefa: encontrar afirmações em docs/ que o diff torna FALSAS.
+
+Regras:
+- Reporte apenas contradições factuais verificáveis (número, nome de
+  arquivo, endpoint, comportamento descrito). NÃO reporte estilo,
+  oportunidades de melhoria, nem doc ausente.
+- Para cada achado: arquivo:linha da doc, a frase que ficou falsa, e
+  a linha do diff que a contradiz.
+- Se nada ficou falso, responda exatamente: "Sem divergências."
+- Máximo de 5 achados, ordenados por gravidade.
+- NÃO edite nenhum arquivo.</code></pre>
+
+<div class="box warn">
+<span class="lbl">Por que essas restrições no prompt</span>
+<p>Cada linha ali existe por um modo de falha: sem "apenas contradições factuais", o agente vira gerador de sugestões e o time aprende a ignorar o comentário (a morte de todo bot de PR); sem "máximo de 5", ele lista 30 achados e vira ruído; sem "responda exatamente 'Sem divergências'", você não consegue detectar mecanicamente o caso limpo; sem "não edite", ele começa a mexer nos seus arquivos. <strong>Um bot de PR barulhento é pior que nenhum</strong>: ele treina as pessoas a clicar em "resolve" sem ler — e aí quando o achado é real ninguém vê.</p>
+</div>
+
+<h3>Leitura aplicada · A suíte de docs como entrega</h3>
+<p>As quatro partes do módulo convergem numa entrega: gabarito de documentos (PRD, arquitetura com C4, ADRs, runbook, output-spec) + verificador com exit code + prompt de revisor versionado. O roteiro executável — montar a estrutura com front matter, instalar o verificador e provar que ele morde, ligar no CI, definir o gabarito de saída — fica no <code>Laboratório guiado M04</code>, depois da aula 4, operando sobre o diretório de demonstração do lab.</p>
+<p>O formato do runbook merece destaque: "sintoma → o que fazer", com comandos executáveis em cada passo, nunca prosa para pensar — de madrugada ninguém pensa bem. E um detalhe que decide o valor do produto que gera docs: gerar C4 e grafo de dependências (deriváveis do código) é legítimo; inventar ADR retroativo como se fosse fato, não — o gerador pode propor "decisões aparentes" para o humano confirmar. Sem essa linha, o produto vira gerador de mentiras convincentes.</p>
+<p>Como exercício de transferência, estenda a fitness function de cobertura de decisão do laboratório: além de mencionar a área, exija que a menção inclua o custo de reversão — com allowlist explícita, porque nem toda pasta merece ADR (o critério é o da aula 3).</p>
+
+<div class="quiz" data-answer="d"><span class="ix-title">Teste rápido</span>
+<p class="q">O doc diz "retenção de 30 dias" e o código agora usa 90. Quem deve detectar essa divergência?</p>
+<ol><li data-opt="a">O linter determinístico, contando seções.</li><li data-opt="b">Ninguém: é impossível de detectar.</li><li data-opt="c">O próprio autor do código, de memória.</li><li data-opt="d">O agente revisor de PR, pois é uma contradição semântica que exige ler diff e doc juntos.</li></ol>
+<div class="explain">As três primeiras classes de drift (referência quebrada, estrutura violada, obsolescência por idade) são mecânicas e baratas para o linter. A contradição semântica é a única que justifica gastar tokens, e o agente só acusa a divergência, não reescreve a doc.</div>
+</div>
+<div class="quiz" data-answer="a"><span class="ix-title">Teste rápido</span>
+<p class="q">Por que o prompt do agente revisor exige "apenas contradições factuais", "máximo de 5 achados" e a resposta exata "Sem divergências"?</p>
+<ol><li data-opt="a">Para evitar ruído e permitir verificação mecânica da saída; bot de PR que opina em tudo é ignorado em semanas.</li><li data-opt="b">Para economizar espaço no repositório.</li><li data-opt="c">Porque modelos não conseguem escrever mais que 5 frases.</li><li data-opt="d">Para o agente poder editar a documentação sem revisão.</li></ol>
+<div class="explain">Cada restrição existe por um modo de falha observado: sem ela o bot vira gerador de sugestões, lista 30 achados, ou devolve texto livre que o CI não consegue interpretar. A saída previsível é o que permite o gate.</div>
+</div>
