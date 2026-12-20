@@ -1,0 +1,589 @@
+<h2 id="b03">Aula 3 · ADR e postmortem: registrar decisão e registrar falha</h2>
+
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 3 do
+módulo M04 ("ADR e postmortem: registrar decisão e registrar falha"): por que o código
+não guarda o que foi rejeitado, ADR e MADR, imutabilidade e status, o critério do custo
+de reverter, postmortem blameless, linha do tempo, fatores contribuintes e ações com
+dono e prazo.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto; (3) depois de cada conceito, me dê um caso
+(um trecho de ADR ou de postmortem) para eu diagnosticar ANTES de você mostrar a
+resposta; (4) se eu errar, dê uma pista, não a resposta; (5) peça que eu escreva as
+seções com o meu contexto real e critique o que faltou, principalmente os custos que
+eu não listei; (6) ao fim, faça 5 perguntas de entrevista e corrija com rubrica;
+(7) nunca invente fonte: se não souber, diga. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele despejar a aula inteira de uma vez, repita a regra 2. Se ele escrever o ADR inteiro por você sem perguntar o seu contexto, repita a regra 5.</p>
+</div>
+
+<h3>Por que registrar decisões: ADR, MADR e RFC</h3>
+
+<h4>A história</h4>
+<p>Um comentário de revisão chega num pull request (PR, a proposta de mudança que outra pessoa revisa antes de entrar no código):</p>
+<pre><code>revisora: "Por que o Cartógrafo guarda vetores no Postgres em vez de usar um
+          serviço próprio de vetores? Troquei por um em 20 minutos e a busca
+          ficou 20% mais rápida. Aprovo?"
+autor:    "Não lembro. Foi decisão do fundador, acho que tinha a ver com o
+          cliente instalar tudo localmente."
+revisora: "Então não é regra. Vou fazer o merge."</code></pre>
+<p>A troca entrou. Três semanas depois, o primeiro cliente piloto tenta instalar o produto na rede interna, sem acesso à internet, e o serviço de vetores em nuvem não responde. A decisão original existia por causa de uma exigência de venda ("processamento local"), e essa exigência não estava escrita em lugar nenhum. Estava só na memória de uma pessoa e, de forma invisível, no formato do código.</p>
+<p>O código dizia que o banco era Postgres. Nunca disse que o serviço de vetores foi avaliado e rejeitado, nem por quê. Essa é a classe de informação que não se recupera lendo o código, por mais atento que seja o leitor, humano ou agente.</p>
+
+<h4>Cinco termos antes de continuar</h4>
+<p><strong>Decisão arquitetural.</strong> Uma escolha que molda o sistema inteiro e custa caro desfazer: banco, fila, provedor de LLM, fronteira entre serviços. Pense na planta de uma casa: trocar a cor da parede é fácil, mover a coluna de sustentação não é.</p>
+<p><strong>Restrição.</strong> Um fato do momento que limita as opções: prazo, orçamento, conhecimento do time, exigência de um cliente, política da empresa. É o terreno em que a planta foi desenhada. Quem olha a casa pronta não vê o terreno.</p>
+<p><strong>ADR (Architecture Decision Record).</strong> Um arquivo curto de markdown que registra uma decisão arquitetural: o contexto, as opções, a escolha e as consequências. É um por decisão, numerado em sequência. Como um diário de bordo de navegação: o rumo atual está no mapa, mas o porquê de cada mudança de rumo só está no diário.</p>
+<p><strong>MADR (Markdown ADR).</strong> Um template de ADR mantido pela comunidade, hoje na versão 4.0, com um bloco de metadados no topo (o <em>front matter</em>, escrito em YAML, um formato de chave e valor) e seções padronizadas.</p>
+<p><strong>RFC (Request for Comments).</strong> Um documento de proposta que circula para comentário antes da decisão. O ADR registra o que ficou decidido; o RFC é a discussão que vem antes, quando a mudança é grande e envolve várias pessoas.</p>
+
+<h4>Tentativa 1: confiar no código e na memória</h4>
+<p>"Quem precisar, pergunta." Funciona enquanto a pessoa que decidiu ainda está no time e lembra. O diálogo acima mostra o ponto em que quebra: o autor do PR não lembrava, o fundador estava em outra reunião, e a revisora tinha uma melhoria mensurável nas mãos. Sem a restrição escrita, o argumento mais concreto na mesa (20% de ganho) vence.</p>
+
+<h4>Tentativa 2: guardar o porquê em ata de reunião ou comentário</h4>
+<p>A segunda ideia é anotar a justificativa em algum lugar: ata anexada num e-mail, página de wiki, comentário no meio de uma classe avisando para não trocar algo "porque quebra o job noturno". Melhora, mas falha de dois jeitos. O lugar não é encontrado por quem faz a pergunta: a ata está no e-mail de quem saiu do time, o comentário está num arquivo que ninguém abre. E o registro não tem formato fixo, então nada garante que traga as opções rejeitadas e o custo aceito, que é justamente o que se quer descobrir depois.</p>
+
+<h4>Tentativa 3: um arquivo curto no repositório, um por decisão</h4>
+<p>O que funciona é o ADR: um arquivo por decisão, no mesmo repositório do código, com seções fixas. Vai no mesmo PR da mudança, então quem revisa o código revisa a justificativa. É encontrado por busca no repositório, versionado pelo git e lido pelo agente de código junto com o resto do projeto. Custa minutos e cabe numa página.</p>
+
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="O código mostra só o resultado da decisão"><title>Restrições e opções rejeitadas ficam fora do código; o ADR as guarda</title>
+<rect class="s-soft" x="10" y="14" width="190" height="62" rx="8"/><text x="105" y="40" text-anchor="middle" font-size="12">restrições do momento</text><text x="105" y="60" text-anchor="middle" font-size="12">(prazo, custo, cliente)</text>
+<rect class="s-soft" x="10" y="108" width="190" height="62" rx="8"/><text x="105" y="134" text-anchor="middle" font-size="12">opções avaliadas</text><text x="105" y="154" text-anchor="middle" font-size="12">e rejeitadas</text>
+<path class="s-line" d="M200 45L300 85M200 139L300 105" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="300" y="64" width="140" height="62" rx="8"/><text x="370" y="92" text-anchor="middle" font-size="13">Decisão</text><text x="370" y="112" text-anchor="middle" font-size="12">escolhi X porque</text>
+<path class="s-line" d="M440 95L500 95" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="500" y="64" width="130" height="62" rx="8"/><text x="565" y="92" text-anchor="middle" font-size="13">Código</text><text x="565" y="112" text-anchor="middle" font-size="12" class="s-accent" stroke="none">só o resultado</text>
+<text x="320" y="182" text-anchor="middle" font-size="12">O ADR guarda os dois blocos da esquerda e o porquê. O código guarda só o que sobrou.</text></svg>
+<figcaption>Muitas combinações de restrição e opção chegam ao mesmo código. Do código não se volta para elas.</figcaption></figure>
+
+<h4>Teoria a fundo: por que o código não consegue guardar o porquê</h4>
+<p>Escrever código é uma função de muitos para um: restrições e opções diferentes podem produzir o mesmo Postgres. Lendo o resultado, não há como inverter a função. Se o código tem um <code>JOIN</code> a menos do que o esperado, ele pode ser erro, atalho ou escolha deliberada, e as três situações têm exatamente o mesmo aspecto no arquivo.</p>
+<p>Existe uma imagem antiga para isso, a <em>cerca de Chesterton</em>: se você encontra uma cerca no meio de um campo e não entende para que serve, não a derrube antes de descobrir por que alguém a pôs. Decisão sem registro é uma cerca sem placa. Quem remove sem saber está apostando, e a aposta costuma ser perdida só meses depois.</p>
+<p>Três custos aparecem quando o registro falta, todos repetidos a cada mudança de pessoa no time:</p>
+<ul>
+<li><strong>Reabertura.</strong> A decisão volta à mesa a cada seis meses, porque cada pessoa nova refaz a análise do zero e, sem as restrições originais, chega a uma resposta diferente.</li>
+<li><strong>Validade desconhecida.</strong> Ninguém sabe se a decisão ainda vale quando o contexto muda. Se a restrição era "processamento local" e o produto deixou de vender para ambientes isolados, a decisão pode ser revogada com segurança. Sem o registro, não dá para saber.</li>
+<li><strong>"Otimização" por agente.</strong> O agente de código só vê o resultado. Ele troca a decisão deliberada pela alternativa que parece melhor, porque a restrição que a produziu não está em nenhum arquivo que ele leia.</li>
+</ul>
+<p>O próprio Python faz isso há décadas. O PEP 1, que define o processo de propostas de melhoria da linguagem, pede uma seção de <em>Rejected Ideas</em>: as ideias propostas na discussão e não aceitas devem ser registradas com o motivo, para registrar o raciocínio por trás da versão final e para evitar que alguém traga a mesma ideia rejeitada de novo. É um ADR em escala de linguagem, e o texto diz o motivo com todas as letras.</p>
+
+<div class="box">
+<span class="lbl">Contexto · ADR, MADR e RFC</span>
+<p><strong>ADR (Architecture Decision Record)</strong> é um arquivo curto de markdown que registra UMA decisão arquitetural: contexto, opções, escolha, consequências. Um por decisão, numerado sequencialmente (<code>docs/adr/0007-usar-pgvector.md</code>), acumulando um histórico navegável: o "log de commits das decisões". <strong>MADR</strong> (Markdown ADR, versão 4.0 desde 2024) é o template mais adotado, com front matter YAML e seções padronizadas. <strong>RFC</strong> é o parente maior: documento de proposta que circula para comentário <em>antes</em> da decisão, usado quando a mudança é grande e envolve várias pessoas. Fluxo comum em empresa: RFC para debater → ADR para registrar o que ficou decidido. Estudando solo, ADRs bastam, sem quota: cada decisão cara de reverter ganha um, e só.</p>
+</div>
+
+<div class="box net">
+<span class="lbl">O substituto ruim que o ADR aposenta</span>
+<p>A versão fraca do registro de decisão: ata de reunião presa num anexo de e-mail, ou comentário perdido no meio de uma classe avisando para não trocar algo "porque quebra o job noturno". O ADR é a versão estruturada e encontrável dos dois: imutável, datado, com justificativa e rastreabilidade, custando minutos e cabendo num PR.</p>
+</div>
+
+<h4>Quando não usar</h4>
+<p>O ADR não substitui a conversa quando a mudança ainda está em debate: para isso existe o RFC, que circula antes e pode ser descartado sem cerimônia. Também não serve para explicar como o sistema funciona (isso é design doc, tratado na aula 1) nem para registrar o passo a passo de uma operação (isso é runbook, um roteiro de operação). Registre o ADR quando houver uma escolha entre opções reais e um custo de voltar atrás. O critério exato está no tópico "Quando não escrever ADR".</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem estuda; útil para fixar. Cole em um agente de IA, um por vez, e faça a conferência antes de seguir.</p>
+<pre><code>Explique em 10 linhas, com uma analogia diferente de "diário de bordo", por que o
+código não guarda o motivo de uma decisão de arquitetura. Depois dê um exemplo
+em Python com um trecho de 8 linhas em que três motivos diferentes (erro, atalho
+e escolha deliberada) produzem exatamente o mesmo código.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa mostra três justificativas distintas para o mesmo trecho e conclui que o código não permite distingui-las. Armadilha comum: a IA voltar a dizer que "comentários resolvem". Pergunte então onde o comentário vive e quem o atualiza.</p>
+<pre><code>Vou descrever uma decisão técnica que tomei no meu projeto e qual restrição
+real a motivou. Você vai agir como a pessoa que chega seis meses depois e quer
+"melhorar" o código. Liste 3 mudanças que você faria sem saber da restrição e
+diga, para cada uma, qual dano ela causaria. Decisão e restrição: [descreva].</code></pre>
+<p><strong>Como conferir:</strong> cada dano apontado deve ligar a mudança a uma restrição que você escreveu. Se a IA inventar uma restrição que você não citou, descarte aquele item e anote que ele só aparece porque a sua restrição não estava escrita.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>O código mostra o resultado da decisão e não mostra as opções rejeitadas nem as restrições que a produziram.</li>
+<li>Sem esse registro, a decisão é reaberta, a validade é desconhecida e o agente "otimiza" o que foi deliberado.</li>
+<li>ADR é um arquivo curto por decisão, no repositório, no mesmo PR da mudança. MADR é o template mais usado. RFC vem antes, para debater.</li>
+<li>O PEP 1 do Python pede para registrar as ideias rejeitadas com o motivo: o mesmo princípio em escala de linguagem.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Decisão arquitetural</td><td>Escolha que molda o sistema e custa caro desfazer</td><td>Banco, fila, provedor, fronteira de serviço</td></tr>
+<tr><td>Restrição</td><td>Fato do momento que limita as opções</td><td>Seção Contexto do ADR</td></tr>
+<tr><td>ADR</td><td>Arquivo curto que registra uma decisão com contexto, opções e consequências</td><td><code>docs/adr/NNNN-titulo.md</code></td></tr>
+<tr><td>MADR</td><td>Template de ADR em markdown, versão 4.0, com front matter YAML</td><td>Base do <code>0000-template.md</code> do repositório</td></tr>
+<tr><td>RFC</td><td>Proposta que circula para comentário antes da decisão</td><td>Mudanças grandes com várias pessoas</td></tr>
+<tr><td>Cerca de Chesterton</td><td>Não remova o que não entende antes de saber por que existe</td><td>Refatoração, revisão de PR</td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>PEP 1, seção "Rejected Ideas" (peps.python.org): o texto que manda registrar ideias rejeitadas com o motivo, para não serem trazidas de novo. Para o formato de ADR, a página oficial do MADR (adr.github.io/madr). <em>PEP 1 confirmado em peps.python.org em 20/12/2026; o MADR foi verificado em 14/09/2026 e deve ser revalidado no ciclo mensal de ATUALIZACAO.md.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que um agente de código tende a desfazer uma decisão que o time tomou de propósito?
+<details><summary>Resposta</summary><p>Ele só enxerga o resultado, o código, e não a restrição que o produziu. Sem registro, uma escolha deliberada e um erro têm o mesmo aspecto, e a alternativa mais "limpa" parece melhor. O ADR põe a restrição e as opções rejeitadas num arquivo que o agente lê junto com o código, e o protege com um gatilho de revisão que diz quando a decisão deixa de valer.</p></details></li>
+<li>Qual a diferença entre RFC e ADR?
+<details><summary>Resposta</summary><p>O RFC circula antes da decisão para coletar comentários e pode ser abandonado. O ADR registra o que ficou decidido, curto e imutável. Em equipes grandes o fluxo é RFC para debater e ADR para registrar. Estudando solo ou em time pequeno, o ADR basta.</p></details></li>
+</ol>
+
+<h3>Anatomia do ADR: o template do repositório e por que cada seção existe</h3>
+
+<h4>A história</h4>
+<p>Um diálogo entre uma pessoa nova no time e a líder técnica:</p>
+<pre><code>nova:  "O ADR 0007 diz Pinecone, mas a gente usa pgvector. Está desatualizado.
+        Posso corrigir o arquivo?"
+lider: "Corrija e você apaga o motivo pelo qual escolhemos Pinecone em 2025."
+nova:  "Mas o motivo já não vale."
+lider: "Por isso mesmo ele precisa ficar. Quando a próxima pessoa perguntar
+        por que não voltamos ao Pinecone, a resposta está na sequência 0007, 0019."</code></pre>
+<p>A nova colega queria manter o arquivo "verdadeiro". A líder queria manter o histórico verdadeiro. São duas noções de verdade diferentes, e a anatomia do ADR existe para resolver essa tensão: o arquivo não descreve o estado atual do sistema, descreve o que se decidiu num dado momento e por quê.</p>
+
+<h4>Quatro termos antes de continuar</h4>
+<p><strong>Imutável.</strong> Um registro que não se edita depois de aceito, só se acrescenta. É como o livro-caixa de uma contabilidade: um lançamento errado não é apagado, ganha um estorno por cima, e o histórico mostra os dois.</p>
+<p><strong>Status.</strong> O campo que diz se a decisão ainda vale: proposta, aceita, ou substituída por outro ADR.</p>
+<p><strong>Consequência.</strong> O que passa a ser verdade por causa da decisão, para o bem e para o mal: o que se ganhou, o que se aceitou como custo e o que faria mudar de ideia.</p>
+<p><strong>Gatilho de revisão.</strong> A condição concreta que reabre a decisão, escrita no próprio ADR, como "se passar de 5 milhões de vetores". Transforma "um dia a gente revê" em um critério que se pode checar.</p>
+
+<h4>Tentativa 1: só o resultado ("usamos X")</h4>
+<p>A primeira versão que a maioria escreve é uma linha: "Usamos PostgreSQL". Acompanha uma justificativa genérica ("robusto, popular"), que serve para qualquer banco e prova que nenhuma comparação foi feita. É anotação, não decisão. Pode ter sido escrita por um agente sem nenhuma das restrições reais, e o texto parece normal justamente por ser genérico.</p>
+
+<h4>Tentativa 2: contar toda a história do projeto</h4>
+<p>A correção seguinte é escrever tudo: o histórico da empresa, o benchmark completo, o desenho da arquitetura, o plano de migração. O ADR chega a dez páginas e ninguém lê. Virou um design doc mal etiquetado. O design doc explica <em>como funciona</em>; o ADR registra <em>por que escolhemos assim</em>. Misturar os dois faz o segundo ficar enterrado no primeiro.</p>
+
+<h4>Tentativa 3: seções fixas, curtas, com custo declarado</h4>
+<p>O que funciona é um formato fixo em que cada seção responde a uma pergunta do leitor futuro. O repositório já tem <code>docs/adr/0000-template.md</code>, uma variação enxuta do MADR adaptada ao curso:</p>
+
+<table>
+<thead><tr><th>Seção</th><th>Existe para</th><th>O erro típico</th></tr></thead>
+<tbody>
+<tr><td><strong>Título</strong> (<code>NNNN-verbo-objeto</code>)</td><td>ser encontrável por busca daqui a um ano</td><td>título vago ("banco de dados") em vez de decisão ("usar pgvector em vez de Pinecone")</td></tr>
+<tr><td><strong>Status</strong> (proposta / aceita / substituída por NNNN)</td><td>dizer se ainda vale, sem apagar o histórico</td><td>editar o ADR velho quando muda de ideia. <strong>Nunca:</strong> escreve-se um NOVO ADR e marca-se o antigo como substituído</td></tr>
+<tr><td><strong>Contexto</strong></td><td>capturar as restrições do momento (prazo, custo, conhecimento, política)</td><td>escrever só a restrição técnica e omitir a política/prazo, que costuma ser a razão real</td></tr>
+<tr><td><strong>Opções consideradas</strong></td><td>provar que houve escolha, e dar o ponto de partida para reabrir</td><td>listar uma opção só (então não foi decisão, foi default) ou opções-palha que ninguém considerou de verdade</td></tr>
+<tr><td><strong>Decisão</strong> ("escolhi X <em>porque</em>")</td><td>a única linha que não pode faltar</td><td>"escolhi X" sem o porquê: isso é anotação, não ADR</td></tr>
+<tr><td><strong>Consequências</strong> (ganhei / aceitei como custo / o que me faria mudar)</td><td>honestidade: toda decisão tem preço; e o gatilho de revisão</td><td>listar só vantagens. ADR sem custo declarado é peça de marketing</td></tr>
+<tr><td><strong>Notas de produção</strong> (as 3 perguntas de sênior)</td><td>forçar concorrência, falha externa e rollback em toda decisão</td><td>pular, e descobrir na produção</td></tr>
+</tbody>
+</table>
+
+<p>O esqueleto de um ADR bom cabe numa tela. Este é o formato que a prática do bloco vai preencher:</p>
+<pre><code># ADR 0001: Postgres único para vetor e grafo
+
+- **Data:** 2026-08-14   · **Módulo:** M04   · **Status:** aceita
+
+## Contexto
+O Cartógrafo precisa de busca semântica (embeddings de código) E de
+travessia de grafo (chamadas, referências, dependências). Restrições
+reais: fundador solo, orçamento de infra próximo de zero no lançamento,
+e requisito de venda de "processamento local no cliente": quanto menos
+peças para instalar, melhor.
+
+## Opções consideradas
+### A: Pinecone/Qdrant + Neo4j
+- A favor: cada peça é a melhor da categoria; escala melhor em volume alto.
+- Contra: três bancos para operar, backupear e instalar no cliente; dois
+  contratos de nuvem; custo fixo antes do primeiro cliente pagante.
+### B: Postgres + pgvector, sem grafo (relacional puro)
+- A favor: uma peça só, familiar.
+- Contra: consulta transitiva ("o que quebra se eu mudar isto?") vira CTE
+  recursiva ilegível e lenta: é a pergunta que MAIS vende o produto.
+### C: Postgres + pgvector + Apache AGE  (escolhida)
+- A favor: uma peça; transação abrangendo grafo e vetor; roda no cliente
+  com um container; RLS multi-tenant vale para tudo (M12).
+- Contra: AGE é menos maduro que Neo4j; Cypher parcial; menos gente sabe.
+
+## Decisão
+Escolhi **C** porque o gargalo do produto no primeiro ano é custo
+operacional e facilidade de instalação no cliente, não escala de vetores.
+Uma peça a menos vale mais que 20% de performance de busca.
+
+## Consequências
+**Ganhei:** operação de um banco só; transação única; instalação local trivial.
+**Perdi / aceitei como custo:** teto de escala menor; Cypher limitado no AGE;
+dependência de Postgres gerenciado que aceite extensões.
+**O que me faria mudar de ideia:** passar de ~5M de vetores por tenant, ou
+a primeira consulta de grafo que o AGE não expressar em tempo aceitável.
+
+## Notas de produção
+1. Concorrência: pool de 10; ingestão em worker separado, fora do request.
+2. Falha externa: banco fora = API responde 503 com detail claro (M03 b5).
+3. Versionamento: extensão fixada na imagem; migração de índice em
+   release_command, com downgrade escrito.</code></pre>
+
+<p><strong>Comparação rápida:</strong></p>
+<div class="tabs">
+<section data-tab="ADR fraco"><pre><code># ADR 0007: Banco de dados
+
+Status: aceita
+
+Usamos PostgreSQL.
+
+Postgres é robusto, popular e tem boa performance.</code></pre><p>Título vago, nenhuma opção considerada, nenhum custo, nenhum gatilho de revisão. É anotação, não decisão: pode ter sido gerado por um agente sem restrições reais.</p></section>
+<section data-tab="ADR bom"><pre><code># ADR 0007: Usar pgvector em vez de Pinecone
+
+Status: aceita
+
+## Contexto
+Equipe de 3, sem verba para novo fornecedor, dados já no Postgres.
+## Opções
+Pinecone, pgvector, Qdrant.
+## Decisão
+Escolhi pgvector porque evita um serviço novo e usa a transação existente.
+## Consequências
+Ganhei: um sistema a menos. Aceitei: busca mais lenta acima de ~5M vetores.
+Revisar se passar de 5M vetores.</code></pre><p>Título é uma decisão, há alternativas reais, custo declarado e condição de revisão.</p></section>
+</div>
+
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Cadeia de ADRs: o antigo vira substituído e o novo aponta para ele"><title>ADR 0007 é substituído pelo ADR 0019 sem ser editado</title>
+<rect class="s-box" x="20" y="30" width="230" height="70" rx="8"/><text x="135" y="55" text-anchor="middle" font-size="13">ADR 0007</text><text x="135" y="75" text-anchor="middle" font-size="12">usar Pinecone</text><text x="135" y="93" text-anchor="middle" font-size="12" class="s-accent" stroke="none">status: substituída por 0019</text>
+<rect class="s-box" x="390" y="30" width="230" height="70" rx="8"/><text x="505" y="55" text-anchor="middle" font-size="13">ADR 0019</text><text x="505" y="75" text-anchor="middle" font-size="12">usar pgvector</text><text x="505" y="93" text-anchor="middle" font-size="12" class="s-accent" stroke="none">status: aceita · substitui 0007</text>
+<path class="s-line" d="M390 65L252 65" fill="none" stroke-width="1.6"/><path class="s-line" d="M260 59L250 65L260 71" fill="none" stroke-width="1.6"/>
+<text x="320" y="125" text-anchor="middle" font-size="12">o raciocínio de 2025 continua legível; o de hoje se apoia nele</text></svg>
+<figcaption>Mudar de ideia gera um novo registro. O antigo só troca de status, e a sequência mostra a evolução do raciocínio.</figcaption></figure>
+
+<h4>Teoria a fundo: três propriedades que dão força ao ADR</h4>
+<p><strong>Imutável porque o valor está na sequência.</strong> O ADR registra o que se decidiu naquele contexto, não o estado atual do sistema. O estado atual está no código. A sequência 0007, 0019 mostra como o raciocínio mudou quando a restrição mudou, e responde a "por que não voltamos ao que tínhamos antes". Editar o passado destrói exatamente o que se quer preservar. A única edição aceita num ADR antigo é o campo de status.</p>
+<p><strong>Curto porque o leitor é o você de daqui a um ano.</strong> Uma a duas páginas. O ADR responde a uma pergunta, "por que escolhemos assim", enquanto o design doc responde a "como funciona". Quem precisar do como, segue o link. Um ADR longo costuma indicar que três decisões foram misturadas num arquivo só.</p>
+<p><strong>Consequências com custo, senão não houve análise.</strong> Toda escolha entre opções reais abre mão de algo. Se a seção de consequências lista só vantagens, uma de duas coisas é verdade: a decisão não foi comparada, ou o custo está sendo escondido. O gatilho de revisão ("passar de 5 milhões de vetores") é o que torna o custo aceito um custo monitorado: o dia em que o número for atingido, o ADR diz que é hora de reabrir.</p>
+
+<div class="box warn">
+<span class="lbl">ADR gerado por IA: o uso certo e o errado</span>
+<p><strong>Errado:</strong> "escreva um ADR sobre usar Postgres". Sai um texto genérico, com prós e contras de blog, sem NENHUMA das suas restrições reais, e como ele parece um ADR, ninguém percebe que está vazio. <strong>Certo:</strong> você escreve as três coisas que só você sabe (o contexto real, as opções que estavam de fato na mesa, a razão da escolha, em bullets crus) e pede: <em>"transforme em ADR no formato do template, aponte inconsistências no meu raciocínio, e liste as consequências negativas que eu não mencionei"</em>. O valor do agente aqui é <strong>contraditório e completude</strong>, não redação. A pergunta que rende mais: <em>"que consequência negativa dessa decisão eu não listei?"</em></p>
+</div>
+
+<div class="ix"><span class="ix-title">Exercício: monte um ADR</span><p>Coloque as seções do template na ordem em que o leitor as encontra.</p>
+<ol class="order" data-solution="a,b,c,d,f,e">
+<li data-id="d">Decisão: "escolhi X porque..."</li>
+<li data-id="a">Título (NNNN-verbo-objeto)</li>
+<li data-id="f">Consequências: o que ganhei, o que aceitei como custo e o que me faria mudar</li>
+<li data-id="c">Opções consideradas</li>
+<li data-id="b">Status e Contexto (restrições do momento)</li>
+<li data-id="e">Notas de produção: concorrência, falha externa e rollback</li>
+</ol></div>
+
+<div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
+<p class="q">Seis meses depois, o time decide trocar Pinecone por pgvector. O que fazer com o ADR antigo que escolhia Pinecone?</p>
+<ol><li data-opt="a">Editá-lo para refletir a nova decisão.</li><li data-opt="b">Escrever um novo ADR que o substitui e marcar o antigo como "substituída por NNNN"; o histórico é o produto.</li><li data-opt="c">Apagá-lo, para ninguém se confundir.</li><li data-opt="d">Nada: ADR só vale enquanto o time lembra dele.</li></ol>
+<div class="explain">ADR é imutável e datado: registra o raciocínio daquele contexto. Editar o passado destrói a sequência que mostra como o sistema evoluiu e por que as opções foram descartadas.</div>
+</div>
+
+<h4>Quando não usar</h4>
+<p>Não use o formato completo, com três opções comparadas e notas de produção, para uma decisão que cabe numa linha de PR. Também não use o ADR como lugar para colar benchmark, diagrama e plano de migração: eles ficam no design doc e o ADR aponta para lá. E nunca use o agente para inventar o contexto. Um ADR com restrições fabricadas é pior que nenhum, porque dá a aparência de uma justificativa que nunca existiu.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem estuda; útil para fixar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Vou colar um ADR com 3 defeitos plantados. Não corrija ainda. Primeiro liste, para
+cada seção (título, status, contexto, opções, decisão, consequências), se ela
+cumpre a sua função e qual seria o erro típico. Só depois aponte os 3 defeitos
+mais graves. ADR: [cole um ADR seu, ou o "ADR fraco" desta aula].</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa percorre as seções na ordem do template e acusa, no mínimo, título vago, falta de opção real e ausência de custo. Armadilha comum: a IA elogiar o texto por estar "claro e bem escrito". Clareza não é o critério; o critério é se a restrição e o custo estão lá.</p>
+<pre><code>Aqui estão os meus bullets crus sobre uma decisão: contexto real, opções que
+estavam na mesa e a razão da escolha. Não escreva o ADR. Faça 5 perguntas que um
+revisor cético faria sobre o que eu não disse e liste 3 consequências negativas
+que eu não mencionei. Bullets: [cole seus bullets].</code></pre>
+<p><strong>Como conferir:</strong> as consequências negativas devem decorrer da sua escolha, não ser um risco genérico de qualquer projeto. Se a IA citar "pode haver bugs", peça consequências específicas desta decisão e confira se alguma vira gatilho de revisão com número.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Cada seção do ADR responde a uma pergunta do leitor futuro; a única que não pode faltar é a decisão com o "porque".</li>
+<li>É imutável: mudou de ideia, escreve outro ADR e marca o antigo como substituído. O histórico é o produto.</li>
+<li>É curto: ADR registra o porquê, design doc explica o como.</li>
+<li>Consequências com custo declarado e gatilho de revisão. Sem custo listado, não houve análise.</li>
+<li>Gerado por IA, o ADR vale quando parte de bullets seus e a IA contradiz e completa, não quando inventa o contexto.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Imutável</td><td>Registro que não se edita depois de aceito, só se acrescenta</td><td>Substituição de ADR</td></tr>
+<tr><td>Status</td><td>Campo que diz se a decisão ainda vale</td><td>Proposta, aceita, substituída por NNNN</td></tr>
+<tr><td>Consequência</td><td>O que passa a ser verdade por causa da decisão, com custo</td><td>Seção Consequências</td></tr>
+<tr><td>Gatilho de revisão</td><td>Condição concreta que reabre a decisão</td><td>"Revisar se passar de 5M de vetores"</td></tr>
+<tr><td>Front matter</td><td>Bloco de metadados em YAML no topo do arquivo markdown</td><td>Template MADR</td></tr>
+<tr><td>Notas de produção</td><td>As três perguntas de sênior: concorrência, falha externa, rollback</td><td>Última seção do template</td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>MADR 4.0 (adr.github.io/madr): o template e a descrição de cada seção, a base do <code>0000-template.md</code> deste repositório. Para a origem da prática, o texto "Documenting Architecture Decisions", de Michael Nygard (2011), que popularizou o ADR curto de uma página. <em>MADR verificado em 14/09/2026; o texto de Nygard não foi aberto nesta revisão e fica como não verificado.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que o ADR é imutável? Como você corrige um ADR que ficou errado?
+<details><summary>Resposta</summary><p>O ADR registra o que se decidiu naquele contexto, e o valor está na sequência histórica. Se uma decisão muda, escreve-se um novo ADR com "substitui ADR-NNNN" e o antigo ganha o status "substituída por ADR-MMMM". Corrigir um erro factual no antigo (um typo, um link) é aceitável; reescrever a decisão apagaria o raciocínio que as próximas pessoas precisam ver.</p></details></li>
+<li>O que você procura primeiro em um ADR que vai revisar?
+<details><summary>Resposta</summary><p>As consequências. Se só há vantagens, a decisão provavelmente não foi comparada. Depois olho se o contexto traz a restrição real (prazo, custo, política) e se há ao menos duas opções que alguém considerou de verdade. Por último, se existe um gatilho de revisão com número.</p></details></li>
+</ol>
+
+<h3>Quando NÃO escrever ADR</h3>
+
+<h4>A história</h4>
+<p>Número que não fecha: no primeiro mês após adotar ADR, um time escreve 40. Na retrospectiva, a conta mostra que 3 foram consultados depois, 2 de verdade e 1 por acidente. Os outros 37 gastaram entre 20 e 30 minutos cada para registrar escolhas como "usar a biblioteca X para datas" e "nome da pasta de scripts". O hábito morreu em seis semanas, e as três decisões que mereciam registro ficaram soterradas.</p>
+<p>O erro não foi adotar o ADR. Foi não ter um critério para dizer o que entra. Sem critério, o custo de escrever cresce e o valor de ler cai, até que ninguém mais abre a pasta.</p>
+
+<h4>Três termos antes de continuar</h4>
+<p><strong>Custo de reverter.</strong> O esforço total para desfazer uma decisão: horas de trabalho, migração de dados, coordenação entre pessoas ou times, e o risco de errar no caminho. Pense em escolher o piso da casa: trocar de tapete é um fim de semana, trocar o encanamento é uma obra.</p>
+<p><strong>Migração de dado.</strong> Mover ou transformar dados que já existem de um formato ou sistema para outro. É a parte do custo de reverter que não se resolve com <code>git revert</code>, porque o dado já foi escrito.</p>
+<p><strong>Decisão de mão única e de mão dupla.</strong> Mão dupla é a que se desfaz voltando atrás sem sequela, como trocar uma biblioteca de datas. Mão única é a que deixa marcas que a volta não apaga, como o formato de um dado já gravado em produção.</p>
+
+<h4>Tentativa 1: um ADR para toda decisão</h4>
+<p>É o caso das 40 notas. A pasta enche, a busca devolve ruído, e quem procura o ADR do banco precisa passar por 39 outros. O ADR perde o valor de sinal.</p>
+
+<h4>Tentativa 2: escrever ADR só para o que "parece grande"</h4>
+<p>Sem critério, "grande" é opinião. Cada pessoa tem uma régua diferente: uma acha que escolher um framework de testes é grande, outra deixa passar o formato do contrato da API pública. As decisões caras acabam omitidas ou registradas ao acaso.</p>
+
+<h4>Tentativa 3: o teste de bolso do custo de reverter</h4>
+<p>O critério operacional troca opinião por uma pergunta que se responde em um minuto: quanto custa desfazer isto? Se reverter a decisão custa mais de uma semana de trabalho ou envolve migração de dado, é ADR.</p>
+
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Escala de custo de reverter, com a linha de corte de uma semana"><title>Decisões abaixo de uma semana e sem migração de dado dispensam ADR</title>
+<path class="s-line" d="M60 90L580 90" fill="none" stroke-width="1.6"/>
+<path class="s-line" d="M330 40L330 130" fill="none" stroke-width="1.6"/>
+<rect class="s-soft" x="40" y="30" width="270" height="48" rx="8"/><text x="175" y="52" text-anchor="middle" font-size="12">biblioteca de datas, nome de variável,</text><text x="175" y="68" text-anchor="middle" font-size="12">ordem de parâmetros privados</text>
+<rect class="s-box" x="350" y="30" width="270" height="48" rx="8"/><text x="485" y="52" text-anchor="middle" font-size="12">banco, fila, provedor de LLM,</text><text x="485" y="68" text-anchor="middle" font-size="12">multi-tenancy, contrato público</text>
+<text x="175" y="112" text-anchor="middle" font-size="12">sem ADR</text><text x="485" y="112" text-anchor="middle" font-size="12" class="s-accent" stroke="none">com ADR</text>
+<text x="320" y="152" text-anchor="middle" font-size="12">custo de reverter: da esquerda (barato) para a direita (mais de 1 semana ou migração de dado)</text></svg>
+<figcaption>O corte não é o tamanho da decisão, é o preço de voltar atrás.</figcaption></figure>
+
+<h4>Teoria a fundo: o critério e a categoria subvalorizada</h4>
+<table>
+<thead><tr><th>Merece ADR</th><th>Não merece</th></tr></thead>
+<tbody>
+<tr><td>Escolha de banco, fila, provedor de LLM</td><td>Escolha de biblioteca de datas</td></tr>
+<tr><td>Fronteira de serviço, modelo de multi-tenancy</td><td>Nome de variável, estrutura de pasta interna</td></tr>
+<tr><td>Formato de contrato público / versionamento de API</td><td>Ordem dos parâmetros de uma função privada</td></tr>
+<tr><td>Estratégia de autenticação, de billing, de retenção de dados</td><td>Qual biblioteca de HTTP client (se são intercambiáveis)</td></tr>
+<tr><td><em>Rejeitar</em> algo óbvio ("por que NÃO usamos framework de agentes")</td><td>Aplicar o padrão default do time sem exceção</td></tr>
+</tbody>
+</table>
+<p>Cada linha da esquerda tem um traço em comum: ou envolve dado já gravado, ou envolve quem depende do contrato por fora do time. Trocar o banco com dados em produção exige migrar. Mudar o formato de um contrato público exige que outros mudem junto. Já a biblioteca de datas, se está atrás de uma função sua, se troca num PR.</p>
+<p>A última linha da tabela é a categoria subvalorizada: registrar por que você <em>não</em> fez o óbvio. É o ADR que mais economiza tempo depois, porque a pergunta "por que vocês não usam X?" volta sempre. E é ele que impede o assistente de "corrigir" a sua escolha deliberada na próxima refatoração. O próprio PEP 1 faz isso ao pedir a seção de ideias rejeitadas: o não também é decisão.</p>
+<p>O critério é conservador de propósito. Na dúvida entre escrever e não escrever, estime a diferença: um ADR a mais custa 20 minutos; um ADR que faltou custa a discussão repetida de uma tarde, ou o dano de uma "otimização" que desfez uma decisão deliberada.</p>
+
+<div class="quiz" data-answer="c"><span class="ix-title">Teste rápido</span>
+<p class="q">Qual das alternativas é a melhor candidata a ADR pelo "teste de bolso" do módulo?</p>
+<ol><li data-opt="a">Escolher a biblioteca de datas.</li><li data-opt="b">Renomear uma variável.</li><li data-opt="c">Decidir o modelo de multi-tenancy do banco, o que custaria mais de uma semana e migração de dados para reverter.</li><li data-opt="d">Ordem dos parâmetros de uma função privada.</li></ol>
+<div class="explain">O critério é o custo de reverter: mais de uma semana de trabalho ou migração de dado pede ADR. Bibliotecas intercambiáveis e detalhes locais não merecem. Registrar "por que NÃO fizemos o óbvio" também é muito valioso.</div>
+</div>
+
+<h4>Quando não usar</h4>
+<p>O próprio teste de bolso tem limite: ele mede custo de reverter, não impacto no usuário. Uma mudança de texto de um botão pode ser barata de reverter e ainda assim merecer registro numa nota de produto, só que em outro lugar. Para fatos exatos que mudam (versão, preço), o registro certo é a seção de fontes da aula, com data de verificação, e não um ADR. E decisões temporárias, com data de validade, ganham melhor uma linha de TODO com o prazo do que um ADR que ficará aceito para sempre.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem estuda; útil para fixar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Vou listar 8 decisões técnicas de projetos diferentes. Para cada uma, aplique o
+teste de bolso (reverter custa mais de uma semana ou envolve migração de dado?)
+e diga se merece ADR, com a justificativa em uma frase. Decisões: [liste 8,
+misturando triviais e caras].</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa cita, para cada item, o que seria necessário para desfazer (horas, dado, quem depende). Armadilha comum: a IA decidir pelo "tamanho" da tecnologia ("banco é grande") em vez do custo de reverter. Refaça a pergunta com um exemplo de banco de uso trivial e um de biblioteca cara de trocar.</p>
+<pre><code>Escolha uma decisão do meu projeto e proponha o ADR de "por que NÃO fizemos o
+óbvio". Primeiro me pergunte qual era a opção óbvia e qual restrição me levou a
+rejeitá-la. Depois escreva só a seção Contexto e a seção Decisão. Meu projeto:
+[descreva em 3 linhas].</code></pre>
+<p><strong>Como conferir:</strong> a IA deve perguntar antes de escrever. O Contexto resultante tem de conter a sua restrição, não um argumento genérico contra a opção óbvia. Se o texto servir para qualquer projeto, falta a restrição real.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Sem critério, o ADR vira ruído: 40 notas no primeiro mês e ninguém abre a pasta.</li>
+<li>Teste de bolso: reverter custa mais de uma semana ou envolve migração de dado? Então é ADR.</li>
+<li>O traço comum das decisões que merecem ADR é dado já gravado ou dependentes externos do contrato.</li>
+<li>Registre também os "por que NÃO fizemos o óbvio": são os ADRs que mais economizam discussão e protegem a decisão do agente.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Custo de reverter</td><td>Esforço total para desfazer uma decisão</td><td>Teste de bolso</td></tr>
+<tr><td>Migração de dado</td><td>Mover ou transformar dados já gravados</td><td>Troca de banco, mudança de esquema</td></tr>
+<tr><td>Mão única / mão dupla</td><td>Decisão que não se desfaz sem sequela / que se desfaz voltando atrás</td><td>Triagem de decisões</td></tr>
+<tr><td>ADR de rejeição</td><td>ADR que registra por que a opção óbvia não foi usada</td><td>"Por que não usamos framework de agentes"</td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>PEP 1, seções "PEP Types" e "Rejected Ideas" (peps.python.org): exemplo de processo que trata a ideia rejeitada como parte da decisão. <em>Confirmado em peps.python.org em 20/12/2026.</em> O critério do custo de reverter é o do módulo, não de um autor específico.</p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Seu time quer um ADR para cada decisão. Você concorda?
+<details><summary>Resposta</summary><p>Não. ADR vale pelo sinal: se a pasta vira ruído, ninguém lê. Proponho um critério simples, o custo de reverter: mais de uma semana de trabalho ou migração de dado é ADR; biblioteca intercambiável e nome de variável, não. E acrescento o ADR de rejeição, que registra por que não usamos o óbvio.</p></details></li>
+<li>Dê um exemplo de decisão barata de tomar e cara de reverter.
+<details><summary>Resposta</summary><p>O formato de um campo de dado gravado em produção, como guardar valor monetário em ponto flutuante. Na hora, é uma linha de código. Para reverter é preciso migrar todos os registros e conferir os arredondamentos já cobrados. É por isso que o custo de reverter, e não o esforço de decidir, é o que pede ADR.</p></details></li>
+</ol>
+
+<h3>Postmortem blameless: o ADR da falha</h3>
+
+<h4>A história</h4>
+<p>Uma pergunta de entrevista que separa pessoas com muito tempo de produção das demais: "conte uma falha que você causou". Quem responde "nunca causei uma" mostra que não operou nada de peso, ou que não confia no ambiente da entrevista. Quem responde bem conta a sequência: o que fez, o que acreditava naquele momento, o que o sistema deixou acontecer e o que mudou depois.</p>
+<p>Essa segunda resposta é a forma de um postmortem. E o ponto sutil é o "o que acreditava naquele momento": a pessoa agiu de forma razoável com a informação que tinha. Se a análise para em "ela errou", perde-se a informação que importa, a de que o sistema permitiu a ação sem avisar.</p>
+
+<h4>Oito termos antes de continuar</h4>
+<p><strong>Incidente.</strong> Um evento em que o serviço degrada ou para e alguém precisa agir: lentidão, erro em massa, perda de dado.</p>
+<p><strong>Postmortem.</strong> O documento escrito depois do incidente, que conta o que aconteceu e o que muda para que não se repita. O nome vem da autópsia: examinar para aprender, não para punir.</p>
+<p><strong>Blameless (sem culpa).</strong> Uma regra de análise: não se busca uma pessoa culpada, busca-se o que no sistema tornou o erro possível. Pense numa investigação de acidente aéreo, que não pergunta "qual piloto errou" e sim "por que o painel permitia a ação".</p>
+<p><strong>Linha do tempo.</strong> A sequência de eventos com horário, do início do impacto ao fim.</p>
+<p><strong>Causa raiz e fatores contribuintes.</strong> A causa raiz é a falha técnica que desencadeou o incidente. Os fatores contribuintes são as condições que deixaram a falha crescer, como alerta mal calibrado ou ausência de teste.</p>
+<p><strong>SLO e p95.</strong> SLO (Service Level Objective) é a meta de qualidade combinada para o serviço, como "95% das respostas em menos de 300 ms". O p95 é o tempo abaixo do qual ficam 95% das respostas: se o p95 é 3 s, uma em cada vinte respostas é pior que isso.</p>
+<p><strong>Rollback.</strong> Voltar o sistema à versão anterior. <strong>Plantão</strong> é o esquema em que uma pessoa fica responsável por atender alertas fora do horário normal.</p>
+<p><strong>Migration.</strong> Um script que altera a estrutura do banco, como criar um índice. O índice acelera consultas, mas montá-lo numa tabela grande consome tempo.</p>
+
+<h4>Tentativa 1: o relatório com culpado</h4>
+<p>A primeira forma que as empresas usam é o relatório de incidente com um campo "responsável pelo erro". Parece responsabilização. O efeito é o oposto: quem sabe que o nome vai no relatório omite os passos constrangedores da linha do tempo (o comando rodado no ambiente errado, o aviso ignorado às 3 da manhã), que são justamente a informação que explica o incidente. O relatório sai limpo e o sistema continua com o mesmo buraco.</p>
+
+<h4>Tentativa 2: a narrativa sem ações</h4>
+<p>A correção é abolir a culpa e contar a história do incidente com cuidado, sem apontar ninguém. Melhora a honestidade e ainda não muda o sistema. O documento é lido, todos concordam que foi azar e coincidência, e na semana seguinte o mesmo tipo de incidente acontece. Narrativa sem ação é redação.</p>
+
+<h4>Tentativa 3: blameless com linha do tempo e ações com dono e prazo</h4>
+<p>O que funciona combina três coisas: nenhum campo de culpado, linha do tempo com horário e, como saída obrigatória, ações com dono e prazo que se acompanham até fechar. A estrutura mínima de um postmortem útil:</p>
+<pre><code># Postmortem: &lt;título do impacto, não da causa&gt;
+
+- Data / duração / severidade
+- Impacto: quantos usuários, quais operações, quanto dinheiro ou tempo
+
+## Linha do tempo (UTC)
+14:02  deploy da v231 (release_command rodou a migration X)
+14:07  p95 sobe de 120ms para 3s: alerta não disparou (limiar em 5s)
+14:23  cliente abre chamado
+14:31  primeiro engenheiro olha o dashboard
+14:48  rollback para v230; latência normaliza em 2min
+
+## Causa raiz (técnica)
+A migration criou índice sem CONCURRENTLY e travou a tabela sob carga.
+
+## Fatores contribuintes
+- Limiar de alerta de latência calibrado para outra ordem de grandeza
+- Migration não foi testada com volume de produção
+- 24 minutos entre o sintoma e alguém olhar: não havia dono de plantão
+
+## O que funcionou
+- Rollback levou 2 minutos e foi ensaiado antes (M03 aula 7)
+
+## Ações (com dono e prazo: a única parte que muda o futuro)
+- [ ] CI recusa migration com CREATE INDEX sem CONCURRENTLY: dono: SRE, prazo: 1 sprint
+- [ ] Alerta de p95 acima do SLO por 3min: dono: SRE, prazo: 1 sprint
+- [ ] Rodar migrations contra dump de produção no staging: dono: backend, prazo: 2 sprints</code></pre>
+
+<figure><svg viewBox="0 0 640 210" role="img" aria-label="Linha do tempo do incidente com a janela de detecção"><title>Do deploy ao rollback: os 24 minutos entre o sintoma e alguém olhar</title>
+<path class="s-line" d="M30 110L610 110" fill="none" stroke-width="1.6"/>
+<circle class="s-box" cx="40" cy="110" r="6"/><circle class="s-box" cx="98" cy="110" r="6"/><circle class="s-box" cx="285" cy="110" r="6"/><circle class="s-box" cx="378" cy="110" r="6"/><circle class="s-box" cx="577" cy="110" r="6"/>
+<text x="40" y="82" text-anchor="start" font-size="12">14:02</text><text x="40" y="66" text-anchor="start" font-size="12">deploy v231</text>
+<text x="98" y="148" text-anchor="start" font-size="12">14:07 p95 sobe</text><text x="98" y="164" text-anchor="start" font-size="12">sem alerta</text>
+<text x="285" y="82" text-anchor="middle" font-size="12">14:23</text><text x="285" y="66" text-anchor="middle" font-size="12">chamado</text>
+<text x="378" y="148" text-anchor="middle" font-size="12">14:31 alguém</text><text x="378" y="164" text-anchor="middle" font-size="12">olha o painel</text>
+<text x="577" y="82" text-anchor="middle" font-size="12">14:48</text><text x="577" y="66" text-anchor="middle" font-size="12">rollback</text>
+<path class="s-line" d="M98 192L378 192" fill="none" stroke-width="1.6"/>
+<text x="238" y="206" text-anchor="middle" font-size="12" class="s-accent" stroke="none">24 min de impacto antes de alguém olhar</text></svg>
+<figcaption>A linha do tempo mostra o tempo de detecção, quase sempre o maior vilão. O rollback levou 2 minutos; achar o problema levou 24.</figcaption></figure>
+
+<h4>Teoria a fundo: por que cada elemento do formato existe</h4>
+<p><strong>Blameless é mecanismo, não gentileza.</strong> A pessoa que viu o erro acontecer é a única fonte da informação mais valiosa. Se ela teme a consequência, fala menos. Em análise de incidente, um depoimento incompleto não é neutro: é viés a favor da causa que a pessoa se sente segura de nomear. O sistema falhou porque permitia aquela ação. A pergunta certa nunca é "quem fez?", é "o que no sistema tornou isso possível, e o que impede que se repita?".</p>
+<p><strong>Linha do tempo com horário revela o gargalo.</strong> Ao medir os intervalos (14:07 sintoma, 14:31 alguém olhando), o gargalo aparece: neste caso, 24 minutos de detecção contra 2 de correção. Sem horário, a conversa cai em "foi rápido para voltar" e esconde que o atraso real foi o alerta que não disparou.</p>
+<p><strong>Fatores contribuintes, no plural.</strong> Incidente real quase nunca tem causa única. Aqui há quatro condições juntas: um índice criado sem <code>CONCURRENTLY</code> (a opção do PostgreSQL que monta o índice sem bloquear escritas, ao custo de levar mais tempo), um limiar de alerta calibrado para outra ordem de grandeza, uma migration que nunca viu volume de produção e ninguém de plantão. Remova qualquer uma e o impacto seria menor. Insistir numa causa raiz singular é o jeito mais rápido de consertar a coisa errada.</p>
+<p><strong>"O que funcionou" mantém o documento honesto.</strong> Sem esta seção, o postmortem vira flagelação e ninguém quer escrever o próximo. Registrar que o rollback levou 2 minutos porque foi ensaiado também ensina: o ensaio paga.</p>
+<p><strong>Ações têm dono, prazo e tipo.</strong> Uma ação sem dono é um desejo. Procure ações de três tipos: evitar (o CI recusa a migration perigosa), detectar (o alerta que dispara em 3 minutos) e mitigar (rollback mais rápido). Postmortem sem ação rastreável é redação, e ele só fecha quando as ações fecham.</p>
+
+<div class="box net">
+<span class="lbl">Blameless contra o relatório com culpado</span>
+<p>A versão corporativa fraca é o relatório de incidente com campo de "responsável pelo erro" e plano de ação que ninguém acompanha. As diferenças do postmortem blameless são três e todas mecânicas: (1) não existe campo de culpado, porque ele faz as pessoas omitirem o passo constrangedor da linha do tempo, justamente onde está a informação; (2) o documento mora no <strong>repositório</strong>, não num sistema de chamados, para ser lido junto com o código (e por agentes); (3) a saída obrigatória são <strong>ações com dono e prazo</strong>, e o postmortem só fecha quando elas fecham.</p>
+</div>
+
+<div class="box fund">
+<span class="lbl">Fundamento de engenharia · Cultura de falha, e por que ela vale mais com agentes</span>
+<ul>
+<li><strong>Human error é sintoma, não causa.</strong> Toda vez que a conclusão de uma análise é "o dev não devia ter feito isso", a análise parou cedo demais. A pergunta seguinte é: por que o sistema deixou? Onde estava o guardrail? (M01 aula 2: regra inegociável vira exit code.)</li>
+<li><strong>Segurança psicológica é infraestrutura.</strong> Time que pune erro produz relatório limpo e sistema podre. É o mesmo princípio de <em>fail fast</em> aplicado a pessoas: você quer que o problema apareça cedo e barulhento.</li>
+<li><strong>Com agentes, o volume de ações cresce e a atribuição fica difusa.</strong> "Quem fez" perde o pouco sentido que tinha: o agente executou, o prompt pediu, o guardrail deixou. Sobra a única pergunta que sempre serviu: <em>que mecanismo permitiu?</em> Postmortem de incidente com IA no meio é onde você vai descobrir que faltava aprovação humana (M12), limite de custo (M05) ou eval de regressão (M06).</li>
+</ul>
+</div>
+
+<h4>Quando não usar</h4>
+<p>Nem todo tropeço pede postmortem completo. Um erro corrigido em dois minutos sem impacto no usuário cabe numa linha no registro de operação. O formato completo vale para incidentes com impacto real, para os quase-acidentes que quase causaram impacto (o aviso gratuito) e para qualquer falha que se repetiu. E blameless não significa ausência de responsabilidade: significa que a responsabilidade é pelo sistema e pelas ações, não pelo nome da pessoa. Negligência repetida e deliberada é outra conversa, que acontece fora do documento.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem estuda; útil para fixar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Invente um incidente de produção plausível de um serviço Python com banco
+(use um número de usuários e horários ilustrativos) e me entregue só a linha do
+tempo e o impacto, sem a causa. Eu vou escrever a causa raiz, os fatores
+contribuintes e as ações. Depois critique o que eu escrever. Não me dê a
+resposta antes.</code></pre>
+<p><strong>Como conferir:</strong> a boa crítica aponta fatores que eu não vi e cobra dono e prazo em cada ação. Armadilha comum: a IA aceitar "erro humano" como causa raiz. Se ela aceitou, peça: "qual guardrail faltou?".</p>
+<pre><code>Reescreva este trecho de postmortem removendo qualquer linguagem de culpa e
+transformando "fulano esqueceu de..." em uma pergunta sobre o sistema. Depois
+liste as ações que deveriam existir para cada fator contribuinte. Trecho:
+[cole um trecho real ou inventado].</code></pre>
+<p><strong>Como conferir:</strong> as ações propostas devem ter tipo (evitar, detectar, mitigar), dono e prazo. Armadilha comum: ações vagas como "melhorar a comunicação". Peça uma versão verificável, por exemplo "o CI recusa X", que alguém pode checar se foi feita.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Postmortem registra o que aconteceu quando a realidade discordou do plano, como o ADR registra a decisão.</li>
+<li>Blameless é mecanismo: culpa esconde informação, e o sistema que permitiu a ação é a pergunta certa.</li>
+<li>Linha do tempo com horário revela onde o tempo foi perdido, quase sempre na detecção.</li>
+<li>Fatores contribuintes no plural; "o que funcionou" mantém o documento honesto.</li>
+<li>Ações com dono, prazo e tipo (evitar, detectar, mitigar). O postmortem só fecha quando elas fecham.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Incidente</td><td>Evento em que o serviço degrada ou para e alguém precisa agir</td><td>Plantão, alertas</td></tr>
+<tr><td>Postmortem</td><td>Documento escrito depois do incidente com o que aconteceu e o que muda</td><td>Repositório, <code>docs/</code></td></tr>
+<tr><td>Blameless</td><td>Análise sem culpado, focada no que no sistema permitiu o erro</td><td>Regra do postmortem</td></tr>
+<tr><td>Linha do tempo</td><td>Sequência de eventos com horário</td><td>Primeira seção do postmortem</td></tr>
+<tr><td>Causa raiz</td><td>Falha técnica que desencadeou o incidente</td><td>Seção Causa raiz</td></tr>
+<tr><td>Fator contribuinte</td><td>Condição que deixou a falha crescer</td><td>Alerta mal calibrado, falta de teste</td></tr>
+<tr><td>SLO / p95</td><td>Meta de qualidade / tempo abaixo do qual ficam 95% das respostas</td><td>Alertas de latência</td></tr>
+<tr><td>Rollback</td><td>Voltar à versão anterior</td><td>Mitigação</td></tr>
+<tr><td>Plantão</td><td>Pessoa responsável por atender alertas fora do horário</td><td>Detecção e resposta</td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>"Postmortem Culture: Learning from Failure", Google SRE Workbook (sre.google): a origem da prática blameless em escala e o formato de postmortem. Para o detalhe técnico do exemplo, a documentação de <code>CREATE INDEX ... CONCURRENTLY</code> do PostgreSQL. <em>A página do Google SRE foi verificada em 14/09/2026 e deve ser revalidada; a documentação do PostgreSQL não foi aberta nesta revisão e fica como não verificada.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que um postmortem não deve ter um campo "responsável pelo erro"?
+<details><summary>Resposta</summary><p>Porque o campo faz as pessoas omitirem os passos constrangedores da linha do tempo, que são a informação que explica o incidente. A pergunta útil é o que no sistema permitiu a ação e o que impede que se repita. A responsabilidade está nas ações com dono e prazo, não num nome na causa.</p></details></li>
+<li>Um postmortem diz "causa raiz: o dev rodou a migration errada". O que você devolve?
+<details><summary>Resposta</summary><p>Que parou cedo. Pergunto por que o sistema deixou rodar: faltou revisão de migration, teste com volume de produção, uma checagem no CI. Troco a causa por fatores contribuintes e proponho ações do tipo evitar (o CI recusa), detectar (alerta) e mitigar (rollback ensaiado), cada uma com dono e prazo.</p></details></li>
+<li>O que a linha do tempo de um postmortem te ensina que a narrativa não ensina?
+<details><summary>Resposta</summary><p>Os intervalos. Com horário dá para ver quanto tempo se passou entre o sintoma e alguém olhar, entre olhar e entender, entre entender e consertar. Quase sempre o maior intervalo é o da detecção, e sem horário ele se esconde atrás de "voltamos rápido".</p></details></li>
+</ol>
+
+<h3>Leitura aplicada: ADR com custo e postmortem com dono</h3>
+
+<h4>A história</h4>
+<p>Pense numa caderneta de receitas de família. A receita diz "duas colheres de açúcar", e só quem cozinhou sabe que a avó reduziu o açúcar depois de um aviso médico e que a receita original usava mel. A caderneta registra o resultado e perde o motivo. Um ADR é a nota ao lado da receita com a razão da mudança; um postmortem é a nota sobre o bolo que solou naquela vez, com o que mudou na receita depois.</p>
+
+<h4>O que praticar e como estudar com a IA</h4>
+<p>O exercício desta aula é escrever um ADR sobre uma decisão já tomada (contexto real, opções que estavam na mesa, razão em bullets crus), passá-lo pelo contraditório do agente e escrever um postmortem blameless de um incidente real. O roteiro executável, com o verificador que acusa ADR sem "porque", fica no <code>Laboratório guiado M04</code>, depois da aula 4. O ponto central: se a seção de consequências não dói, a decisão não foi analisada; e postmortem sem três fatores contribuintes e três ações com prazo é redação.</p>
+<p>Para estudar sem ainda fazer o laboratório, os dois prompts abaixo servem de ensaio.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem estuda; útil para fixar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Faça de conta que sou uma pessoa que acabou de ler esta aula. Me dê um ADR
+curto com 4 problemas escondidos (por exemplo: título vago, uma opção só,
+consequência sem custo, decisão sem o "porque"). Eu vou listar os problemas
+que achei, e você diz quais acertei e quais deixei passar.</code></pre>
+<p><strong>Como conferir:</strong> a IA deve revelar os problemas só depois da minha lista. Se ela já entregar a lista, repita a instrução. Anote quais problemas você mais deixa passar: é o seu ponto cego de revisão.</p>
+<pre><code>Me ajude a escolher qual incidente real meu escrever como postmortem de treino.
+Faça 5 perguntas para eu lembrar de um incidente com impacto, horário e mais de
+uma condição contribuinte, sem pedir nome de pessoas.</code></pre>
+<p><strong>Como conferir:</strong> as perguntas devem levar a horários e impacto, não a quem errou. Se a IA perguntar "quem fez", reformule: "o que o sistema permitia?".</p>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>MADR 4.0 (adr.github.io/madr) para o ADR e o capítulo "Postmortem Culture" do Google SRE Workbook (sre.google) para o postmortem. <em>Verificados em 14/09/2026; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
+<div class="box ok">
+<span class="lbl">Síntese da aula 3</span>
+<ul>
+<li>ADR registra o que o código nunca pode contar: o que foi rejeitado e por quê, e impede o agente de "otimizar" decisão deliberada.</li>
+<li>Imutável: mudou de ideia, escreve outro e marca o antigo como substituído. O histórico é o produto.</li>
+<li>Critério: custo de reverter. Semana de trabalho ou migração de dado = ADR. E registre também os "por que NÃO fizemos o óbvio".</li>
+<li>"Escolhi X porque…" + consequências negativas declaradas. Sem custo listado, não houve análise.</li>
+<li>Postmortem: linha do tempo com horários, fatores contribuintes no plural, o que funcionou, e ações com dono e prazo.</li>
+<li>Blameless é mecanismo, não gentileza: culpa esconde informação. Com agentes, a única pergunta que resta é "que mecanismo permitiu?".</li>
+</ul>
+</div>
