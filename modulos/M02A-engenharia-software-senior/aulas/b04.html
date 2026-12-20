@@ -1,0 +1,73 @@
+<h2 id="b04">Aula 4 · Contratos, compatibilidade e interoperabilidade<span id="b4"></span></h2>
+
+
+<h3 id="sec-orientacao-json-valido-nao-garante-integracao-correta">Orientação: JSON válido não garante integração correta <a class="section-link" href="#sec-orientacao-json-valido-nao-garante-integracao-correta" aria-label="Link para esta seção">#</a></h3>
+<p>Uma integração quebra mesmo quando ambos os lados aceitam JSON. Um campo pode ter nome e tipo corretos, mas representar unidade errada; uma resposta pode seguir schema e ainda omitir a garantia de idempotência; uma operação pode funcionar na primeira chamada e falhar em timeout, paginação ou erro. Contrato é a porção do comportamento sobre a qual produtor e consumidor precisam concordar.</p>
+<table><thead><tr><th>Camada</th><th>Pergunta</th><th>Exemplo no <code>work-intake</code><th>O que não prova</th></tr></thead><tbody>
+<tr><td>sintática</td><td>forma, campos, tipos e restrições são aceitos?</td><td>JSON Schema fecha <code>WorkRequest</code> e proíbe campo extra</td><td>que <code>budget</code> seja interpretado na unidade certa</td></tr>
+<tr><td>semântica</td><td>qual significado, invariante e efeito o dado possui?</td><td>advisory não revoga proibição de policy</td><td>que a operação sobreviva a timeout ou retry</td></tr>
+<tr><td>operacional</td><td>como timeout, autenticação, erro, limite e evolução se comportam?</td><td>reason code e versão de contrato entram na decisão/evidência</td><td>que dois runtimes serializem bytes iguais sem corpus</td></tr>
+</tbody></table>
+<p>Uma especificação pode documentar as três camadas, mas nenhuma notação as impõe integralmente. JSON Schema é excelente para validar instâncias JSON; OpenAPI descreve uma superfície HTTP; AsyncAPI descreve interfaces dirigidas a mensagens. Cada um é uma linguagem de contrato em determinado contexto. Nenhum substitui policy de domínio, observabilidade ou teste contra uma implementação.</p>
+
+<h3 id="sec-4-1-trust-boundary-recusar-ambiguidade-cedo">4.1 Trust boundary: recusar ambiguidade cedo <a class="section-link" href="#sec-4-1-trust-boundary-recusar-ambiguidade-cedo" aria-label="Link para esta seção">#</a></h3>
+<p>Uma <strong>trust boundary</strong> é o ponto onde dado externo ganha significado interno. O parser do laboratório aceita texto JSON, identifica a versão, valida a forma e constrói <code>WorkRequest</code>. A decisão de usar <code>extra="forbid"</code> e <code>additionalProperties: false</code> não é estética: impede que um campo como <code>is_admin</code> atravesse silenciosamente a fronteira e vire comportamento em outra camada.</p>
+<pre><code># Trecho conceitual: a versão escolhe o modelo explícito.
+if version == "1.0":
+    model_type = WorkRequestV1
+elif version == "2.0":
+    model_type = WorkRequestV2
+else:
+    raise BoundaryError(("schema_version",))
+
+model = model_type.model_validate(payload)</code></pre>
+<p>O trecho não é uma validação completa por si só. A referência também verifica formato decimal, timezone e intenção em branco. A conversão para <code>Decimal</code> ocorre após o texto decimal ter sido validado; aceitar <code>float</code> na borda criaria uma representação binária ambígua para valor monetário. A regra não significa que toda API do mundo deve transportar dinheiro como string. Significa que produtor e consumidor precisam declarar unidade, escala e representação e testá-las no corpus.</p>
+<div class="box warn"><span class="lbl">Quase correto · schema como autorização</span><p>Schema fechado reduz forma inesperada. Não decide se o tenant pode executar uma ação, se o usuário possui escopo ou se o texto é verdadeiro. Autorização, policy e integridade de dados permanecem responsabilidades distintas. Confundir validação com segurança completa cria uma fronteira mais fraca, não mais forte.</p></div>
+
+<h3 id="sec-4-2-evoluir-v1-para-v2-comeca-pelo-consumidor">4.2 Evoluir v1 para v2 começa pelo consumidor <a class="section-link" href="#sec-4-2-evoluir-v1-para-v2-comeca-pelo-consumidor" aria-label="Link para esta seção">#</a></h3>
+<p>Compatibilidade não é um atributo da versão isolada. É uma relação entre uma mudança, um consumidor e um modo de uso. “Adicionar campo opcional é compatível” pode ser verdadeiro para consumidor que ignora campos extras e falso para um que usa schema fechado ou assina o payload inteiro. Comece identificando quem produz, quem consome, que versões coexistem e o que cada lado pode aceitar.</p>
+<table><thead><tr><th>Mudança</th><th>Consumidor v1 estrito</th><th>Consumidor v2 do laboratório</th><th>Decisão</th></tr></thead><tbody>
+<tr><td>adicionar <code>source</code> opcional em v2</td><td>não recebe v2; schema v1 fecha campos</td><td>aceita v1 e v2; default de <code>source</code> é <code>import</code></td><td>compatível apenas na matriz declarada</td></tr>
+<tr><td>remover <code>idempotency_key</code></td><td>falha por campo obrigatório ausente</td><td>falha: a invariante de idempotência perde entrada</td><td>quebra; bloquear gate</td></tr>
+<tr><td>mudar decimal de string para número</td><td>falha ou interpreta outro tipo</td><td>falha no modelo estrito</td><td>quebra; criar versão/migração explícita</td></tr>
+</tbody></table>
+<p>A matriz <code>contracts/compatibility.json</code> declara que o consumidor 2.0 aceita inputs 1.0 e 2.0. Ela não afirma que um consumidor 1.0 aceita v2. Essa assimetria é intencional. O corpus inclui uma fixture por versão para que o comportamento não vire uma frase em ADR.</p>
+<pre><code>{
+  "current_consumer": "2.0",
+  "accepted_inputs": ["1.0", "2.0"],
+  "v2_changes": [{"field": "source", "kind": "optional_addition", "default": "import"}]
+}</code></pre>
+<p>Versão no path, header, media type, envelope ou campo tem trade-offs de descoberta, cache, governança e migração. O laboratório usa campo <code>schema_version</code> porque trabalha com fixtures offline. Não conclua daí que essa é a política correta para HTTP público, eventos ou banco. A política de depreciação precisa de janela, consumidores identificados, telemetria de uso, owner e condição de remoção.</p>
+
+<h3 id="sec-4-3-tempo-decimal-enum-utf-8-e-erro-carregam-semantica">4.3 Tempo, decimal, enum, UTF-8 e erro carregam semântica <a class="section-link" href="#sec-4-3-tempo-decimal-enum-utf-8-e-erro-carregam-semantica" aria-label="Link para esta seção">#</a></h3>
+<table><thead><tr><th>Valor</th><th>Representação do corpus</th><th>Risco evitado</th></tr></thead><tbody>
+<tr><td>tempo</td><td>RFC 3339 com offset; parser exige timezone</td><td>hora local sem zona e ordem impossível de reconstruir</td></tr>
+<tr><td>decimal</td><td>string decimal limitada a duas casas antes de <code>Decimal</code></td><td>arredondamento binário e escala implícita</td></tr>
+<tr><td>enum</td><td>valores fechados como <code>normal</code> e <code>critical</code></td><td>casing, sinônimo ou estado desconhecido aceito silenciosamente</td></tr>
+<tr><td>texto</td><td>UTF-8 e <code>ensure_ascii=False</code> no corpus</td><td>perda de caracteres e diferença invisível entre runtimes</td></tr>
+<tr><td>erro</td><td><code>BoundaryError.fields</code> e reason codes estáveis</td><td>parser interno, mensagem humana e contrato externo misturados</td></tr>
+</tbody></table>
+<p>RFC 9457 padroniza um formato HTTP para problem details; ele não obriga o CLI local a retornar HTTP nem substitui um código de domínio. O princípio transferível é separar mensagem segura para consumidor, causa preservada para operação e código estável para automação. O teste exige coincidência de reason codes e serialização entre chamada em processo e CLI Python instalada; permanece pendente até a execução desse corpus diferencial.</p>
+
+<h3 id="sec-4-4-panorama-de-pratica-vigente-contratos-como-interface-humana-e-de-maquina">4.4 Panorama de prática vigente: contratos como interface humana e de máquina <a class="section-link" href="#sec-4-4-panorama-de-pratica-vigente-contratos-como-interface-humana-e-de-maquina" aria-label="Link para esta seção">#</a></h3>
+<p>O State of the API 2025 da Postman pesquisou mais de 5.700 pessoas e relata uso amplo de APIs e diferença entre testes funcionais e contract testing. É um sinal industrial de coordenação, não fonte normativa nem medição de todos os mercados. Seu viés de amostra e o vínculo com fornecedor impedem tratar seus percentuais como prescrição.</p>
+<p>A decisão didática é concreta: dominar schema, corpus golden, compatibilidade e erros antes de escolher plataforma. OpenAPI materializa contratos HTTP; AsyncAPI materializa eventos; JSON Schema descreve instâncias JSON; Pact, Schemathesis, Dredd e ferramentas de provider podem apoiar testes. Eles são ferramentas e adapters. O núcleo é a matriz de consumidores e o oráculo de uma mudança incompatível.</p>
+
+<h3 id="sec-4-5-diagnostico">4.5 Diagnóstico <a class="section-link" href="#sec-4-5-diagnostico" aria-label="Link para esta seção">#</a></h3>
+<table><thead><tr><th>Sintoma</th><th>Hipótese</th><th>Evidência</th><th>Correção</th></tr></thead><tbody>
+<tr><td>v2 funciona no produtor, v1 quebra</td><td>compatibilidade foi declarada sem consumidor definido</td><td>matriz e fixture do consumidor antigo</td><td>registrar direção da compatibilidade ou versionar mudança</td></tr>
+<tr><td>campo extra chega ao domínio</td><td>boundary aceita ou ignora forma desconhecida</td><td>fixture adversarial e <code>BoundaryError.fields</code></td><td>fechar schema/modelo e tratar extensão intencionalmente</td></tr>
+<tr><td>valor 0,1 muda após round-trip</td><td>decimal virou número binário</td><td>corpus com representação e escala explícitas</td><td>usar representação acordada e converter com precisão</td></tr>
+<tr><td>erro útil na API não aparece na CLI instalada</td><td>contrato de erro ficou acidentalmente local</td><td>corpus diferencial de reason code/bytes</td><td>normalizar envelope e adicionar teste nos dois caminhos Python</td></tr>
+</tbody></table>
+<div class="box ok"><span class="lbl">Síntese do B04</span><ul><li>Contrato tem forma, significado e comportamento operacional.</li><li>Schema fecha a forma; policy e autorização protegem outras fronteiras.</li><li>Compatibilidade é relação dirigida entre mudança e consumidor.</li><li>Tempo, decimal, enum, encoding e erro são decisões de semântica.</li><li>Corpus golden e caso incompatível tornam a matriz executável.</li></ul></div>
+<div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
+<p class="q">Um campo <code>valor</code> de dinheiro trafega como número JSON (<code>0.1 + 0.2</code> no consumidor dá <code>0.30000000000000004</code>). Qual desenho de contrato é mais seguro?</p>
+<ol><li data-opt="a">Continuar com float: o JSON é válido, então a integração está correta.</li><li data-opt="b">Representação decimal explícita (string decimal ou inteiro em centavos) mais a moeda, documentada no contrato.</li><li data-opt="c">Arredondar sempre no consumidor, cada um do seu jeito.</li><li data-opt="d">Trocar JSON por XML.</li></ol>
+<div class="explain">JSON válido não garante integração correta: tempo, decimal, enum, UTF-8 e erro carregam semântica que precisa estar no contrato. Cada consumidor arredondando por conta própria é divergência garantida.</div>
+</div>
+<div class="quiz" data-answer="d"><span class="ix-title">Teste rápido</span>
+<p class="q">Você quer remover da resposta v1 um campo que "ninguém parece usar". Qual é o primeiro passo?</p>
+<ol><li data-opt="a">Remover logo; quem usar vai reclamar.</li><li data-opt="b">Renomear o campo para ver quem quebra em produção.</li><li data-opt="c">Mudar o tipo do campo para string sem avisar.</li><li data-opt="d">Descobrir e envolver os consumidores (evolução começa pelo consumidor): declarar a depreciação, observar o uso real e só então contrair.</li></ol>
+<div class="explain">Compatibilidade é propriedade dos consumidores, não do produtor. Mudança aditiva e opcional é compatível; remoção é quebra. A estratégia segura é expand-contract com a contração só depois de todo consumidor declarar a versão nova.</div>
+</div>

@@ -1,0 +1,130 @@
+<h2 id="b07">Aula 7 · Falha parcial, entrega e consistência<span id="b7"></span></h2>
+<p>Do B06 para cá, o problema muda de figura: antes, o batch local tinha um dono, uma fila e um relógio só. Agora há mais de um participante e nenhum observador comum. Cada nó vê apenas sua fatia — seu relógio, sua fila, seu trecho da conversa. Esta aula ensina a decidir sob essa visão parcial: ordenar por causa em vez de relógio, tratar timeout como palpite, trocar consistência, disponibilidade e durabilidade de forma explícita e só repetir trabalho quando a repetição for segura.</p>
+<div class="box"><span class="lbl">Contraste-guia</span><p>“Retry com backoff resolve falha parcial” e “timeout curto detecta nó morto” são frases que parecem decisão e são apenas metade dela. Retry sem idempotência duplica efeito; timeout curto sem política só transforma lentidão em erro mais rápido. O bloco troca cada frase por mecanismo testável: chave mais intenção, caixa de saída, compensação ordenada e simulação com seed.</p></div>
+<h3 id="sec-7-1-tempo-fisico-vs-ordem-causal">7.1 Tempo físico vs ordem causal <a class="section-link" href="#sec-7-1-tempo-fisico-vs-ordem-causal" aria-label="Link para esta seção">#</a></h3>
+<p>Relógios físicos mentem para ordenar eventos entre máquinas: derivam, são corrigidos para trás por sincronização e têm granularidade distinta. Dois timestamps próximos em nós diferentes não dizem quem causou o quê. A ordem que importa para correção é a causal — <em>happens-before</em>: <code>a → b</code> quando <code>a</code> e <code>b</code> ocorrem no mesmo processo nessa ordem, ou quando <code>a</code> é o envio e <code>b</code> é a recepção da mesma mensagem, fechando por transitividade. Eventos sem caminho causal entre si são concorrentes, e é legítimo que réplicas os vejam em ordens diferentes.</p>
+<table><thead><tr><th>Pergunta</th><th>Relógio físico responde</th><th>Ordem causal responde</th></tr></thead><tbody>
+<tr><td>“Qual evento veio antes?”</td><td>apenas dentro do mesmo nó, com margem de erro</td><td>“antes” só quando há caminho de causa entre os eventos</td></tr>
+<tr><td>“Qual escrita vence?”</td><td>“último timestamp vence” descarta causa concorrente em silêncio</td><td>conflito concorrente exige reconciliação explícita</td></tr>
+<tr><td>“Quanto tempo passou?”</td><td>duração local entre dois pontos do mesmo relógio</td><td>relógio virtual da simulação: contador que só anda por evento</td></tr>
+</tbody></table>
+<p class="small">Trecho conceitual — carimbo causal mínimo (a reconciliação real fica no laboratório do recorte B07):</p>
+<pre><code>def on_send(state):
+    state["clock"] += 1
+    return {"clock": state["clock"], "payload": "..."}
+
+def on_receive(state, msg):
+    state["clock"] = max(state["clock"], msg["clock"]) + 1</code></pre>
+<div class="box warn"><span class="lbl">Falha típica</span><p>Comparar timestamps de máquinas distintas para decidir quem escreveu por último, sem regra de reconciliação. Na simulação do B07-L o tempo é um contador determinístico com seed: ele serve para reproduzir ordem de entrega, não para medir latência real.</p></div>
+<h3 id="sec-7-2-falha-parcial-no-lento-nao-e-morto">7.2 Falha parcial: nó lento não é nó morto <a class="section-link" href="#sec-7-2-falha-parcial-no-lento-nao-e-morto" aria-label="Link para esta seção">#</a></h3>
+<p>Falha parcial significa que uma parte do sistema funciona enquanto outra não: um par de nós perde mensagens, outro par conversa normalmente; um nó responde devagar, outro caiu. O observador local não distingue “caiu” de “está lento” nem de “a resposta se perdeu na volta”. Timeout, portanto, é um palpite com prazo — “não obtive resposta a tempo, então vou seguir sem ela” — e não um diagnóstico de morte. Toda decisão tomada após timeout precisa continuar correta se a resposta atrasada chegar depois.</p>
+<table><thead><tr><th>Sinal observado</th><th>Leitura apressada</th><th>Leitura que o B07 exige</th></tr></thead><tbody>
+<tr><td>resposta não chegou no prazo</td><td>nó morto; pode refazer o trabalho</td><td>desconhecido; refazer só se a repetição for segura (ver 7.4)</td></tr>
+<tr><td>resposta chegou duplicada</td><td>erro raro; ignorar</td><td>comportamento normal de retry; receptor precisa deduplicar</td></tr>
+<tr><td>um consumidor está lento</td><td>aumentar timeout resolve</td><td>lentidão é pressão: limitar admissão (B06) e decidir o que degradar</td></tr>
+</tbody></table>
+<p class="small">Trecho conceitual — rede determinística com seed e relógio virtual (implementação no recorte B07-L, sem rede real):</p>
+<pre><code>class RedeSimulada:
+    def __init__(self, *, seed, perda=(), duplicar=(), atraso=()):
+        self.rng = __import__("random").Random(seed)
+        self.perda, self.duplicar, self.atraso = perda, duplicar, atraso
+        self.agora = 0  # relógio virtual: anda por evento, não por parede</code></pre>
+<div class="box"><span class="lbl">Decisão</span><p>Defina o timeout pelo custo de esperar errado nos dois sentidos: esperar demais segura capacidade; desistir cedo gera trabalho duplicado. Registre o palpite no log — “desisti aos X ticks virtuais, resposta tardia será deduplicada” — em vez de afirmar que o par caiu.</p></div>
+<h3 id="sec-7-3-consistencia-disponibilidade-e-durabilidade-como-trade-offs">7.3 Consistência, disponibilidade e durabilidade como trade-offs <a class="section-link" href="#sec-7-3-consistencia-disponibilidade-e-durabilidade-como-trade-offs" aria-label="Link para esta seção">#</a></h3>
+<p>Consistência, disponibilidade e durabilidade não são selos que um sistema “tem”; são respostas a perguntas operacionais: quais leituras precisam refletir quais escritas e quando; o que o sistema continua atendendo quando uma parte falha; o que sobrevive a uma queda após confirmação. Sob partição, consistência forte e disponibilidade total para a mesma escrita puxam para lados opostos — o teorema CAP formaliza esse conflito para o recorte de rede com partição — e durabilidade cobra preço próprio: confirmar em disco ou em quorum antes de responder custa latência em cada escrita.</p>
+<table><thead><tr><th>Escolha no work-intake</th><th>O que se ganha</th><th>O que se paga</th></tr></thead><tbody>
+<tr><td>decisão só existe após commit local</td><td>durabilidade local: queda não inventa nem apaga decisão confirmada</td><td>publicação do evento espera o commit; latência por escrita</td></tr>
+<tr><td>evento publicado após commit, com reentrega</td><td>consumidor lento não bloqueia a decisão</td><td>consumidor vê duplicata e atraso; precisa deduplicar</td></tr>
+<tr><td>leitura de réplica sem quorum</td><td>disponibilidade de leitura sob lentidão</td><td>leitura pode estar desatualizada; declarar a janela, não escondê-la</td></tr>
+</tbody></table>
+<div class="box warn"><span class="lbl">Limite</span><p>O work-intake deste módulo é um monólito modular local: o commit em SQLite prova durabilidade local, não replicação. Quem prometer “sistema sempre disponível e consistente sob partição” para este recorte está vendendo selo, não mecanismo. A partição real pertence a LT02 e M12; aqui ela é simulada com seed.</p></div>
+<h3 id="sec-7-4-retry-exige-idempotencia-entrega-como-efeito-unico">7.4 Retry exige idempotência: entrega como efeito único <a class="section-link" href="#sec-7-4-retry-exige-idempotencia-entrega-como-efeito-unico" aria-label="Link para esta seção">#</a></h3>
+<p>Quem envia sem confirmação não sabe se a mensagem se perdeu, atrasou ou foi aplicada e a resposta é que se perdeu. A saída é repetir até confirmar — entrega <em>at-least-once</em> — e fazer o receptor transformar repetição em efeito único: deduplicação por chave de idempotência mais intenção. A regra vem do B05 e vale aqui entre processos: mesma chave com a mesma intenção reutiliza a decisão registrada; mesma chave com intenção diferente é conflito, não repetição. Retry com backoff e teto limita a pressão sobre o destino; o que torna o retry correto é a idempotência no receptor.</p>
+<p class="small">Trecho conceitual — caixa de saída com chave mais intenção e log de compensação (forma executável no recorte B07-L):</p>
+<pre><code>def entregar(caixa, *, chave, intencao, evento):
+    if (chave, intencao) in caixa.entregues:
+        return caixa.entregues[(chave, intencao)]  # repetição: reutiliza
+    if chave in caixa.chaves and caixa.chaves[chave] != intencao:
+        raise ConflictError(chave)  # colisão: intenção divergiu
+    caixa.persistir(chave, intencao, evento)  # mesmo commit da decisão
+    return caixa.publicar(chave, intencao)</code></pre>
+<table><thead><tr><th>Estratégia</th><th>Efeito sob duplicata</th><th>Quando usar</th></tr></thead><tbody>
+<tr><td>retry sem chave</td><td>duplica decisão e evento</td><td>nunca como política de entrega</td></tr>
+<tr><td>at-least-once mais dedup por chave e intenção</td><td>efeito único observável; colisão vira conflito explícito</td><td>padrão do work-intake para publicação pós-commit</td></tr>
+<tr><td>backoff com teto e orçamento de tentativas</td><td>reduz pressão, não corrige semântica</td><td>complemento obrigatório, nunca substituto da chave</td></tr>
+</tbody></table>
+<div class="box ok"><span class="lbl">Ponte para o laboratório do recorte B07</span><p>Sem rede e sem contêiner: dois arquivos planos no pacote <code>work_intake</code> carregam o mecanismo — <code>application/entrega.py</code> com a caixa de saída (chave de idempotência mais log de compensação) e <code>domain/simulacao.py</code> com a rede determinística (perda, duplicação e atraso programáveis por seed, mais relógio virtual). Os trechos acima são conceituais e rotulados; a forma executável, com testes de duplicata, colisão de intenção e reentrega após “queda”, fica no roteiro final do recorte. Números de tentativas e ticks citados no texto são exemplo variável: variam por seed e máquina, então registre seed, amostra e digest quando transformar saída em evidência.</p></div>
+<div class="ix"><span class="ix-title">Simulador: retry com e sem idempotência</span>
+<p>200 pedidos de "criar decisão". A rede pode perder o pedido ou a resposta. O cliente repete até o limite de tentativas. Compare o efeito no receptor.</p>
+<div class="ix-row"><label>Perda do pedido <output id="m02a-rt-p1v">10</output>% <input type="range" id="m02a-rt-p1" min="0" max="50" value="10"></label>
+<label>Perda da resposta <output id="m02a-rt-p2v">25</output>% <input type="range" id="m02a-rt-p2" min="0" max="60" value="25"></label>
+<label>Retries <input type="number" id="m02a-rt-r" value="3" min="0" max="6"></label>
+<label><input type="checkbox" id="m02a-rt-i"> receptor deduplica por chave + intenção</label></div>
+<div class="ix-out" id="m02a-rt-out"></div></div>
+<script>Course.ready(function (C) {
+  function $(id) { return document.getElementById(id); }
+  var p1 = $('m02a-rt-p1'), p2 = $('m02a-rt-p2'), rr = $('m02a-rt-r'), idem = $('m02a-rt-i'), out = $('m02a-rt-out');
+  var N = 200, MAXR = 7, draws = [], seed = 12345;
+  function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+  for (var i = 0; i < N; i++) { var row = []; for (var a = 0; a < MAXR; a++) row.push([rnd(), rnd()]); draws.push(row); }
+  function render() {
+    var P1 = +p1.value / 100, P2 = +p2.value / 100, R = Math.max(0, Math.min(6, +rr.value || 0)), dedup = idem.checked;
+    $('m02a-rt-p1v').textContent = p1.value; $('m02a-rt-p2v').textContent = p2.value;
+    var zero = 0, one = 0, dup = 0, acked = 0, ambiguous = 0, extra = 0;
+    for (var i = 0; i < N; i++) {
+      var effects = 0, ack = false;
+      for (var a = 0; a <= R; a++) {
+        if (draws[i][a][0] < P1) continue;
+        if (!dedup || effects === 0) effects++;
+        if (draws[i][a][1] < P2) continue;
+        ack = true; break;
+      }
+      if (effects === 0) zero++; else if (effects === 1) one++; else { dup++; extra += effects - 1; }
+      if (ack) acked++; else if (effects > 0) ambiguous++;
+    }
+    out.textContent = 'Efeito aplicado 1 vez : ' + one + '\nEfeito duplicado (2+): ' + dup + '  (' + extra + ' efeitos a mais)\nNenhum efeito (perdido): ' + zero +
+      '\nCliente confirmado: ' + acked + '   Cliente sem resposta, mas efeito aplicado: ' + ambiguous + '\n' +
+      (dup > 0 ? 'Retry sem idempotência duplica decisões e eventos.' : (R === 0 && zero + ambiguous > 0 ? 'Sem retry, perdas e incertezas ficam sem resolução.' : 'Com deduplicação, repetir é seguro: efeito único observável.')) +
+      '\nBackoff com teto reduz a pressão sobre o destino, mas não corrige a semântica: quem corrige é a chave.';
+  }
+  [p1, p2, rr, idem].forEach(function (e) { e.addEventListener('input', render); e.addEventListener('change', render); }); render();
+});</script>
+
+<h3 id="sec-7-5-saga-consenso-e-o-que-a-simulacao-local-nao-prova">7.5 Saga, consenso e o que a simulação local não prova <a class="section-link" href="#sec-7-5-saga-consenso-e-o-que-a-simulacao-local-nao-prova" aria-label="Link para esta seção">#</a></h3>
+<p>Quando um fluxo atravessa passos que não cabem numa mesma transação, há duas decisões de nível N2 sobre a mesa. Saga executa cada passo como transação local e registra a compensação correspondente; se um passo falha, as compensações rodam na ordem inversa. O resultado é eventualidade gerenciada, não atomicidade global: efeitos intermediários foram visíveis e o log de compensação é o que permite auditar o desfazimento. Consenso por quorum segue a lógica oposta para uma única decisão compartilhada: uma maioria precisa concordar antes de confirmar, de modo que a decisão sobreviva a uma minoria lenta ou caída. Quorum compra sobrevivência e cobra disponibilidade de escrita quando a maioria não se forma.</p>
+<table><thead><tr><th>Mecanismo</th><th>Garante</th><th>Não garante neste módulo</th></tr></thead><tbody>
+<tr><td>saga com compensação ordenada</td><td>desfazimento auditável passo a passo</td><td>atomicidade global; isolamento entre passos</td></tr>
+<tr><td>quorum de confirmação</td><td>decisão sobrevive à minoria lenta ou caída</td><td>progresso sem maioria; latência de escrita baixa</td></tr>
+<tr><td>simulação local com seed (no recorte)</td><td>fila limitada, overload explícito, cleanup em cancelamento e timeout sem tarefa órfã, de forma reproduzível</td><td>partição real, relógio real, quorum multiprocesso, durabilidade pós-queda de energia, desempenho de rede</td></tr>
+</tbody></table>
+<div class="box warn"><span class="lbl">Limites auditáveis</span><p>A simulação local prova lógica de entrega e compensação sob perda, duplicação e atraso programados — cobre o recorte. Ela não prova sistema distribuído real: sem processos separados, sem rede, sem disco compartilhado sob queda e sem maioria independente, não há claim de consenso, partição ou durabilidade replicada. Essas garantias pertencem a M03, LT01, LT02 e M12.</p></div>
+<h3 id="sec-fontes-do-b07">Fontes do B07 <a class="section-link" href="#sec-fontes-do-b07" aria-label="Link para esta seção">#</a></h3>
+<table><thead><tr><th>Fonte</th><th>Tipo e versão</th><th>Uso</th><th>Risco</th></tr></thead><tbody>
+<tr><td><a href="https://lamport.azurewebsites.net/pubs/time-clocks.pdf">Lamport · Time, Clocks, and the Ordering of Events</a></td><td>paper canônico, 1978</td><td>happens-before e por que relógio físico não ordena entre nós</td><td>baixo; leitura concentrada na ordenação, não no algoritmo de relógio completo</td></tr>
+<tr><td><a href="https://dl.acm.org/doi/10.1145/564585.564601">Gilbert e Lynch · Brewer's Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services</a></td><td>paper formal, 2002</td><td>formulação do conflito consistência versus disponibilidade sob partição</td><td>médio; acesso pode exigir ACM; usar como fundamento, não como manual</td></tr>
+<tr><td><a href="https://raft.github.io/raft.pdf">Ongaro e Ousterhout · In Search of an Understandable Consensus Algorithm (Raft)</a></td><td>paper canônico</td><td>quorum, eleição e por que maioria sobrevive à minoria lenta ou caída</td><td>médio; sem implementação multiprocesso neste módulo</td></tr>
+<tr><td><a href="https://www.cidrdb.org/cidr2007/papers/cidr07p15.pdf">Helland · Life beyond Distributed Transactions</a></td><td>paper practitioner/canônico, CIDR 2007</td><td>mensagens, idempotência e compensação como base de fluxos entre sistemas</td><td>baixo; padrões descritivos, garantias dependem do motor real</td></tr>
+</tbody></table>
+<div class="box ok"><span class="lbl">Síntese do B07</span><ul><li>Relógio físico mede duração local; causa se prova por happens-before.</li><li>Nó lento não é nó morto: timeout é palpite, e a decisão pós-timeout precisa tolerar resposta tardia.</li><li>Consistência, disponibilidade e durabilidade são trade-offs declarados, não selos.</li><li>Repetição só é segura com chave mais intenção: at-least-once mais dedup produz efeito único; colisão vira conflito.</li><li>Saga compensa em ordem inversa sem atomicidade global; quorum decide pela maioria sem prometer progresso sem ela.</li><li>Simulação com seed prova lógica de entrega no recorte local; não prova rede, partição ou consenso reais.</li></ul></div>
+<h3 id="sec-7-6-diagnostico">7.6 Diagnóstico <a class="section-link" href="#sec-7-6-diagnostico" aria-label="Link para esta seção">#</a></h3>
+<table><thead><tr><th>Sintoma</th><th>Hipótese</th><th>Evidência</th><th>Correção</th></tr></thead><tbody>
+<tr><td>efeito aplicado duas vezes após retry</td><td>receptor sem deduplicação</td><td>diário de entregas com contagem por chave</td><td>chave mais intenção; repetir reutiliza</td></tr>
+<tr><td>colisão de intenção passa silenciosa</td><td>mesma chave, intenção divergente tratada como repetição</td><td>ausência de <code>ConflictError</code> no log</td><td>comparar intenção e conflitar explicitamente</td></tr>
+<tr><td>resposta tardia duplica decisão após timeout</td><td>timeout lido como morte; refazer sem idempotência</td><td>duas decisões para a mesma chave no diário</td><td>palpite com dedup; resposta tardia é absorvida</td></tr>
+<tr><td>simulação verde, produção duvidosa</td><td>seed e relógio virtual confundidos com rede real</td><td>nenhuma partição, quorum ou disco sob queda exercitados</td><td>declarar limites; partição real em LT02/M12</td></tr>
+<tr><td>compensação fora de ordem ou sem rastro</td><td>saga sem log sequenciado</td><td>ordens de compensação no diário</td><td>ordem inversa auditável passo a passo</td></tr>
+</tbody></table>
+<h3 id="sec-7-7-pratica-recuperacao-e-transferencia">7.7 Prática independente, recuperação e transferência <a class="section-link" href="#sec-7-7-pratica-recuperacao-e-transferencia" aria-label="Link para esta seção">#</a></h3>
+<p><strong>Recuperação sem consulta:</strong> explique happens-before contra relógio físico; diga por que timeout é palpite e não diagnóstico; diferencie at-least-once, dedup e efeito único; diga o que saga garante e o que só quorum promete — e o que a simulação com seed desta aula não prova.</p>
+<p><strong>Prática independente:</strong> estenda a caixa de saída para um segundo evento com compensação própria e prove reentrega após "queda" sem duplicar efeito; dispute com um par qual timeout virtual escolheria e registre o custo dos dois erros.</p>
+<p><strong>Transferência:</strong> num fluxo legado com retry sem chave, desenhe onde a duplicata morde, proponha chave mais intenção e mostre qual teste falharia antes e passaria depois — sem alegar rede real.</p>
+<div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
+<p class="q">Dois nós registram eventos com o relógio de parede local. Ordenar tudo pelo timestamp é uma boa forma de saber "o que aconteceu antes"?</p>
+<ol><li data-opt="a">Sim, se os relógios forem sincronizados por NTP, a ordem é sempre exata.</li><li data-opt="b">Não: relógios divergem e podem andar para trás; para causalidade use relógios lógicos/vetoriais ou IDs de correlação com ordem causal.</li><li data-opt="c">Sim, desde que os timestamps tenham milissegundos.</li><li data-opt="d">Sim, qualquer ordem serve, porque causalidade não importa.</li></ol>
+<div class="explain">Tempo físico não é ordem causal. O que se sabe de forma confiável é que A aconteceu antes de B quando B depende de A (mensagem, versão, causa).</div>
+</div>
+<div class="quiz" data-answer="d"><span class="ix-title">Teste rápido</span>
+<p class="q">Um timeout ocorreu ao chamar outro serviço. O que o chamador pode afirmar?</p>
+<ol><li data-opt="a">Que a operação com certeza não foi aplicada.</li><li data-opt="b">Que o serviço está morto.</li><li data-opt="c">Que o retry é sempre seguro.</li><li data-opt="d">Quase nada: a operação pode não ter chegado, ter chegado e falhado, ou ter sido aplicada com a resposta perdida. Por isso retry exige idempotência.</li></ol>
+<div class="explain">Nó lento não é nó morto, e timeout não é veredito. At-least-once mais deduplicação por chave e intenção entrega efeito único observável; backoff com teto reduz pressão, mas não corrige semântica. Teste no simulador de retry.</div>
+</div>
