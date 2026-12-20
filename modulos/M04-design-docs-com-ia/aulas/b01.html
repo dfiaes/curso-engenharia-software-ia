@@ -1,73 +1,294 @@
 <h2 id="b01">Aula 1 · Taxonomia: qual documento serve para quê</h2>
 
-<h3>Por que isso importa</h3>
-<p>Existe um ciclo conhecido: alguém escreve um documento longo, ele é lido uma vez na reunião inicial, envelhece em poucas semanas, e a partir daí quem precisa da informação pergunta a quem estava lá. O documento não foi inútil por ser documento — foi inútil porque <strong>o custo de lê-lo era maior que o custo de perguntar</strong>. Essa era a economia.</p>
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 1 do
+módulo M04 ("Taxonomia: qual documento serve para quê"): o leitor agente e a economia
+da documentação, as cinco categorias de documento (produto, decisão, guidelines,
+arquitetura, operação), o eixo Diátaxis, as três camadas de contexto (AGENTS.md,
+carga por tarefa, consulta), context poisoning e a hierarquia da verdade.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto de documento real; (3) depois de cada
+conceito, me dê um documento (ou um trecho) para eu classificar ou diagnosticar
+ANTES de você mostrar a resposta; (4) se eu errar, dê uma pista, não a resposta;
+(5) peça que eu reescreva um trecho ruim e compare as duas versões; (6) ao fim,
+faça 5 perguntas de entrevista e corrija com rubrica; (7) nunca invente fonte nem
+sintaxe de ferramenta: se não souber, diga. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele despejar a aula inteira de uma vez, repita a regra 2.</p>
+</div>
 
-<p>Agora um segundo consumidor entrou na equação, com uma função de custo diferente:</p>
+<h3>Por que isso importa: o leitor que obedece</h3>
+
+<h4>A história</h4>
+<p>Num comentário de revisão de pull request, a pessoa responsável pelo serviço escreve: "por que o worker foi alterado para processar em lote de 100? Medimos e 500 é o que aguenta a carga." A autora do PR, que na verdade é um agente de código, responde: "O <code>ARCHITECTURE.md</code> diz que o worker processa em lote de 100; ajustei o novo módulo para respeitar isso."</p>
+<p>Ninguém mentiu. O código tinha mudado para 500 três meses antes e o documento nunca foi atualizado. Um colega humano teria olhado a frase, estranhado ("isso aqui está velho") e aberto o código. O agente não tem esse faro. Tratou o texto como verdade e produziu código coerente com um sistema que já não existia.</p>
+<p>A cena mostra a mudança de fundo desta aula: a documentação ganhou um segundo leitor, e esse leitor reage ao que está escrito de um jeito diferente do humano.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Agente de código.</strong> Um programa movido por um modelo de linguagem que lê arquivos do repositório, edita código e roda comandos. Pense num colega temporário muito rápido que chega todos os dias sem lembrar de nada do dia anterior.</p>
+<p><strong>Sessão.</strong> Uma conversa contínua com o agente, do primeiro pedido até o fim. Quando a sessão termina, o que o agente "sabia" some. A próxima começa do zero.</p>
+<p><strong>Contexto.</strong> Tudo o que o agente tem diante de si numa sessão: o seu pedido, os arquivos que leu, as instruções do repositório. É a mesa de trabalho dele. O que não está sobre a mesa, ele não considera.</p>
+<p><strong>Documento desatualizado.</strong> Texto que descrevia o sistema corretamente um dia e hoje diverge dele. Para um humano é um aviso amarelo. Para o agente, como a história mostrou, é uma instrução.</p>
+<p><strong>Context poisoning (envenenamento de contexto).</strong> O estrago que acontece quando informação falsa entra no contexto do agente e ele a trata como verdade. O nome vem de "veneno": o erro se espalha para tudo o que o agente produz a partir dali.</p>
+<p><strong>Versionado.</strong> Guardado no repositório (Git), de modo que cada mudança fica registrada num commit, ao lado do código que ela descreve.</p>
+
+<h4>Tentativa 1: o documento longo, escrito uma vez</h4>
+<p>A primeira ideia, a mais comum, é escrever o documento completo no início do projeto, apresentá-lo na reunião inicial e seguir em frente. Ele é lido uma vez. Em poucas semanas o código muda e o texto não acompanha, porque nada obriga alguém a atualizá-lo. Quem precisa da informação passa a perguntar a quem estava na reunião.</p>
+<p>O documento não falhou por ser documento. Falhou por uma conta de custo: ler 30 páginas custava mais do que perguntar a um colega. A pergunta ganhava sempre.</p>
+
+<h4>Tentativa 2: "pergunte ao colega"</h4>
+<p>A segunda ideia é aceitar a conta e deixar o conhecimento nas cabeças. Com humanos, funciona até a pessoa sair de férias ou do time. Com um agente, não funciona de jeito nenhum: ele não tem colega para quem perguntar. Diante de uma lacuna, uma de duas coisas acontece. Se não há documento, ele inventa uma premissa plausível e segue. Se há um documento velho, ele o obedece. Nos dois casos o resultado parece correto até alguém conferir.</p>
+
+<h4>Tentativa 3: documentação como memória do repositório</h4>
+<p>A terceira ideia parte da tabela abaixo, que compara os dois leitores em cada ponto em que a economia mudou. A coluna da direita é uma especificação de requisitos para quem escreve.</p>
 
 <table>
 <thead><tr><th></th><th>Leitor humano</th><th>Leitor agente</th></tr></thead>
 <tbody>
-<tr><td>Custo de ler 30 páginas</td><td>alto — vai pular, escanear, perguntar ao colega</td><td>baixo — lê tudo, sempre, em segundos</td></tr>
-<tr><td>Custo de perguntar ao colega</td><td>baixo (e social)</td><td><strong>impossível</strong> — não tem colega</td></tr>
+<tr><td>Custo de ler 30 páginas</td><td>alto: vai pular, escanear, perguntar ao colega</td><td>baixo: lê tudo, sempre, em segundos</td></tr>
+<tr><td>Custo de perguntar ao colega</td><td>baixo (e social)</td><td><strong>impossível</strong>: não tem colega</td></tr>
 <tr><td>Reação a doc desatualizada</td><td>desconfia ("isso aqui está velho")</td><td><strong>obedece com confiança</strong></td></tr>
 <tr><td>Reação a doc ausente</td><td>pergunta</td><td>inventa uma premissa plausível</td></tr>
 <tr><td>Memória entre sessões</td><td>lembra do projeto</td><td>zero (M00 aula 1)</td></tr>
 </tbody>
 </table>
 
-<p>Leia a coluna da direita como especificação de requisito. Ela diz três coisas: doc <strong>ausente</strong> vira invenção; doc <strong>desatualizada</strong> vira erro confiante (pior que a ausente, porque não dispara desconfiança); e doc <strong>correta</strong> se paga toda vez que uma sessão nova começa. Essa é a inversão econômica: documentação virou o único mecanismo de memória de longo prazo de um colaborador que trabalha muito rápido e esquece tudo entre um dia e outro.</p>
+<p>A solução é tratar o documento como a memória de longo prazo do projeto: curto o suficiente para ser lido sempre, guardado versionado no repositório e atualizado no mesmo commit do código que ele descreve. As próximas seções mostram que tipos de documento existem e quanto de cada um deve entrar na mesa do agente.</p>
+
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="O mesmo documento lido por um humano e por um agente"><title>O mesmo documento desatualizado, lido por um humano e por um agente</title>
+<rect class="s-box" x="20" y="73" width="150" height="44" rx="8"/><text x="95" y="93" text-anchor="middle" font-size="12">Documento</text><text x="95" y="108" text-anchor="middle" font-size="11">desatualizado</text>
+<rect class="s-box" x="250" y="12" width="140" height="44" rx="8"/><text x="320" y="39" text-anchor="middle" font-size="12">Leitor humano</text>
+<rect class="s-box" x="250" y="134" width="140" height="44" rx="8"/><text x="320" y="161" text-anchor="middle" font-size="12">Leitor agente</text>
+<rect class="s-soft" x="440" y="12" width="180" height="44" rx="8"/><text x="530" y="31" text-anchor="middle" font-size="12">desconfia, abre o código</text><text x="530" y="46" text-anchor="middle" font-size="11">ou pergunta</text>
+<rect class="s-soft" x="440" y="134" width="180" height="44" rx="8"/><text x="530" y="153" text-anchor="middle" font-size="12">obedece com confiança</text><text x="530" y="168" text-anchor="middle" font-size="11">código coerente com o erro</text>
+<path class="s-line" d="M170 88L250 36M170 102L250 156M390 34L440 34M390 156L440 156" fill="none" stroke-width="1.6"/></svg>
+<figcaption>O mesmo texto velho produz reações opostas. O humano tem um mecanismo de defesa; o agente só tem o que está escrito.</figcaption></figure>
+
+<h4>Teoria a fundo: a conta mudou, a função de custo também</h4>
+<p>Documentar sempre foi uma decisão econômica. O autor paga para escrever, cada leitor paga para ler, e a alternativa é perguntar. Enquanto perguntar for mais barato do que ler, a documentação perde. Foi o que a tentativa 1 mostrou.</p>
+<p>O agente muda três termos da conta. Ler passa a custar quase nada. Perguntar passa a custar infinito, porque não há a quem perguntar. E o custo de errar sobe, porque ele age rápido e em volume: um erro de premissa vira dezenas de arquivos antes de alguém ler o primeiro diff.</p>
+<p>Daí saem três comportamentos que a coluna da direita da tabela resume. O primeiro é que doc <strong>ausente</strong> vira invenção: o agente preenche a lacuna com o que parece razoável. O segundo é que doc <strong>desatualizada</strong> vira erro confiante, e é pior que a ausente, porque a ausência ao menos pode disparar uma verificação, enquanto o texto velho não dispara nada. O terceiro é que doc <strong>correta</strong> se paga em toda sessão nova, pois é o único jeito de o conhecimento sobreviver ao esquecimento entre um dia e outro.</p>
+<p>Por isso o destino físico do documento também muda: sai da wiki externa e entra em <code>docs/</code>, no mesmo repositório do código. Doc fora do repositório é doc que o agente não lê e que o pull request não obriga a atualizar.</p>
 
 <div class="box net">
 <span class="lbl">Documento como insumo de ferramenta</span>
-<p>O paralelo mais próximo é um arquivo de configuração versionado que muda o comportamento de quem abre o repositório: quando está errado, a ferramenta engana ativamente em vez de apenas omitir. Doc de agente é isso em escala — <strong>configuração executável em prosa</strong>. E o destino físico muda junto: sai da wiki externa e entra em <code>docs/</code>, versionado no mesmo commit do código que descreve. Doc fora do repositório é doc que o agente não lê e que o PR não obriga a atualizar.</p>
+<p>O paralelo mais próximo é um arquivo de configuração versionado que muda o comportamento de quem abre o repositório: quando está errado, a ferramenta engana ativamente em vez de apenas omitir. Doc de agente é isso em escala: <strong>configuração executável em prosa</strong>. E o destino físico muda junto: sai da wiki externa e entra em <code>docs/</code>, versionado no mesmo commit do código que descreve. Doc fora do repositório é doc que o agente não lê e que o PR não obriga a atualizar.</p>
 </div>
 
-<h3>O mapa dos formatos</h3>
-<p>Existe uma sopa de siglas aqui e a maioria dos times inventa templates por não conhecer os que já existem. A tabela abaixo é o mapa completo — decore as cinco categorias, não os quinze nomes:</p>
+<div class="box warn">
+<span class="lbl">Context poisoning: o modo de falha específico deste módulo</span>
+<p>Doc desatualizada não é neutra, é <strong>ativamente danosa</strong>: o agente a trata como verdade e produz código coerente com um sistema que não existe mais. O erro é difícil de diagnosticar, porque o código "faz sentido", passa em review superficial e só quebra na integração. A hierarquia de confiabilidade que você deve ensinar ao agente explicitamente (e que vale para você também): <strong>teste que roda &gt; código &gt; doc gerada &gt; doc escrita à mão</strong>. Quando doc e código divergem, o código é a verdade e a doc é o bug. A aula 4 automatiza essa cobrança.</p>
+</div>
+
+<div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
+<p class="q">Um agente de código lê um <code>ARCHITECTURE.md</code> que ainda diz "o worker processa em lote de 100", mas o código usa 500. Qual é o comportamento esperado do agente e por que isso é pior que não ter doc?</p>
+<ol><li data-opt="a">Ele desconfia, como um humano, e confere o código antes de agir.</li><li data-opt="b">Ele obedece com confiança e produz código coerente com um sistema que não existe mais; doc ausente ao menos dispararia a pergunta ou a verificação.</li><li data-opt="c">Ele ignora o documento por ser antigo.</li><li data-opt="d">Ele atualiza o documento sozinho antes de continuar.</li></ol>
+<div class="explain">O leitor agente não tem colega para perguntar nem faro de "isso está velho". Doc ausente leva a premissa inventada (ruim, mas verificável); doc velha vira erro confiante, o context poisoning. Por isso vale a hierarquia da verdade: teste &gt; código &gt; doc gerada &gt; doc escrita à mão.</div>
+</div>
+
+<h4>Quando não usar</h4>
+<p>Nem todo projeto precisa disso. Um protótipo descartável, um script que roda uma vez ou uma exploração de uma tarde não justificam documentos versionados: o custo de manter vence o benefício de ter. A conta também falha no sentido inverso. Documentar o que o código já diz com clareza (o que cada função faz, por exemplo) cria texto que só pode envelhecer. Documente o que o código não mostra: por que, o que foi descartado, o que é proibido.</p>
+
+<h4>Prática com a IA</h4>
+<p>Para quem quer aprofundar, ou para uma revisão rápida por conversa. Cole em um agente de IA, um por vez.</p>
+<pre><code>Explique, com um exemplo de 10 linhas de um ARCHITECTURE.md, por que uma documentação
+desatualizada é mais perigosa para um agente de código do que a ausência de
+documentação. Compare com a reação de uma pessoa nova no time ao mesmo texto.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta distingue "ausente" (o agente inventa uma premissa, mas isso é verificável) de "desatualizada" (obedecida com confiança, sem disparar dúvida). Desconfie se ela disser apenas que "documentação velha atrapalha", sem explicar a diferença entre os dois leitores.</p>
+<pre><code>Vou colar um trecho do README ou da documentação de um projeto meu. Finja ser um
+agente de código que acabou de chegar, sem memória do projeto, e me diga: (1) o que
+você tomaria como verdade; (2) o que você inventaria por falta de informação;
+(3) o que parece desatualizado e que você obedeceria mesmo assim. [cole o trecho]</code></pre>
+<p><strong>Como conferir:</strong> abra o código e verifique cada item de (3). Se a IA apontar uma divergência que não existe, o seu documento é ambíguo; se deixar passar uma que existe, ela tem a mesma cegueira de um agente real.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>A documentação ganhou um leitor que lê tudo, obedece e não tem a quem perguntar.</li>
+<li>Doc ausente vira invenção; doc desatualizada vira erro confiante (context poisoning); doc correta se paga em toda sessão.</li>
+<li>O documento mora no repositório, versionado, e muda no mesmo commit do código.</li>
+<li>Escreva o que o código não mostra; documentar o óbvio só cria texto que envelhece.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Agente de código</td><td>Programa movido por um modelo de linguagem que lê, edita e executa no repositório</td><td>Toda a aula</td></tr>
+<tr><td>Sessão</td><td>Conversa contínua com o agente; ao terminar, ele esquece</td><td>Tabela dos dois leitores</td></tr>
+<tr><td>Contexto</td><td>O que o agente tem diante de si numa sessão</td><td>Tópico "Docs como contexto"</td></tr>
+<tr><td>Context poisoning</td><td>Informação falsa no contexto, tratada como verdade</td><td>Caixa de alerta, quiz</td></tr>
+<tr><td>Versionado</td><td>Guardado no Git, com cada mudança em um commit</td><td>Caixa "Documento como insumo"</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que a documentação ficou mais importante, e não menos, depois que agentes de código entraram no time?
+<details><summary>Resposta</summary><p>Porque o agente lê tudo e obedece, mas não pergunta e não lembra entre sessões. Documento correto é a única memória de longo prazo dele; documento ausente vira invenção e documento velho vira erro confiante. O valor do texto correto subiu, e o custo do texto errado também.</p></details></li>
+<li>Como você impede que a documentação envenene o agente?
+<details><summary>Resposta</summary><p>Mantendo o texto no repositório, atualizado no mesmo commit do código, com hierarquia explícita de verdade (teste que roda, código, doc gerada, doc escrita à mão) e checagens automáticas na integração contínua. Quando doc e código divergem, o código é a verdade e a doc é o bug.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Diátaxis (diataxis.fr): o framework que separa tutorial, how-to, reference e explanation e explica por que um documento confuso quase sempre misturou dois tipos. <em>Fonte oficial; página principal verificada em 14/09/2026; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
+<h3>O mapa dos formatos: cinco categorias</h3>
+
+<h4>A história</h4>
+<p>Pergunta de entrevista para uma vaga de engenheiro sênior: "qual a diferença entre um ADR e um RFC, e quando você usaria um runbook?" A candidata responde com segurança, mas depois descreve o repositório da empresa atual: uma pasta <code>docs/</code> com 40 arquivos, todos com o mesmo template de "Design Doc", cada um misturando contexto de produto, justificativa de decisão, diagrama e passos de plantão.</p>
+<p>O entrevistador pergunta: "e quando o sistema cai às 3 da manhã, qual deles você abre?" Ela ri. Nenhum, porque o passo a passo está enterrado no parágrafo sete de um documento chamado "Design Doc: Pagamentos v2". A pergunta virou um diagnóstico: o time tem muito texto e nenhum formato para cada necessidade.</p>
+
+<h4>Termos antes de continuar</h4>
+<p>Existe uma sopa de siglas aqui, e a maioria dos times inventa templates por não conhecer os que já existem. Cada sigla abaixo responde a uma pergunta diferente. Para fixar, uma analogia: uma casa tem manual do eletrodoméstico, planta da obra, regras do condomínio, ata de reunião e plano de evacuação. Ninguém junta tudo num caderno só.</p>
+<ul>
+<li><strong>PRD</strong> (Product Requirements Document): o que o produto deve fazer e por quê, para quem. É o briefing da obra.</li>
+<li><strong>User story</strong> e <strong>epic</strong>: a menor unidade de necessidade ("como cliente, quero pagar por Pix") e o agrupamento de várias delas. TRD e FRD são variantes de requisitos técnicos e funcionais em empresas mais formais.</li>
+<li><strong>ADR</strong> (Architecture Decision Record): registro curto de uma decisão, com o contexto, as alternativas e a escolha. É a ata de reunião: diz o que foi decidido e por quê, e nunca é reescrita. <strong>MADR</strong> é um template pronto de ADR.</li>
+<li><strong>RFC</strong> (Request for Comments): proposta circulada antes da decisão, para receber críticas. O ADR registra o resultado; o RFC é a conversa que o antecede.</li>
+<li><strong><code>CLAUDE.md</code>/<code>AGENTS.md</code></strong>: arquivo de instruções do repositório para agentes. São as regras do condomínio. Entram também aqui coding standards, contributing e testing policy.</li>
+<li><strong>High Level Design, Feature Design Doc</strong> e <strong>C4</strong>: como o sistema (ou uma feature) é montado. A planta da obra. C4 é uma notação de diagramas em quatro níveis de zoom (contexto, containers, componentes e código).</li>
+<li><strong>Runbook</strong> e <strong>playbook</strong>: o passo a passo para um problema conhecido. É o plano de evacuação. <strong>Postmortem</strong>: relato do que aconteceu num incidente e do que se aprendeu.</li>
+</ul>
+
+<h4>Tentativa 1: um template único para tudo</h4>
+<p>A saída mais simples é adotar um "Design Doc" universal e pedir que tudo caiba nele. Funciona nas primeiras semanas. Depois cada documento carrega seções vazias, e o texto de decisão fica misturado com o de operação. Quem procura o que fazer quando o serviço cai não sabe em que parágrafo olhar.</p>
+
+<h4>Tentativa 2: um documento por assunto, sem regra</h4>
+<p>Na segunda ideia, cada pessoa abre o documento que achar adequado: uma página na wiki, um arquivo no repositório, um slide. Os nomes variam, o lugar varia, e ninguém sabe se existe um registro da decisão sobre a fila de mensagens. O agente piora o quadro: se os nomes não são previsíveis, ele não acha o que existe.</p>
+
+<h4>Tentativa 3: classificar pela pergunta que o documento responde</h4>
+<p>O critério que resolve é a pergunta. Cada categoria responde a uma pergunta distinta e tem uma vida útil própria. Memorize as cinco categorias, não os quinze nomes:</p>
 
 <table>
 <thead><tr><th>Categoria</th><th>Documentos</th><th>Pergunta que responde</th><th>Vida útil</th></tr></thead>
 <tbody>
 <tr><td><strong>Produto</strong></td><td>PRD, user story, epic (TRD/FRD em empresas mais formais)</td><td>o quê e por quê, para quem</td><td>longa; muda com o produto</td></tr>
-<tr><td><strong>Decisão</strong></td><td><strong>ADR</strong> (MADR), RFC</td><td>por que escolhemos X em vez de Y</td><td><strong>eterna</strong> — é registro histórico, nunca se edita o passado</td></tr>
+<tr><td><strong>Decisão</strong></td><td><strong>ADR</strong> (MADR), RFC</td><td>por que escolhemos X em vez de Y</td><td><strong>eterna</strong>: é registro histórico, nunca se edita o passado</td></tr>
 <tr><td><strong>Guidelines</strong></td><td><code>CLAUDE.md</code>/<code>AGENTS.md</code>, coding standards, contributing, testing policy</td><td>como se trabalha aqui</td><td>viva; muda por convenção</td></tr>
 <tr><td><strong>Arquitetura</strong></td><td>High Level Design, Feature Design Doc, <strong>C4</strong></td><td>como o sistema é montado</td><td>média; morre rápido se não for gerada</td></tr>
 <tr><td><strong>Operação</strong></td><td>runbook, playbook, <strong>postmortem</strong></td><td>o que fazer quando quebrar / o que aprendemos</td><td>runbook: viva. postmortem: eterna</td></tr>
 </tbody>
 </table>
 
+<figure><svg viewBox="0 0 700 150" role="img" aria-label="As cinco categorias de documento com a pergunta e a vida útil de cada uma"><title>Cinco categorias: pergunta que cada uma responde e vida útil</title>
+<rect class="s-box" x="10" y="20" width="124" height="110" rx="8"/><text x="72" y="45" text-anchor="middle" font-size="13">Produto</text><text x="72" y="72" text-anchor="middle" font-size="11">o quê e por quê</text><text x="72" y="112" text-anchor="middle" font-size="11">vida: longa</text>
+<rect class="s-soft" x="144" y="20" width="124" height="110" rx="8"/><text x="206" y="45" text-anchor="middle" font-size="13">Decisão</text><text x="206" y="72" text-anchor="middle" font-size="11">por que X e não Y</text><text x="206" y="112" text-anchor="middle" font-size="11">vida: eterna</text>
+<rect class="s-box" x="278" y="20" width="124" height="110" rx="8"/><text x="340" y="45" text-anchor="middle" font-size="13">Guidelines</text><text x="340" y="72" text-anchor="middle" font-size="11">como se trabalha</text><text x="340" y="112" text-anchor="middle" font-size="11">vida: viva</text>
+<rect class="s-box" x="412" y="20" width="124" height="110" rx="8"/><text x="474" y="45" text-anchor="middle" font-size="13">Arquitetura</text><text x="474" y="72" text-anchor="middle" font-size="11">como é montado</text><text x="474" y="112" text-anchor="middle" font-size="11">vida: média</text>
+<rect class="s-soft" x="546" y="20" width="144" height="110" rx="8"/><text x="618" y="45" text-anchor="middle" font-size="13">Operação</text><text x="618" y="68" text-anchor="middle" font-size="11">se quebrar: agir</text><text x="618" y="84" text-anchor="middle" font-size="11">depois: aprender</text><text x="618" y="112" text-anchor="middle" font-size="11">runbook viva, post. eterna</text></svg>
+<figcaption>As caixas em destaque guardam registros que não se reescrevem (decisão e postmortem); as demais precisam ser mantidas junto do código.</figcaption></figure>
+
+<h4>Teoria a fundo: vida útil e o eixo Diátaxis</h4>
+<p>A vida útil é o critério que mais muda a prática. Documento de decisão é um registro histórico: o ADR de 2024 que escolheu uma fila de mensagens continua verdadeiro como "o que decidimos naquela data e por quê", mesmo que a decisão mude em 2026. Nesse caso escreve-se um novo ADR que substitui o antigo. Nunca se edita o passado, porque o valor do registro é justamente mostrar o que se sabia na época.</p>
+<p>Documento de arquitetura é o oposto: descreve o presente, e o presente muda a cada merge. Diagrama desenhado à mão, sem geração a partir do código, começa a mentir na semana seguinte. Documento de operação tem duas vidas: o runbook é vivo (muda com o sistema), o postmortem é eterno (registra o que aconteceu).</p>
+
 <div class="box">
-<span class="lbl">Contexto · Diátaxis — o eixo que resolve 80% das dúvidas de "onde escrevo isso?"</span>
-<p><strong>Diátaxis</strong> (diataxis.fr) é um framework de documentação que separa o material em quatro tipos por dois eixos: <em>estudo × trabalho</em> e <em>prático × teórico</em>. Dá <strong>tutorial</strong> (aprender fazendo — este material aqui), <strong>how-to</strong> (resolver uma tarefa específica — o runbook), <strong>reference</strong> (consultar o fato exato — OpenAPI, schema) e <strong>explanation</strong> (entender o porquê — ADR, design doc). A utilidade prática: quando um documento está confuso, quase sempre é porque misturou dois tipos — o tutorial que vira referência no meio, o how-to que tenta explicar a teoria. Separe e os dois ficam bons. Para agentes, o tipo mais valioso é <em>reference</em> (fatos exatos, baratos de verificar) seguido de <em>explanation</em> (o porquê, que impede o agente de "otimizar" uma decisão deliberada).</p>
+<span class="lbl">Contexto · Diátaxis: o eixo que resolve 80% das dúvidas de "onde escrevo isso?"</span>
+<p><strong>Diátaxis</strong> (diataxis.fr) é um framework de documentação que separa o material em quatro tipos por dois eixos: <em>estudo × trabalho</em> e <em>prático × teórico</em>. Dá <strong>tutorial</strong> (aprender fazendo: este material aqui), <strong>how-to</strong> (resolver uma tarefa específica: o runbook), <strong>reference</strong> (consultar o fato exato: OpenAPI, schema) e <strong>explanation</strong> (entender o porquê: ADR, design doc). A utilidade prática: quando um documento está confuso, quase sempre é porque misturou dois tipos, como o tutorial que vira referência no meio ou o how-to que tenta explicar a teoria. Separe e os dois ficam bons. Para agentes, o tipo mais valioso é <em>reference</em> (fatos exatos, baratos de verificar) seguido de <em>explanation</em> (o porquê, que impede o agente de "otimizar" uma decisão deliberada).</p>
 </div>
 
 <div class="box fund">
-<span class="lbl">Fundamento de engenharia · Escrever é pensar — e por que isso não é papo motivacional</span>
+<span class="lbl">Fundamento de engenharia · Escrever é pensar, e por que isso não é papo motivacional</span>
 <p>A frase de sempre é "writing is thinking", e ela costuma ser dita de um jeito vago. A versão útil, mecânica:</p>
 <ul>
 <li><strong>Prosa não aceita hand-waving.</strong> Numa conversa você diz "aí a gente sincroniza os dois lados" e todo mundo assente. Ao escrever, você é forçado a dizer <em>quem</em> sincroniza, <em>quando</em>, e <em>o que acontece se falhar no meio</em>. A ambiguidade que sobrevive à reunião morre no parágrafo. É por isso que a Amazon trocou slides por memorandos de 6 páginas: slide permite bullet vago; frase completa não.</li>
-<li><strong>Escrever é o teste de compreensão mais barato que existe.</strong> Se você não consegue escrever a decisão em cinco frases, você não a entendeu — descobriu isso por R$ 0, em vez de descobrir depois de duas semanas de implementação.</li>
-<li><strong>O leitor certo é o "você daqui a um ano" — e agora também o agente de amanhã.</strong> Ambos chegam sem o contexto que está óbvio na sua cabeça hoje. Escreva o pressuposto que parece bobo demais para escrever; é sempre ele que falta.</li>
+<li><strong>Escrever é o teste de compreensão mais barato que existe.</strong> Se você não consegue escrever a decisão em cinco frases, você não a entendeu, e descobriu isso por R$ 0, em vez de descobrir depois de duas semanas de implementação.</li>
+<li><strong>O leitor certo é o "você daqui a um ano", e agora também o agente de amanhã.</strong> Ambos chegam sem o contexto que está óbvio na sua cabeça hoje. Escreva o pressuposto que parece bobo demais para escrever; é sempre ele que falta.</li>
 <li><strong>Corolário para a era da IA:</strong> pedir ao agente para escrever o documento por você e aceitar sem ler <em>pula justamente a parte que gera o valor</em>. O uso correto é inverso: você escreve o esqueleto do raciocínio (as decisões, as restrições, os não-objetivos) e o agente expande, formata, procura inconsistência e escreve as partes mecânicas. Pensamento é seu; datilografia é dele.</li>
 </ul>
 </div>
 
-<h3>Docs como contexto: o que entra na janela do agente</h3>
-<p>Aqui o M04 encontra o M00 aula 1 e o M01 aula 2. Nem toda documentação deve estar no contexto o tempo todo — janela é recurso escasso e caro (fator 3 do 12-Factor Agents, M01). A regra de três camadas que o curso adota:</p>
+<h4>Quando não usar</h4>
+<p>A taxonomia não é um formulário a preencher. Num time de duas pessoas, cinco categorias com templates próprios são burocracia: uma pasta <code>docs/</code> com um <code>AGENTS.md</code> e uma lista curta de ADRs basta. ADR também não serve para toda decisão, e sim para as caras de reverter (banco, fila, fronteira entre serviços). E o Diátaxis é um guia de manutenção, não uma obrigação de produzir os quatro tipos antes de ter o primeiro.</p>
 
+<h4>Prática com a IA</h4>
+<p>Para quem quer aprofundar, ou para uma revisão rápida por conversa. Cole em um agente de IA, um por vez.</p>
+<pre><code>Explique a diferença entre ADR, RFC e design doc usando um mesmo exemplo: a escolha
+entre RabbitMQ e SQS num serviço de pagamentos. Mostre o que cada documento conteria
+e qual deles continua verdadeiro dois anos depois, mesmo que a decisão mude.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta separa a proposta (RFC), o registro da decisão (ADR, imutável) e a descrição da solução (design doc, que envelhece). Armadilha comum: tratar os três como sinônimos ou dizer que o ADR "é atualizado quando a decisão muda" (o certo é um novo ADR que substitui o antigo).</p>
+<pre><code>Vou listar 8 documentos de um projeto fictício meu, com o título e uma frase do
+conteúdo. Classifique cada um em uma das cinco categorias (produto, decisão,
+guidelines, arquitetura, operação) e em um dos quatro tipos de Diátaxis (tutorial,
+how-to, reference, explanation). Aponte os que misturam dois tipos e proponha como
+separá-los. [cole a lista]</code></pre>
+<p><strong>Como conferir:</strong> faça a sua classificação antes de ler a da IA e compare. Se a IA classificar um documento misto como "um só tipo" sem apontar a mistura, peça que justifique com o trecho.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Cinco categorias, cada uma responde a uma pergunta: produto (o quê), decisão (por quê), guidelines (como trabalhar), arquitetura (como é montado), operação (o que fazer quando quebrar).</li>
+<li>Decisão e postmortem são eternos; arquitetura morre se não for gerada; runbook e guidelines são vivos.</li>
+<li>Diátaxis separa tutorial, how-to, reference e explanation; doc confusa quase sempre misturou dois.</li>
+<li>Escrever é teste de compreensão: o esqueleto do raciocínio é seu, o texto mecânico é do agente.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>PRD / user story / epic</td><td>Requisitos de produto: o quê e por quê, para quem</td><td>Categoria Produto</td></tr>
+<tr><td>ADR / MADR</td><td>Registro imutável de uma decisão; MADR é um template pronto</td><td>Categoria Decisão</td></tr>
+<tr><td>RFC</td><td>Proposta circulada para crítica antes da decisão</td><td>Categoria Decisão</td></tr>
+<tr><td>C4</td><td>Notação de diagramas em quatro níveis (contexto, containers, componentes, código)</td><td>Categoria Arquitetura</td></tr>
+<tr><td>Runbook / playbook</td><td>Passo a passo para um problema conhecido</td><td>Categoria Operação</td></tr>
+<tr><td>Postmortem</td><td>Relato do que aconteceu num incidente e do que se aprendeu</td><td>Categoria Operação</td></tr>
+<tr><td>Diátaxis</td><td>Quatro tipos de doc por dois eixos (estudo/trabalho, prático/teórico)</td><td>Caixa de contexto</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
 <ol>
-<li><strong>Sempre carregado (o "system prompt do repositório"):</strong> <code>CLAUDE.md</code>/<code>AGENTS.md</code> — convenções, comandos, restrições invioláveis. Alvo: <strong>menos de 200 linhas</strong>. Se cresceu além disso, você está usando o arquivo errado; extraia para docs específicas e deixe ponteiros.</li>
-<li><strong>Carregado por tarefa (just-in-time):</strong> a spec da feature (M01), o ADR da área tocada, o C4 do container em questão. O agente busca quando precisa — e só acha se os nomes de arquivo forem previsíveis (por isso a convenção <code>NNN-nome/</code> do M01).</li>
-<li><strong>Nunca carregado, mas indispensável:</strong> histórico completo de ADRs, postmortems antigos, docs de produto. Vivem no repositório para consulta humana e para busca do agente — não entram por padrão.</li>
+<li>Por que um ADR nunca é editado depois de aceito?
+<details><summary>Resposta</summary><p>Porque o valor dele é mostrar o que se sabia e por que se escolheu naquela data. Se a decisão mudar, escreve-se um novo ADR que referencia e substitui o antigo, e o histórico fica rastreável.</p></details></li>
+<li>Um documento do seu time mistura explicação teórica e passos de plantão. O que você faz?
+<details><summary>Resposta</summary><p>Separo em dois tipos: um how-to (runbook) com passos exatos e curtos, e uma explanation (design doc ou ADR) com o porquê. O runbook linka a explicação. Cada leitor, na pressa ou no estudo, acha o que precisa.</p></details></li>
 </ol>
 
-<div class="box">
-<span class="lbl">Contexto · <code>AGENTS.md</code> — a convergência de 2026</span>
-<p>Em 2025–2026 o ecossistema convergiu para <strong><code>AGENTS.md</code></strong> como nome padrão do arquivo de instruções do repositório para agentes de código — um markdown na raiz com comandos de build/teste, convenções, estilo e restrições. Vários agentes o leem nativamente; o Claude Code usa <code>CLAUDE.md</code> com o mesmo papel. Padrão prático e agnóstico para o seu repositório: mantenha o conteúdo em <code>AGENTS.md</code> e faça o <code>CLAUDE.md</code> apontar para ele (uma linha: <code>Siga AGENTS.md</code>) — assim você não duplica regra, e trocar de harness (OpenCode, Codex, Cursor) custa zero. Um detalhe que o seu M00 já provou: a <em>description</em>/primeira seção é o que mais pesa; comece pelas restrições invioláveis, não pela descrição do projeto.</p>
-</div>
+<h4>Leitura recomendada</h4>
+<p>Diátaxis (diataxis.fr) para o eixo de tipos; C4 model (c4model.com), de Simon Brown, para a notação de arquitetura; MADR (adr.github.io/madr) para um template de ADR. <em>Diátaxis verificada em 14/09/2026; c4model.com e adr.github.io não foram abertos nesta sessão e ficam sem data de verificação.</em></p>
 
-<p>Um <code>AGENTS.md</code> que funciona é curto e ordenado por gravidade — invariantes primeiro, contexto depois:</p>
+<h3>Docs como contexto: o que entra na janela do agente</h3>
+
+<h4>A história</h4>
+<p>Um número que não fecha: o time abre uma sessão com o agente, escreve "corrija o bug do cálculo de frete" e, antes de qualquer linha de código, o agente já consumiu cerca de 11 mil tokens. O motivo está num <code>AGENTS.md</code> de 900 linhas, herdado de uma wiki, que contém convenções, histórico de decisões e três páginas sobre a migração de 2023. Em modelo de 128 mil tokens, a conta parece folgada. Mas o agente ainda precisa ler a spec e os arquivos afetados e rodar os testes, e quanto mais cheia a janela, menos espaço sobra para o trabalho.</p>
+<p>O texto era todo verdadeiro. O erro foi de dosagem: informação certa, carregada na hora errada, em toda sessão.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Token.</strong> A unidade em que o modelo conta texto, mais ou menos um pedaço de palavra. Para efeito de custo, tudo o que o agente lê gasta tokens, e cada linha do seu arquivo de instruções é cobrada em tokens.</p>
+<p><strong>Janela de contexto.</strong> O limite de tokens que o modelo consegue considerar de uma vez (por exemplo, 128 mil). É o tamanho da mesa de trabalho: cabe só até o limite, e uma mesa entulhada atrapalha mesmo antes de lotar.</p>
+<p><strong>Just-in-time.</strong> Carregar um documento somente quando a tarefa o pede, em vez de deixá-lo sempre aberto. Como puxar o manual da gaveta quando o eletrodoméstico quebra, em vez de deixá-lo aberto na mesa o dia todo.</p>
+<p><strong><code>AGENTS.md</code>.</strong> Arquivo markdown na raiz do repositório com as instruções permanentes para agentes de código: comandos, convenções e restrições. É o "system prompt do repositório", lido no início de toda sessão.</p>
+<p><strong>Invariante.</strong> Uma regra que nunca pode ser violada ("dinheiro em centavos, nunca float"). É o que deve vir primeiro no <code>AGENTS.md</code>.</p>
+
+<h4>Tentativa 1: carregar tudo, sempre</h4>
+<p>Se a janela é grande, por que não despejar toda a documentação nela? Porque cada linha do arquivo sempre carregado custa em toda sessão, e informação irrelevante compete com a relevante pela atenção do modelo. Os 11 mil tokens da história são o preço dessa escolha.</p>
+
+<h4>Tentativa 2: cortar tudo e confiar no código</h4>
+<p>O oposto é jogar a documentação fora e deixar o agente deduzir tudo do código. O código mostra o que o sistema faz, não o que foi considerado e rejeitado, nem as restrições que vêm de fora dele (uma exigência regulatória, um contrato). O agente "otimiza" uma decisão deliberada porque nada lhe diz que ela era deliberada.</p>
+
+<h4>Tentativa 3: três camadas</h4>
+<p>A regra que o curso adota separa o que carrega, quando e por quê:</p>
+
+<ol>
+<li><strong>Sempre carregado (o "system prompt do repositório"):</strong> <code>CLAUDE.md</code>/<code>AGENTS.md</code>: convenções, comandos, restrições invioláveis. Alvo: <strong>menos de 200 linhas</strong>. Se passou desse limite, você está usando o arquivo errado; extraia para docs específicas e deixe ponteiros.</li>
+<li><strong>Carregado por tarefa (just-in-time):</strong> a spec da feature (M01), o ADR da área tocada, o C4 do container em questão. O agente busca quando precisa, e só acha se os nomes de arquivo forem previsíveis (por isso a convenção <code>NNN-nome/</code> do M01).</li>
+<li><strong>Nunca carregado, mas indispensável:</strong> histórico completo de ADRs, postmortems antigos, docs de produto. Vivem no repositório para consulta humana e para busca do agente; não entram por padrão.</li>
+</ol>
+
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="As três camadas de contexto e quando cada uma é paga"><title>Três camadas de contexto e quando cada uma é paga</title>
+<rect class="s-soft" x="20" y="14" width="340" height="48" rx="8"/><text x="190" y="34" text-anchor="middle" font-size="13">1. Sempre: AGENTS.md</text><text x="190" y="51" text-anchor="middle" font-size="11">invariantes e comandos, menos de 200 linhas</text>
+<rect class="s-box" x="20" y="72" width="340" height="48" rx="8"/><text x="190" y="92" text-anchor="middle" font-size="13">2. Por tarefa: just-in-time</text><text x="190" y="109" text-anchor="middle" font-size="11">spec da feature, ADR da área, C4 do container</text>
+<rect class="s-box" x="20" y="130" width="340" height="48" rx="8"/><text x="190" y="150" text-anchor="middle" font-size="13">3. Só consulta</text><text x="190" y="167" text-anchor="middle" font-size="11">histórico de ADRs, postmortems, docs de produto</text>
+<text x="380" y="43" font-size="12">pago em TODA sessão</text>
+<text x="380" y="101" font-size="12">pago quando a tarefa pede</text>
+<text x="380" y="159" font-size="12">pago só quando alguém busca</text></svg>
+<figcaption>Quanto mais para baixo, mais barato de manter fora da mesa. O que está na primeira camada precisa ser pequeno e verdadeiro.</figcaption></figure>
+
+<h4>Teoria a fundo: por que cada camada, e como ordenar o AGENTS.md</h4>
+<p>O critério é frequência de uso contra custo de carga. Uma regra que vale para todo commit ("dinheiro em centavos") tem uso de 100% e custo de poucos tokens: vai na camada 1. Uma spec vale para uma feature: vai na camada 2, e o agente a encontra por um caminho previsível. O histórico de ADRs vale quando alguém pergunta "por que usamos X": camada 3, buscável sob demanda. O limite de 200 linhas é um alvo prático (a ideia é forçar a escolha), não uma lei do modelo.</p>
+<p>A ordem dentro do arquivo importa pela mesma razão. Um <code>AGENTS.md</code> que funciona é curto e ordenado por gravidade: invariantes primeiro, contexto depois. Um detalhe que o seu M00 já provou: a <em>description</em>/primeira seção é o que mais pesa; comece pelas restrições invioláveis, não pela descrição do projeto.</p>
+
 <pre><code># AGENTS.md — Cartógrafo
 
 ## Invariantes (violar = PR reprovado)
@@ -94,10 +315,14 @@
 teste que roda > código > doc gerada > doc escrita à mão.
 Se doc e código divergem, o código é a verdade e a doc é o bug.</code></pre>
 
-<div class="box warn">
-<span class="lbl">Context poisoning — o modo de falha específico deste módulo</span>
-<p>Doc desatualizada não é neutra, é <strong>ativamente danosa</strong>: o agente a trata como verdade e produz código coerente com um sistema que não existe mais. Pior, o erro é difícil de diagnosticar — o código "faz sentido", passa em review superficial, e só quebra na integração. A hierarquia de confiabilidade que você deve ensinar ao agente explicitamente (e que vale para você também): <strong>teste que roda &gt; código &gt; doc gerada &gt; doc escrita à mão</strong>. Quando doc e código divergem, o código é a verdade e a doc é o bug — e a aula 4 automatiza essa cobrança.</p>
+<div class="box">
+<span class="lbl">Contexto · <code>AGENTS.md</code>: a convergência de 2026</span>
+<p>Em 2025 e 2026 o ecossistema convergiu para <strong><code>AGENTS.md</code></strong> como nome padrão do arquivo de instruções do repositório para agentes de código: um markdown na raiz com comandos de build/teste, convenções, estilo e restrições. Vários agentes o leem nativamente; o Claude Code usa <code>CLAUDE.md</code> com o mesmo papel. Padrão prático e agnóstico para o seu repositório: mantenha o conteúdo em <code>AGENTS.md</code> e faça o <code>CLAUDE.md</code> apontar para ele (uma linha: <code>Siga AGENTS.md</code>); assim você não duplica regra, e trocar de harness (OpenCode, Codex, Cursor) custa zero.</p>
 </div>
+
+<p>Observe a última seção do exemplo, "Hierarquia da verdade". Ela fecha o que a caixa de context poisoning abriu no primeiro tópico: o agente recebe, por escrito, a regra para decidir quando doc e código divergem.</p>
+
+<p>O simulador abaixo permite ver a mesa enchendo. Marque o que você carregaria numa sessão e observe quanto sobra para o trabalho.</p>
 
 <div class="ix"><span class="ix-title">Simulador: orçamento da janela de contexto</span>
 <p>Marque o que você carregaria numa sessão. A janela é recurso escasso: o que sobra é o espaço de trabalho do agente.</p>
@@ -128,26 +353,137 @@ Se doc e código divergem, o código é a verdade e a doc é o bug.</code></pre>
  ['win','lines','spec','adr','c4','hist','pm','prod'].forEach(function(k){$(k).addEventListener('input',draw);$(k).addEventListener('change',draw);});
  draw();
 })</script>
-<h3>Leitura aplicada · Auditoria de docs</h3>
-<p>Auditar a documentação existente com critério objetivo em vez de sensação é o exercício desta aula — o roteiro executável fica no <code>Laboratório guiado M04</code>, depois da aula 4. O percurso: classificar cada documento nas cinco categorias da taxonomia com a data da última mudança real de conteúdo; medir a densidade de decisão do maior documento (quantos parágrafos registram decisão com justificativa ou restrição, contra quantos descrevem o que o código já diz); e enxugar as instruções do agente para invariantes com menos de 200 linhas, movendo contexto de referência para <code>docs/</code> com ponteiros.</p>
-<p>O resultado típico: 10–20% de decisão e o resto de descrição. A parte descritiva é a que envelhece e mente; a parte de decisão é a que não pode ser recuperada lendo o código — <em>é impossível ler um código e saber o que foi considerado e rejeitado</em>. Essa proporção é o argumento para escrever menos e melhor.</p>
 
-<div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
-<p class="q">Um agente de código lê um <code>ARCHITECTURE.md</code> que ainda diz "o worker processa em lote de 100", mas o código usa 500. Qual é o comportamento esperado do agente e por que isso é pior que não ter doc?</p>
-<ol><li data-opt="a">Ele desconfia, como um humano, e confere o código antes de agir.</li><li data-opt="b">Ele obedece com confiança e produz código coerente com um sistema que não existe mais; doc ausente ao menos dispararia a pergunta ou a verificação.</li><li data-opt="c">Ele ignora o documento por ser antigo.</li><li data-opt="d">Ele atualiza o documento sozinho antes de continuar.</li></ol>
-<div class="explain">O leitor agente não tem colega para perguntar nem faro de "isso está velho". Doc ausente leva a premissa inventada (ruim, mas verificável); doc velha vira erro confiante, o context poisoning. Por isso vale a hierarquia da verdade: teste &gt; código &gt; doc gerada &gt; doc escrita à mão.</div>
-</div>
 <div class="quiz" data-answer="d"><span class="ix-title">Teste rápido</span>
 <p class="q">Seu <code>AGENTS.md</code> chegou a 900 linhas. Qual é a ação coerente com a regra das três camadas de contexto?</p>
 <ol><li data-opt="a">Deixar como está: janela grande resolve.</li><li data-opt="b">Dividir em dois arquivos, ambos sempre carregados.</li><li data-opt="c">Apagar as convenções antigas.</li><li data-opt="d">Manter só invariantes e comandos (&lt; 200 linhas) e mover o resto para docs específicas, com ponteiros para carga just-in-time.</li></ol>
 <div class="explain">O arquivo sempre carregado é o "system prompt do repositório": cada linha custa em toda sessão. O que é específico de uma tarefa (spec, ADR da área, C4 do container) é buscado quando preciso, e o histórico fica consultável, mas fora do contexto por padrão.</div>
 </div>
+
+<h4>Quando não usar</h4>
+<p>Num repositório pequeno, com uma dúzia de arquivos, três camadas são excesso: um <code>AGENTS.md</code> de 40 linhas resolve. O limite de 200 linhas também não é motivo para cortar o que é de fato invariante: se há 25 regras inegociáveis, elas ficam, e o que sai é a descrição do projeto e o histórico. E a camada 2 só funciona com nomes previsíveis; sem convenção de nomes, o agente não acha o que existe e a camada vira lixo.</p>
+
+<h4>Prática com a IA</h4>
+<p>Para quem quer aprofundar, ou para uma revisão rápida por conversa. Cole em um agente de IA, um por vez.</p>
+<pre><code>Explique a diferença entre as três camadas de contexto de um repositório (sempre
+carregado, por tarefa, só consulta) com um exemplo de um projeto de API de pagamentos:
+dê 2 itens para cada camada e justifique em uma frase por que cada um está nela.</code></pre>
+<p><strong>Como conferir:</strong> cada justificativa deve falar de frequência de uso e custo de carga. Desconfie se a IA colocar "histórico de ADRs" na camada 1 ou "dinheiro em centavos, nunca float" na camada 3.</p>
+<pre><code>Vou colar o AGENTS.md (ou README) do meu projeto. Critique-o como um agente que o
+lê a cada sessão: o que está na camada errada, o que é descrição que o código já
+mostra, o que deveria ser invariante e falta, e proponha uma versão com menos de
+200 linhas mantendo apenas invariantes, comandos e ponteiros. [cole o arquivo]</code></pre>
+<p><strong>Como conferir:</strong> compare a versão enxuta com o original e confirme que nenhuma regra inviolável sumiu, só foi movida. Se a IA apagou uma restrição e disse "é óbvio", devolva e peça que a mantenha.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>A janela de contexto é recurso escasso; o arquivo sempre carregado é pago em toda sessão.</li>
+<li>Três camadas: sempre carregado (menos de 200 linhas), just-in-time por tarefa, só consulta.</li>
+<li>Ordene o <code>AGENTS.md</code> por gravidade: invariantes, comandos, convenções, ponteiros e hierarquia da verdade.</li>
+<li>Mantenha o conteúdo em <code>AGENTS.md</code> e aponte o <code>CLAUDE.md</code> para ele.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Token</td><td>Unidade em que o modelo conta texto</td><td>Simulador</td></tr>
+<tr><td>Janela de contexto</td><td>Limite de tokens que o modelo considera de uma vez</td><td>Simulador</td></tr>
+<tr><td>Just-in-time</td><td>Carregar um documento só quando a tarefa o pede</td><td>Camada 2</td></tr>
+<tr><td><code>AGENTS.md</code></td><td>Instruções permanentes do repositório para agentes</td><td>Camada 1, exemplo</td></tr>
+<tr><td>Invariante</td><td>Regra que nunca pode ser violada</td><td>Exemplo de <code>AGENTS.md</code></td></tr>
+<tr><td>Hierarquia da verdade</td><td>Ordem de confiança: teste, código, doc gerada, doc à mão</td><td>Fim do exemplo</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Seu <code>AGENTS.md</code> está com 900 linhas e as respostas do agente pioraram. O que você faz?
+<details><summary>Resposta</summary><p>Mantenho invariantes e comandos (menos de 200 linhas) e movo o resto para docs específicas, deixando ponteiros no arquivo. Spec, ADR da área e C4 passam a ser carregados por tarefa; histórico e postmortems ficam só para consulta. Antes de apagar, confiro que nenhuma regra inviolável foi perdida.</p></details></li>
+<li>Por que manter o conteúdo em <code>AGENTS.md</code> e apontar o <code>CLAUDE.md</code> para ele?
+<details><summary>Resposta</summary><p>Para não duplicar regra em dois arquivos que divergem. Com um conteúdo só, trocar de ferramenta de agente custa pouco, porque cada uma lê o mesmo arquivo ou um ponteiro para ele.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>AGENTS.md (agents.md): descrição do formato e exemplos de arquivos de instruções para agentes de código. 12-Factor Agents, fator 3 ("Own your context window"), repositório da HumanLayer no GitHub, sobre tratar o contexto como recurso a ser projetado. <em>Nenhuma das duas páginas foi aberta nesta sessão; sem data de verificação, revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
+<h3>Leitura aplicada: auditoria de docs</h3>
+
+<h4>A história</h4>
+<p>Quem já arrumou uma despensa conhece o roteiro. Você tira tudo, separa por tipo, olha as datas de validade e descobre que metade do que está lá é descrição repetida de coisas que você nunca usa. O que realmente importa cabe numa prateleira. Auditar documentação é a mesma arrumação: sem um critério, a sensação é "tem muita coisa"; com um, aparece o que vale e o que só ocupa espaço.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Auditoria.</strong> Exame sistemático, com critério objetivo, do que existe. Não é opinião sobre o que está "bom".</p>
+<p><strong>Densidade de decisão.</strong> A fração dos parágrafos de um documento que registra uma decisão com justificativa ou uma restrição, em vez de apenas descrever o que o código já diz. É uma medida de quanto do texto não pode ser recuperado lendo o código.</p>
+
+<h4>Tentativa 1: "ler tudo e achar que está bom"</h4>
+<p>Abrir os documentos, ler por cima e concluir que "está razoável". A sensação não vira ação: não diz o que cortar nem o que está velho.</p>
+
+<h4>Tentativa 2: contar páginas</h4>
+<p>Medir pelo tamanho ("temos 80 páginas") confunde volume com valor. O documento mais longo costuma ser o mais descritivo, e é a parte descritiva que envelhece.</p>
+
+<h4>Tentativa 3: classificar, medir densidade, enxugar</h4>
+<p>O percurso é o roteiro executável do <code>Laboratório guiado M04</code>, depois da aula 4. Auditar a documentação existente com critério objetivo em vez de sensação é o exercício desta aula, em três passos: classificar cada documento nas cinco categorias da taxonomia com a data da última mudança real de conteúdo; medir a densidade de decisão do maior documento (quantos parágrafos registram decisão com justificativa ou restrição, contra quantos descrevem o que o código já diz); e enxugar as instruções do agente para invariantes com menos de 200 linhas, movendo contexto de referência para <code>docs/</code> com ponteiros.</p>
+
+<figure><svg viewBox="0 0 700 120" role="img" aria-label="Os quatro passos da auditoria de documentação"><title>Passos da auditoria de documentação</title>
+<rect class="s-box" x="10" y="30" width="140" height="56" rx="8"/><text x="80" y="55" text-anchor="middle" font-size="12">Listar todos os</text><text x="80" y="71" text-anchor="middle" font-size="12">documentos</text>
+<rect class="s-box" x="190" y="30" width="140" height="56" rx="8"/><text x="260" y="55" text-anchor="middle" font-size="12">Classificar nas 5</text><text x="260" y="71" text-anchor="middle" font-size="12">categorias + data</text>
+<rect class="s-box" x="370" y="30" width="140" height="56" rx="8"/><text x="440" y="55" text-anchor="middle" font-size="12">Medir densidade</text><text x="440" y="71" text-anchor="middle" font-size="12">de decisão</text>
+<rect class="s-soft" x="550" y="30" width="140" height="56" rx="8"/><text x="620" y="55" text-anchor="middle" font-size="12">Enxugar AGENTS.md</text><text x="620" y="71" text-anchor="middle" font-size="12">e mover o resto</text>
+<path class="s-line" d="M150 58L190 58M330 58L370 58M510 58L550 58" fill="none" stroke-width="1.6"/></svg>
+<figcaption>Cada passo produz um número ou uma lista, não uma impressão.</figcaption></figure>
+
+<h4>Teoria a fundo: por que medir densidade de decisão</h4>
+<p>O código mostra o que o sistema faz. Não mostra o que foi considerado e rejeitado, nem por quê. Essa informação não pode ser recuperada lendo o código: <em>é impossível ler um código e saber o que foi considerado e rejeitado</em>. Logo, o texto que registra decisão e restrição é o único com valor insubstituível; o texto que descreve o que o código já diz é redundante e é o que envelhece e mente.</p>
+<p>Num exercício típico de auditoria, a densidade de decisão fica em torno de 10 a 20%, e o resto é descrição (esta faixa é um valor ilustrativo do curso, não uma estatística publicada). Essa proporção é o argumento para escrever menos e melhor: cortar a descrição não perde informação, e reforçar o registro de decisões ganha informação nova.</p>
+
+<h4>Quando não usar</h4>
+<p>A auditoria cobra tempo. Num projeto novo, com poucos documentos, ela é prematura: escreva as primeiras decisões e volte a ela quando houver acúmulo. E a densidade de decisão é um sinal, não uma meta: um runbook corretamente quase todo descritivo (passos) não é "ruim" por ter densidade baixa.</p>
+
+<h4>Prática com a IA</h4>
+<p>Para quem quer aprofundar, ou para uma revisão rápida por conversa. Cole em um agente de IA, um por vez.</p>
+<pre><code>Explique o que é "densidade de decisão" num documento técnico e dê dois parágrafos
+de exemplo sobre o mesmo serviço: um que só descreve o que o código faz e outro que
+registra uma decisão com a alternativa descartada. Diga por que só o segundo não
+pode ser recuperado lendo o código.</code></pre>
+<p><strong>Como conferir:</strong> o parágrafo de decisão precisa conter o motivo e pelo menos uma alternativa rejeitada. Se a IA apresentar como "decisão" uma frase que apenas descreve a implementação, a resposta falhou.</p>
+<pre><code>Vou colar um documento de design do meu projeto. Marque cada parágrafo como DECISÃO
+(registra escolha com justificativa ou restrição) ou DESCRIÇÃO (repete o que o código
+mostra), calcule a densidade de decisão e sugira o que cortar e o que acrescentar.
+[cole o documento]</code></pre>
+<p><strong>Como conferir:</strong> amostre cinco parágrafos e refaça a marcação você mesmo. Se discordar em mais de um, ajuste o critério no prompt (por exemplo, "restrição externa conta como decisão") e rode de novo.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Auditar é classificar com data, medir densidade de decisão e enxugar o <code>AGENTS.md</code>.</li>
+<li>A parte descritiva envelhece e mente; a parte de decisão não pode ser recuperada lendo o código.</li>
+<li>A densidade de decisão é um sinal para escrever menos e melhor, não uma meta cega.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Auditoria de docs</td><td>Exame com critério objetivo do que existe</td><td>Laboratório guiado M04</td></tr>
+<tr><td>Densidade de decisão</td><td>Fração dos parágrafos que registram decisão ou restrição</td><td>Passo 3 da auditoria</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você decide o que cortar numa documentação de 80 páginas?
+<details><summary>Resposta</summary><p>Classifico cada documento por categoria e data da última mudança real, e meço a densidade de decisão do maior. O que só descreve o que o código já mostra e está desatualizado sai ou é substituído por documentação gerada; o que registra decisão e restrição fica e ganha lugar previsível.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Michael Nygard, "Documenting Architecture Decisions" (2011): o texto que popularizou o ADR e explica por que registrar decisões e não descrições. <em>Não aberto nesta sessão; sem data de verificação.</em></p>
+
 <div class="box ok">
 <span class="lbl">Síntese da aula 1</span>
 <ul>
 <li>A economia mudou: existe um leitor que lê tudo, obedece e não tem colega para perguntar. Doc ausente vira invenção; doc velha vira erro confiante.</li>
 <li>Cinco categorias: produto, decisão, guidelines, arquitetura, operação. Decisão e postmortem são eternos; arquitetura morre se não for gerada.</li>
-<li>Diátaxis separa tutorial/how-to/reference/explanation — doc confusa quase sempre misturou dois.</li>
+<li>Diátaxis separa tutorial/how-to/reference/explanation; doc confusa quase sempre misturou dois.</li>
 <li>Três camadas de contexto: sempre carregado (&lt;200 linhas), just-in-time por tarefa, e arquivo consultável.</li>
 <li>Hierarquia da verdade: teste &gt; código &gt; doc gerada &gt; doc escrita à mão.</li>
 <li>Densidade de decisão é o critério de qualidade: registre o que não dá para recuperar lendo o código.</li>
