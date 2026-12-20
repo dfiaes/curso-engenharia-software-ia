@@ -1,16 +1,143 @@
 <h2 id="b07">Aula 7 · TDD</h2>
 
-<h3>Por que isso importa</h3>
-<p>TDD (<em>test-driven development</em>) é frequentemente descrito como "escrever testes antes". Isso é a casca. O que ele faz é transformar o desenho do código em uma sequência de decisões pequenas e verificáveis, com feedback em segundos, e usar a dificuldade de escrever o teste como <strong>sinal</strong> de que o design está ruim. Quem pratica bem escreve menos código especulativo, descobre a interface <em>do ponto de vista de quem chama</em> antes de implementar, e mantém uma rede de segurança para refatorar sem medo (aula 6). Quem pratica mal escreve testes acoplados à implementação, que quebram a cada refator e que a equipe aprende a ignorar. Com agentes de código, TDD ganha um papel adicional: o teste é a especificação executável que delimita o que o agente pode mudar.</p>
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 7 do
+módulo S01 ("TDD"): o ciclo vermelho, verde, refatorar; o kata de parse_duration;
+dublês de teste (dummy, stub, spy, fake, mock); quando não mockar; teste de contrato;
+testabilidade como sinal de design; e os limites do TDD.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto em Python e pytest; (3) depois de cada
+conceito, me dê um teste ou um código para eu diagnosticar ANTES de você mostrar a
+resposta; (4) se eu errar, dê uma pista, não a resposta; (5) sempre me pergunte "este
+teste quebraria se eu refatorasse sem mudar o comportamento?"; (6) ao fim, faça 5
+perguntas de entrevista e corrija com rubrica; (7) nunca invente fonte: se não souber,
+diga. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele só escrever testes para você copiar, repita a regra 3.</p>
+</div>
+
+<h3>Por que isso importa: o teste como primeiro cliente</h3>
+
+<h4>A história</h4>
+<p>No comentário de um pull request, a revisora escreve: "Esse teste foi escrito depois do código, certo? Ele passa, mas eu não sei se passaria se o <code>if</code> da linha 12 estivesse errado." O autor responde: "Rodei e deu verde." A revisora insiste: "Verde de um teste que nunca foi vermelho não prova que ele enxerga o defeito."</p>
+<p>O autor troca o <code>&gt;</code> por <code>&gt;=</code> no código de produção, só para ver. Todos os testes continuam verdes. O teste conferia que a função devolvia <em>alguma coisa</em>, não o valor certo. A suíte dava confiança que ela não merecia.</p>
+<p>É essa lacuna que o TDD fecha: o teste nasce antes do código, é visto falhando e só então passa a valer como prova.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>TDD (<em>test-driven development</em>).</strong> Desenvolvimento guiado por testes: para cada comportamento novo, o teste vem primeiro e o código vem depois. É como marcar a altura da régua antes de medir a criança: sem a marca, qualquer resultado parece certo.</p>
+<p><strong>Feedback.</strong> A resposta que o código dá ao que você acabou de escrever. No TDD ela chega em segundos, pelo resultado da execução dos testes.</p>
+<p><strong>Especificação executável.</strong> Uma descrição do comportamento esperado que o computador consegue conferir. Um documento de requisitos envelhece sem avisar; um teste falha quando deixa de ser verdade.</p>
+<p><strong>Refatorar.</strong> Mudar a estrutura do código sem mudar o comportamento observável (aula 6). Os testes são a rede que impede a queda.</p>
+
+<h4>Tentativa 1: testar depois, quando o código estiver pronto</h4>
+<p>O fluxo comum é escrever a função inteira e depois cobrir com testes. Quebra de duas formas. Os testes escritos depois tendem a repetir o que o código faz, inclusive os erros. E, como nunca foram vistos falhando, ninguém sabe se detectariam um defeito.</p>
+
+<h4>Tentativa 2: não testar e conferir na mão</h4>
+<p>Rodar o programa e olhar a saída funciona para a primeira versão. Na terceira alteração ninguém repete os vinte casos manuais, e o primeiro a quebrar é o caso de borda que ninguém lembrou de reexecutar.</p>
+
+<h4>Tentativa 3: o teste primeiro, visto falhar, e só então o código</h4>
+<p>O teste é escrito antes, falha pelo motivo certo, e o código mínimo o faz passar. O teste vira o primeiro cliente da função: se é estranho chamá-la ali, será estranho chamá-la em qualquer lugar.</p>
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Feedback do TDD em segundos contra feedback tardio"><title>Quanto antes o erro aparece, menor o custo de corrigi-lo</title>
+<text x="20" y="28" font-size="13">Teste depois</text>
+<rect class="s-box" x="130" y="12" width="470" height="24" rx="6"/><text x="365" y="29" text-anchor="middle" font-size="12">código inteiro, bug achado na revisão ou em produção</text>
+<text x="20" y="78" font-size="13">TDD</text>
+<rect class="s-soft" x="130" y="62" width="60" height="24" rx="6"/><text x="160" y="79" text-anchor="middle" font-size="11">teste</text>
+<rect class="s-soft" x="200" y="62" width="60" height="24" rx="6"/><text x="230" y="79" text-anchor="middle" font-size="11">código</text>
+<rect class="s-soft" x="270" y="62" width="60" height="24" rx="6"/><text x="300" y="79" text-anchor="middle" font-size="11">teste</text>
+<rect class="s-soft" x="340" y="62" width="60" height="24" rx="6"/><text x="370" y="79" text-anchor="middle" font-size="11">código</text>
+<text x="420" y="79" font-size="12">cada volta dura minutos</text>
+<line class="s-line" x1="130" y1="125" x2="600" y2="125" stroke-width="1.5"/>
+<text x="130" y="147" font-size="12">tempo</text><text x="600" y="147" text-anchor="end" font-size="12">o erro é achado aqui, perto do que o causou</text></svg>
+<figcaption>No TDD o erro aparece a poucos minutos do código que o causou. Com o teste no fim, ele aparece quando já há muito código por cima.</figcaption></figure>
+
+<h4>Teoria a fundo: o que o TDD faz de verdade</h4>
+<p>TDD costuma ser descrito como "escrever testes antes". Isso é a casca. O que ele faz é transformar o desenho do código em uma sequência de decisões pequenas e verificáveis, com feedback em segundos, e usar a dificuldade de escrever o teste como <strong>sinal</strong> de que o design está ruim.</p>
+<p>Quem pratica bem escreve menos código especulativo, descobre a interface <em>do ponto de vista de quem chama</em> antes de implementar, e mantém uma rede de segurança para refatorar sem medo (aula 6). O código só existe porque algum teste o exigiu.</p>
+<p>Quem pratica mal escreve testes acoplados à implementação, que quebram a cada refator e que a equipe aprende a ignorar. O custo do TDD mal feito é pago em manutenção de testes.</p>
+<p>Com agentes de código, o TDD ganha um papel adicional: o teste é a especificação executável que delimita o que o agente pode mudar. Um agente que altera código sem teste não tem como saber se quebrou algo.</p>
+
+<h4>Quando não usar</h4>
+<p>Em um script descartável de uma execução, o TDD custa mais do que devolve. O mesmo vale para a primeira exploração de uma ideia ainda vaga: ali o protótipo vem antes (ver "Limites e variações do TDD" mais adiante).</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem estuda; útil para uma revisão por conversa. Um prompt por vez.</p>
+<pre><code>Explique TDD para alguém que já escreve testes depois do código. Use uma função
+Python de 5 linhas (um cálculo de desconto) e mostre o mesmo comportamento escrito
+das duas formas. Diga qual defeito só a versão "teste primeiro" teria pego.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta mostra o teste falhando antes da implementação e nomeia um defeito concreto (um <code>&gt;</code> no lugar de <code>&gt;=</code>, por exemplo). Armadilha: respostas que só repetem "TDD dá mais qualidade" sem um caso.</p>
+<pre><code>Vou colar uma função e o teste que escrevi para ela depois. Sem rodar nada, liste 3
+mutações no código (trocar um operador, remover um if, mudar uma constante) que o
+meu teste NÃO detectaria. [cole função e teste]</code></pre>
+<p><strong>Como conferir:</strong> aplique você mesmo uma das mutações e rode o teste. Se ele continuar verde, a IA acertou e o teste não protegia. Se falhar, a IA errou naquele ponto; peça outra.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>O TDD escreve o teste antes e o vê falhar; esse vermelho é a prova de que o teste detecta o defeito.</li>
+<li>Cada volta é pequena, e o erro aparece perto de quem o causou.</li>
+<li>A dificuldade de escrever o teste é um sinal sobre o design.</li>
+<li>Com agentes, o teste é a especificação que limita o que pode mudar.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>TDD</td><td>Teste primeiro, código depois, em voltas curtas</td><td>Toda a aula</td></tr>
+<tr><td>Feedback</td><td>Resposta do código ao que acabou de ser escrito</td><td>Execução dos testes</td></tr>
+<tr><td>Especificação executável</td><td>Comportamento esperado que a máquina confere</td><td>Testes, trabalho com agentes</td></tr>
+<tr><td>Refatorar</td><td>Mudar a estrutura sem mudar o comportamento</td><td>Terceira etapa do ciclo</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que um teste escrito depois do código pode dar uma falsa confiança?
+<details><summary>Resposta</summary><p>Porque nunca foi visto falhando: pode estar verde por razão errada, como conferir só que a função devolve algo. Também tende a repetir o que o código faz, inclusive os erros. Ver o vermelho antes do verde prova que o teste detecta o defeito.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>K. Beck, <em>Test-Driven Development: By Example</em> (2002), a origem do ciclo e do kata. Fonte registrada em "Fontes desta aula"; sem data de verificação (livro não verificado online).</p>
 
 <h3>O ciclo: vermelho, verde, refatorar</h3>
+
+<h4>A história</h4>
+<p>Pense em subir uma parede de tijolos com fio de prumo. Você assenta uma fileira, confere o prumo, assenta a seguinte. Se esperar a parede ficar alta para conferir, o desvio já acumulou, e consertar significa derrubar fileiras.</p>
+<p>O ciclo do TDD é o fio de prumo do código: cada passo é pequeno e conferido antes do próximo. Quando algo desvia, a causa está nas últimas linhas escritas, não em semanas de código.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Vermelho.</strong> O estado em que um teste falha. Vem da cor da barra de resultado das ferramentas de teste.</p>
+<p><strong>Verde.</strong> O estado em que todos os testes passam.</p>
+<p><strong>Falhar pelo motivo certo.</strong> O teste falha porque o comportamento pedido ainda não existe (uma asserção que não bate), e não por um erro incidental como um nome que não existe ou um import quebrado.</p>
+<p><strong>Código mais simples.</strong> A menor mudança que faz o teste passar, mesmo que óbvia demais. Retornar uma constante vale.</p>
+
+<h4>Tentativa 1: escrever o código completo e depois testar</h4>
+<p>Quebra pelo mesmo motivo da parede alta: o defeito está em algum lugar das 80 linhas escritas, e achá-lo vira investigação.</p>
+
+<h4>Tentativa 2: escrever o teste, mas implementar tudo de uma vez</h4>
+<p>O teste existe, mas a implementação nasce já generalizada, com casos que nenhum teste pediu. Esse código extra não tem rede de proteção e tende a ficar errado sem ninguém notar.</p>
+
+<h4>Tentativa 3: três passos, sempre nesta ordem</h4>
 <ol>
 <li><strong>Vermelho.</strong> Escreva um teste que expressa o próximo comportamento e <em>veja-o falhar pelo motivo certo</em>. Se não falhar, ou ele não testa nada, ou o comportamento já existia. Se falhar por <code>ImportError</code>, falta só a casca; crie-a e veja o teste falhar de verdade.</li>
 <li><strong>Verde.</strong> Escreva o código <em>mais simples</em> que faz passar, mesmo que feio ou óbvio demais (retornar a constante é permitido). A tentação de generalizar já é a de implementar o que ainda não foi pedido.</li>
 <li><strong>Refatorar.</strong> Com tudo verde, limpe duplicação e nomes, em passos pequenos, rodando os testes a cada um. Aqui moram as decisões de design.</li>
 </ol>
-<p>O ritmo é de minutos por volta, não de horas. Cada teste novo força uma decisão: o que a função devolve em caso de erro? Aceita espaço? A ordem importa? Essas decisões ficam <em>escritas como testes</em>.</p>
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="Ciclo vermelho, verde, refatorar"><title>O ciclo do TDD</title>
+<rect class="s-box" x="30" y="60" width="150" height="56" rx="10"/><text x="105" y="84" text-anchor="middle" font-size="14">Vermelho</text><text x="105" y="102" text-anchor="middle" font-size="11">teste falha, motivo certo</text>
+<rect class="s-soft" x="245" y="60" width="150" height="56" rx="10"/><text x="320" y="84" text-anchor="middle" font-size="14">Verde</text><text x="320" y="102" text-anchor="middle" font-size="11">o mínimo que passa</text>
+<rect class="s-box" x="460" y="60" width="150" height="56" rx="10"/><text x="535" y="84" text-anchor="middle" font-size="14">Refatorar</text><text x="535" y="102" text-anchor="middle" font-size="11">limpar, tudo verde</text>
+<line class="s-line" x1="180" y1="88" x2="238" y2="88" stroke-width="1.8"/><path class="s-accent" d="M245 88L236 83V93Z"/>
+<line class="s-line" x1="395" y1="88" x2="453" y2="88" stroke-width="1.8"/><path class="s-accent" d="M460 88L451 83V93Z"/>
+<path class="s-line" d="M535 116V160H105V123" fill="none" stroke-width="1.8"/><path class="s-accent" d="M105 116L100 125H110Z"/>
+<text x="320" y="152" text-anchor="middle" font-size="11">próximo comportamento, nova volta</text></svg>
+<figcaption>Cada volta dura minutos. A etapa de refatorar só começa com tudo verde.</figcaption></figure>
 
+<h4>Teoria a fundo: por que a ordem importa</h4>
+<p>O vermelho é um experimento: a hipótese é "este teste detecta a falta do comportamento", e o resultado a confirma. Pular essa etapa é aceitar a hipótese sem testá-la.</p>
+<p>O verde mínimo existe para manter a rede de proteção do tamanho do código. Se o código só faz o que os testes pediram, todo trecho tem um teste que o justifica.</p>
+<p>O refator é onde o design aparece, e só é seguro com tudo verde, porque qualquer falha é, então, culpa da última mudança.</p>
+<p>O ritmo é de minutos por volta, não de horas. Cada teste novo força uma decisão: o que a função devolve em caso de erro? Aceita espaço? A ordem importa? Essas decisões ficam <em>escritas como testes</em>.</p>
 <p><strong>Exercício:</strong> coloque as etapas de um ciclo de TDD na ordem correta usando as setas.</p>
 <ol class="order" data-solution="a,b,c,d,e,f">
 <li data-id="e">Refatorar o código e o teste, sem mudar comportamento</li>
@@ -21,7 +148,73 @@
 <li data-id="d">Rodar e ver o teste passar (verde)</li>
 </ol>
 
+
+<h4>Quando não usar</h4>
+<p>Dar passos tão pequenos quanto "retornar a constante" é exercício de ritmo. Em código que você já domina, os passos podem ser maiores; o que não muda é ver o teste falhar antes de passar.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Conduza um ciclo de TDD comigo em Python, passo a passo. Proponha uma função
+simples (por exemplo, normalizar um CPF). Dê só o PRIMEIRO teste, espere eu escrever
+o código mínimo e rodar, e só então dê o próximo. Não escreva a implementação.</code></pre>
+<p><strong>Como conferir:</strong> o agente deve esperar você a cada volta. Se ele entregar vários testes e a implementação de uma vez, repita "um teste por vez".</p>
+<pre><code>Vou colar um teste e a função que o faz passar. Diga se o teste falharia pelo motivo
+certo antes da função existir (ou se falharia por import/nome) e se a função é o
+código MAIS SIMPLES que o faz passar ou já generaliza. [cole teste e função]</code></pre>
+<p><strong>Como conferir:</strong> a resposta precisa distinguir falha de asserção de erro incidental. Armadilha: a IA elogiar uma implementação que cobre casos que nenhum teste pediu.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Vermelho pelo motivo certo, verde com o mínimo, refatorar com tudo verde.</li>
+<li>O vermelho prova que o teste detecta a falta do comportamento.</li>
+<li>Cada teste novo fixa uma decisão que, antes, ficaria na cabeça de quem escreveu.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Vermelho</td><td>Teste falhando</td><td>Primeira etapa</td></tr>
+<tr><td>Verde</td><td>Todos os testes passando</td><td>Segunda etapa</td></tr>
+<tr><td>Motivo certo</td><td>Falha de asserção sobre o comportamento, não erro incidental</td><td>Etapa vermelha</td></tr>
+<tr><td>Código mais simples</td><td>Menor mudança que faz o teste passar</td><td>Etapa verde</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O teste novo falhou com <code>NameError</code>. Por que isso ainda não é o vermelho que você quer?
+<details><summary>Resposta</summary><p>Porque a falha não vem da asserção. Crie o esqueleto da função, rode de novo e veja a asserção falhar. Só aí o teste mostrou que consegue detectar a ausência do comportamento.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>K. Beck, <em>Test-Driven Development: By Example</em> (2002), parte II (ciclo e passos pequenos). Sem data de verificação.</p>
+
 <h3>Exemplo trabalhado: o kata <code>parse_duration</code></h3>
+
+<h4>A história</h4>
+<p>O histórico do lab, lido de baixo para cima, parece assim:</p>
+<pre><code>$ git log --oneline
+8f2c1a0 volta 8: propriedade com semente fixa
+3b91d4e volta 7: unidade repetida e ambígua
+a07e5f2 volta 6: formato inválido
+...
+5d44b10 volta 1: segundos puros</code></pre>
+<p>Cada linha é um comportamento novo, com seu teste. Quem lê o histórico entende o desenho da função sem abrir o arquivo. É isso que o kata mostra: o design aparece como consequência das decisões, uma de cada vez.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Kata.</strong> Um exercício pequeno, repetido de propósito, para treinar o gesto, como as escalas de um músico.</p>
+<p><strong>Teste parametrizado.</strong> O mesmo teste executado para vários pares de entrada e saída, em vez de copiar a função de teste.</p>
+<p><strong>Teste de propriedade (<em>property-based testing</em>).</strong> Em vez de exemplos fixos, afirma-se uma regra que vale para qualquer entrada, e a ferramenta gera entradas. É como conferir "a soma de dois pares é par" com muitos pares sorteados em vez de três.</p>
+<p><strong>Semente fixa.</strong> O valor inicial do sorteio. Com a mesma semente, os mesmos valores saem, e o teste fica reproduzível.</p>
+<p><strong>Regex.</strong> Expressão regular, um padrão de texto. <code>fullmatch</code> exige que o padrão case com o texto inteiro; <code>findall</code> devolve os trechos que casam, ignorando o resto.</p>
+
+<h4>Tentativa 1: escrever a função inteira de uma vez</h4>
+<p>Converter <code>"1h30m"</code> em segundos parece simples. A tentativa direta é um regex e um laço. Funciona para o exemplo e falha em silêncio para <code>"1h30"</code> ou <code>"1.5h"</code>, casos que ninguém listou.</p>
+
+<h4>Tentativa 2: testar só os exemplos felizes</h4>
+<p>Dois ou três testes com entradas válidas passam e dão a impressão de função pronta. As decisões de borda (vazio, lixo, unidade repetida) ficam como suposições dentro do código, sem nenhum teste que as proteja.</p>
+
+<h4>Tentativa 3: oito voltas, cada uma com uma decisão</h4>
 <p>O lab traz um kata com oito voltas (<code>tests/test_kata_duration.py</code>, comentadas por volta). Converter <code>"1h30m"</code> em segundos. A sequência mostra como o design emerge:</p>
 <pre><code># volta 1 - o mais simples que pode falhar
 def test_segundos_puros() -&gt; None:
@@ -35,14 +228,88 @@ def test_segundos_puros() -&gt; None:
 # volta 6 - formato inválido: "abc", "10", "1x", "h", "-5m", "1.5h", "1h30" -&gt; ValueError("inválida")
 # volta 7 - unidade repetida é ambígua: "1h1h" -&gt; ValueError("unidade repetida: h")
 # volta 8 - depois do refator: propriedade com semente fixa (300 combinações d/h/m/s)</code></pre>
-<p>A implementação final tem pouco mais de 20 linhas e um regex de validação do <em>texto inteiro</em> separado do regex que extrai as partes. Note a volta 6: a lista de entradas inválidas inclui <code>"1h30"</code> (número sem unidade no final) e <code>"1.5h"</code>; um regex de extração sozinho (<code>findall</code>) aceitaria lixo em volta silenciosamente. O teste de entrada inválida é o que força a validação completa (<code>fullmatch</code>). A volta 8 é a refatoração: com o comportamento fixado, trocar a implementação por outra é seguro, e o teste de propriedade confere 300 valores aleatórios contra a fórmula direta.</p>
+<p>A implementação final tem pouco mais de 20 linhas e um regex de validação do <em>texto inteiro</em> separado do regex que extrai as partes.</p>
 <pre><code>$ uv run pytest -q tests/test_kata_duration.py
 .................                                                        [100%]
 17 passed in 0.02s</code></pre>
+<figure><svg viewBox="0 0 640 180" role="img" aria-label="As oito voltas do kata"><title>Voltas do kata parse_duration</title>
+<rect class="s-box" x="20" y="20" width="140" height="40" rx="8"/><text x="90" y="44" text-anchor="middle" font-size="12">1 segundos puros</text>
+<rect class="s-box" x="180" y="20" width="140" height="40" rx="8"/><text x="250" y="44" text-anchor="middle" font-size="12">2 outras unidades</text>
+<rect class="s-box" x="340" y="20" width="140" height="40" rx="8"/><text x="410" y="44" text-anchor="middle" font-size="12">3 combinar partes</text>
+<rect class="s-box" x="500" y="20" width="120" height="40" rx="8"/><text x="560" y="44" text-anchor="middle" font-size="12">4 espaço, ordem</text>
+<rect class="s-soft" x="20" y="110" width="140" height="40" rx="8"/><text x="90" y="134" text-anchor="middle" font-size="12">5 vazio é erro</text>
+<rect class="s-soft" x="180" y="110" width="140" height="40" rx="8"/><text x="250" y="134" text-anchor="middle" font-size="12">6 formato inválido</text>
+<rect class="s-soft" x="340" y="110" width="140" height="40" rx="8"/><text x="410" y="134" text-anchor="middle" font-size="12">7 unidade repetida</text>
+<rect class="s-soft" x="500" y="110" width="120" height="40" rx="8"/><text x="560" y="134" text-anchor="middle" font-size="12">8 propriedade</text>
+<text x="320" y="88" text-anchor="middle" font-size="11">acima: o comportamento feliz cresce. abaixo: as bordas viram testes.</text></svg>
+<figcaption>As quatro primeiras voltas ampliam o que a função aceita; as quatro últimas fixam o que ela recusa e travam o refator.</figcaption></figure>
+
+<h4>Teoria a fundo: o que cada volta ensina</h4>
+<p>Note a volta 6: a lista de entradas inválidas inclui <code>"1h30"</code> (número sem unidade no final) e <code>"1.5h"</code>; um regex de extração sozinho (<code>findall</code>) aceitaria lixo em volta silenciosamente. O teste de entrada inválida é o que força a validação completa (<code>fullmatch</code>).</p>
+<p>A volta 8 é a refatoração: com o comportamento fixado, trocar a implementação por outra é seguro, e o teste de propriedade confere 300 valores aleatórios contra a fórmula direta.</p>
 <p>Dois sinais de bom TDD neste exemplo: cada teste tem <em>um motivo para falhar</em> e um nome que descreve comportamento (não método); e as decisões de borda (espaços, ordem livre, repetição) aparecem como testes, não como suposições no código.</p>
 
+<h4>Quando não usar</h4>
+<p>Um kata treina o gesto; não é regra de que toda função precise de oito voltas. Uma função de duas linhas sem borda relevante pede um ou dois testes.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Faça o kata de uma função Python parse_size("1.5MB") -> bytes comigo, no estilo
+parse_duration: liste só os TÍTULOS das 6 voltas em ordem crescente de dificuldade
+(simples, unidades, combinação, vazio, inválido, propriedade). Não dê código.</code></pre>
+<p><strong>Como conferir:</strong> a ordem deve ir do mais simples ao mais ambíguo, com as bordas no fim. Armadilha: voltas que misturam duas decisões numa só.</p>
+<pre><code>Aqui estão meus testes de parse_duration. Sugira 5 entradas inválidas ou ambíguas
+que eu não cobri e, para cada uma, diga qual decisão eu teria de tomar (erro,
+valor padrão, normalização). [cole os testes]</code></pre>
+<p><strong>Como conferir:</strong> rode cada entrada sugerida contra a sua função. Ao menos uma deve revelar um comportamento que você não decidiu, e esse é o ponto do exercício.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Cada volta do kata acrescenta um comportamento e uma decisão escrita como teste.</li>
+<li>A validação do texto inteiro (<code>fullmatch</code>) vem do teste de entrada inválida.</li>
+<li>Com o comportamento fixado, o refator é seguro; o teste de propriedade com semente fixa é reproduzível.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Kata</td><td>Exercício curto repetido para treinar o gesto</td><td>Lab, <code>test_kata_duration.py</code></td></tr>
+<tr><td>Teste parametrizado</td><td>Mesmo teste para vários pares entrada/saída</td><td>Volta 2</td></tr>
+<tr><td>Teste de propriedade</td><td>Regra geral conferida com entradas geradas</td><td>Volta 8</td></tr>
+<tr><td>Semente fixa</td><td>Valor inicial do sorteio, para reproduzir</td><td>Volta 8</td></tr>
+<tr><td><code>fullmatch</code></td><td>Regex que exige casar o texto inteiro</td><td>Validação (volta 6)</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que a validação ganha um regex separado do que extrai as partes?
+<details><summary>Resposta</summary><p>Porque um regex de extração (<code>findall</code>) ignora o que está em volta e aceitaria <code>"1h30"</code> ou <code>"1.5h"</code> em silêncio. O teste de entrada inválida exige validar o texto inteiro (<code>fullmatch</code>) antes de extrair.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação do módulo <code>re</code> (<code>fullmatch</code>, <code>findall</code>) em docs.python.org, e a documentação do pytest sobre <code>parametrize</code>. Sem data de verificação nesta revisão.</p>
+
 <h3>Test doubles: um vocabulário preciso</h3>
-<p>"Mock" virou sinônimo de qualquer dublê, e a imprecisão custa: cada tipo serve a um propósito e tem um modo de falhar. A taxonomia de Meszaros (<em>xUnit Test Patterns</em>), com os exemplos de <code>tests/test_servico.py</code>:</p>
+
+<h4>A história</h4>
+<p>Pergunta de entrevista: "Como você testa um serviço que envia e-mail?" O candidato responde: "Faço um mock do envio." O entrevistador pergunta: "Mock de quê? Você verifica que o e-mail foi enviado ou só devolve um valor falso para o serviço seguir?" O candidato hesita. As duas coisas são dublês diferentes, com modos de falha diferentes.</p>
+<p>A palavra "mock" virou sinônimo de qualquer dublê. Esse vocabulário borrado faz o time escolher a ferramenta errada e depois estranhar por que o teste quebra a cada refator.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Dublê de teste (<em>test double</em>).</strong> Um objeto que substitui uma dependência real durante o teste, como o dublê de cinema substitui o ator na cena perigosa.</p>
+<p><strong>Dependência.</strong> Qualquer coisa de que o código precisa para funcionar e que não é ele mesmo: relógio, banco de dados, serviço de e-mail.</p>
+<p><strong>Verificação de estado.</strong> Conferir o <em>resultado</em> depois da execução (o que ficou guardado, o que foi devolvido).</p>
+<p><strong>Verificação de interação.</strong> Conferir o <em>diálogo</em>: quais chamadas foram feitas, quantas vezes e com quais argumentos.</p>
+
+<h4>Tentativa 1: usar o real em todo teste</h4>
+<p>Usar o relógio, o banco e o serviço de e-mail de verdade deixa o teste lento, dependente de rede e com resultado que muda de execução para execução.</p>
+
+<h4>Tentativa 2: um <code>Mock()</code> para tudo</h4>
+<p>O mock genérico resolve a lentidão, mas aceita qualquer chamada. O teste passa mesmo se o código chamar um método que não existe, e quebra quando a implementação muda, mesmo que o resultado seja o mesmo.</p>
+
+<h4>Tentativa 3: escolher o dublê pelo propósito</h4>
+<p>A taxonomia de Meszaros (<em>xUnit Test Patterns</em>), com os exemplos de <code>tests/test_servico.py</code>:</p>
 <table>
 <thead><tr><th>Dublê</th><th>Faz</th><th>No lab</th></tr></thead>
 <tbody>
@@ -54,12 +321,97 @@ def test_segundos_puros() -&gt; None:
 <tr><td>Injeção de falha</td><td>dublê que falha de propósito</td><td><code>RepositorioQueFalha</code> (<code>OSError("disco cheio")</code>)</td></tr>
 </tbody>
 </table>
-<p>A diferença entre <em>verificação de estado</em> e <em>verificação de interação</em> é o eixo. Com stub, spy e fake você verifica o <strong>resultado</strong> ("o repositório contém o pedido p1"). Com mock você verifica o <strong>diálogo</strong> ("salvar foi chamado uma vez com p1"). Testes de estado sobrevivem a refatorações que mantêm o resultado; testes de interação quebram quando você muda <em>como</em> chega lá. Por isso a regra: <strong>prefira estado; use interação só quando a chamada <em>é</em> o comportamento</strong> (enviar um e-mail, publicar um evento, cobrar o cartão: o efeito no mundo externo).</p>
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Estado contra interação"><title>Verificação de estado e de interação</title>
+<rect class="s-soft" x="20" y="20" width="290" height="130" rx="10"/><text x="165" y="46" text-anchor="middle" font-size="14">Estado: stub, spy, fake</text>
+<text x="165" y="76" text-anchor="middle" font-size="12">pergunta: o que ficou?</text>
+<text x="165" y="100" text-anchor="middle" font-size="12">"o repositório contém p1"</text>
+<text x="165" y="130" text-anchor="middle" font-size="12">sobrevive a refatorações</text>
+<rect class="s-box" x="330" y="20" width="290" height="130" rx="10"/><text x="475" y="46" text-anchor="middle" font-size="14">Interação: mock</text>
+<text x="475" y="76" text-anchor="middle" font-size="12">pergunta: o que foi chamado?</text>
+<text x="475" y="100" text-anchor="middle" font-size="12">"salvar chamado uma vez com p1"</text>
+<text x="475" y="130" text-anchor="middle" font-size="12">quebra se o caminho mudar</text></svg>
+<figcaption>A escolha entre estado e interação decide se o teste sobrevive a um refator.</figcaption></figure>
+
+<h4>Teoria a fundo: o eixo estado e interação</h4>
+<p>"Mock" virou sinônimo de qualquer dublê, e a imprecisão custa: cada tipo serve a um propósito e tem um modo de falhar.</p>
+<p>A diferença entre <em>verificação de estado</em> e <em>verificação de interação</em> é o eixo. Com stub, spy e fake você verifica o <strong>resultado</strong> ("o repositório contém o pedido p1"). Com mock você verifica o <strong>diálogo</strong> ("salvar foi chamado uma vez com p1").</p>
+<p>Testes de estado sobrevivem a refatorações que mantêm o resultado; testes de interação quebram quando você muda <em>como</em> chega lá. Por isso a regra: <strong>prefira estado; use interação só quando a chamada <em>é</em> o comportamento</strong> (enviar um e-mail, publicar um evento, cobrar o cartão: o efeito no mundo externo).</p>
 <p>Quando usar mock, use <em>com especificação</em>. Um <code>Mock()</code> solto aceita qualquer atributo, e o teste passa enquanto o código de produção chama um método que não existe. O lab prova a diferença:</p>
 <pre><code>repo = mock.create_autospec(RepositorioPedidos, instance=True)
 repo.salvar_tudo()            # AttributeError: o Protocol não tem salvar_tudo</code></pre>
 
+
+<h4>Quando não usar</h4>
+<p>Não use mock para provar um cálculo: se o resultado pode ser conferido, confira o resultado. Mock é para efeitos que saem do processo.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique a diferença entre dummy, stub, spy, fake e mock com UM único exemplo em
+Python: um serviço de pedidos que salva em um repositório e avisa por e-mail. Mostre
+cada dublê no mesmo exemplo e diga o que cada um deixa verificar.</code></pre>
+<p><strong>Como conferir:</strong> cada dublê deve aparecer com um papel distinto. Armadilha: chamar tudo de mock ou confundir stub (devolve) com spy (registra).</p>
+<pre><code>Vou colar um teste meu que usa mock. Diga se ele verifica estado ou interação, se a
+chamada verificada é de fato o comportamento ou um detalhe de implementação, e
+reescreva com o dublê mais adequado. [cole o teste]</code></pre>
+<p><strong>Como conferir:</strong> rode as duas versões, e depois refatore o código sem mudar o resultado. A versão de estado deve continuar verde; a de interação pode quebrar.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Dummy, stub, spy, fake e mock são coisas diferentes.</li>
+<li>Prefira verificar estado; mock só quando a chamada é o comportamento.</li>
+<li>Use mock com <code>autospec</code>, para que um método inexistente falhe.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Dublê de teste</td><td>Objeto que substitui uma dependência no teste</td><td><code>tests/test_servico.py</code></td></tr>
+<tr><td>Verificação de estado</td><td>Conferir o resultado</td><td>Stub, spy, fake</td></tr>
+<tr><td>Verificação de interação</td><td>Conferir as chamadas feitas</td><td>Mock</td></tr>
+<tr><td><code>autospec</code></td><td>Mock que copia a interface real e rejeita atributos que ela não tem</td><td><code>create_autospec</code></td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Qual a diferença entre um stub e um mock?
+<details><summary>Resposta</summary><p>O stub devolve respostas prontas para o código seguir; o teste verifica o resultado. O mock registra expectativas sobre as chamadas e o teste verifica a interação. Prefira o primeiro; use o segundo quando a chamada é o comportamento, como enviar um e-mail.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>M. Fowler, "Mocks Aren't Stubs"; G. Meszaros, <em>xUnit Test Patterns</em> (2007); documentação do <code>unittest.mock</code> (<code>create_autospec</code>) em docs.python.org. Datas de verificação conforme "Fontes desta aula".</p>
+
 <h3>Quando <em>não</em> mockar</h3>
+
+<h4>A história</h4>
+<p>No PR, o comentário: "Trocar <code>requests</code> por <code>httpx</code> é uma mudança de 12 linhas. Por que o diff tem 212 testes alterados?" A resposta é que cada teste fazia <code>patch("requests.get")</code>. Nenhum comportamento mudou, mas todos os testes conheciam a biblioteca por dentro.</p>
+<p>O teste estava acoplado a como o código chama a biblioteca, não ao que ele entrega. É o preço de mockar o que você não é dono.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Adapter.</strong> Uma classe sua que fica entre o seu código e uma biblioteca externa, traduzindo uma interface na outra, como o adaptador de tomada. Aula 5.</p>
+<p><strong>Fake.</strong> Implementação funcional e simplificada de uma dependência, como um repositório que guarda em memória.</p>
+<p><strong>Teste de contrato.</strong> Uma mesma suíte que roda contra o fake e contra o adapter real, para provar que os dois se comportam igual.</p>
+<p><strong>Mockar a biblioteca.</strong> Substituir diretamente, no teste, a função de uma biblioteca de terceiros.</p>
+
+<h4>Tentativa 1: mockar tudo</h4>
+<p>Cada colaborador vira um mock. Os testes passam rápido, mas conhecem cada chamada que o código faz. Mudou a implementação, quebraram os testes, mesmo com o mesmo comportamento.</p>
+
+<h4>Tentativa 2: nunca mockar, usar tudo real</h4>
+<p>Seria o oposto: SDK de nuvem e rede em toda execução. Fica lento, caro e instável. O problema que o mock resolvia volta.</p>
+
+<h4>Tentativa 3: fronteira própria, fake do seu contrato e teste de contrato</h4>
+<p>A solução é separar quem é seu de quem é de terceiros. O adapter fica na fronteira; o resto do código usa um fake do contrato do <em>seu</em> adapter.</p>
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="Teste de contrato entre fake e adapter real"><title>Uma suíte de contrato roda contra o fake e contra o adapter real</title>
+<rect class="s-soft" x="240" y="10" width="160" height="40" rx="8"/><text x="320" y="35" text-anchor="middle" font-size="12">suíte de contrato</text>
+<rect class="s-box" x="60" y="110" width="170" height="44" rx="8"/><text x="145" y="137" text-anchor="middle" font-size="12">fake (em memória)</text>
+<rect class="s-box" x="410" y="110" width="170" height="44" rx="8"/><text x="495" y="137" text-anchor="middle" font-size="12">adapter real</text>
+<line class="s-line" x1="290" y1="50" x2="170" y2="104" stroke-width="1.6"/><path class="s-accent" d="M165 108L172 98L178 106Z"/>
+<line class="s-line" x1="350" y1="50" x2="470" y2="104" stroke-width="1.6"/><path class="s-accent" d="M475 108L462 106L468 98Z"/>
+<text x="320" y="95" text-anchor="middle" font-size="11">mesmos testes</text>
+<text x="320" y="180" text-anchor="middle" font-size="12">se os dois passam, o fake pode substituir o real nos demais testes</text></svg>
+<figcaption>O teste de contrato transforma o fake de hipótese em fato verificável.</figcaption></figure>
+
+<h4>Teoria a fundo: onde cada regra se aplica</h4>
 <ul>
 <li><strong>Tipos que você é dono e são baratos</strong> (dataclasses, funções puras, o domínio): use os reais. Mockar <code>Pedido</code> testa o mock.</li>
 <li><strong>Coisas que você não é dono</strong> (SDK de nuvem, <code>requests</code>, cliente SQL): não mocke a biblioteca diretamente; envolva-a num adapter (aula 5), teste o adapter contra o real (ou um servidor local fiel) e use fake do <em>seu</em> contrato nos demais testes. Mockar a biblioteca amarra o teste ao seu uso atual dela: ao trocar <code>requests</code> por <code>httpx</code> todos quebram, sem que o comportamento tenha mudado.</li>
@@ -68,7 +420,66 @@ repo.salvar_tudo()            # AttributeError: o Protocol não tem salvar_tudo<
 </ul>
 <p>A solução que o lab adota é o <strong>teste de contrato</strong>: uma mesma suíte parametrizada roda contra o fake e contra o adapter real. Se os dois passam em ida-e-volta, inexistente (<code>None</code>), id duplicado (<code>PedidoJaExiste</code>) e listagem ordenada, o fake é um substituto confiável, e os demais testes rápidos que o usam têm base. Sem o teste de contrato, o fake é uma hipótese; com ele, é um fato verificável.</p>
 
+<h4>Quando não usar</h4>
+<p>O adapter e o teste de contrato têm custo. Para uma chamada única, em um script, envolver a biblioteca numa camada própria é exagero; teste o trecho de forma simples ou deixe-o para o teste de integração.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Tenho uma função que chama requests.get e um teste com patch("requests.get").
+Explique por que esse teste é frágil e mostre, em Python, como ficaria com um
+adapter (uma classe) e um fake em memória. Não mude o comportamento.</code></pre>
+<p><strong>Como conferir:</strong> a resposta deve mostrar o código de negócio dependendo do adapter, não da biblioteca. Armadilha: manter <code>patch("requests.get")</code> escondido dentro do fake.</p>
+<pre><code>Escreva uma suíte de contrato em pytest, parametrizada com dois fixtures (um fake em
+memória e um adapter real), para um repositório com salvar, buscar e listar.
+Inclua os casos: ida e volta, inexistente (None), duplicado (erro) e ordenação.</code></pre>
+<p><strong>Como conferir:</strong> a mesma função de teste deve receber os dois fixtures. Faça o fake errar de propósito (ordenação invertida) e confirme que a suíte falha só para ele.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Não mocke o que você não é dono: envolva em adapter e teste o adapter contra o real.</li>
+<li>Tipos baratos e seus (domínio, funções puras) entram reais.</li>
+<li>Mock não executa o SQL; para provar a consulta, use o banco.</li>
+<li>O teste de contrato dá ao fake o direito de substituir o real.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Adapter</td><td>Classe sua entre o código e uma biblioteca externa</td><td>Aula 5</td></tr>
+<tr><td>Fake</td><td>Implementação funcional simplificada</td><td><code>RepositorioEmMemoria</code></td></tr>
+<tr><td>Teste de contrato</td><td>Mesma suíte rodando contra fake e real</td><td>Lab, <code>tests/</code></td></tr>
+<tr><td>Mockar a biblioteca</td><td>Substituir diretamente a função de terceiros</td><td>O que evitar</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que não mockar diretamente o <code>requests</code>?
+<details><summary>Resposta</summary><p>Porque o teste fica acoplado ao uso atual da biblioteca; trocar por <code>httpx</code> quebra tudo sem mudança de comportamento. Envolva a biblioteca num adapter, teste o adapter contra o real e use um fake do seu contrato nos demais testes, validado por um teste de contrato.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>M. Fowler, "Mocks Aren't Stubs"; documentação do pytest (<code>parametrize</code>, fixtures) em docs.pytest.org. Datas conforme "Fontes desta aula".</p>
+
 <h3>Testabilidade como sinal de design</h3>
+
+<h4>A história</h4>
+<p>O número não fecha: o teste tem 3 linhas de <code>assert</code> e 40 de preparação. Para conferir um desconto, o teste cria um banco, um relógio, um cliente, um carrinho e três serviços. Seria de se esperar que a regra de desconto fosse uma regra simples.</p>
+<p>Não é a preparação que está errada. O teste está mostrando que a regra, na verdade, só funciona cercada de tudo isso.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Testabilidade.</strong> O quão fácil é escrever um teste rápido e confiável para um trecho de código.</p>
+<p><strong>Acoplamento.</strong> O quanto um trecho depende de outros. Alto acoplamento é como uma lâmpada ligada por gambiarra à instalação inteira: para testar uma, é preciso ligar todas.</p>
+<p><strong>Núcleo puro e casca.</strong> O núcleo é feito de funções que só calculam; a casca é a camada fina que lê o mundo e produz efeitos (aula 3).</p>
+<p><strong><code>mock.patch</code>.</strong> Substitui um nome, durante o teste, por outro objeto. Útil e perigoso: esconde a dependência em vez de resolver.</p>
+
+<h4>Tentativa 1: mais mocks para a dificuldade passar</h4>
+<p>Quanto mais difícil o teste, mais <code>mock.patch</code>. O teste passa, mas cada patch decora um acoplamento escondido que continua lá.</p>
+
+<h4>Tentativa 2: aceitar o teste difícil</h4>
+<p>"Esse código é assim mesmo." A suíte vira lenta e frágil, e a equipe passa a evitar escrevê-la.</p>
+
+<h4>Tentativa 3: ler a dificuldade como diagnóstico</h4>
 <p>Se é difícil testar, o código está dizendo algo. Cada sintoma tem uma causa de design e um remédio já visto neste módulo:</p>
 <table>
 <thead><tr><th>Dificuldade no teste</th><th>Sinal de design</th><th>Remédio</th></tr></thead>
@@ -81,10 +492,87 @@ repo.salvar_tudo()            # AttributeError: o Protocol não tem salvar_tudo<
 <tr><td>Quebro 30 testes ao renomear um método interno</td><td>testes acoplados à implementação</td><td>testar comportamento pela interface pública</td></tr>
 </tbody>
 </table>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Núcleo puro e casca"><title>O núcleo é testado sem dublês e a casca com poucos</title>
+<rect class="s-soft" x="30" y="20" width="270" height="100" rx="10"/><text x="165" y="46" text-anchor="middle" font-size="14">Núcleo (funções puras)</text>
+<text x="165" y="74" text-anchor="middle" font-size="12">regras de preço, desconto</text><text x="165" y="96" text-anchor="middle" font-size="12">teste sem nenhum dublê</text>
+<rect class="s-box" x="340" y="20" width="270" height="100" rx="10"/><text x="475" y="46" text-anchor="middle" font-size="14">Casca (serviço)</text>
+<text x="475" y="74" text-anchor="middle" font-size="12">orquestra repositório e relógio</text><text x="475" y="96" text-anchor="middle" font-size="12">fake e stub, poucos testes</text></svg>
+<figcaption>O que decide é testado sem dublês; o que orquestra é testado com poucos.</figcaption></figure>
+
+<h4>Teoria a fundo: o que cada sintoma aponta</h4>
 <p>Os testes do núcleo de preços no lab dispensam qualquer dublê, porque as regras são funções puras. Só o serviço, a casca, usa fake de repositório e stub de relógio. A fórmula é a da aula 3: o que decide é testado sem dublês, o que orquestra é testado com poucos.</p>
+<p>O sintoma "preciso de muitos <code>mock.patch</code>" aponta dependências escondidas. O remédio é injetá-las por construtor ou parâmetro, tornando o acoplamento visível e substituível.</p>
+<p>O sintoma "quebro 30 testes ao renomear um método interno" aponta o contrário: os testes enxergam demais. O remédio é testar o comportamento pela interface pública.</p>
+
+<h4>Quando não usar</h4>
+<p>Nem todo sintoma pede refatorar agora. Em código legado sem testes, escreva primeiro o teste de caracterização (aula 6) e só depois mexa no design.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Vou colar uma função e o teste dela, que tem muito setup. Para cada linha de setup,
+diga qual dependência escondida ela revela e proponha uma mudança de design
+(injetar, extrair função pura, devolver valor) que a elimine. [cole função e teste]</code></pre>
+<p><strong>Como conferir:</strong> cada proposta deve apontar uma dependência real do código colado. Armadilha: sugerir mais mocks como "solução".</p>
+<pre><code>Gere uma função Python de 15 linhas, com a regra de negócio misturada a leitura de
+relógio e gravação em arquivo, e peça-me para identificar 3 sinais de baixa
+testabilidade ANTES de mostrar a resposta.</code></pre>
+<p><strong>Como conferir:</strong> compare seus 3 sinais com a tabela do tópico. Se faltar algum, releia a linha correspondente.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Dificuldade de testar é diagnóstico de design.</li>
+<li>Dependência escondida, responsabilidade demais e efeito misturado à regra são as causas mais comuns.</li>
+<li>Núcleo puro dispensa dublês; a casca usa poucos.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Testabilidade</td><td>Facilidade de testar de forma rápida e confiável</td><td>Toda a seção</td></tr>
+<tr><td>Acoplamento</td><td>Grau de dependência entre trechos</td><td>Sintoma dos muitos patches</td></tr>
+<tr><td>Núcleo puro e casca</td><td>Cálculo sem efeito dentro; efeitos na borda</td><td>Aula 3</td></tr>
+<tr><td><code>mock.patch</code></td><td>Troca um nome por outro objeto durante o teste</td><td>Sintoma de dependência escondida</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Um teste precisa de 40 linhas de setup. O que você investiga?
+<details><summary>Resposta</summary><p>A classe ou função provavelmente tem responsabilidades demais ou dependências escondidas. Separo as responsabilidades, injeto as dependências e extraio a regra para uma função pura, que se testa sem setup.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>M. Fowler, "Mocks Aren't Stubs" (seção sobre design); aulas 3, 4 e 5 deste módulo. Datas conforme "Fontes desta aula".</p>
 
 <h3>Limites e variações do TDD</h3>
-<p>TDD de estilo "londrino" (mockist) projeta de fora para dentro e usa mocks para descobrir colaboradores; o estilo "clássico" (de Detroit) prefere objetos reais e verificação de estado, e usa dublês nas fronteiras. Nenhum é uma verdade; o curso adota o clássico com fakes verificados por contrato, por causa da resistência a refatoração. TDD também <em>não</em> é a ferramenta única: para algoritmos com muitas combinações, <em>property-based testing</em> (Hypothesis) explora o espaço melhor que exemplos (a volta 8 do kata usa a ideia com semente fixa); para UI e exploração de design vago, protótipo descartável antes dos testes é legítimo (o "spike"); e para I/O pesado, testes de integração ocupam o papel central (estratégia de testes por camada, no <a href="../M02A-engenharia-software-senior/M02A.html">M02A</a>, aula 8).</p>
+
+<h4>A história</h4>
+<p>Duas equipes testam o mesmo serviço. A primeira usa mocks em tudo e descobre os colaboradores à medida que escreve de fora para dentro. A segunda usa objetos reais, verifica o estado e só põe dublês nas fronteiras. Ambas entregam, e as duas leituras são defensáveis. A diferença aparece na primeira refatoração grande: uma quebra 90 testes, a outra três.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Estilo londrino (mockist).</strong> Projeta de fora para dentro e usa mocks para descobrir colaboradores.</p>
+<p><strong>Estilo clássico (de Detroit).</strong> Prefere objetos reais e verificação de estado; usa dublês nas fronteiras.</p>
+<p><strong><em>Property-based testing</em>.</strong> Teste de propriedade, visto no kata; a biblioteca Hypothesis o implementa em Python.</p>
+<p><strong>Spike.</strong> Protótipo descartável escrito sem testes para explorar uma ideia; depois é jogado fora e refeito com TDD.</p>
+<p><strong>Mutação.</strong> Alterar o código de propósito (trocar um operador) para ver se algum teste falha.</p>
+
+<h4>Tentativa 1: TDD para tudo</h4>
+<p>Aplicar o ciclo a cada linha de colagem e a cada tela custa mais do que devolve. A regra vira ritual.</p>
+
+<h4>Tentativa 2: abandonar o TDD quando fica difícil</h4>
+<p>Largar o ciclo na primeira dificuldade devolve o código sem rede. A saída não é abandonar, é escolher a ferramenta certa para cada caso.</p>
+
+<h4>Tentativa 3: TDD como uma ferramenta entre várias</h4>
+<p>TDD de estilo "londrino" (mockist) projeta de fora para dentro e usa mocks para descobrir colaboradores; o estilo "clássico" (de Detroit) prefere objetos reais e verificação de estado, e usa dublês nas fronteiras. Nenhum é uma verdade; o curso adota o clássico com fakes verificados por contrato, por causa da resistência a refatoração.</p>
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Qual ferramenta para qual caso"><title>TDD é uma ferramenta entre várias</title>
+<rect class="s-soft" x="20" y="20" width="190" height="60" rx="8"/><text x="115" y="46" text-anchor="middle" font-size="13">Regra de domínio</text><text x="115" y="64" text-anchor="middle" font-size="11">TDD</text>
+<rect class="s-box" x="225" y="20" width="190" height="60" rx="8"/><text x="320" y="46" text-anchor="middle" font-size="13">Muitas combinações</text><text x="320" y="64" text-anchor="middle" font-size="11">propriedade (Hypothesis)</text>
+<rect class="s-box" x="430" y="20" width="190" height="60" rx="8"/><text x="525" y="46" text-anchor="middle" font-size="13">Design vago, UI</text><text x="525" y="64" text-anchor="middle" font-size="11">spike e depois testes</text>
+<rect class="s-box" x="225" y="100" width="190" height="60" rx="8"/><text x="320" y="126" text-anchor="middle" font-size="13">I/O pesado</text><text x="320" y="144" text-anchor="middle" font-size="11">teste de integração</text></svg>
+<figcaption>Cada tipo de problema pede uma ferramenta; o TDD cobre bem a regra de domínio.</figcaption></figure>
+
+<h4>Teoria a fundo: onde o TDD cede lugar</h4>
+<p>TDD também <em>não</em> é a ferramenta única: para algoritmos com muitas combinações, <em>property-based testing</em> (Hypothesis) explora o espaço melhor que exemplos (a volta 8 do kata usa a ideia com semente fixa); para UI e exploração de design vago, protótipo descartável antes dos testes é legítimo (o "spike"); e para I/O pesado, testes de integração ocupam o papel central (estratégia de testes por camada, no <a href="../M02A-engenharia-software-senior/M02A.html">M02A</a>, aula 8).</p>
 
 <div class="box warn">
 <span class="lbl">Armadilha que pega sênior</span>
@@ -95,6 +583,46 @@ repo.salvar_tudo()            # AttributeError: o Protocol não tem salvar_tudo<
 <span class="lbl">Trade-offs</span>
 <p>TDD custa tempo no início de cada unidade e devolve em depuração e refator; o ponto de equilíbrio é rápido para lógica de domínio e mais lento para código de colagem. Fakes exigem manutenção: se o contrato muda, o fake e o teste de contrato mudam juntos (e é por isso que valem). Testes de interação rápidos são tentadores e baratos hoje, e caros em cada refator.</p>
 </div>
+
+<h4>Quando não usar</h4>
+<p>Ver as variações acima: para colagem, UI e I/O pesado, TDD estrito rende pouco e vale escolher a ferramenta do caso.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Compare, com um mesmo exemplo em Python (um serviço que calcula frete e consulta um
+repositório), o estilo londrino (mocks) e o clássico (objetos reais e fake). Mostre
+o que cada um quebraria se eu extraísse um método interno.</code></pre>
+<p><strong>Como conferir:</strong> o estilo londrino deve aparecer quebrando mais testes no refator. Armadilha: respostas que declaram um estilo "o certo".</p>
+<pre><code>Tenho esta função com muitas combinações de entrada. Diga se faz mais sentido
+cobrir com exemplos ou com um teste de propriedade em Hypothesis e escreva uma
+propriedade (uma regra que vale para qualquer entrada). [cole a função]</code></pre>
+<p><strong>Como conferir:</strong> a propriedade deve ser uma regra, não uma cópia da implementação. Quebre a função de propósito e veja se a propriedade falha.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Estilo londrino e estilo clássico são escolhas; o curso adota o clássico com fakes verificados por contrato.</li>
+<li>Propriedade, spike e teste de integração cobrem o que o TDD estrito cobre mal.</li>
+<li>Cobertura de linha não é prova; mutação é a medida honesta.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Estilo londrino</td><td>De fora para dentro, com mocks</td><td>Variações</td></tr>
+<tr><td>Estilo clássico</td><td>Objetos reais, verificação de estado</td><td>Estilo do curso</td></tr>
+<tr><td>Spike</td><td>Protótipo descartável</td><td>Design vago</td></tr>
+<tr><td>Mutação</td><td>Alterar o código para ver se um teste falha</td><td>Caixa de armadilha</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Quando você NÃO usaria TDD estrito?
+<details><summary>Resposta</summary><p>Em exploração de design vago ou UI (faço um spike descartável e depois refaço com testes), em código de colagem e em I/O pesado, onde o teste de integração é o papel central. Para algoritmos com muitas combinações, adiciono testes de propriedade.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>M. Fowler, "Mocks Aren't Stubs" (clássico e mockist); documentação do Hypothesis. Datas conforme "Fontes desta aula".</p>
 
 <div class="box ok">
 <span class="lbl">Em resumo</span>
