@@ -1,0 +1,80 @@
+<h2 id="b05">Aula 5 · Dados, transações e evolução de schema<span id="b5"></span></h2>
+
+
+<h3 id="sec-orientacao-persistir-nao-e-apenas-gravar-uma-linha">Orientação: persistir não é apenas gravar uma linha <a class="section-link" href="#sec-orientacao-persistir-nao-e-apenas-gravar-uma-linha" aria-label="Link para esta seção">#</a></h3>
+<p>Dados carregam decisões que precisam sobreviver a processo, reinício e falha parcial. No <code>work-intake</code>, uma avaliação relaciona solicitação, advisory, decisão e auditoria. Gravar a solicitação e falhar antes da decisão cria um estado que parece ter sido processado, mas não possui resultado confiável. Esse é o problema que a transação resolve.</p>
+<p>O modelo começa por ownership. <code>work_requests</code> possui a identidade, tenant, intenção e chave de idempotência. <code>advisories</code> e <code>decisions</code> pertencem a uma solicitação e usam chave estrangeira. <code>audit_events</code> registra a consequência sem duplicar texto sensível da intenção. O schema físico não esgota o modelo de domínio; ele materializa as invariantes que precisam ser verificadas no armazenamento local.</p>
+<table><thead><tr><th>Invariante</th><th>Onde é protegida</th><th>Falha que evita</th><th>Limite</th></tr></thead><tbody>
+<tr><td>uma avaliação é completa ou inexistente</td><td><code>BEGIN IMMEDIATE</code>, inserts e commit únicos</td><td>request persistido sem decision/auditoria</td><td>não prova atomicidade entre bancos ou fila</td></tr>
+<tr><td>chave idempotente pertence a um tenant</td><td><code>UNIQUE (tenant_id, idempotency_key)</code></td><td>repetição cria duas avaliações</td><td>não resolve semântica de retries distribuídos</td></tr>
+<tr><td>tenant não consulta registro de outro</td><td>predicado com <code>tenant_id</code> no repositório</td><td>leitura cruzada acidental</td><td>não substitui autenticação/autorizações</td></tr>
+<tr><td>filhos não sobrevivem ao pai</td><td>foreign keys e rollback</td><td>advisory ou decision órfã</td><td>depende de foreign keys habilitadas na conexão</td></tr>
+</tbody></table>
+
+<h3 id="sec-5-1-atomicidade-isolamento-e-locking-sao-propriedades-distintas">5.1 Atomicidade, isolamento e locking são propriedades distintas <a class="section-link" href="#sec-5-1-atomicidade-isolamento-e-locking-sao-propriedades-distintas" aria-label="Link para esta seção">#</a></h3>
+<p><strong>Atomicidade</strong> significa que o conjunto de efeitos é aplicado ou desfeito. <strong>Isolamento</strong> define quais efeitos intermediários ou concorrentes cada transação pode observar. <strong>Durabilidade</strong> fala sobre o que persiste após confirmação e falha de processo. ACID é vocabulário útil, mas não autoriza uma frase vaga como “o banco resolve concorrência”. A garantia depende do motor, configuração, instrução, topologia e acesso feito pela aplicação.</p>
+<pre><code># Trecho conceitual do adapter SQLite: uma única fronteira transacional.
+connection.execute("BEGIN IMMEDIATE")
+try:
+    insert_request(...)
+    insert_advisory(...)
+    insert_decision(...)
+    insert_audit_event(...)
+    connection.commit()
+except BaseException:
+    connection.rollback()
+    raise
+finally:
+    connection.close()</code></pre>
+<p><code>BEGIN IMMEDIATE</code> pede a intenção de escrita cedo no SQLite. No experimento, isso torna a disputa observável: uma escrita prossegue; a outra espera pelo lock e, quando a primeira confirma uma chave única, encontra conflito. Não é uma receita universal. PostgreSQL usa MVCC e locks com semântica, planos e diagnósticos próprios; um broker, uma API externa e outro banco não entram na mesma transação local.</p>
+<div class="box warn"><span class="lbl">Quase correto · rollback como tratamento de tudo</span><p>Rollback corrige efeitos dentro da transação aberta. Ele não desfaz e-mail já enviado, chamada de provider, mensagem publicada ou efeito visto por outro sistema. Para esses casos entram idempotência, outbox, compensação e desenho de fluxo, trabalhados depois. Fingir que a transação local abrange esses efeitos cria dados internamente consistentes e processo externamente incorreto.</p></div>
+
+<h3 id="sec-5-2-idempotencia-transforma-repeticao-em-decisao-explicita">5.2 Idempotência transforma repetição em decisão explícita <a class="section-link" href="#sec-5-2-idempotencia-transforma-repeticao-em-decisao-explicita" aria-label="Link para esta seção">#</a></h3>
+<p>Uma operação é idempotente quando repetir uma intenção reconhecida produz o mesmo efeito observável, não quando “não dá erro”. O laboratório combina <code>tenant_id</code>, <code>idempotency_key</code> e hash da intenção. A mesma chave e o mesmo hash reutilizam a decisão sem chamar o advisor novamente. A mesma chave com intenção diferente falha: aceitar silenciosamente faria uma solicitação nova herdar o resultado de outra.</p>
+<table><thead><tr><th>Chegada</th><th>Estado persistido</th><th>Resultado</th></tr></thead><tbody>
+<tr><td>primeira chave + intenção</td><td>nenhuma avaliação</td><td>executa, grava e devolve <code>reused=false</code></td></tr>
+<tr><td>mesma chave + mesmo hash</td><td>avaliação compatível</td><td>reutiliza resultado e evita nova chamada ao advisor</td></tr>
+<tr><td>mesma chave + outro hash</td><td>avaliação incompatível</td><td>conflito de idempotência</td></tr>
+<tr><td>mesma chave em outro tenant</td><td>namespace diferente</td><td>não encontra nem altera o registro anterior</td></tr>
+</tbody></table>
+<p>Essa chave não é um identificador universal de evento e não prova exactly-once em rede. É um contrato de aplicação sobre um namespace e uma janela de retenção que ainda precisam ser definidos em produção. O oráculo local demonstra duas coisas menores e importantes: repetição compatível não duplica efeito e colisão semântica não é mascarada.</p>
+
+<h3 id="sec-5-3-concorrencia-local-vencedor-perdedor-e-a-informacao-que-a-falha-traz">5.3 Concorrência local: vencedor, perdedor e a informação que a falha traz <a class="section-link" href="#sec-5-3-concorrencia-local-vencedor-perdedor-e-a-informacao-que-a-falha-traz" aria-label="Link para esta seção">#</a></h3>
+<p>Duas requisições idênticas podem passar pela leitura inicial antes de qualquer uma gravar. O teste força essa janela com barreira entre duas threads e dois repositórios apontando para o mesmo arquivo SQLite. Um fluxo confirma; o outro recebe <code>sqlite3.IntegrityError</code> da restrição única. O teste não chama esse resultado de “alta concorrência”. Ele prova o vencedor e o conflito no modelo local atual.</p>
+<p>Uma aplicação de produção pode transformar o conflito em releitura e retorno do resultado já persistido, aplicar retry limitado ou usar um mecanismo diferente conforme o banco e o contrato. Cada opção altera latência, carga e semântica de falha. O adapter atual preserva o conflito para que a próxima decisão não seja escondida por um retry cego.</p>
+
+<h3 id="sec-5-4-indice-e-hipotese-query-plan-e-evidencia-local">5.4 Índice é hipótese; query plan é evidência local <a class="section-link" href="#sec-5-4-indice-e-hipotese-query-plan-e-evidencia-local" aria-label="Link para esta seção">#</a></h3>
+<p>A consulta crítica recupera uma avaliação por <code>tenant_id</code> e <code>idempotency_key</code>. A restrição única cria um índice adequado a esse predicado no SQLite. O teste chama <code>EXPLAIN QUERY PLAN</code> e exige que o plano contenha busca indexada em <code>work_requests</code>. Medir apenas tempo não bastaria: cache, tamanho da tabela e máquina podem esconder uma varredura inteira.</p>
+<pre><code>EXPLAIN QUERY PLAN
+SELECT request_id
+  FROM work_requests
+ WHERE tenant_id = ? AND idempotency_key = ?;</code></pre>
+<p>O plano não é uma promessa para todo volume ou todo motor. Estatísticas, distribuição de dados, versão do otimizador e formato da consulta importam. PostgreSQL tem comandos, estimativas e operadores próprios. A decisão transferível é simples: declare a consulta crítica, adicione o índice que atende seu predicado e registre um plano antes de afirmar que ela está otimizada.</p>
+
+<h3 id="sec-5-5-evolucao-de-schema-e-protocolo-de-mudanca">5.5 Evolução de schema é protocolo de mudança <a class="section-link" href="#sec-5-5-evolucao-de-schema-e-protocolo-de-mudanca" aria-label="Link para esta seção">#</a></h3>
+<p>Migração não é “editar o DDL e subir”. Ela define pré-condições, ordem, compatibilidade entre versões de aplicação, rollback ou forward-fix, backfill, observabilidade e critério de conclusão. O laboratório mantém uma migração inicial idempotente para criar ambiente local. Ela não ensina ainda um histórico de múltiplas versões nem zero-downtime; esses cenários exigem infraestrutura e consumidores coexistentes que o recorte não possui.</p>
+<p>A separação ajuda a decidir: um campo nullable pode ser adicionado antes de produtores escreverem; uma coluna obrigatória com backfill exige etapas; remover ou renomear pode quebrar readers antigos. M03 usa PostgreSQL e Alembic para tratar migração como sequência evolutiva. Aqui, SQLite é escolhido para observar atomicidade, locking, integridade referencial e plano local sem alegar as garantias do banco canônico de produção.</p>
+
+<h3 id="sec-5-6-panorama-de-pratica-vigente-relacional-continua-central-escolha-nao-e-votacao">5.6 Panorama de prática vigente: relacional continua central, escolha não é votação <a class="section-link" href="#sec-5-6-panorama-de-pratica-vigente-relacional-continua-central-escolha-nao-e-votacao" aria-label="Link para esta seção">#</a></h3>
+<p>A Developer Survey 2025 do Stack Overflow aponta PostgreSQL como banco mais desejado e admirado entre os respondentes da categoria. A pesquisa é auto-selecionada e não mede custo, requisitos regulatórios, volume, habilidade local ou adequação ao domínio. O dado orienta o que vale conhecer; não escolhe banco para um sistema.</p>
+<p>PostgreSQL, SQLite, MySQL, SQL Server, Redis e bancos orientados a documento materializam diferentes compromissos de transação, consulta, operação e modelo. O curso usa PostgreSQL a partir de M03. SQLite neste laboratório não é mini-PostgreSQL: é um adapter local para expor conceitos sem Docker, rede ou credencial.</p>
+
+<h3 id="sec-5-7-diagnostico">5.7 Diagnóstico <a class="section-link" href="#sec-5-7-diagnostico" aria-label="Link para esta seção">#</a></h3>
+<table><thead><tr><th>Sintoma</th><th>Hipótese</th><th>Evidência</th><th>Correção</th></tr></thead><tbody>
+<tr><td>request existe sem decision</td><td>efeitos não compartilharam transação</td><td>contagem das quatro tabelas após falha injetada</td><td>delimitar a transação ou redesenhar efeitos externos</td></tr>
+<tr><td>repetição chama advisor novamente</td><td>chave não foi persistida ou hash não foi comparado</td><td><code>advisor_calls</code> e índice único</td><td>definir namespace, intenção e resultado reutilizável</td></tr>
+<tr><td>duas escritas concorrentes falham aleatoriamente</td><td>conflito não possui política observável</td><td>barreira, erro original e estado final</td><td>decidir retry/releitura/conflito pelo contrato</td></tr>
+<tr><td>índice “existe”, consulta continua lenta</td><td>índice não atende o predicado ou plano mudou</td><td><code>EXPLAIN QUERY PLAN</code> e workload representativo</td><td>revisar consulta, índice e dados; não confiar no nome</td></tr>
+<tr><td>teste SQLite passa, produção quebra</td><td>garantia local foi generalizada</td><td>diferenças de lock, isolamento, DDL e operação</td><td>reproduzir cenário no motor alvo antes de promover claim</td></tr>
+</tbody></table>
+<div class="box ok"><span class="lbl">Síntese do B05</span><ul><li>Modelo de dados protege ownership e invariantes, não apenas armazenamento.</li><li>Transação local fecha efeitos locais; não desfaz mundo externo.</li><li>Idempotência declara como repetição e colisão devem se comportar.</li><li>Concorrência precisa de vencedor, conflito e política explícitos.</li><li>Índice é hipótese; query plan fornece evidência contextual.</li></ul></div>
+<div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
+<p class="q">Um cliente repete um POST por timeout. Com idempotência bem desenhada, o que o servidor faz quando recebe a <em>mesma chave</em> com a <em>mesma intenção</em> e quando recebe a mesma chave com intenção <em>diferente</em>?</p>
+<ol><li data-opt="a">Sempre processa de novo; o cliente que cuide dos duplicados.</li><li data-opt="b">Mesma intenção: devolve a decisão já registrada, sem novo efeito. Intenção diferente: conflito explícito, não repetição.</li><li data-opt="c">Sempre devolve a decisão antiga, mesmo se a intenção mudou.</li><li data-opt="d">Ignora a chave e usa o horário da requisição.</li></ol>
+<div class="explain">Idempotência transforma repetição em decisão explícita. Reutilizar resposta para intenção diferente esconderia um bug do cliente; reprocessar duplicaria efeitos. Chave mais intenção é a regra que vale dos bancos às filas.</div>
+</div>
+<div class="quiz" data-answer="a"><span class="ix-title">Teste rápido</span>
+<p class="q">Um novo índice "deveria" acelerar a consulta. Como tratar essa expectativa?</p>
+<ol><li data-opt="a">Como hipótese: confirmar com o plano de consulta (EXPLAIN) e volume realista, antes e depois. O plano local é evidência local, não universal.</li><li data-opt="b">Como fato: índice sempre acelera.</li><li data-opt="c">Como irrelevante: o otimizador resolve sozinho sem precisar de índices.</li><li data-opt="d">Como prova se a consulta ficou mais rápida uma vez na máquina do dev.</li></ol>
+<div class="explain">Índice é hipótese; query plan é evidência local. Volume, distribuição e versão do SGBD mudam o plano. E todo índice cobra custo de escrita e espaço.</div>
+</div>

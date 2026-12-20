@@ -1,0 +1,73 @@
+<h2 id="b06">Aula 6 · Runtime, concorrência e backpressure<span id="b6"></span></h2>
+
+<h3 id="sec-orientacao-concorrencia-e-gestao-de-capacidade-e-lifecycle">Orientação: concorrência é gestão de capacidade e lifecycle <a class="section-link" href="#sec-orientacao-concorrencia-e-gestao-de-capacidade-e-lifecycle" aria-label="Link para esta seção">#</a></h3>
+<p>Async não torna trabalho automaticamente paralelo, thread não torna operação automaticamente cancelável e mais workers não criam capacidade do recurso lento. A pergunta inicial é: qual trabalho espera I/O, qual bloqueia uma thread, qual consome CPU e qual recurso externo precisa de limite? A resposta define o runtime e também define ownership, timeout, cancelamento e evidência.</p>
+<table><thead><tr><th>Forma</th><th>Boa candidata</th><th>Risco que permanece</th></tr></thead><tbody>
+<tr><td>sync</td><td>fluxo curto e bloqueio aceitável</td><td>thread fica ocupada durante I/O</td></tr>
+<tr><td><code>asyncio</code></td><td>muitas esperas cooperativas com API async</td><td>código síncrono bloqueia o event loop</td></tr>
+<tr><td>thread</td><td>API síncrona inevitável ou I/O bloqueante</td><td>cancelar await não mata a função na thread</td></tr>
+<tr><td>processo</td><td>CPU-bound suficientemente grande</td><td>startup, serialização e IPC</td></tr>
+</tbody></table>
+<p>O B06 escolhe <code>asyncio</code> para demonstrar espera cooperativa local. Isso não recomenda asyncio para todo serviço. O M02 já mostrou que threads, processos e builds free-threaded possuem custos próprios; o critério aqui é workload e contrato do recurso, não preferência de linguagem.</p>
+<h3 id="sec-6-1-ownership-toda-task-precisa-de-dono">6.1 Ownership: toda task precisa de dono <a class="section-link" href="#sec-6-1-ownership-toda-task-precisa-de-dono" aria-label="Link para esta seção">#</a></h3>
+<p>Uma coroutine só avança quando alguém a aguarda ou cria uma Task para ela. Uma task sem owner pode terminar com exceção não observada ou continuar depois que o pedido que a criou já morreu. <code>asyncio.TaskGroup</code> cria um escopo: tasks filhas pertencem ao bloco, são aguardadas e têm uma política de falha conjunta.</p>
+<pre><code>async with asyncio.TaskGroup() as group:
+    group.create_task(consume(), name="bounded-batch-consumer")
+    # produtor admite itens; o grupo só sai quando a consumidora termina</code></pre>
+<p><code>TaskGroup</code> organiza o ciclo de vida das tasks; a fila transporta e limita dados. São responsabilidades distintas: quem cria, limita, aguarda, cancela e observa o trabalho? O laboratório torna essa separação visível no batch local.</p>
+<h3 id="sec-6-2-backpressure-recusar-e-melhor-que-crescer-sem-limite">6.2 Backpressure: recusar é melhor que crescer sem limite <a class="section-link" href="#sec-6-2-backpressure-recusar-e-melhor-que-crescer-sem-limite" aria-label="Link para esta seção">#</a></h3>
+<p>Uma fila bounded limita itens aguardando. Quando a consumidora está saturada, o produtor espera até o timeout de admissão; se a espera expira, o batch registra rejeição explícita. Isso transforma overload em sinal observável em vez de consumo ilimitado de memória e latência crescente.</p>
+<pre><code>queue: asyncio.Queue[int | None] = asyncio.Queue(maxsize=capacity)
+try:
+    await asyncio.wait_for(queue.put(item), timeout=admission_timeout)
+except TimeoutError:
+    rejected += 1</code></pre>
+<p>Capacidade não é throughput. Uma fila de tamanho um pode proteger memória e ainda entregar taxa insuficiente; uma fila grande pode absorver burst e ainda esconder indisponibilidade. O laboratório registra profundidade máxima e rejeições, mas não fixa threshold universal. Produção precisa ligar esses sinais a SLO, budget, recurso externo e política de shed/queue/retry.</p>
+<div class="ix"><span class="ix-title">Simulador: backpressure com fila limitada</span>
+<p>Produtor gera itens por tick; a consumidora processa uma taxa fixa. Compare fila ilimitada (capacidade 0) com fila limitada e timeout de admissão.</p>
+<div class="ix-row"><label>Chegada (itens/tick) <input type="number" id="m02a-bp-a" value="5" min="1" max="20"></label>
+<label>Consumo (itens/tick) <input type="number" id="m02a-bp-s" value="3" min="1" max="20"></label>
+<label>Capacidade (0 = ilimitada) <input type="number" id="m02a-bp-c" value="10" min="0" max="200"></label>
+<label>Timeout de admissão (ticks) <input type="number" id="m02a-bp-t" value="2" min="0" max="20"></label></div>
+<div id="m02a-bp-chart"></div><div class="ix-out" id="m02a-bp-out"></div></div>
+<script>Course.ready(function (C) {
+  function $(id) { return document.getElementById(id); }
+  var ia = $('m02a-bp-a'), is = $('m02a-bp-s'), ic = $('m02a-bp-c'), it = $('m02a-bp-t'), chart = $('m02a-bp-chart'), out = $('m02a-bp-out');
+  function run() {
+    var A = +ia.value, S = +is.value, cap = +ic.value, T = +it.value, TICKS = 60;
+    if (!(A > 0 && S > 0 && cap >= 0 && T >= 0)) { out.textContent = 'Informe valores válidos.'; return; }
+    var q = [], pend = [], served = 0, rejected = 0, waitSum = 0, waitMax = 0, depth = [], maxDepth = 0, t, i;
+    for (t = 0; t < TICKS; t++) {
+      for (i = 0; i < A; i++) { if (cap === 0 || q.length < cap) q.push(t); else pend.push(t); }
+      for (i = 0; i < S && q.length; i++) { var born = q.shift(), w = t - born; served++; waitSum += w; if (w > waitMax) waitMax = w; }
+      while (pend.length && (cap === 0 || q.length < cap)) q.push(pend.shift());
+      var keep = []; pend.forEach(function (b) { if (t - b >= T) rejected++; else keep.push(b); }); pend = keep;
+      depth.push(q.length + pend.length); if (q.length + pend.length > maxDepth) maxDepth = q.length + pend.length;
+    }
+    var W = 600, H = 120, pts = depth.map(function (d, k) { return (k * W / (TICKS - 1)).toFixed(1) + ',' + (H - 10 - (maxDepth ? d / maxDepth * (H - 24) : 0)).toFixed(1); }).join(' ');
+    chart.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (H + 16) + '" role="img" aria-label="Profundidade da fila ao longo do tempo"><title>Itens esperando (fila mais produtores aguardando) por tick</title><rect class="s-box" x="0" y="0" width="' + W + '" height="' + H + '"/><polyline class="s-accent" fill="none" stroke-width="2" points="' + pts + '"/><text x="6" y="14" font-size="11">máx ' + maxDepth + ' esperando</text><text x="' + (W - 6) + '" y="' + (H + 12) + '" font-size="11" text-anchor="end">tempo (ticks) →</text></svg>';
+    var verdict = cap === 0 ? 'Sem limite a espera só cresce: a latência de quem entra sobe a cada tick e a memória acompanha.' : (rejected > 0 ? 'A fila protege a memória e a latência; o excesso vira rejeição explícita, um sinal para escalar, reduzir carga ou degradar.' : 'Carga cabe: nada foi rejeitado.');
+    out.textContent = 'Processados: ' + served + '   Rejeitados: ' + rejected + '   Esperando no fim: ' + depth[TICKS - 1] + '\nEspera média: ' + (served ? (waitSum / served).toFixed(1) : '0') + ' ticks   Espera máxima: ' + waitMax + ' ticks\nCapacidade de consumo: ' + S + '/tick contra chegada de ' + A + '/tick.\n' + verdict;
+  }
+  [ia, is, ic, it].forEach(function (e) { e.addEventListener('input', run); }); run();
+});</script>
+
+<h3 id="sec-6-3-cancelamento-timeout-e-cleanup">6.3 Cancelamento, timeout e cleanup <a class="section-link" href="#sec-6-3-cancelamento-timeout-e-cleanup" aria-label="Link para esta seção">#</a></h3>
+<p>Cancelamento é sinal de controle, não exceção a ser engolida. O consumidor usa <code>finally</code> para liberar estado e o teste cancela o batch de fora, confirmando que cleanup ocorreu e <code>CancelledError</code> alcançou o chamador. <code>asyncio.timeout</code> delimita o await do advisor local; se ele expira, o operation recebe cancelamento e o <code>finally</code> confirma que não ficou task órfã.</p>
+<pre><code>async def call_with_deadline(operation, *, seconds):
+    async with asyncio.timeout(seconds):
+        return await operation()</code></pre>
+<p>Timeout não desfaz efeito que já passou para API, banco ou thread. Quando esse efeito existe, o contrato precisa de idempotência, estado de operação e reconciliação. O teste B06 prova apenas ownership e cleanup da coroutine local.</p>
+<h3 id="sec-6-4-diagnostico">6.4 Diagnóstico <a class="section-link" href="#sec-6-4-diagnostico" aria-label="Link para esta seção">#</a></h3>
+<table><thead><tr><th>Sintoma</th><th>Hipótese</th><th>Evidência</th><th>Correção</th></tr></thead><tbody>
+<tr><td>memória cresce sob carga</td><td>fila sem limite ou produtor sem admissão</td><td>profundidade máxima e itens rejeitados</td><td>capacidade, timeout e política explícita</td></tr>
+<tr><td>timeout retorna, mas trabalho continua</td><td>operação escapou do escopo ou bloqueia fora do loop</td><td>task ownership e <code>finally</code></td><td>manter task no grupo; adaptar I/O bloqueante</td></tr>
+<tr><td>cancelamento vira sucesso</td><td><code>CancelledError</code> foi engolido</td><td>teste externo e estado de cleanup</td><td>limpar e propagar cancelamento</td></tr>
+<tr><td>mais tasks pioram latência</td><td>recurso downstream é gargalo</td><td>fila, rejeição e limite do recurso</td><td>reduzir admissão ou aumentar capacidade comprovada</td></tr>
+</tbody></table>
+<div class="box ok"><span class="lbl">Síntese do B06</span><ul><li>Runtime é escolha de workload e recurso, não identidade do projeto.</li><li>TaskGroup dá ownership; fila bounded dá limite de admissão.</li><li>Overload precisa de resultado explícito.</li><li>Timeout e cancelamento exigem cleanup, não promessa de desfazer o mundo externo.</li></ul></div>
+<div class="quiz" data-answer="c"><span class="ix-title">Teste rápido</span>
+<p class="q">A consumidora está saturada e a fila de entrada cresce sem limite "para não perder nada". Qual é o desenho mais saudável?</p>
+<ol><li data-opt="a">Fila ilimitada, porque memória é barata.</li><li data-opt="b">Descartar silenciosamente o que não couber.</li><li data-opt="c">Fila com capacidade, timeout de admissão e rejeição explícita: overload vira sinal observável em vez de memória e latência crescendo sem teto.</li><li data-opt="d">Criar uma task nova por item, sem dono.</li></ol>
+<div class="explain">Recusar é melhor que crescer sem limite. Mas atenção: capacidade da fila não é throughput; uma fila pequena protege memória e ainda pode entregar taxa insuficiente. Use o simulador de backpressure acima e ligue profundidade e rejeições a SLO.</div>
+</div>

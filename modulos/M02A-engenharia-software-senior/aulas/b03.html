@@ -1,0 +1,92 @@
+<h2 id="b03">Aula 3 · Modularidade, acoplamento e domínio<span id="b3"></span></h2>
+
+
+<h3 id="sec-orientacao-modulo-nao-e-uma-pasta-e-interface-nao-e-garantia">Orientação: módulo não é uma pasta e interface não é garantia <a class="section-link" href="#sec-orientacao-modulo-nao-e-uma-pasta-e-interface-nao-e-garantia" aria-label="Link para esta seção">#</a></h3>
+<p>Uma pasta separa arquivos. Um módulo útil separa decisões que mudam por motivos diferentes e esconde detalhes que seus consumidores não precisam conhecer. Essa diferença aparece quando uma alteração de armazenamento, provider ou interface de entrada exige modificar metade do sistema. Se qualquer mudança atravessa tudo, a estrutura só decorou o acoplamento.</p>
+<p><strong>Information hiding</strong> é a disciplina de ocultar uma decisão sujeita a mudança atrás de uma fronteira pequena. Ela reduz quem precisa saber da alteração e, por consequência, o raio de revisão, teste e rollback. Não é uma promessa de que a fronteira nunca mudará.</p>
+<div class="box warn"><span class="lbl">Anti-padrão · camadas por nome</span><p>Criar diretórios chamados <code>domain</code>, <code>service</code> e <code>repository</code> não cria isolamento. Se o domínio importa SQLite, se a policy instancia um client externo ou se a CLI decide regra de negócio, o fluxo real continua apontando para dentro. O nome da camada não é o oráculo; imports, contratos e comportamento são.</p></div>
+
+<h3 id="sec-3-1-coesao-e-acoplamento-perguntam-sobre-mudanca">3.1 Coesão e acoplamento perguntam sobre mudança <a class="section-link" href="#sec-3-1-coesao-e-acoplamento-perguntam-sobre-mudanca" aria-label="Link para esta seção">#</a></h3>
+<table><thead><tr><th>Termo</th><th>Pergunta operacional</th><th>Sinal no <code>work-intake</code></th><th>Limite</th></tr></thead><tbody>
+<tr><td>coesão</td><td>estas partes mudam juntas porque protegem a mesma regra?</td><td><code>IntakePolicy</code> concentra critérios determinísticos de decisão</td><td>classe pequena ainda pode misturar razões de mudança</td></tr>
+<tr><td>acoplamento</td><td>quem precisa mudar ou conhecer detalhe quando esta parte muda?</td><td>aplicação depende de <code>Advisor</code>, não de replay ou fake</td><td>algum acoplamento é intencional e necessário</td></tr>
+<tr><td>ciclo</td><td>é possível testar A sem inicializar B que retorna a A?</td><td>o grafo das camadas deve permanecer acíclico</td><td>grafo acíclico não prova boa modelagem</td></tr>
+<tr><td>estabilidade</td><td>consumidor depende de abstração estável ou detalhe volátil?</td><td>domínio importa modelos próprios; composition root liga concretos</td><td>estável não significa permanente nem público</td></tr>
+</tbody></table>
+<p>Fan-in, fan-out, número de imports e linhas modificadas ajudam a localizar suspeitas, não a decidir arquitetura sozinhos. Use o grafo para perguntar qual regra cruzou a fronteira, por que ela precisa conhecer esse detalhe e qual teste detectará uma dependência invertida.</p>
+
+<h3 id="sec-3-2-linguagem-do-dominio-e-limite-de-consistencia">3.2 Linguagem do domínio e limite de consistência <a class="section-link" href="#sec-3-2-linguagem-do-dominio-e-limite-de-consistencia" aria-label="Link para esta seção">#</a></h3>
+<p><strong>Ubiquitous language</strong> é o vocabulário compartilhado entre pessoas do problema e software. No recorte, <code>WorkRequest</code>, <code>Advisory</code>, <code>Decision</code>, <code>policy</code> e <code>reason code</code> têm funções distintas. Chamar tudo de <code>data</code> ou <code>manager</code> apaga regras que o código precisa preservar.</p>
+<p><strong>Bounded context</strong> é o limite onde uma palavra conserva modelo consistente. Não implica microserviço. Este monólito modular contém um único contexto local de triagem; em outro contexto, “prioridade” poderia significar uma coisa diferente. Compartilhar classe ou tabela sem negociar significado cria acoplamento semântico.</p>
+<table><thead><tr><th>Construto</th><th>No recorte</th><th>Invariante observável</th></tr></thead><tbody>
+<tr><td>entity</td><td><code>WorkRequest</code></td><td>chave idempotente reutilizada para intenção diferente é conflito</td></tr>
+<tr><td>value object</td><td><code>Advisory</code> e <code>Decision</code></td><td>valor e campos, não identidade mutável, dão significado</td></tr>
+<tr><td>invariante</td><td>policy P0</td><td>advisory não muda proibição determinística em aceite</td></tr>
+<tr><td>aggregate possível</td><td>avaliação persistida</td><td>request, advisory, decision e auditoria gravam ou revertem juntos no recorte</td></tr>
+</tbody></table>
+<p>Aggregate não é sinônimo de grupo de tabelas nem promessa de transação distribuída. É um limite possível de consistência. SQLite local demonstra rollback; não prova coordenação entre serviços, bancos ou filas.</p>
+
+<h3 id="sec-3-3-portas-adapters-e-composition-root">3.3 Portas, adapters e composition root <a class="section-link" href="#sec-3-3-portas-adapters-e-composition-root" aria-label="Link para esta seção">#</a></h3>
+<p>Arquitetura hexagonal separa núcleo de detalhes externos. Domínio contém vocabulário e policy. Aplicação orquestra o caso de uso. Portas definem capacidades necessárias. Adapters traduzem SQLite, CLI, recording ou provider. O <strong>composition root</strong> escolhe implementações concretas.</p>
+<pre><code># Trecho conceitual: a aplicação depende da capacidade, não do adapter.
+class Advisor(Protocol):
+    def advise(self, request: WorkRequest) -> Advisory: ...
+
+
+class EvaluateWorkRequest:
+    def __init__(self, repository: EvaluationRepository, advisor: Advisor) -> None:
+        self._repository = repository
+        self._advisor = advisor</code></pre>
+<p><code>Protocol</code> descreve compatibilidade estrutural para o checker. Não prova substituição comportamental. Um adapter pode fortalecer precondição, omitir erro ou devolver advisory formalmente válido com significado diferente. Contract tests com os mesmos inputs, erros e pós-condições tratam essa diferença.</p>
+<pre><code># Trecho conceitual: adapters concretos entram só na composição.
+def build_evaluator(database: Path, advisor_kind: str) -> EvaluateWorkRequest:
+    repository = SQLiteEvaluationRepository(database)
+    advisor = FakeAdvisor() if advisor_kind == "fake" else RecordReplayAdvisor(...)
+    return EvaluateWorkRequest(repository=repository, advisor=advisor)</code></pre>
+<p>O domínio permanece importável sem adapters, e a composição permite que testes usem repositório em memória e advisor determinístico. São propriedades estreitas. Não provam que qualquer provider futuro será substituível.</p>
+
+<figure><svg viewBox="0 0 640 230" role="img" aria-label="Portas e adapters"><title>Portas, adapters e a direção das dependências</title>
+<text x="95" y="18" text-anchor="middle" font-size="12" font-weight="700">Adapters de entrada</text>
+<text x="545" y="18" text-anchor="middle" font-size="12" font-weight="700">Adapters de saída</text>
+<rect class="s-box" x="20" y="34" width="150" height="40" rx="8"/><text x="95" y="59" text-anchor="middle" font-size="13">API em processo</text>
+<rect class="s-box" x="20" y="90" width="150" height="40" rx="8"/><text x="95" y="115" text-anchor="middle" font-size="13">CLI instalada</text>
+<rect class="s-box" x="470" y="34" width="150" height="40" rx="8"/><text x="545" y="59" text-anchor="middle" font-size="13">Repositório SQLite</text>
+<rect class="s-box" x="470" y="90" width="150" height="40" rx="8"/><text x="545" y="115" text-anchor="middle" font-size="13">Advisor (fake / real)</text>
+<rect class="s-soft" x="215" y="30" width="210" height="110" rx="12"/>
+<text x="320" y="56" text-anchor="middle" font-size="14" font-weight="700">Domínio + casos de uso</text>
+<text x="320" y="78" text-anchor="middle" font-size="12">regras, políticas, portas</text>
+<text x="320" y="98" text-anchor="middle" font-size="12">(dono das interfaces)</text>
+<path class="s-line" d="M170 54H215M170 110H215M470 54H425M470 110H425" fill="none" stroke-width="1.8"/>
+<path class="s-line" d="M208 49l8 5-8 5zM208 105l8 5-8 5zM432 49l-8 5 8 5zM432 105l-8 5 8 5z" stroke-width="1"/>
+<text x="320" y="176" text-anchor="middle" font-size="13">As setas apontam na direção da dependência de código-fonte:</text>
+<text x="320" y="196" text-anchor="middle" font-size="13">todo adapter depende do domínio, nunca o contrário.</text>
+<text x="320" y="218" text-anchor="middle" font-size="12" class="s-muted" stroke="none">O composition root é o único lugar que monta adapters reais ou fakes.</text></svg>
+<figcaption>Trocar o adapter não toca o domínio nem o consumidor: é por isso que fake e real passam pela mesma suíte de contrato.</figcaption></figure>
+
+<h3 id="sec-3-4-solid-e-heuristica-abstracao-tem-custo">3.4 SOLID é heurística; abstração tem custo <a class="section-link" href="#sec-3-4-solid-e-heuristica-abstracao-tem-custo" aria-label="Link para esta seção">#</a></h3>
+<table><thead><tr><th>Heurística</th><th>Pergunta útil</th><th>Uso incorreto</th></tr></thead><tbody>
+<tr><td>responsabilidade única</td><td>qual motivo de mudança domina este módulo?</td><td>uma classe por verbo, sem coesão</td></tr>
+<tr><td>aberto/fechado</td><td>qual variação prevista merece extensão?</td><td>prever todo futuro com hierarquia abstrata</td></tr>
+<tr><td>substituição</td><td>adapter alternativo preserva pré e pós-condições?</td><td>concluir pelo type check que semântica equivale</td></tr>
+<tr><td>segregação</td><td>consumidor precisa dessas operações?</td><td>fragmentar contrato até perder o workflow</td></tr>
+<tr><td>inversão</td><td>policy depende de detalhe ou capacidade estável?</td><td>interface para toda classe sem variação</td></tr>
+</tbody></table>
+<p>Abstração cobra leitura, documentação, teste e governança. <code>Advisor</code> tem fake, record-replay e risco explícito de integração futura, então possui justificativa. Uma interface em volta de <code>IntakePolicy</code>, sem variação planejada, só esconderia uma regra local. O teste exige ADR para esse custo ou remoção da abstração.</p>
+
+<h3 id="sec-3-5-panorama-de-pratica-vigente-tipos-e-fronteiras-em-codigo-assistido">3.5 Panorama de prática vigente: tipos e fronteiras em código assistido <a class="section-link" href="#sec-3-5-panorama-de-pratica-vigente-tipos-e-fronteiras-em-codigo-assistido" aria-label="Link para esta seção">#</a></h3>
+<p>O Octoverse 2025, baseado em repositórios públicos do GitHub, relata crescimento de Python e TypeScript e associa tipos a fluxos com assistência de IA. Não mede vagas, qualidade de arquitetura, sistemas brasileiros ou causalidade. O sinal é didático: geração mais rápida aumenta a necessidade de contratos legíveis, checks automáticos e fronteiras localizáveis por revisão.</p>
+<p>Em Python, isso aparece com <code>typing.Protocol</code>, Pydantic em trust boundaries, pytest e Ruff, mypy ou Pyright. FastAPI, Django, SQLAlchemy e frameworks de mensageria são adapters de ecossistema, não fundamentos. A pesquisa Stack Overflow 2025 também registra crescimento de FastAPI entre respondentes; não torna FastAPI requisito do domínio nem prova adequação a este produto.</p>
+
+<h3 id="sec-3-6-diagnostico">3.6 Diagnóstico <a class="section-link" href="#sec-3-6-diagnostico" aria-label="Link para esta seção">#</a></h3>
+<table><thead><tr><th>Sintoma</th><th>Hipótese</th><th>Evidência</th><th>Correção</th></tr></thead><tbody>
+<tr><td>domínio importa SQLite ou adapter</td><td>infraestrutura vazou para regra</td><td>grafo de imports e teste isolado</td><td>mover tradução para adapter e depender de port</td></tr>
+<tr><td>mypy aceita dois adapters, um quebra</td><td>forma foi confundida com semântica</td><td>contract suite com mesmos inputs e erros</td><td>especificar comportamento e rejeitar divergência</td></tr>
+<tr><td>policy exige editar CLI</td><td>regra e delivery acoplados</td><td>diff e teste</td><td>manter policy no domínio e montagem na borda</td></tr>
+<tr><td>interface para cada classe</td><td>abstração ritual</td><td>ADR sem variação, risco ou mudança prevista</td><td>remover ou justificar a fronteira</td></tr>
+</tbody></table>
+<div class="box ok"><span class="lbl">Síntese do B03</span><ul><li>Módulo útil esconde decisão e reduz quem muda junto.</li><li>Bounded context delimita significado, não deploy.</li><li>Porta expressa capacidade; adapter traduz detalhe; composition root monta concretos.</li><li><code>Protocol</code> verifica forma; contract test verifica semântica.</li><li>Abstração só se paga com variação, risco ou mudança esperada explícita.</li></ul></div>
+<div class="quiz" data-answer="d"><span class="ix-title">Teste rápido</span>
+<p class="q">Dois módulos estão em pastas diferentes, mas quase todo PR precisa alterar os dois juntos. O que isso indica?</p>
+<ol><li data-opt="a">Nada: pastas diferentes garantem baixo acoplamento.</li><li data-opt="b">Que falta um <code>__init__.py</code> em cada pasta.</li><li data-opt="c">Que os módulos têm alta coesão.</li><li data-opt="d">Acoplamento real por mudança (co-change): a fronteira está no lugar errado, independente da organização de pastas.</li></ol>
+<div class="explain">Coesão e acoplamento perguntam sobre mudança: o que muda pelo mesmo motivo deve morar junto, e o que muda por motivos diferentes deve poder mudar separado. Módulo não é pasta e interface não é garantia.</div>
+</div>
