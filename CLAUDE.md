@@ -19,7 +19,7 @@ O aluno principal é um dev sênior que usa o curso também para **revisar funda
 
 ## Estrutura de um módulo
 
-Arquivo único `modulos/<CÓDIGO>-<slug>/<CÓDIGO>.html`, com o mesmo CSS e componentes do M04 (`.box`, `.box.warn`, `.box.ok`, `.box.fund`, `.box.net`, `.toc`, `.step`, `.check`). Ordem:
+Arquivo `modulos/<CÓDIGO>-<slug>/<CÓDIGO>.html`, com o mesmo CSS e componentes do M04 (`.box`, `.box.warn`, `.box.ok`, `.box.fund`, `.box.net`, `.toc`, `.step`, `.check`). Ordem:
 
 O modo **interativo é o padrão**: quando existe, `modulos/<pasta>/<CÓDIGO>-interativo.html` (aulas em `interativo/`) é o link principal do portal. O texto `<CÓDIGO>.html` é a referência completa e traz o alternador Interativo/Texto, ligado por `data-interativo` em `<html>`. Ordem:
 
@@ -33,21 +33,31 @@ O modo **interativo é o padrão**: quando existe, `modulos/<pasta>/<CÓDIGO>-in
 8. `<h2>Fontes e versões</h2>` e caixa de conclusão curta.
 9. `<script src="../../portal/course-bridge.js" data-unit="<CÓDIGO>"></script>` antes de `</body>`.
 
+### Módulo dividido em aulas (formato novo; S01 é o piloto)
+
+Quando o módulo foi reescrito, o texto vive em arquivos por aula e o `<CÓDIGO>.html` é **gerado**:
+
+- `<CÓDIGO>.src.html`: a página, com marcadores `<!--@aula bNN-->`.
+- `aulas/bNN.html`: o corpo da aula, a partir do seu `<h2 id="bNN">`. É aqui que se edita.
+- `aulas/bNN.json`: metadados lidos pelos jobs: `versao`, `reescrita`, `escrito_em`, `risco` (`estavel`, `ferramenta`, `nuvem`, `regulacao`) e `fontes` (título, tipo, url, `verificado_em`, `usos`). Aula sem fonte ou com fonte vencida aparece em `python3 tools/check_fontes.py`.
+- `python3 tools/build_aulas.py` (chamado por `build_course_portal.py`) monta o `.html` e a caixa "Fontes desta aula" a partir do JSON. Não edite o `.html` gerado.
+
 ## Estilo de escrita das aulas (reescrita em andamento)
 
-Cada aula (`h2 id="bNN"`) se divide em tópicos (`h3`). Regras e ordem completas em [`docs/PROMPT-REESCRITA.md`](docs/PROMPT-REESCRITA.md); modelo vivo: `PE01.html`, etapa C2 e semana 2.
+Cada aula (`h2 id="bNN"`) se divide em tópicos (`h3`) e abre com a caixa "Tutor de IA para esta aula" (prompt de tutor copiável). Regras e ordem completas em [`docs/PROMPT-REESCRITA.md`](docs/PROMPT-REESCRITA.md); modelo vivo: `PE01.html`, etapa C2 e semana 2.
 
-1. Abrir com uma história e o problema real; mostrar o que quebra sem a tecnologia.
+1. Abrir com uma história e o problema real; mostrar o que quebra sem a tecnologia. Variar o tipo de abertura (PR, diálogo, log, entrevista, analogia, comparação); não começar por "dia e hora"; incidente em produção em no máximo 1 de cada 3 tópicos.
 2. Uma ideia por parágrafo. Todo termo novo é explicado antes de ser usado, com analogia do cotidiano.
 3. Um diagrama SVG simples (`s-box`, `s-soft`, `s-line`, `s-accent`) em `figure` com `figcaption`.
 4. Evoluir em tentativas: ingênua, o que quebra, próxima, até a certa.
 5. Teoria a fundo por conceito: mecanismo, fórmula, limites. Condensar menos.
 6. Só no fim do tópico: resumo, glossário (tabela) e perguntas com resposta-modelo.
-7. "Leitura recomendada": fonte oficial ou original, com data de verificação.
-8. Sem "além disso", "vale ressaltar" nem travessão; fato concreto no lugar de adjetivo.
-9. Ressalva só quando o limite técnico é real.
+7. "Prática com a IA" (opcional para o aluno, obrigatória no texto): 2 a 4 prompts prontos para consultar um agente de IA, em ordem de profundidade (explicar de outro jeito, gerar um caso para o aluno diagnosticar, criticar a solução do aluno, estender o conceito), cada um com "como conferir a resposta". Serve a quem faz leitura dinâmica de revisão e a quem quer aprofundar. Não exige construir um projeto.
+8. "Leitura recomendada": fonte oficial ou original, com data de verificação.
+9. Sem "além disso", "vale ressaltar" nem travessão; fato concreto no lugar de adjetivo.
+10. Ressalva só quando o limite técnico é real.
 
-Ordem do tópico: história, termos, tentativas, figura, teoria a fundo, quando não usar, resumo, glossário, perguntas, leitura recomendada. Tamanho: de 1,5x a 2,5x do original. Fase 0 e M02 ficam fora desta reescrita por ora.
+Ordem do tópico: história, termos, tentativas, figura, teoria a fundo, quando não usar, prática com a IA, resumo, glossário, perguntas, leitura recomendada. Tamanho: de 1,5x a 3x do original; passar de 3x só com justificativa (teoria aplicada a uma prática). Fase 0 e M02 ficam fora desta reescrita por ora.
 
 ## Laboratórios
 

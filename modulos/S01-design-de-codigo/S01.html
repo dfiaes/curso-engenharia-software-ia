@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- GERADO por tools/build_aulas.py a partir de S01.src.html e aulas/*.html. Não edite este arquivo. -->
 <html lang="pt-BR" data-interativo="S01-interativo.html">
 <head><!--gate--><script src="../../assets/gate.js"></script>
 <meta charset="utf-8">
@@ -63,15 +64,106 @@
 <!-- ============================================ BLOCO 1 -->
 <h2 id="b01">Aula 1 · Código legível</h2>
 
-<h3>Por que isso importa</h3>
-<p>Código é lido muito mais vezes do que escrito, e cada leitura reconstrói um modelo mental: "o que entra, o que sai, o que pode dar errado, o que mais isso toca". Legibilidade é a medida do custo dessa reconstrução. Ela decide quanto tempo uma revisão leva, se um incidente às 3h da manhã termina em 20 minutos ou em duas horas, e se um agente de código consegue alterar o trecho sem quebrar uma regra que só estava implícita. Um agente lê melhor o que é explícito: nomes que dizem o domínio, funções com uma responsabilidade, erros no tipo de retorno em vez de em comentários.</p>
-<p>Esta aula trata do nível mais baixo do design: nomes, tamanho e forma de função, e como medir. As regras são poucas; o que importa é saber o <em>mecanismo</em> de cada uma e a medida que a verifica.</p>
+
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 1 do
+módulo S01 ("Código legível"): nomes, uma função com um nível de abstração,
+complexidade ciclomática e cognitiva, guard clauses, coesão e comentários.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto em Python; (3) depois de cada conceito, me dê
+um trecho de código para eu diagnosticar ANTES de você mostrar a resposta; (4) se eu
+errar, dê uma pista, não a resposta; (5) peça que eu refatore e rode os mesmos testes
+nas duas versões; (6) ao fim, faça 5 perguntas de entrevista e corrija com rubrica;
+(7) nunca invente fonte: se não souber, diga. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele despejar a aula inteira de uma vez, repita a regra 2.</p>
+</div>
+
+<h3>Por que isso importa: o custo de ler</h3>
+
+<h4>A história</h4>
+<p>Imagine receber o mapa de uma cidade em que as ruas não têm nome e metade das esquinas está sem placa. O mapa está correto. Cada rua existe e leva a algum lugar. Ainda assim, para chegar a qualquer ponto você vai parar a cada cruzamento e deduzir onde está.</p>
+<p>É assim que muita gente lê uma função de 140 linhas com variáveis chamadas <code>d</code> e <code>flag2</code> e um <code>if</code> dentro de outro dentro de outro. O código está certo e funciona. Quem chega depois gasta quarenta minutos só para montar, na cabeça, o que ela recebe, o que devolve, o que pode dar errado e o que mais ela toca.</p>
+<p>Esse trecho vai ser lido de novo na revisão, no próximo incidente e por um agente de código que precisa alterá-lo. Cada leitura paga o mesmo custo de montar o mapa. É esse custo que a legibilidade reduz.</p>
+
+<h4>Quatro palavras antes de continuar</h4>
+<p><strong>Modelo mental.</strong> A imagem que você forma de como o código se comporta. É como o mapa de uma cidade que você carrega na cabeça: quanto melhor o mapa, menos você se perde.</p>
+<p><strong>Legibilidade.</strong> O custo, em tempo e atenção, de montar esse modelo a partir do texto. Não é beleza. É minutos gastos por leitura.</p>
+<p><strong>Nível de abstração.</strong> O quanto de detalhe uma linha mostra. "Cobrar o cliente" é alto; "somar 1 ao contador" é baixo. Misturar os dois no mesmo trecho obriga o leitor a trocar de lente a cada linha.</p>
+<p><strong>Métrica de código.</strong> Um número que resume uma propriedade do código, como a quantidade de caminhos de uma função. Serve de alarme, não de veredito.</p>
+
+<h4>Tentativa 1: confiar no autor</h4>
+<p>"Quem escreveu entende." Funciona enquanto o autor está presente e lembra. Quebra no primeiro plantão, na primeira pessoa nova no time e quando o autor relê o próprio código seis meses depois.</p>
+
+<h4>Tentativa 2: comentar tudo</h4>
+<p>A segunda ideia é explicar o código com comentários linha a linha. O texto duplica o que o código já diz e se desatualiza na primeira edição, sem erro de compilação para avisar. Um comentário que mente é pior que nenhum.</p>
+
+<h4>Tentativa 3: fazer o próprio código dizer o que ele faz</h4>
+<p>O que sobra é trabalhar nas quatro coisas que o código consegue dizer sozinho: nomes que carregam o domínio e a unidade, funções com um nível de abstração, caminho feliz visível e uma medida que acuse quando passou do ponto. As próximas seções tratam cada uma, nessa ordem.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Custo de leitura repetido a cada leitor"><title>O custo de reconstruir o modelo mental se repete a cada leitura</title>
+<rect class="s-box" x="20" y="55" width="130" height="44" rx="8"/><text x="85" y="82" text-anchor="middle" font-size="13">Código</text>
+<rect class="s-soft" x="260" y="10" width="140" height="36" rx="8"/><text x="330" y="33" text-anchor="middle" font-size="12">Revisão (20 min)</text>
+<rect class="s-soft" x="260" y="57" width="140" height="36" rx="8"/><text x="330" y="80" text-anchor="middle" font-size="12">Incidente (40 min)</text>
+<rect class="s-soft" x="260" y="104" width="140" height="36" rx="8"/><text x="330" y="127" text-anchor="middle" font-size="12">Agente de código</text>
+<path class="s-line" d="M150 70L260 28M150 77L260 75M150 85L260 122" fill="none" stroke-width="1.6"/>
+<text x="520" y="70" text-anchor="middle" font-size="12">cada leitura paga o custo</text><text x="520" y="88" text-anchor="middle" font-size="12">de novo (valores ilustrativos)</text></svg>
+<figcaption>Escrever acontece uma vez, ler acontece muitas. A legibilidade baixa o preço de cada leitura.</figcaption></figure>
+
+<h4>Teoria a fundo: o que torna um trecho caro de ler</h4>
+<p>A memória de trabalho de uma pessoa segura poucas coisas ao mesmo tempo. Cada condição aberta, variável de nome vago e efeito escondido ocupa um espaço. Quando o espaço acaba, o leitor volta ao começo, e é nesse vaivém que os 40 minutos somem.</p>
+<p>Três fontes de custo, que as aulas seguintes atacam uma a uma:</p>
+<ul>
+<li><strong>Informação faltando no texto.</strong> O nome não diz o que a coisa é nem a unidade. O leitor precisa abrir outro arquivo para saber.</li>
+<li><strong>Informação demais ao mesmo tempo.</strong> Vários níveis de abstração e condições aninhadas na mesma função.</li>
+<li><strong>Informação que mente.</strong> Nome ou comentário que promete uma coisa e o código faz outra.</li>
+</ul>
+<p>Um agente de código lê da mesma forma, só que sem contexto de conversa de corredor. Ele acerta mais onde o código é explícito: nomes de domínio, uma responsabilidade por função, erro no tipo de retorno em vez de num comentário. O que era conforto para o humano vira requisito para o agente.</p>
+
+<h4>Quando não usar</h4>
+<p>Código descartável, um script de uma tarefa que roda uma vez, não precisa de toda essa disciplina. A regra vale na proporção de quantas vezes o trecho será lido e de quanto custa errar ao alterá-lo.</p>
+
+<h4>Prática com a IA</h4>
+<p>Para quem quer aprofundar, ou para uma revisão rápida por conversa. Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Explique, com um exemplo de 15 linhas em Python, a diferença entre um código que
+funciona e um código legível. Mostre as duas versões lado a lado e diga quanto
+tempo cada leitor gastaria para entender o que a função faz.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa mostra a mesma lógica nas duas versões e aponta o que mudou (nome, tamanho, aninhamento). Desconfie se mudar o comportamento.</p>
+<pre><code>Vou colar uma função minha. Antes de sugerir qualquer mudança, descreva em 3 frases
+o que você entendeu que ela faz e liste cada ponto em que precisou ler o corpo
+porque o nome não bastava. [cole a função]</code></pre>
+<p><strong>Como conferir:</strong> a lista de pontos onde a IA hesitou é exatamente onde um colega também hesitaria. Se a descrição dela estiver errada, o código comunica mal.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Código é lido muito mais do que escrito, e cada leitura reconstrói um modelo mental.</li>
+<li>Legibilidade é o custo dessa reconstrução, medido em tempo.</li>
+<li>Os custos vêm de informação faltando, demais ou falsa.</li>
+<li>Agentes de código se beneficiam do mesmo que as pessoas: explícito vence implícito.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Modelo mental</td><td>Imagem do comportamento do código na cabeça do leitor</td><td>Revisão, plantão</td></tr>
+<tr><td>Legibilidade</td><td>Custo de montar esse modelo a partir do texto</td><td>Toda a aula</td></tr>
+<tr><td>Nível de abstração</td><td>Quanto detalhe uma linha mostra</td><td>Seção "Uma função, um nível"</td></tr>
+<tr><td>Métrica de código</td><td>Número que resume uma propriedade do código</td><td>Seção "Complexidade"</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você defende o tempo gasto renomeando variáveis numa revisão?
+<details><summary>Resposta</summary><p>Pelo custo de leitura repetido. Um nome melhor é pago uma vez e economiza o esforço de cada revisor, plantonista e agente futuro. Dá para citar um caso concreto: o incidente em que alguém passou 40 minutos descobrindo que <code>d</code> era um desconto em centavos.</p></details></li>
+</ol>
 
 <h3>Nomes são a documentação que não apodrece</h3>
 
 <h4>A história</h4>
-<p>Terça, 16h40. Um alerta avisa que clientes estão sendo cobrados duas vezes. Você abre o código e acha a linha suspeita: <code>usuario = get_user(email)</code>. Leitura rápida, sem risco: é só uma consulta.</p>
-<p>Só que <code>get_user</code> também cria o usuário quando ele não existe, e cobra a taxa de abertura de conta. Quem chamou a função "só para olhar" gerou uma cobrança. O código estava certo. O nome é que prometia outra coisa.</p>
+<p>No comentário de um pull request, uma pessoa do time escreve: "pode chamar <code>get_user(email)</code> aí no relatório, é só uma consulta". Quem revisa concorda e o PR passa.</p>
+<p>Duas semanas depois, o financeiro pergunta por que há contas novas e taxas de abertura cobradas de gente que nunca se cadastrou. A causa: <code>get_user</code> também cria o usuário quando ele não existe e cobra a taxa. O relatório "só olhava", mas cada chamada gerava uma cobrança. O código estava certo. O nome é que prometia outra coisa.</p>
 <p>Esse é o defeito mais caro de nomes: o leitor confia no nome e não lê o corpo. Se o nome mente, o erro passa pela revisão, pelo teste feito por quem escreveu e pelo agente de código que tomou o nome como contrato.</p>
 
 <h4>Três palavras antes de continuar</h4>
@@ -123,6 +215,15 @@ type Centavos = int     # alias usado no lab: documenta e o mypy exibe na assina
 <h4>Quando não usar</h4>
 <p>Não alongue o nome onde o contexto já diz tudo. Num método <code>Pedido.subtotal</code>, chamar a variável local de <code>subtotal_do_pedido_em_centavos</code> só polui. Convenções do domínio e abreviações que todo o time conhece (<code>cep</code>, <code>cpf</code>, <code>id</code>) valem mais que a palavra por extenso.</p>
 
+<h4>Prática com a IA</h4>
+<pre><code>Gere 8 nomes de funções e variáveis em Python para um módulo de pedidos: 4 bons e 4
+ruins (genéricos, que mentem ou com unidade escondida). Não diga quais são quais.
+Eu classifico e você corrige.</code></pre>
+<p><strong>Como conferir:</strong> classifique antes de ler a resposta. Cada nome ruim deve cair em um dos três defeitos do texto (genérico, mente, unidade escondida). Se a IA chamar de bom um nome com unidade escondida, a lista dela está incompleta.</p>
+<pre><code>Segue uma função minha. Diga, para cada nome (função, parâmetros, variáveis locais), o
+que o nome promete e o que o código faz de fato, e aponte onde divergem. [cole]</code></pre>
+<p><strong>Como conferir:</strong> procure divergências de efeito colateral (a função faz mais do que o nome diz). Se a IA não achar nenhuma, peça para listar os efeitos colaterais da função separadamente.</p>
+
 <h4>Resumo</h4>
 <ul>
 <li>O nome é a primeira linha do contrato e o leitor confia nele.</li>
@@ -154,7 +255,18 @@ type Centavos = int     # alias usado no lab: documenta e o mypy exibe na assina
 </ol>
 
 <h3>Uma função, um nível de abstração</h3>
-<p>O critério operacional mais útil para "função pequena" não são linhas: é <strong>um nível de abstração por função</strong>. Uma função que ao mesmo tempo percorre linhas de texto, faz <code>split</code>, normaliza vírgula decimal, valida dígitos e imprime avisos mistura "o que o importador faz" com "como se lê uma linha". O lab traz as duas versões (<code>exemplos/b01_legivel.py</code>):</p>
+
+<h4>A história</h4>
+<p>O arquivo de repasses tem 2.000 linhas e o importador devolve um total R$ 312 menor que o do financeiro. Faltaram linhas ou o cálculo está errado? Ninguém sabe, porque o importador só imprime "linha ignorada" na saída padrão, e ela se perdeu dentro de um job.</p>
+<p>Para descobrir, você abre a função: ela percorre linhas, faz <code>split</code>, troca vírgula por ponto, confere dígitos, imprime avisos e soma tudo. São doze linhas e cinco ideias diferentes. Para saber quais linhas foram rejeitadas seria preciso alterar a função, que nem pode ser testada sem passar pelo laço inteiro.</p>
+
+<h4>Três palavras antes de continuar</h4>
+<p><strong>Responsabilidade.</strong> O motivo para uma função existir. Se você consegue listar dois motivos independentes, são duas responsabilidades.</p>
+<p><strong>Efeito colateral.</strong> Já visto em nomes: algo que a função faz além de devolver um valor. <code>print</code> é um efeito colateral, porque o chamador não decide o que fazer com a mensagem.</p>
+<p><strong>Parsing.</strong> Transformar texto em dados estruturados. Pense em ler uma linha de nota fiscal e separar "quem", "quanto". Tem regras próprias, como vírgula decimal, que não têm nada a ver com somar o total.</p>
+
+<h4>Tentativa 1: uma função que faz tudo</h4>
+<p>O lab traz as duas versões (<code>exemplos/b01_legivel.py</code>). A primeira é a que quase todo mundo escreve no primeiro dia:</p>
 <pre><code>def importar_misturado(linhas: list[str]) -&gt; int:
     total = 0
     for linha in linhas:
@@ -168,7 +280,12 @@ type Centavos = int     # alias usado no lab: documenta e o mypy exibe na assina
             continue
         total += round(float(valor) * 100)
     return total</code></pre>
-<p>Problemas concretos, não estéticos: o <code>print</code> impede reusar a função em outro contexto (o chamador não decide o que fazer com linhas rejeitadas); a regra de "linha válida" aparece duplicada; e testar o parsing exige passar pelo laço. A versão separada:</p>
+<p>Problemas concretos, não estéticos: o <code>print</code> impede reusar a função em outro contexto, porque o chamador não decide o que fazer com as linhas rejeitadas. A regra de "linha válida" aparece duplicada. E testar o parsing exige passar pelo laço inteiro.</p>
+
+<h4>Tentativa 2: dividir pelo tamanho</h4>
+<p>"Então corto em funções de 5 linhas." Se o corte for mecânico (<code>_parte1</code>, <code>_parte2</code>, estado compartilhado em atributos), a métrica melhora e a leitura piora, porque o leitor pula entre definições para refazer a sequência. O tamanho não é o critério. O critério é o nível de abstração.</p>
+
+<h4>Tentativa 3: separar o "como ler uma linha" do "o que o importador faz"</h4>
 <pre><code>def _ler_linha(linha: str) -&gt; int | None:
     """Return the amount in centavos, or None when the line is malformed."""
     partes = [p.strip() for p in linha.split(";")]
@@ -191,11 +308,86 @@ def importar(linhas: list[str]) -&gt; tuple[int, list[str]]:
         else:
             total += valor
     return total, rejeitadas</code></pre>
-<p>Duas mudanças maiores que o "quebrar em funções". Primeiro, o efeito (imprimir) saiu: a função devolve a lista de rejeitadas e o chamador decide (log, relatório, abortar). Segundo, a falha de parsing virou valor (<code>None</code>) em vez de exceção ou mensagem: a decisão sobre o que fazer fica no nível que tem contexto. Quando <code>None</code> carregaria significado ambíguo, o próximo passo é um tipo de resultado explícito; para parsing de dados de fronteira, o <a href="../M02-python-profissional/M02.html">M02</a> mostra Pydantic.</p>
+<figure><svg viewBox="0 0 640 175" role="img" aria-label="Uma função com dois níveis contra duas funções com um nível cada"><title>Dois níveis misturados contra um nível por função</title>
+<rect class="s-soft" x="20" y="30" width="270" height="110" rx="8"/><text x="155" y="22" text-anchor="middle" font-size="13">importar_misturado</text>
+<text x="155" y="62" text-anchor="middle" font-size="12">percorrer linhas (alto)</text><text x="155" y="84" text-anchor="middle" font-size="12">split, vírgula, dígitos (baixo)</text><text x="155" y="106" text-anchor="middle" font-size="12">print (efeito)</text><text x="155" y="128" text-anchor="middle" font-size="12">somar (alto)</text>
+<rect class="s-box" x="350" y="30" width="270" height="48" rx="8"/><text x="485" y="22" text-anchor="middle" font-size="13">importar</text><text x="485" y="58" text-anchor="middle" font-size="12">percorre, soma, junta rejeitadas</text>
+<rect class="s-box" x="350" y="104" width="270" height="56" rx="8"/><text x="485" y="125" text-anchor="middle" font-size="13">_ler_linha</text><text x="485" y="143" text-anchor="middle" font-size="12">como se lê uma linha</text>
+<path class="s-line" d="M485 78L485 104" fill="none" stroke-width="1.6"/></svg>
+<figcaption>À esquerda, quatro assuntos na mesma função. À direita, cada função fala de um nível só.</figcaption></figure>
+<p>Duas mudanças maiores do que "quebrar em funções". Primeiro, o efeito saiu: a função devolve a lista de rejeitadas e o chamador decide (log, relatório, abortar). Segundo, a falha de parsing virou valor (<code>None</code>) em vez de exceção ou mensagem. A decisão sobre o que fazer fica no nível que tem contexto.</p>
+
+<h4>Teoria a fundo: por que nível de abstração é o critério</h4>
+<p>Uma função lê bem quando todas as suas linhas falam no mesmo vocabulário. Em <code>importar</code> o vocabulário é "linha, valor, rejeitada". Em <code>_ler_linha</code> é "partes, vírgula, dígitos". Quando os dois se misturam, cada linha obriga o leitor a trocar de lente.</p>
+<p>Três benefícios mensuráveis da separação:</p>
+<ul>
+<li><strong>Testabilidade.</strong> <code>_ler_linha</code> é testada com uma linha e um valor esperado, sem laço. <code>importar</code> é testada com uma lista e o par <code>(total, rejeitadas)</code>.</li>
+<li><strong>Reuso.</strong> Sem <code>print</code>, a função serve a um job, a uma API e a um teste, cada um decidindo o que fazer com as rejeitadas.</li>
+<li><strong>Um lugar para a regra.</strong> "Linha válida" existe uma vez. Mudar a regra é mexer num ponto.</li>
+</ul>
+<p>Limite real: <code>None</code> como "falhou" funciona enquanto <code>None</code> só tem esse significado. Se a função também pudesse devolver <code>None</code> para "valor ausente", o chamador não distinguiria. Nesse ponto, o próximo passo é um tipo de resultado explícito, e para dados de fronteira o <a href="../M02-python-profissional/M02.html">M02</a> mostra Pydantic.</p>
+
+<h4>Quando não usar</h4>
+<p>Não extraia quando a parte não tem nome de domínio. Se o melhor nome que você acha é <code>_passo2</code>, a extração não tem um assunto próprio e só espalhou a leitura. Regra de bolso: se o chamador não lê melhor do que lia o bloco inline, desfaça.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Escreva em Python uma função de 15 a 20 linhas que mistura pelo menos três níveis de
+abstração (leitura de texto, regra de negócio e impressão). Não diga onde estão os
+níveis. Vou tentar separá-los e depois você compara com a sua versão.</code></pre>
+<p><strong>Como conferir:</strong> separe antes de ler a resposta. Sua versão deve ter um <code>print</code> a menos e uma função de parsing testável sozinha. Se a IA separar de outro jeito, pergunte o porquê antes de decidir quem tem razão.</p>
+<pre><code>Segue minha função e meus testes. Liste em ordem: (1) cada responsabilidade que você
+encontra, (2) cada efeito colateral, (3) o que o chamador não consegue decidir hoje.
+Não reescreva ainda. [cole]</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta separa efeito de cálculo e aponta decisões que estão presas dentro da função. Desconfie de sugestão que cria funções <code>_parte1</code>.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>O critério é um nível de abstração por função, não o número de linhas.</li>
+<li>Efeito (imprimir) sai da função; ela devolve o resultado e o chamador decide.</li>
+<li>Falha de parsing pode virar valor, e a decisão fica onde há contexto.</li>
+<li>Extraia só com nome de domínio e entradas e saídas claras.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Responsabilidade</td><td>Motivo único para a função existir</td><td><code>_ler_linha</code>, <code>importar</code></td></tr>
+<tr><td>Nível de abstração</td><td>Quanto detalhe a linha mostra</td><td>Lente alta ou baixa</td></tr>
+<tr><td>Parsing</td><td>Transformar texto em dados estruturados</td><td>Ler uma linha de repasse</td></tr>
+<tr><td>Efeito colateral</td><td>Algo feito além de devolver valor</td><td><code>print</code></td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>"Clean Code", de Robert C. Martin, capítulo 3 ("Functions"): a regra "funções devem fazer uma coisa" e o nível de abstração por função. É texto de praticante, útil como complemento; o critério operacional usado acima é o do próprio capítulo. <em>Livro, sem data de revalidação necessária; exemplos em Java.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que remover o <code>print</code> de uma função de importação melhora o código?
+<details><summary>Resposta</summary><p>O <code>print</code> é uma decisão (o que fazer com linha inválida) tomada onde não há contexto. Devolvendo as rejeitadas, o chamador escolhe: log estruturado, relatório, abortar. A função também passa a ser testável sem capturar saída.</p></details></li>
+<li>Você dividiu uma função de 40 linhas em oito de 5 e a equipe achou pior. Por quê?
+<details><summary>Resposta</summary><p>Se os pedaços não têm nome de domínio e compartilham estado, o leitor pula entre definições para reconstruir a sequência. A métrica melhorou, a leitura piorou. O critério é nível de abstração e nome de domínio, não tamanho.</p></details></li>
+</ol>
 
 <h3>Complexidade: ciclomática e cognitiva medem coisas diferentes</h3>
-<p>A <strong>complexidade ciclomática</strong> (McCabe, 1976) é o número de caminhos linearmente independentes do grafo de controle: <code>1 + decisões</code>, onde cada <code>if</code>, laço, <code>except</code>, <code>case</code>, e cada <code>and</code>/<code>or</code> contam uma decisão. Duas leituras práticas: é um <em>limite inferior do número de casos de teste</em> para cobrir todos os ramos, e correlaciona com defeitos. O que ela não vê é aninhamento: cinco decisões em sequência plana e cinco decisões encaixadas têm o mesmo número. A <strong>complexidade cognitiva</strong> (SonarSource, 2017) tenta medir o esforço de leitura penalizando aninhamento e quebras de fluxo; é uma heurística proprietária, útil como segunda opinião, não como verdade.</p>
-<p>O lab inclui um medidor mínimo baseado em <code>ast</code> (<code>complexidade.py</code>) que reporta ciclomática e profundidade de aninhamento por função. Aplicado às duas formas do mesmo reembolso:</p>
+
+<h4>A história</h4>
+<p>Em uma revisão, um colega escreve: "essa função está complexa". Você pergunta o que isso quer dizer e ouve: "difícil de ler". Outro revisor discorda: "tem só cinco condições, está ótima". Os dois olham para a mesma função, e ninguém tem um critério para decidir.</p>
+<p>Uma métrica serve para trocar essa discussão por uma conversa com número. O problema é que existem duas, e elas respondem perguntas diferentes.</p>
+
+<h4>Quatro palavras antes de continuar</h4>
+<p><strong>Grafo de controle.</strong> Um desenho do código em que cada decisão (<code>if</code>, laço) abre setas. Pense no mapa de um metrô: estações são trechos de código e trilhos são os caminhos possíveis.</p>
+<p><strong>Caminho linearmente independente.</strong> Uma rota pelo grafo que passa por pelo menos um trilho novo. A quantidade de rotas desse tipo é o que a ciclomática conta.</p>
+<p><strong>Aninhamento.</strong> Quantos níveis de <code>if</code> ou laço estão abertos ao mesmo tempo, que na tela aparece como indentação.</p>
+<p><strong>Heurística.</strong> Regra prática que ajuda a decidir, sem garantia de acerto. Uma métrica pode ser heurística e ainda assim útil.</p>
+
+<h4>Tentativa 1: contar linhas</h4>
+<p>"Função grande é função ruim." Um <code>match</code> de 30 linhas sobre 30 variantes é fácil de ler, e dez linhas com seis níveis de aninhamento não são. Linhas medem tamanho, não dificuldade.</p>
+
+<h4>Tentativa 2: contar caminhos (ciclomática)</h4>
+<p>A <strong>complexidade ciclomática</strong> (McCabe, 1976) é o número de caminhos linearmente independentes: <code>1 + decisões</code>, onde cada <code>if</code>, laço, <code>except</code>, <code>case</code> e cada <code>and</code>/<code>or</code> contam uma decisão. Duas leituras práticas: é um limite inferior do número de casos de teste para cobrir todos os ramos, e correlaciona com defeitos.</p>
+<p>O que ela não vê é o aninhamento. Cinco decisões em sequência plana e cinco encaixadas têm o mesmo número. Dá para ver no medidor mínimo do lab (<code>complexidade.py</code>, baseado em <code>ast</code>):</p>
 <pre><code>$ uv run python -m design_lab.cli complexidade src/design_lab/exemplos/b01_legivel.py
 arquivo:funcao                                       linhas ciclo aninh
 src/design_lab/exemplos/b01_legivel.py:_ler_linha         9     5     1
@@ -203,7 +395,15 @@ src/design_lab/exemplos/b01_legivel.py:decidir            8     5     1
 src/design_lab/exemplos/b01_legivel.py:decidir_aninhado     14     5     3
 src/design_lab/exemplos/b01_legivel.py:importar_misturado     13     5     2
 src/design_lab/exemplos/b01_legivel.py:importar          11     3     2</code></pre>
-<p><code>decidir_aninhado</code> e <code>decidir</code> têm <em>a mesma</em> ciclomática (5) e o mesmo comportamento, mas aninhamento 3 contra 1. Essa diferença é exatamente a que o número ciclomático esconde, e é por isso que o medidor mostra as duas colunas.</p>
+<p><code>decidir_aninhado</code> e <code>decidir</code> têm a mesma ciclomática (5) e o mesmo comportamento, mas aninhamento 3 contra 1. É a diferença que o número ciclomático esconde, e por isso o medidor mostra as duas colunas.</p>
+
+<h4>Tentativa 3: medir também o esforço de leitura (cognitiva)</h4>
+<p>A <strong>complexidade cognitiva</strong> (SonarSource, 2017) penaliza aninhamento e quebras de fluxo. Cada estrutura soma 1 mais o nível em que está, e cada <code>else</code> soma 1. É uma heurística proprietária, útil como segunda opinião e não como verdade.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Mesma ciclomática, cognitiva diferente"><title>Mesma ciclomática, cognitiva diferente</title>
+<rect class="s-box" x="30" y="30" width="270" height="90" rx="8"/><text x="165" y="22" text-anchor="middle" font-size="13">5 decisões em sequência</text><text x="165" y="68" text-anchor="middle" font-size="12">ciclomática 6</text><text x="165" y="92" text-anchor="middle" font-size="12">cognitiva 5</text>
+<rect class="s-soft" x="340" y="30" width="270" height="90" rx="8"/><text x="475" y="22" text-anchor="middle" font-size="13">5 decisões aninhadas</text><text x="475" y="68" text-anchor="middle" font-size="12">ciclomática 6</text><text x="475" y="92" text-anchor="middle" font-size="12">cognitiva 15</text></svg>
+<figcaption>O número de casos de teste é igual. O esforço de leitura é três vezes maior no aninhado (1+2+3+4+5 = 15 contra 5).</figcaption></figure>
+<p>Teste a diferença no simulador:</p>
 
 <div class="ix"><span class="ix-title">Simulador: complexidade ciclomática × cognitiva</span>
 <p>Mesmo número de decisões, formatos diferentes. Veja como a ciclomática não muda, mas o esforço de leitura sim.</p>
@@ -225,11 +425,63 @@ src/design_lab/exemplos/b01_legivel.py:importar          11     3     2</code></
   rn.addEventListener('input', render); f.addEventListener('change', render); render();
 });</script>
 
+<h4>Teoria a fundo: o que cada número diz e o que esconde</h4>
+<ul>
+<li><strong>Ciclomática responde "quantos casos de teste eu preciso, no mínimo?"</strong> Uma função com valor 6 exige ao menos 6 casos para percorrer todos os ramos. Não diz nada sobre ordem, aninhamento ou nome.</li>
+<li><strong>Cognitiva responde "quanto custa ler?"</strong> Cada nível de aninhamento multiplica o peso da estrutura seguinte, então o custo cresce de forma quadrática com a profundidade.</li>
+<li><strong>Sozinhas, as duas enganam.</strong> Ciclomática alta com <code>match</code> plano não é difícil de ler. Ciclomática baixa com três níveis de aninhamento pode ser. Meça as duas.</li>
+</ul>
+<p>Limites reais: limites numéricos (por exemplo, ciclomática até 10) servem como alarme, não como meta. Um <code>match</code> sobre 30 variantes de um enum chega a 30 sem ser difícil. O <code>ruff</code> automatiza o alarme (regra <code>C901</code> para McCabe, família <code>PLR</code> para tamanho), mas a decisão de refatorar continua humana.</p>
+
+<h4>Quando não usar</h4>
+<p>Não use a métrica como meta de time nem como critério de desempenho individual. Quem é cobrado pelo número divide funções até o número cair, e a leitura piora. Ela é sinal para olhar o código, não nota.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Gere duas funções Python com o mesmo comportamento e a mesma complexidade
+ciclomática, uma com ifs em sequência e outra com ifs aninhados. Diga qual é a
+ciclomática de cada e calcule a cognitiva passo a passo, seguindo a regra da
+SonarSource (1 mais o nível de aninhamento, mais 1 por else).</code></pre>
+<p><strong>Como conferir:</strong> refaça a conta à mão. Se a IA errar o aninhamento (erro comum), você aprendeu onde está a regra. O número da aninhada deve ser bem maior que o da plana.</p>
+<pre><code>Rode (ou simule) a ciclomática e o aninhamento da função abaixo e proponha uma
+refatoração que reduza a cognitiva sem mudar a ciclomática. Mostre os números
+antes e depois. [cole a função]</code></pre>
+<p><strong>Como conferir:</strong> rode os mesmos casos de teste nas duas versões: é isso que confirma que o comportamento não mudou. A ciclomática igual é uma restrição do exercício, não prova de equivalência; se ela mudou, investigue, porque a IA pode ter mexido nos caminhos.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Ciclomática conta caminhos e dá um mínimo de casos de teste.</li>
+<li>Cognitiva estima o esforço de leitura e pesa o aninhamento.</li>
+<li>Uma sozinha engana; meça as duas.</li>
+<li>Limites numéricos são alarme, não meta.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Ciclomática</td><td>1 + decisões; caminhos independentes</td><td>Casos de teste</td></tr>
+<tr><td>Cognitiva</td><td>Esforço de leitura, com peso para aninhamento</td><td>Segunda opinião</td></tr>
+<tr><td>Aninhamento</td><td>Níveis abertos ao mesmo tempo</td><td>Coluna "aninh"</td></tr>
+<tr><td>Heurística</td><td>Regra prática sem garantia</td><td>Cognitiva da SonarSource</td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>"A Complexity Measure", T. J. McCabe, IEEE Transactions on Software Engineering, 1976: o artigo que define o número de caminhos independentes. O white paper de Cognitive Complexity da SonarSource (G. Ann Campbell) traz a segunda métrica. <em>A página da SonarSource foi acessada em 20/12/2026; o artigo de McCabe é a fonte original e não foi relido nesta sessão.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Duas funções têm ciclomática 6. Uma tem cinco <code>if</code> em sequência, a outra cinco aninhados. Qual é mais difícil de ler?
+<details><summary>Resposta</summary><p>A aninhada. A ciclomática é a mesma e o número de casos de teste também, mas a cognitiva cobra o nível de aninhamento (15 contra 5 no exemplo). Cada nível obriga o leitor a manter mais condições em aberto.</p></details></li>
+<li>Por que não transformar "ciclomática ≤ 10" em meta do time?
+<details><summary>Resposta</summary><p>Uma meta numérica estimula dividir funções só para o número cair, e a leitura piora. Como alarme, o limite aponta onde olhar; a decisão de refatorar continua do humano. Um <code>match</code> sobre muitas variantes passa do limite sem ser difícil.</p></details></li>
+</ol>
+
 <h3>Guard clauses: tratar o que não presta primeiro</h3>
 
 <h4>A história</h4>
-<p>Quinta, 11h. Um pedido de reembolso de R$ 80 foi recusado com a mensagem "recusado: não pago". O cliente jura que pagou, o suporte abre o código para ver por quê e precisa responder uma pergunta simples: em que condição essa mensagem sai?</p>
-<p>A linha da mensagem está oito linhas abaixo do <code>if</code> que a causa, dentro de outros três <code>if</code> abertos. Para saber o que vale ali, a pessoa carrega na cabeça todas as condições em aberto. Uma hora depois, ainda está conferindo se o <code>else</code> da linha 12 pertence ao <code>if</code> da linha 3 ou ao da linha 5.</p>
+<p>Compare duas leituras do mesmo pedido de reembolso de R$ 80, recusado com a mensagem "recusado: não pago". O cliente jura que pagou. Para o suporte, a pergunta é simples: em que condição essa mensagem sai?</p>
+<p>No código aninhado, a linha da mensagem está oito linhas abaixo do <code>if</code> que a causa, dentro de outros três <code>if</code> abertos. A pessoa carrega na cabeça todas as condições em aberto e ainda precisa descobrir se o <code>else</code> da linha 12 pertence ao <code>if</code> da linha 3 ou ao da linha 5. Na versão com guard clauses, a resposta está numa linha só, ao lado da condição.</p>
 
 <h4>Três palavras antes de continuar</h4>
 <p><strong>Pré-condição.</strong> O que precisa ser verdade para a função fazer sentido: o pedido existe, está pago, o valor é positivo. É a lista de coisas que o porteiro confere antes de deixar alguém entrar.</p>
@@ -328,6 +580,15 @@ def decidir(r: Reembolso, papel: str) -&gt; str:
 <h4>Quando não usar</h4>
 <p>Quando as duas saídas são igualmente normais, um <code>if/else</code> simétrico lê melhor. "Se for imposto estadual, calcule assim; senão, assim" não tem lado errado a recusar. Forçar um <em>early return</em> ali esconde a simetria.</p>
 
+<h4>Prática com a IA</h4>
+<pre><code>Escreva em Python uma função com 4 níveis de if aninhados que valida um pedido e
+decide frete. Depois refatore para guard clauses sem mudar o comportamento e mostre
+a ciclomática e a cognitiva de cada versão.</code></pre>
+<p><strong>Como conferir:</strong> a ciclomática deve ser igual nas duas versões, e a cognitiva, menor na achatada. Rode os mesmos casos de teste nas duas.</p>
+<pre><code>Aqui está minha função com guard clauses. Aponte (1) uma guard clause cuja ordem
+importa e (2) um ponto em que o return antecipado pode vazar um recurso. [cole]</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta fala de ordem das checagens (a mais barata ou a que não vaza informação primeiro) e de recurso aberto sem <code>with</code>. Se ela não encontrar nada, a função pode estar certa, mas peça um exemplo de como quebraria.</p>
+
 <h4>Resumo</h4>
 <ul>
 <li>Validar pré-condições no topo, retornar ou lançar cedo, caminho feliz no nível zero.</li>
@@ -354,16 +615,161 @@ def decidir(r: Reembolso, papel: str) -&gt; str:
 <h4>Perguntas de entrevista</h4>
 <ol>
 <li>Você refatora um <code>if</code> aninhado em guard clauses. A ciclomática continua a mesma. Por que isso é bom sinal?
-<details><summary>Resposta</summary><p>A ciclomática conta caminhos que exigem teste. Se mudou, o comportamento mudou, e isso não é refatoração. O que melhora é a cognitiva, porque o aninhamento deixa de acumular condições em aberto.</p></details></li>
+<details><summary>Resposta</summary><p>A ciclomática conta caminhos que exigem teste, e uma refatoração que só reorganiza o código mantém os mesmos caminhos. Se o número mudou, vale conferir se o comportamento mudou também, mas a prova de equivalência são os testes rodando nas duas versões. O que melhora é a cognitiva, porque o aninhamento deixa de acumular condições em aberto.</p></details></li>
 <li>Quando uma guard clause piora o código?
 <details><summary>Resposta</summary><p>Quando as duas saídas são igualmente normais (um <code>if/else</code> simétrico) e quando a função segura um recurso que o <code>return</code> antecipado não libera. No segundo caso, o <code>with</code> ou o <code>try/finally</code> resolve.</p></details></li>
 </ol>
 
 <h3>Coesão: o que mora junto muda junto</h3>
-<p>Coesão é o grau em que as partes de um módulo ou classe existem pelo mesmo motivo. O teste prático: liste os métodos e os atributos que cada um usa. Se a classe se parte em dois grupos que não compartilham atributos, são duas classes coladas. Um sintoma frequente é a classe <code>Utils</code> ou o módulo <code>helpers.py</code> que cresce sem fim: nada une os itens além de "não sabíamos onde pôr". O antídoto é nomear o módulo pelo conceito (<code>frete.py</code>, <code>descontos.py</code>) e deixar a função morar onde o dado que ela usa mora. Acoplamento é o par da coesão: quanto uma parte precisa saber da outra. O alvo é alta coesão dentro, baixo acoplamento entre; a aula 4 volta a isso como SRP.</p>
+
+<h4>A história</h4>
+<p>O time precisa alterar o cálculo de frete. Você abre <code>utils.py</code> e encontra 900 linhas: formatação de CPF, envio de e-mail, cálculo de frete, parsing de datas, desconto. Alguém comenta "o frete está lá em baixo". Você faz a alteração, roda os testes e quebra a formatação de CPF, que dependia de uma constante que o frete também usava.</p>
+<p>Nada ali tinha motivo para estar junto, só a falta de um lugar melhor. Mudar uma parte podia afetar qualquer outra.</p>
+
+<h4>Três palavras antes de continuar</h4>
+<p><strong>Coesão.</strong> O grau em que as partes de um módulo ou classe existem pelo mesmo motivo. Pense numa gaveta de cozinha: talheres juntos têm coesão, e talheres misturados com pilhas e chaves não.</p>
+<p><strong>Acoplamento.</strong> Quanto uma parte precisa saber da outra para funcionar. Dois cômodos com porta aberta entre eles estão acoplados: o barulho de um chega no outro.</p>
+<p><strong>Módulo.</strong> Em Python, um arquivo <code>.py</code> importável. É a unidade em que se decide "o que mora junto".</p>
+
+<h4>Tentativa 1: uma pasta de utilitários</h4>
+<p>Quando não se sabe onde pôr algo, a saída fácil é <code>utils.py</code> ou <code>helpers.py</code>. Ele cresce sem fim porque nada une os itens além de "não sabíamos onde pôr". Cada nova função aumenta o raio de dano de uma alteração.</p>
+
+<h4>Tentativa 2: separar por tipo técnico</h4>
+<p>"Então separo em <code>validators.py</code>, <code>formatters.py</code>, <code>calculators.py</code>." Melhora um pouco, mas agrupa por tipo e não por assunto. Uma mudança no frete ainda passa pelos três arquivos.</p>
+
+<h4>Tentativa 3: separar por conceito do domínio</h4>
+<p>Nomeie o módulo pelo conceito (<code>frete.py</code>, <code>descontos.py</code>) e deixe a função morar onde o dado que ela usa mora. Uma mudança de frete mexe em <code>frete.py</code>.</p>
+<figure><svg viewBox="0 0 640 160" role="img" aria-label="utils.py misturado contra módulos por conceito"><title>Utilitários misturados contra módulos por conceito</title>
+<rect class="s-soft" x="20" y="30" width="200" height="110" rx="8"/><text x="120" y="22" text-anchor="middle" font-size="13">utils.py</text>
+<text x="120" y="62" text-anchor="middle" font-size="12">CPF, e-mail, frete,</text><text x="120" y="84" text-anchor="middle" font-size="12">datas, desconto</text><text x="120" y="116" text-anchor="middle" font-size="12" class="s-accent" stroke="none">nada em comum</text>
+<rect class="s-box" x="300" y="30" width="95" height="50" rx="8"/><text x="347" y="60" text-anchor="middle" font-size="12">frete.py</text>
+<rect class="s-box" x="405" y="30" width="95" height="50" rx="8"/><text x="452" y="60" text-anchor="middle" font-size="12">descontos.py</text>
+<rect class="s-box" x="510" y="30" width="110" height="50" rx="8"/><text x="565" y="60" text-anchor="middle" font-size="12">documentos.py</text>
+<text x="460" y="22" text-anchor="middle" font-size="13">módulos por conceito</text>
+<text x="460" y="112" text-anchor="middle" font-size="12">cada um muda por um motivo</text></svg>
+<figcaption>Alta coesão dentro de cada módulo, baixo acoplamento entre eles.</figcaption></figure>
+
+<h4>Teoria a fundo: o teste dos dois grupos</h4>
+<p>O teste prático para uma classe: liste os métodos e os atributos que cada um usa. Se a classe se parte em dois grupos que não compartilham atributos, são duas classes coladas. Essa ideia é a base de métricas formais, como a LCOM (<em>Lack of Cohesion of Methods</em>, Chidamber e Kemerer, 1994), que conta pares de métodos sem atributo em comum.</p>
+<p>O par da coesão é o acoplamento. O alvo é <strong>alta coesão dentro e baixo acoplamento entre</strong>. A Aula 4 volta a isso como princípio da responsabilidade única (SRP).</p>
+<p>Limite real: coesão é julgamento, não número exato. Um módulo pode ser coeso para um domínio e disperso para outro. O critério é o motivo de mudança: se duas coisas mudam por razões diferentes, não devem morar juntas.</p>
+
+<h4>Quando não usar</h4>
+<p>Não parta módulos pequenos em arquivos de três linhas por zelo. Se duas funções sempre mudam juntas e usam os mesmos dados, mantê-las no mesmo arquivo é a decisão certa. Fragmentar em excesso aumenta os imports e o acoplamento entre arquivos.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Escreva um utils.py de ~40 linhas com funções de pelo menos 4 assuntos distintos de
+um e-commerce em Python. Depois, sem eu pedir, proponha uma reorganização em módulos
+por conceito e explique qual motivo de mudança cada módulo passa a ter.</code></pre>
+<p><strong>Como conferir:</strong> tente agrupar você mesmo antes de ler a proposta. Cada módulo novo deve ter um motivo de mudança que você consiga dizer em uma frase.</p>
+<pre><code>Aplique o teste dos dois grupos nesta classe: liste cada método e os atributos que ele
+usa e diga se a classe se parte em duas. Se sim, proponha a divisão. [cole a classe]</code></pre>
+<p><strong>Como conferir:</strong> a tabela método/atributo deve bater com o código. Se a IA propuser uma divisão em que os dois grupos compartilham atributos, a divisão está errada.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Coesão é existir pelo mesmo motivo; acoplamento é o quanto uma parte precisa saber da outra.</li>
+<li><code>utils.py</code> que cresce sem fim é sintoma de baixa coesão.</li>
+<li>Nomeie o módulo pelo conceito e deixe a função onde mora o dado que ela usa.</li>
+<li>Teste dos dois grupos: método e atributo usados.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Coesão</td><td>Partes que existem pelo mesmo motivo</td><td><code>frete.py</code></td></tr>
+<tr><td>Acoplamento</td><td>Quanto uma parte depende da outra</td><td>Imports entre módulos</td></tr>
+<tr><td>LCOM</td><td>Métrica de falta de coesão em classes</td><td>Teste dos dois grupos</td></tr>
+<tr><td>SRP</td><td>Uma razão para mudar</td><td>Aula 4</td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>"A Metrics Suite for Object Oriented Design", S. R. Chidamber e C. F. Kemerer, IEEE TSE, 1994: define LCOM entre outras métricas. <em>Artigo original; não relido nesta sessão.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você decide se uma classe tem baixa coesão?
+<details><summary>Resposta</summary><p>Liste métodos e os atributos que cada um usa. Se os métodos se separam em grupos que não compartilham atributos, são duas classes coladas. O motivo de mudança também denuncia: partes que mudam por razões diferentes não pertencem juntas.</p></details></li>
+</ol>
 
 <h3>Comentários explicam o porquê</h3>
-<p>O código diz <em>o que</em> e <em>como</em>; só o humano sabe <em>por que</em>. Um comentário que repete o código (<code># soma 1 ao contador</code>) é ruído que apodrece quando o código muda. Os que valem: a decisão e sua razão ("desconto é arredondado para baixo porque contabilidade fecha em centavos inteiros"), a restrição externa ("a API do gateway devolve 'OK' em maiúsculas"), o aviso ("não reordene: o desconto precisa vir antes do frete"), a referência (RFC, ticket). Se você sente necessidade de comentar um bloco para explicar <em>o que</em> ele faz, extraia-o para uma função com esse nome. Docstring documenta o contrato (entrada, saída, erros) e é parte da interface; comentário inline documenta a decisão.</p>
+
+<h4>A história</h4>
+<p>Um dev novo lê o cálculo de desconto: <code>total = math.floor(total * 100) / 100</code>. Parece estranho, ele troca por <code>round</code> e abre o PR. O teste passa. Em produção, o fechamento contábil do mês fecha R$ 4.318,22 a mais, por arredondamento para cima em milhares de pedidos.</p>
+<p>A regra existia: contabilidade fecha em centavos inteiros e o desconto sempre arredonda para baixo. Estava só na cabeça de quem escreveu. O código dizia como, mas não dizia por quê.</p>
+
+<h4>Três palavras antes de continuar</h4>
+<p><strong>Comentário.</strong> Texto no código que o interpretador ignora. É uma nota na margem.</p>
+<p><strong>Docstring.</strong> Texto entre aspas triplas logo após a assinatura de uma função, que documenta o contrato (entrada, saída, erros) e é acessível por <code>help()</code>.</p>
+<p><strong>Apodrecer.</strong> Quando um comentário deixa de refletir o código porque o código mudou e o comentário não. Não gera erro, só passa a mentir.</p>
+
+<h4>Tentativa 1: nenhum comentário</h4>
+<p>"Código limpo não precisa de comentário." Verdade para o <em>o quê</em> e o <em>como</em>. Falso para o <em>porquê</em>: a restrição externa, a decisão e a armadilha não estão em nenhum nome de variável.</p>
+
+<h4>Tentativa 2: comentar tudo</h4>
+<p>O contrário gera <code># soma 1 ao contador</code> ao lado de <code>contador += 1</code>. Repete o código e apodrece quando ele muda, sem custo imediato, até que alguém acredite no comentário.</p>
+
+<h4>Tentativa 3: comentar só o que o código não diz</h4>
+<p>Os comentários que valem:</p>
+<ul>
+<li>A decisão e sua razão: "desconto arredonda para baixo porque contabilidade fecha em centavos inteiros".</li>
+<li>A restrição externa: "a API do gateway devolve 'OK' em maiúsculas".</li>
+<li>O aviso: "não reordene: o desconto precisa vir antes do frete".</li>
+<li>A referência: RFC, ticket, decisão registrada.</li>
+</ul>
+<figure><svg viewBox="0 0 640 140" role="img" aria-label="O que o código diz e o que só o comentário diz"><title>O código diz o quê e como; o comentário diz o porquê</title>
+<rect class="s-box" x="30" y="25" width="270" height="90" rx="8"/><text x="165" y="20" text-anchor="middle" font-size="13">O código já diz</text><text x="165" y="62" text-anchor="middle" font-size="12">o quê (nomes)</text><text x="165" y="86" text-anchor="middle" font-size="12">como (instruções)</text>
+<rect class="s-soft" x="340" y="25" width="270" height="90" rx="8"/><text x="475" y="20" text-anchor="middle" font-size="13">Só o comentário diz</text><text x="475" y="62" text-anchor="middle" font-size="12">por quê (decisão, restrição)</text><text x="475" y="86" text-anchor="middle" font-size="12">aviso e referência</text></svg>
+<figcaption>Comentário bom ocupa o espaço que o código não consegue preencher.</figcaption></figure>
+
+<h4>Teoria a fundo: três lugares para o texto</h4>
+<ul>
+<li><strong>Nome.</strong> Diz o quê. Se você precisa de um comentário para explicar o que um bloco faz, extraia o bloco para uma função com esse nome.</li>
+<li><strong>Docstring.</strong> Documenta o contrato (entrada, saída, erros) e faz parte da interface da função.</li>
+<li><strong>Comentário inline.</strong> Documenta a decisão, onde o código seria enganoso sem a razão.</li>
+</ul>
+<p>Limite real: comentário nenhum protege contra mudança sem revisão. Para decisões importantes, um teste que falha quando a regra é violada vale mais que um aviso, porque o teste apodrece de forma visível. No exemplo do desconto, um teste de arredondamento teria barrado o PR.</p>
+
+<h4>Quando não usar</h4>
+<p>Não comente código que você pode renomear. Um comentário que pede desculpas por um nome ruim é um nome ruim esperando correção.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Escreva uma função Python de 20 linhas com 5 comentários: 2 que repetem o código, 2
+que explicam o porquê (decisão ou restrição externa) e 1 desatualizado (que contradiz
+o código). Não diga quais são quais.</code></pre>
+<p><strong>Como conferir:</strong> classifique você mesmo. Os que repetem e o desatualizado devem sair; os do porquê ficam. Confira com a resposta.</p>
+<pre><code>Reescreva os comentários desta função mantendo só o porquê, e para cada comentário
+removido diga se a informação deveria virar nome, docstring ou teste. [cole]</code></pre>
+<p><strong>Como conferir:</strong> a IA deve preservar toda decisão de negócio. Se ela removeu um aviso importante sem criar um teste, a limpeza foi cedo demais.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>O código diz o quê e como; o comentário diz o porquê.</li>
+<li>Comentário que repete o código apodrece.</li>
+<li>Nome diz o quê, docstring diz o contrato, inline diz a decisão.</li>
+<li>Regra importante merece um teste, não só um aviso.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Comentário</td><td>Texto ignorado pelo interpretador</td><td><code># ...</code></td></tr>
+<tr><td>Docstring</td><td>Documentação do contrato da função</td><td>Aspas triplas após a assinatura</td></tr>
+<tr><td>Apodrecer</td><td>Deixar de refletir o código</td><td>Comentário desatualizado</td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>PEP 257, "Docstring Conventions" (python.org): o padrão oficial para docstrings, e a seção de comentários do PEP 8. <em>Fonte oficial; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Que comentário você aceita numa revisão e qual você pede para remover?
+<details><summary>Resposta</summary><p>Aceito o que registra decisão, restrição externa, aviso ou referência, porque o código não diz isso. Peço para remover o que repete o código e o que pede desculpa por um nome ruim, que deveria virar renomeação.</p></details></li>
+</ol>
 
 <div class="box warn">
 <span class="lbl">Armadilha que pega sênior</span>
@@ -394,6 +800,18 @@ Extrair só vale com nome de domínio; número menor não é legibilidade maior.
 <p class="q">Qual comentário agrega valor e não apodrece?</p>
 <ol><li data-opt="a"><code># Arredonda para cima: o gateway cobra por minuto iniciado</code></li><li data-opt="b"><code># incrementa i em 1</code></li><li data-opt="c"><code># retorna o resultado</code></li><li data-opt="d"><code># função que calcula o total</code></li></ol>
 <div class="explain">Comentário bom registra o porquê (restrição externa, decisão, armadilha) que o código não consegue dizer. O que repete o código vira mentira na primeira edição. Para o "o quê", use nomes melhores e funções menores.</div>
+</div>
+
+<div class="box fund fontes-aula"><span class="lbl">Fontes desta aula</span>
+<ul>
+<li><a href="https://peps.python.org/pep-0008/">PEP 8, Naming Conventions</a> (oficial; verificada em 20/12/2026)</li>
+<li><a href="https://peps.python.org/pep-0257/">PEP 257, Docstring Conventions</a> (oficial; verificada em não verificada)</li>
+<li><a href="https://www.sonarsource.com/resources/cognitive-complexity/">SonarSource, Cognitive Complexity (G. Ann Campbell)</a> (especificação do fornecedor; verificada em 20/12/2026)</li>
+<li><a href="https://doi.org/10.1109/TSE.1976.233837">T. J. McCabe, A Complexity Measure, IEEE TSE SE-2(4), 1976</a> (artigo original; verificada em não verificada)</li>
+<li><a href="https://doi.org/10.1109/32.295895">Chidamber e Kemerer, A Metrics Suite for Object Oriented Design, IEEE TSE 20(6), 1994</a> (artigo original; verificada em não verificada)</li>
+<li>R. C. Martin, Clean Code, cap. 3 (praticante (complemento); verificada em não verificada)</li>
+</ul>
+<p>Texto reescrito em 20/12/2026. Metadados em <code>aulas/b01.json</code>.</p>
 </div>
 
 <!-- ============================================ BLOCO 2 -->
@@ -550,6 +968,14 @@ A classe base frágil quebra subclasses por mudanças que a interface pública n
 <div class="explain"><code>super()</code> não significa "meu pai", e sim "o próximo na MRO da instância". Um elo que não cooperar interrompe o resto da cadeia sem aviso. Experimente no simulador de MRO.</div>
 </div>
 
+<div class="box fund fontes-aula"><span class="lbl">Fontes desta aula</span>
+<ul>
+<li><a href="https://docs.python.org/3/reference/datamodel.html">Python 2.3 MRO (Simionato) e Python Data Model</a> (oficial; verificada em 11/10/2026)</li>
+<li><a href="https://peps.python.org/pep-0544/">abc, typing (Protocol) e PEP 544</a> (oficial; verificada em 11/10/2026)</li>
+</ul>
+<p>Texto ainda no formato original, aguardando reescrita. Metadados em <code>aulas/b02.json</code>.</p>
+</div>
+
 <!-- ============================================ BLOCO 3 -->
 <h2 id="b03">Aula 3 · Estilo funcional</h2>
 
@@ -673,6 +1099,13 @@ Preserve determinismo (desempate explícito) e cuidado com geradores de uso úni
 <p class="q">Por que usar <code>@functools.cache</code> diretamente em um <em>método</em> é uma armadilha?</p>
 <ol><li data-opt="a">Porque <code>@cache</code> só funciona em funções com mais de um argumento.</li><li data-opt="b">O cache guarda <code>self</code> como parte da chave: mantém instâncias vivas (vazamento) e exige que <code>self</code> seja hashable e imutável o bastante para fazer sentido.</li><li data-opt="c">Porque o cache é apagado a cada chamada do método.</li><li data-opt="d">Não há armadilha: métodos e funções se comportam igual.</li></ol>
 <div class="explain">Memoize apenas o que é puro. Em métodos, o objeto inteiro entra na chave e fica referenciado pelo cache até o fim do processo. Prefira cache por instância, ou função pura de módulo recebendo os dados.</div>
+</div>
+
+<div class="box fund fontes-aula"><span class="lbl">Fontes desta aula</span>
+<ul>
+<li><a href="https://docs.python.org/3/library/functools.html">functools, itertools, dataclasses, types.MappingProxyType</a> (oficial; verificada em 11/10/2026)</li>
+</ul>
+<p>Texto ainda no formato original, aguardando reescrita. Metadados em <code>aulas/b03.json</code>.</p>
 </div>
 
 <!-- ============================================ BLOCO 4 -->
@@ -809,6 +1242,14 @@ DIP: a política define a interface no vocabulário dela; abstraia fronteiras qu
 <p class="q">Na inversão de dependência, quem deve ser dono da interface <code>EnviaNotificacao</code> que o caso de uso consome?</p>
 <ol><li data-opt="a">A biblioteca de e-mail, para que o domínio importe a interface dela.</li><li data-opt="b">Um módulo <code>utils</code> compartilhado por todos.</li><li data-opt="c">A política (o caso de uso, a camada de alto nível), que a define no vocabulário do domínio; o adapter de e-mail/SMS se adapta a ela.</li><li data-opt="d">Ninguém: interfaces são dispensáveis em Python.</li></ol>
 <div class="explain">DIP inverte a direção do código-fonte: o detalhe depende da política, não o contrário. Abstraia fronteiras que você realmente troca (banco, gateway), não a biblioteca padrão.</div>
+</div>
+
+<div class="box fund fontes-aula"><span class="lbl">Fontes desta aula</span>
+<ul>
+<li>B. Liskov e J. Wing, A Behavioral Notion of Subtyping, ACM TOPLAS 16(6), 1994 (artigo original; verificada em não verificada)</li>
+<li>R. C. Martin, Agile Software Development (2002) e Clean Architecture (2017) (praticante (complemento); verificada em não verificada)</li>
+</ul>
+<p>Texto ainda no formato original, aguardando reescrita. Metadados em <code>aulas/b04.json</code>.</p>
 </div>
 
 <!-- ============================================ BLOCO 5 -->
@@ -991,6 +1432,14 @@ DI por construtor com composition root explícito; o Python raramente pede conta
 <div class="explain">Python tem funções como valores, então muito padrão de livro vira uma função ou um dicionário. Use classe quando houver configuração/estado (uma <code>dataclass</code> pequena). Cerimônia sem ganho é custo.</div>
 </div>
 
+<div class="box fund fontes-aula"><span class="lbl">Fontes desta aula</span>
+<ul>
+<li>Gamma, Helm, Johnson, Vlissides, Design Patterns (1994) (livro de referência; verificada em não verificada)</li>
+<li><a href="https://docs.python.org/3/library/functools.html">functools, itertools, dataclasses, types.MappingProxyType</a> (oficial; verificada em 11/10/2026)</li>
+</ul>
+<p>Texto ainda no formato original, aguardando reescrita. Metadados em <code>aulas/b05.json</code>.</p>
+</div>
+
 <!-- ============================================ BLOCO 6 -->
 <h2 id="b06">Aula 6 · Refatoração</h2>
 
@@ -1111,6 +1560,15 @@ Refatoração e mudança de comportamento em commits (e chapéus) separados.</p>
 <div class="explain">Costuras tornam o legado testável com mudança mínima: depois de achar a costura, ela vira parâmetro e a dependência fica explícita. É o primeiro passo seguro antes de qualquer refatoração maior.</div>
 </div>
 
+<div class="box fund fontes-aula"><span class="lbl">Fontes desta aula</span>
+<ul>
+<li>M. Fowler, Refactoring, 2ª ed. (2018) (praticante (complemento); verificada em não verificada)</li>
+<li>M. Feathers, Working Effectively with Legacy Code (2004) (praticante (complemento); verificada em não verificada)</li>
+<li><a href="https://docs.astral.sh/ruff/rules/">Ruff rules e mypy</a> (oficial; verificada em 11/10/2026)</li>
+</ul>
+<p>Texto ainda no formato original, aguardando reescrita. Metadados em <code>aulas/b06.json</code>.</p>
+</div>
+
 <!-- ============================================ BLOCO 7 -->
 <h2 id="b07">Aula 7 · TDD</h2>
 
@@ -1228,6 +1686,15 @@ Dificuldade de testar é diagnóstico de design: dependência escondida, respons
 <p class="q">Seu código chama uma biblioteca HTTP de terceiros. Como evitar testes frágeis que dependem de mockar essa biblioteca?</p>
 <ol><li data-opt="a">Mockar a biblioteca em todo teste com <code>patch</code> profundo.</li><li data-opt="b">Nunca testar o código que usa rede.</li><li data-opt="c">Fazer chamadas reais à internet em toda a suíte.</li><li data-opt="d">Envolver a biblioteca em um adapter seu e usar um fake do adapter nos testes; o adapter em si é testado contra o real (teste de contrato).</li></ol>
 <div class="explain">Não mocke o que você não é dono: o mock acopla o teste ao funcionamento interno de outro e mente quando a biblioteca muda. A fronteira é sua; o fake é barato e o teste de contrato dá a ele o direito de substituir o real.</div>
+</div>
+
+<div class="box fund fontes-aula"><span class="lbl">Fontes desta aula</span>
+<ul>
+<li><a href="https://docs.pytest.org/">unittest.mock (create_autospec) e pytest</a> (oficial; verificada em 11/10/2026)</li>
+<li>K. Beck, TDD: By Example (2002); G. Meszaros, xUnit Test Patterns (2007) (praticante (complemento); verificada em não verificada)</li>
+<li><a href="https://martinfowler.com/articles/mocksArentStubs.html">M. Fowler, Mocks Aren&#x27;t Stubs</a> (praticante (complemento); verificada em 11/10/2026)</li>
+</ul>
+<p>Texto ainda no formato original, aguardando reescrita. Metadados em <code>aulas/b07.json</code>.</p>
 </div>
 
 <!-- ============================================ LAB -->
