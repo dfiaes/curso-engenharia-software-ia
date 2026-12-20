@@ -68,8 +68,90 @@
 <p>Este bloco trata do nível mais baixo do design: nomes, tamanho e forma de função, e como medir. As regras são poucas; o que importa é saber o <em>mecanismo</em> de cada uma e a medida que a verifica.</p>
 
 <h3>Nomes são a documentação que não apodrece</h3>
-<p>Um nome é uma promessa sobre o que a coisa é ou faz. Os defeitos que mais custam são três: nome genérico (<code>data</code>, <code>info</code>, <code>process</code>, <code>handle</code>) que obriga a ler o corpo; nome que mente (<code>get_user</code> que também cria o usuário, <code>is_valid</code> que lança exceção); e unidade escondida (<code>timeout = 30</code>: segundos? milissegundos?). Para dinheiro e tempo, a unidade entra no nome ou no tipo: <code>preco_centavos</code>, <code>prazo_s</code>, ou o alias <code>type Centavos = int</code> usado no lab, que ao menos documenta e é checado pelo mypy em assinaturas.</p>
-<p>Regras úteis, todas verificáveis em revisão: função que devolve valor leva nome de substantivo ou pergunta (<code>subtotal</code>, <code>esta_vencido</code>); função que age leva verbo (<code>fechar</code>, <code>salvar</code>); booleano se lê como afirmação (<code>pago</code>, <code>tem_pereciveis</code>); e escopo curto aceita nome curto (<code>i</code> em três linhas), escopo longo exige nome longo. Se você não consegue nomear uma função sem usar "e" ("valida e salva"), ela provavelmente faz duas coisas.</p>
+
+<h4>A história</h4>
+<p>Terça, 16h40. Um alerta avisa que clientes estão sendo cobrados duas vezes. Você abre o código e acha a linha suspeita: <code>usuario = get_user(email)</code>. Leitura rápida, sem risco: é só uma consulta.</p>
+<p>Só que <code>get_user</code> também cria o usuário quando ele não existe, e cobra a taxa de abertura de conta. Quem chamou a função "só para olhar" gerou uma cobrança. O código estava certo. O nome é que prometia outra coisa.</p>
+<p>Esse é o defeito mais caro de nomes: o leitor confia no nome e não lê o corpo. Se o nome mente, o erro passa pela revisão, pelo teste feito por quem escreveu e pelo agente de código que tomou o nome como contrato.</p>
+
+<h4>Três palavras antes de continuar</h4>
+<p><strong>Identificador.</strong> Qualquer nome que você escolhe no código: variável, função, classe, módulo. Pense na etiqueta de uma gaveta. A etiqueta é a única informação que quem procura tem antes de abrir.</p>
+<p><strong>Contrato.</strong> O que quem chama pode esperar de uma função sem ler o corpo: o que entra, o que sai, o que muda no mundo. O nome é a primeira linha do contrato.</p>
+<p><strong>Efeito colateral.</strong> Qualquer mudança que a função faz fora do valor que devolve: gravar no banco, cobrar, enviar e-mail, alterar uma lista recebida. Uma função sem efeito colateral é como uma calculadora; com efeito colateral, é como um funcionário que também fecha a loja ao sair.</p>
+
+<h4>Tentativa 1: nomes curtos e genéricos</h4>
+<p>O primeiro instinto é nomear rápido para seguir adiante: <code>data</code>, <code>info</code>, <code>process</code>, <code>handle</code>, <code>tmp</code>.</p>
+<pre><code>def process(data, flag):
+    ...</code></pre>
+<p>Quebra no primeiro leitor. <code>process</code> faz o quê? <code>data</code> é uma lista, um dicionário, um pedido? <code>flag</code> liga o quê? Cada nome genérico obriga a abrir o corpo, e cada abertura custa minutos que se repetem em toda revisão e em todo incidente.</p>
+
+<h4>Tentativa 2: nomes longos para tudo</h4>
+<p>A correção ingênua é encher o nome de palavras: <code>process_data_and_save_to_database_if_valid</code>. Resolve a pergunta "o que faz", mas expõe outro problema: o nome só ficou comprido porque a função faz várias coisas. O "e" no nome é um sintoma, não um estilo.</p>
+
+<h4>Tentativa 3: o nome diz o domínio, a unidade e o efeito</h4>
+<p>O nome certo carrega três informações, quando elas existem: o que a coisa é no domínio do problema, qual a unidade e se mexe no mundo.</p>
+<pre><code>timeout = 30            # 30 o quê? segundos? milissegundos?
+prazo_s = 30            # segundos, dito no nome
+preco_centavos = 1999   # inteiro em centavos, sem float
+type Centavos = int     # alias usado no lab: documenta e o mypy exibe na assinatura</code></pre>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Nome que mente versus nome que diz o efeito"><title>Nome que mente contra nome que diz o efeito</title>
+<rect class="s-box" x="20" y="20" width="270" height="110" rx="8"/><text x="155" y="45" text-anchor="middle" font-size="14">get_user(email)</text>
+<text x="155" y="70" text-anchor="middle" font-size="12">promete: só consulta</text><text x="155" y="90" text-anchor="middle" font-size="12">faz: consulta, cria e cobra</text><text x="155" y="116" text-anchor="middle" font-size="12" class="s-accent" stroke="none">o leitor confia e erra</text>
+<rect class="s-soft" x="350" y="20" width="270" height="110" rx="8"/><text x="485" y="45" text-anchor="middle" font-size="14">buscar_usuario(email)</text>
+<text x="485" y="62" text-anchor="middle" font-size="14">abrir_conta(email)</text>
+<text x="485" y="90" text-anchor="middle" font-size="12">cada nome cumpre o que promete</text><text x="485" y="116" text-anchor="middle" font-size="12">o efeito colateral é visível</text></svg>
+<figcaption>Separar a consulta da criação tira o efeito colateral do nome genérico e o coloca num nome que o avisa.</figcaption></figure>
+
+<h4>Teoria a fundo: por que nomes funcionam como contrato</h4>
+<p>Quem lê código não executa cada linha na cabeça. Faz uma leitura por amostragem: percorre nomes e só abre o corpo onde o nome não basta. Por isso o nome é uma <strong>abstração</strong>: ele resume um bloco de comportamento para que você não precise vê-lo. Se o resumo estiver errado, toda a leitura que depende dele fica errada, sem aviso.</p>
+<p>Os três defeitos que mais custam, em ordem de dano:</p>
+<ul>
+<li><strong>Nome que mente.</strong> <code>get_user</code> que cria, <code>is_valid</code> que lança exceção, <code>validar</code> que também corrige o dado. O leitor age sobre a promessa e não sobre o que o código faz.</li>
+<li><strong>Unidade escondida.</strong> <code>timeout = 30</code> pode ser segundos numa biblioteca e milissegundos em outra. Para dinheiro e tempo, a unidade vai no nome (<code>preco_centavos</code>, <code>prazo_s</code>) ou no tipo.</li>
+<li><strong>Nome genérico.</strong> Não mente, só não informa. Custa tempo a cada leitura.</li>
+</ul>
+<p>Regras que dá para verificar numa revisão:</p>
+<ul>
+<li>Função que devolve valor leva nome de substantivo ou de pergunta: <code>subtotal</code>, <code>esta_vencido</code>.</li>
+<li>Função que age leva verbo: <code>fechar</code>, <code>salvar</code>.</li>
+<li>Booleano se lê como afirmação: <code>pago</code>, <code>tem_pereciveis</code>.</li>
+<li>Escopo curto aceita nome curto (<code>i</code> num laço de três linhas); escopo longo exige nome longo.</li>
+<li>Se você precisa de "e" para nomear a função ("valida e salva"), ela faz duas coisas e deve virar duas funções.</li>
+</ul>
+<p>O limite: nome bom não substitui tipo nem teste. Um nome <code>preco_centavos</code> não impede que alguém passe um <code>float</code>; quem impede é a anotação de tipo checada pelo mypy e um teste de borda.</p>
+
+<h4>Quando não usar</h4>
+<p>Não alongue o nome onde o contexto já diz tudo. Num método <code>Pedido.subtotal</code>, chamar a variável local de <code>subtotal_do_pedido_em_centavos</code> só polui. Convenções do domínio e abreviações que todo o time conhece (<code>cep</code>, <code>cpf</code>, <code>id</code>) valem mais que a palavra por extenso.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>O nome é a primeira linha do contrato e o leitor confia nele.</li>
+<li>Nome que mente é o pior defeito; nome genérico é o mais comum.</li>
+<li>Dinheiro e tempo levam a unidade no nome ou no tipo.</li>
+<li>Substantivo ou pergunta para quem devolve valor, verbo para quem age, "e" no nome indica duas funções.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Identificador</td><td>Nome de variável, função, classe ou módulo</td><td><code>prazo_s</code>, <code>esta_vencido</code></td></tr>
+<tr><td>Contrato</td><td>O que quem chama pode esperar sem ler o corpo</td><td>Nome, tipos e docstring</td></tr>
+<tr><td>Efeito colateral</td><td>Mudança fora do valor devolvido</td><td>Gravar, cobrar, enviar</td></tr>
+<tr><td>Alias de tipo</td><td>Outro nome para um tipo existente, que documenta a intenção</td><td><code>type Centavos = int</code></td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>PEP 8, seção "Naming Conventions" (python.org): as convenções oficiais de nomes em Python, com a regra de maiúsculas e minúsculas para cada tipo de identificador. Traz o padrão que o <code>ruff</code> verifica. <em>Fonte oficial; não verificada novamente nesta sessão (rede indisponível), revalidar em ATUALIZACAO.md.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Uma função chamada <code>get_user</code> também cria o usuário quando ele não existe. Qual o problema e como você corrige?
+<details><summary>Resposta</summary><p>O nome promete consulta e a função tem efeito colateral. Quem chama "só para olhar" cria e possivelmente cobra. Separe em <code>buscar_usuario</code>, que só lê e devolve o usuário ou nada, e <code>abrir_conta</code>, que cria. Quem precisa dos dois compõe as duas chamadas e o efeito fica visível no ponto de uso.</p></details></li>
+<li>Por que <code>timeout = 30</code> é um defeito, mesmo que o código funcione?
+<details><summary>Resposta</summary><p>A unidade está escondida. Segundos e milissegundos diferem por um fator de mil, e o erro só aparece em produção. <code>prazo_s = 30</code> ou um tipo próprio põe a unidade na frente do leitor e do verificador.</p></details></li>
+</ol>
 
 <h3>Uma função, um nível de abstração</h3>
 <p>O critério operacional mais útil para "função pequena" não são linhas: é <strong>um nível de abstração por função</strong>. Uma função que ao mesmo tempo percorre linhas de texto, faz <code>split</code>, normaliza vírgula decimal, valida dígitos e imprime avisos mistura "o que o importador faz" com "como se lê uma linha". O lab traz as duas versões (<code>exemplos/b01_legivel.py</code>):</p>
@@ -144,7 +226,25 @@ src/design_lab/exemplos/b01_legivel.py:importar          11     3     2</code></
 });</script>
 
 <h3>Guard clauses: tratar o que não presta primeiro</h3>
-<p>O padrão: validar pré-condições no topo e retornar (ou lançar) cedo, deixando o caminho feliz no nível de indentação mais externo. Compare:</p>
+
+<h4>A história</h4>
+<p>Quinta, 11h. Um pedido de reembolso de R$ 80 foi recusado com a mensagem "recusado: não pago". O cliente jura que pagou, o suporte abre o código para ver por quê e precisa responder uma pergunta simples: em que condição essa mensagem sai?</p>
+<p>A linha da mensagem está oito linhas abaixo do <code>if</code> que a causa, dentro de outros três <code>if</code> abertos. Para saber o que vale ali, a pessoa carrega na cabeça todas as condições em aberto. Uma hora depois, ainda está conferindo se o <code>else</code> da linha 12 pertence ao <code>if</code> da linha 3 ou ao da linha 5.</p>
+
+<h4>Três palavras antes de continuar</h4>
+<p><strong>Pré-condição.</strong> O que precisa ser verdade para a função fazer sentido: o pedido existe, está pago, o valor é positivo. É a lista de coisas que o porteiro confere antes de deixar alguém entrar.</p>
+<p><strong>Caminho feliz.</strong> O que a função faz quando todas as pré-condições valem. É o motivo de a função existir.</p>
+<p><strong>Retorno antecipado (<em>early return</em>).</strong> Sair da função assim que o resultado já é conhecido, sem esperar o fim. Se o porteiro vê que o convite é falso, manda embora na porta e não acompanha a pessoa até a festa para só então recusar.</p>
+
+<h4>Tentativa 1: um if dentro do outro</h4>
+<p>O jeito natural de escrever é seguir o raciocínio na ordem em que ele surge: "se pago, então, se no prazo, então...". Cada condição abre um nível.</p>
+<p>Funciona, e é por isso que ninguém desconfia. O custo aparece quando alguém precisa mudar ou depurar: o caminho feliz fica enterrado no meio da indentação, e cada recusa está longe da condição que a causa.</p>
+
+<h4>Tentativa 2: remendar com comentários e variáveis</h4>
+<p>A reação seguinte é explicar a bagunça: um comentário "# aqui o pedido já está pago", uma variável <code>ok</code> que acumula as condições. O texto cresce e a carga mental continua igual. Comentário descreve a estrutura, não a simplifica, e uma variável que acumula estado cria mais uma coisa para acompanhar.</p>
+
+<h4>Tentativa 3: recusar na porta e deixar o caminho feliz por último</h4>
+<p>A estrutura certa inverte a ordem: validar o que não presta no topo, retornar ou lançar já, e deixar o caminho feliz no nível mais externo. Compare as duas versões do mesmo comportamento:</p>
 <pre><code>def decidir_aninhado(r: Reembolso, papel: str) -&gt; str:
     if r.pago:
         if r.dias_desde_compra &lt;= PRAZO_DIAS:
@@ -169,8 +269,19 @@ def decidir(r: Reembolso, papel: str) -&gt; str:
     if r.valor &lt;= LIMITE_AGENTE or papel == "supervisor":
         return "aprovado"
     return "escalar"</code></pre>
-<p>Na primeira, a mensagem "recusado: não pago" está a 8 linhas e três níveis do <code>if</code> que a causa; é preciso manter na cabeça o contexto de todas as condições abertas. Na segunda, cada recusa está colada à sua condição, e a regra de negócio ("supervisor aprova qualquer valor") virou uma expressão. Observe também a troca de <code>else</code> aninhado por uma condição combinada: <em>guard clause não é só early return, é também achatar o que é uma única decisão</em>. Dois cuidados: não use guard clause quando as duas saídas são igualmente "normais" (um <code>if/else</code> simétrico lê melhor), e cuidado com muitos <code>return</code> em funções com recursos a liberar (use <code>with</code>/<code>try/finally</code>; ver M02).</p>
-
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="Indentação aninhada contra guard clauses"><title>if aninhado contra guard clauses</title>
+<text x="150" y="20" text-anchor="middle" font-size="13">Aninhado</text><text x="490" y="20" text-anchor="middle" font-size="13">Guard clauses</text>
+<rect class="s-soft" x="30" y="32" width="240" height="22" rx="4"/><text x="40" y="48" font-size="12">if pago:</text>
+<rect class="s-soft" x="50" y="58" width="220" height="22" rx="4"/><text x="60" y="74" font-size="12">if no_prazo:</text>
+<rect class="s-soft" x="70" y="84" width="200" height="22" rx="4"/><text x="80" y="100" font-size="12">if dentro_do_limite:</text>
+<rect class="s-box" x="90" y="110" width="180" height="26" rx="4"/><text x="100" y="127" font-size="12">caminho feliz (fundo)</text>
+<rect class="s-soft" x="370" y="32" width="240" height="22" rx="4"/><text x="380" y="48" font-size="12">se não pago: recusa</text>
+<rect class="s-soft" x="370" y="58" width="240" height="22" rx="4"/><text x="380" y="74" font-size="12">se fora do prazo: recusa</text>
+<rect class="s-soft" x="370" y="84" width="240" height="22" rx="4"/><text x="380" y="100" font-size="12">se acima do limite: escala</text>
+<rect class="s-box" x="370" y="110" width="240" height="26" rx="4"/><text x="380" y="127" font-size="12">caminho feliz (nível zero)</text>
+<text x="150" y="165" text-anchor="middle" font-size="12">a recusa fica longe da condição</text><text x="490" y="165" text-anchor="middle" font-size="12">cada recusa junto da sua condição</text></svg>
+<figcaption>As mesmas decisões. À esquerda o caminho feliz está três níveis dentro; à direita, no nível zero.</figcaption></figure>
+<p>Na primeira versão, "recusado: não pago" está a oito linhas e três níveis do <code>if</code> que a causa. Na segunda, cada recusa fica colada à sua condição, e a regra de negócio "supervisor aprova qualquer valor" virou uma expressão só. Repare na troca do <code>else</code> aninhado por uma condição combinada: guard clause não é só <em>early return</em>, é também achatar o que na verdade é uma única decisão.</p>
 <div class="tabs">
 <section data-tab="Antes (aninhado)"><pre><code>def calcular_frete(pedido):
     if pedido is not None:
@@ -200,6 +311,53 @@ def decidir(r: Reembolso, papel: str) -&gt; str:
 <p>Mesmo comportamento e mesma ciclomática; cada recusa fica ao lado da sua condição e o caminho feliz sai sem indentação.</p></section>
 <section data-tab="O que mudou"><ul><li>Ciclomática: igual (5), os mesmos caminhos precisam de teste.</li><li>Cognitiva: cai de cerca de 14 para 4 (cada if aninhado custa 1 + o nível, e cada else soma 1).</li><li>Comportamento observável: idêntico, o que é o que define uma refatoração.</li></ul></section>
 </div>
+
+<h4>Teoria a fundo: o que a medida mostra</h4>
+<p>Na tabela acima, a ciclomática não muda e a cognitiva cai. Os dois números medem coisas diferentes.</p>
+<ul>
+<li><strong>Complexidade ciclomática</strong> conta os caminhos independentes: cada <code>if</code>, laço ou <code>and</code>/<code>or</code> soma 1 sobre a base 1. As duas versões têm 4 decisões, logo valor 5, e precisam dos mesmos 5 casos de teste. A refatoração não reduz a quantidade de comportamentos, e é isso que se espera dela.</li>
+<li><strong>Complexidade cognitiva</strong> mede o esforço de leitura: cada estrutura de controle soma 1 mais o nível de aninhamento em que está, e cada <code>else</code> soma 1. No exemplo de frete aninhado, os quatro <code>if</code> custam 1+2+3+4 = 10 e os quatro <code>else</code> mais 4, total 14. Achatado, são quatro <code>if</code> no nível zero: 4.</li>
+</ul>
+<p>Por isso o aninhamento pesa mais na leitura do que o número de decisões: cada nível obriga a manter mais condições em aberto na memória de trabalho.</p>
+<p>Limites reais da técnica:</p>
+<ul>
+<li>Muitos <code>return</code> em função que adquire recurso (arquivo, conexão, lock) arriscam vazar o recurso. Nesses casos use <code>with</code> ou <code>try/finally</code>, tema do M02.</li>
+<li>Guard clause ordena por "o que não presta". Se a ordem das checagens importa (a mais barata primeiro, a que não vaza informação primeiro), escolha a ordem de propósito.</li>
+</ul>
+
+<h4>Quando não usar</h4>
+<p>Quando as duas saídas são igualmente normais, um <code>if/else</code> simétrico lê melhor. "Se for imposto estadual, calcule assim; senão, assim" não tem lado errado a recusar. Forçar um <em>early return</em> ali esconde a simetria.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Validar pré-condições no topo, retornar ou lançar cedo, caminho feliz no nível zero.</li>
+<li>A ciclomática não muda; a cognitiva cai porque o aninhamento deixa de acumular.</li>
+<li>Combine condições que são uma única decisão em vez de empilhar <code>else</code>.</li>
+<li>Cuidado com recursos a liberar e com <code>if/else</code> realmente simétrico.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Pré-condição</td><td>O que precisa valer para a função fazer sentido</td><td>Topo da função</td></tr>
+<tr><td>Caminho feliz</td><td>O fluxo quando tudo está certo</td><td>Última linha, nível zero</td></tr>
+<tr><td>Guard clause</td><td>Checagem no topo que sai cedo</td><td><code>if not r.pago: return ...</code></td></tr>
+<tr><td>Complexidade ciclomática</td><td>Quantidade de caminhos independentes</td><td>Decisões mais 1</td></tr>
+<tr><td>Complexidade cognitiva</td><td>Esforço de leitura, com peso para o aninhamento</td><td>1 mais o nível, por estrutura</td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>"Cognitive Complexity: A new way of measuring understandability", de G. Ann Campbell (SonarSource, white paper): define a regra de soma por nível de aninhamento usada acima e explica por que ela difere da ciclomática. <em>Não verificada novamente nesta sessão (rede indisponível); revalidar em ATUALIZACAO.md.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Você refatora um <code>if</code> aninhado em guard clauses. A ciclomática continua a mesma. Por que isso é bom sinal?
+<details><summary>Resposta</summary><p>A ciclomática conta caminhos que exigem teste. Se mudou, o comportamento mudou, e isso não é refatoração. O que melhora é a cognitiva, porque o aninhamento deixa de acumular condições em aberto.</p></details></li>
+<li>Quando uma guard clause piora o código?
+<details><summary>Resposta</summary><p>Quando as duas saídas são igualmente normais (um <code>if/else</code> simétrico) e quando a função segura um recurso que o <code>return</code> antecipado não libera. No segundo caso, o <code>with</code> ou o <code>try/finally</code> resolve.</p></details></li>
+</ol>
 
 <h3>Coesão: o que mora junto muda junto</h3>
 <p>Coesão é o grau em que as partes de um módulo ou classe existem pelo mesmo motivo. O teste prático: liste os métodos e os atributos que cada um usa. Se a classe se parte em dois grupos que não compartilham atributos, são duas classes coladas. Um sintoma frequente é a classe <code>Utils</code> ou o módulo <code>helpers.py</code> que cresce sem fim: nada une os itens além de "não sabíamos onde pôr". O antídoto é nomear o módulo pelo conceito (<code>frete.py</code>, <code>descontos.py</code>) e deixar a função morar onde o dado que ela usa mora. Acoplamento é o par da coesão: quanto uma parte precisa saber da outra. O alvo é alta coesão dentro, baixo acoplamento entre; o bloco 4 volta a isso como SRP.</p>
