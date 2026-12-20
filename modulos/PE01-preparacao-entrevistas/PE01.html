@@ -405,38 +405,63 @@ COMMIT;</code></pre>
 <p><strong>O problema real:</strong> hoje o erro transitório faz <code>nack(requeue: true)</code> depois de 2 s, sem limite. Uma mensagem que sempre falha entra em laço infinito e ocupa o consumidor. A solução de mercado é <strong>espera crescente</strong> com <strong>limite de tentativas</strong> e, só depois, a DLQ.</p>
 
 <h4>A.1 Leitura completa</h4>
-<h5>Dead letter exchange (DLX)</h5>
-<div class="box net">
-<span class="lbl">Fonte: Dead Letter Exchanges (rabbitmq.com/docs/dlx, RabbitMQ 4.x, verificado em 19/12/2026)</span>
-<p>Uma mensagem é <em>dead-lettered</em> (republicada numa exchange) em quatro situações: (1) é rejeitada com <code>basic.reject</code> ou <code>basic.nack</code> com <code>requeue=false</code>; (2) expira por TTL; (3) é descartada porque a fila passou do limite de tamanho; (4) volta mais vezes que o <code>delivery-limit</code> de uma <em>quorum queue</em>. Se a <em>fila inteira</em> expira, as mensagens <strong>não</strong> são dead-lettered.</p>
+
+<h5>A história</h5>
+<p>Terça-feira, 9h. O painel mostra que o servidor do worker de KYC está com 100% de CPU, e a fila de verificações quase não anda. Ninguém mexeu em nada desde ontem.</p>
+<p>Você abre os logs. A mesma linha se repete milhares de vezes por minuto: <code>Erro ao processar cadastro 8812</code>. Uma única mensagem, a de número 8812, tem um documento com formato inválido. O código nunca vai conseguir processá-la, não importa quantas vezes tente.</p>
+<p>E o worker tenta. Falha, devolve a mensagem à fila, pega a mesma mensagem de novo, falha de novo. Enquanto isso, as mensagens boas esperam atrás dela. Em dois dias o disco de logs também enche.</p>
+<p>Esse é o defeito mais clássico de sistemas com fila, e tem nome: a <strong>poison message</strong> (mensagem envenenada). Pense numa carta com endereço que não existe. O carteiro tenta entregar, não consegue, devolve ao início da pilha, pega de novo na tentativa seguinte, e a pilha nunca avança.</p>
+
+<h5>Três palavras antes de continuar</h5>
+<p><strong>Ack e nack.</strong> Quando o worker recebe uma mensagem, ele precisa dizer ao broker o que aconteceu. <code>ack</code> significa "processei, pode apagar". <code>nack</code> significa "não consegui". No <code>nack</code> há uma escolha: <code>requeue: true</code> ("devolva para a fila, vou tentar de novo") ou <code>requeue: false</code> ("não devolva").</p>
+<p><strong>Falha transitória e falha permanente.</strong> Uma falha transitória some sozinha: o banco estava ocupado por três segundos, a rede oscilou. Tentar de novo resolve. Uma falha permanente nunca passa: o dado está inválido, o código tem um bug. Tentar de novo só gasta recurso. A mensagem 8812 é permanente. O erro é tratar os dois tipos do mesmo jeito.</p>
+<p><strong>DLQ (dead letter queue).</strong> A fila de "cartas não entregues". É o setor dos Correios para onde vai a carta que ninguém conseguiu entregar, e onde um funcionário investiga o que fazer com ela. Uma mensagem que chega lá não está perdida: está guardada, com o motivo, esperando uma pessoa.</p>
+
+<h5>Tentativa 1: devolver sempre para a fila</h5>
+<p>É o que o código fazia: em qualquer erro, <code>nack(requeue: true)</code>. Para uma falha transitória, até funciona. Para a mensagem 8812, é o laço infinito da história. A mensagem volta ao <em>início</em> da fila, é entregue de novo imediatamente e o ciclo recomeça.</p>
+
+<h5>Tentativa 2: descartar na primeira falha</h5>
+<p>"Então não devolvo." <code>nack(requeue: false)</code> e a mensagem some (ou vai para a DLQ, se houver uma configurada). O laço acaba, mas surge um problema novo: o banco ficou indisponível por três segundos, e <em>todos</em> os cadastros que chegaram nesse intervalo foram descartados por uma falha que passaria sozinha.</p>
+<p>Trocamos "tenta para sempre" por "desiste cedo demais". O que queremos está no meio: tentar algumas vezes, com calma, e só então desistir.</p>
+
+<h5>Tentativa 3: esperar dentro do código</h5>
+<p>"Então espero 5 segundos dentro do worker e tento de novo." Parece razoável, mas o worker fica parado durante a espera. Ele não processa mais nada, e as mensagens boas continuam atrasadas. Pior: se o processo reiniciar durante a espera, o contador de tentativas se perde, porque ele só existia na memória.</p>
+<p>A espera precisa acontecer <em>fora</em> do worker. O lugar natural é o próprio broker.</p>
+
+<h5>A solução: filas de espera com prazo de validade</h5>
+<p>Para montar isso, o RabbitMQ oferece duas peças. Vamos entender cada uma antes de juntá-las.</p>
+<p><strong>TTL (time-to-live).</strong> O prazo de validade de uma mensagem dentro de uma fila, em milissegundos. Passou do prazo, a mensagem "morre" e não pode mais ser entregue a nenhum consumidor.</p>
+<p><strong>DLX (dead letter exchange).</strong> A instrução do que fazer com uma mensagem que morre. Em vez de sumir, ela é reenviada para uma outra exchange que você escolheu. O nome vem de "carta morta", mas na prática é só um redirecionamento.</p>
+<p>A documentação do RabbitMQ lista quatro situações em que uma mensagem é "dead-lettered": (1) o consumidor a rejeita com <code>nack</code> ou <code>reject</code> e <code>requeue: false</code>; (2) o TTL dela expira; (3) a fila estoura o limite de tamanho; (4) em quorum queues, ela é devolvida mais vezes que o <em>delivery-limit</em>.</p>
+<p>Agora a ideia central. Criamos <strong>filas de espera</strong>: filas sem nenhum consumidor, com TTL fixo (por exemplo, 5 segundos) e com a DLX apontando de volta para a fila principal. Quando o worker falha, ele manda a mensagem para a fila de espera. Ela fica lá os 5 segundos, ninguém a lê, o TTL vence, ela morre e a DLX a leva de volta à fila principal. Uma sala de espera que devolve a pessoa quando o tempo acaba.</p>
+<figure><svg viewBox="0 0 640 262" role="img" aria-label="Fila principal, filas de espera com TTL e DLQ"><title>Retry por fila: falha vai para a espera, o TTL devolve à fila principal, esgotadas as tentativas vai para a DLQ</title>
+<rect class="s-soft" x="20" y="90" width="150" height="60" rx="10"/><text x="95" y="116" text-anchor="middle" font-size="13" font-weight="700">fila principal</text><text x="95" y="134" text-anchor="middle" font-size="11">worker consome</text>
+<rect class="s-box" x="260" y="20" width="170" height="50" rx="8"/><text x="345" y="42" text-anchor="middle" font-size="12">espera 1 · TTL 5 s</text><text x="345" y="58" text-anchor="middle" font-size="11">sem consumidor</text>
+<rect class="s-box" x="260" y="95" width="170" height="50" rx="8"/><text x="345" y="117" text-anchor="middle" font-size="12">espera 2 · TTL 30 s</text><text x="345" y="133" text-anchor="middle" font-size="11">sem consumidor</text>
+<rect class="s-box" x="260" y="170" width="170" height="50" rx="8"/><text x="345" y="192" text-anchor="middle" font-size="12">espera 3 · TTL 2 min</text><text x="345" y="208" text-anchor="middle" font-size="11">sem consumidor</text>
+<rect class="s-box" x="500" y="95" width="125" height="50" rx="8"/><text x="562" y="117" text-anchor="middle" font-size="13" font-weight="700">DLQ</text><text x="562" y="133" text-anchor="middle" font-size="11">uma pessoa investiga</text>
+<path class="s-line" d="M170 100L260 50M170 120H260M170 140L260 190" fill="none" stroke-width="1.5"/>
+<text x="198" y="68" font-size="10">falha 1</text><text x="198" y="114" font-size="10">falha 2</text><text x="198" y="170" font-size="10">falha 3</text>
+<path class="s-line" d="M345 215C345 236 95 236 95 150" style="fill:none;stroke-dasharray:5 4" stroke-width="1.5"/><text x="220" y="256" font-size="10" text-anchor="middle">TTL vence: a DLX devolve à fila principal</text>
+<path class="s-line" d="M430 120H500" fill="none" stroke-width="1.5"/><text x="465" y="112" text-anchor="middle" font-size="10">esgotou</text></svg>
+<figcaption>Cada degrau espera mais que o anterior. A mensagem volta sozinha, sem ocupar o worker. Passando do último degrau, vai para a DLQ.</figcaption></figure>
+<p>Para contar as tentativas, o worker anota um contador no cabeçalho da mensagem (por exemplo <code>x-retry-count</code>) ao republicá-la. Na terceira falha, em vez de mandar para outra espera, ele envia a mensagem para a DLQ junto com o motivo. Erros permanentes, como o da mensagem 8812, nem passam pelas esperas: vão direto à DLQ.</p>
+<p>Na DLQ, o RabbitMQ registra no cabeçalho <code>x-death</code> a fila de origem, o motivo (<code>rejected</code>, <code>expired</code>, <code>maxlen</code> ou <code>delivery_limit</code>), quantas vezes a mensagem morreu e quando. É ali que quem está de plantão descobre por que ela está lá.</p>
+
+<h5>Três detalhes que costumam morder</h5>
+<p><strong>1. Uma fila de espera por degrau, e não TTL por mensagem.</strong> O RabbitMQ só descarta uma mensagem expirada quando ela chega ao <em>início</em> da fila. Se você mistura TTLs diferentes na mesma fila, uma mensagem de 5 s atrás de uma de 2 min fica esperando os 2 min. Com um TTL fixo por fila, a ordem de chegada é também a ordem de vencimento. Quando há TTL por fila e por mensagem, vale o menor.</p>
+<p><strong>2. A exchange de destino precisa existir.</strong> Se a DLX não existir quando a mensagem morrer, a mensagem é descartada em silêncio. Declare as exchanges antes das filas. E em filas clássicas, a republicação do dead-lettering não usa publisher confirms internamente, então uma fila de destino indisponível pode causar perda. Quorum queues oferecem dead-lettering com entrega "pelo menos uma vez".</p>
+<p><strong>3. Prefira policy a argumentos fixos no código.</strong> A DLX pode ser definida por <code>policy</code> (configurada no broker, alterável a qualquer momento) ou por <code>x-dead-letter-exchange</code> na declaração da fila. A documentação recomenda a policy: um argumento declarado só muda se a fila for apagada e recriada.</p>
+<div class="box warn">
+<span class="lbl">Versão: o RabbitMQ já tem retry nativo em quorum queues</span>
+<p>Na documentação 4.x (verificada em 19/12/2026), as quorum queues suportam <em>delayed retry</em> nativo e a recomendam para este caso: não reescreve a mensagem, não corre o risco de perda do dead-lettering simples e permite espera crescente por fila. O padrão com filas de espera mostrado aqui continua válido, serve em filas clássicas e é a melhor forma de entender o mecanismo. Num projeto novo em quorum queues, avalie o retry nativo primeiro.</p>
 </div>
-<p>A DLX é uma exchange comum, de qualquer tipo. Configura-se na <strong>fila de origem</strong> com <code>dead-letter-exchange</code> (e, opcionalmente, <code>dead-letter-routing-key</code>). A documentação recomenda <strong>policy</strong> em vez de <code>x-arguments</code> fixos no código: argumento declarado não pode ser mudado sem redeclarar a fila (e, para mudar, é preciso apagá-la), enquanto policy se atualiza a qualquer momento. Se policy e argumento divergem, o argumento vence. Se a <code>dead-letter-routing-key</code> não for definida, a mensagem segue com a(s) routing key(s) originais.</p>
-<p>O que muda na mensagem ao morrer: o cabeçalho <strong><code>x-death</code></strong> (array, do evento mais recente ao mais antigo) registra <code>queue</code>, <code>reason</code> (<code>rejected</code>, <code>expired</code>, <code>maxlen</code>, <code>delivery_limit</code>), <code>count</code>, <code>time</code>, <code>exchange</code> e <code>routing-keys</code>. Há também <code>x-first-death-queue/-reason/-exchange</code> (nunca mudam) e <code>x-last-death-*</code> (atualizam a cada morte). É dali que o plantão lê "por que esta mensagem está aqui". O <code>expiration</code> original é removido na morte para a mensagem não expirar de novo na fila seguinte.</p>
-<p><strong>Dois cuidados de segurança.</strong> (1) Dead-lettering é uma publicação como outra qualquer e pode falhar; por padrão, em classic queues, a republicação <strong>não usa publisher confirms</strong> internamente, então a mensagem pode ser perdida se a fila de destino não aceitar. Quorum queues oferecem <em>at-least-once dead-lettering</em>. (2) Se a DLX não existir quando a mensagem morrer, ela é <strong>descartada em silêncio</strong>: declare a exchange antes. Também há detecção de <em>ciclo</em>: RabbitMQ descarta a mensagem se ela volta à mesma fila sem nenhuma rejeição no percurso.</p>
 
-<h5>TTL: o relógio da fila de espera</h5>
-<div class="box net">
-<span class="lbl">Fonte: Time-to-Live and Expiration (rabbitmq.com/docs/ttl, verificado em 19/12/2026)</span>
-<p>TTL de mensagem pode ser definido <strong>por fila</strong> (<code>message-ttl</code> em policy ou <code>x-message-ttl</code> na declaração) ou <strong>por mensagem</strong> (propriedade <code>expiration</code>, que é uma <em>string</em> com milissegundos). Valor em milissegundos, inteiro não negativo. Quando há os dois, vale o <strong>menor</strong>.</p>
-</div>
-<p>O servidor garante que mensagem expirada não será entregue ao consumidor, mas só a descarta (ou dead-letter) quando ela chega à <strong>cabeça da fila</strong>. Consequência prática: com TTL <em>por mensagem</em>, uma mensagem de TTL curto atrás de outra de TTL longo fica esperando e continua ocupando recursos e aparecendo nas estatísticas. Por isso o padrão de retry usa <strong>uma fila por degrau</strong> com <code>message-ttl</code> fixo (todas as mensagens da fila têm o mesmo prazo, então a ordem de chegada é também a ordem de vencimento). TTL 0 expira a mensagem ao chegar, a menos que possa ser entregue na hora a um consumidor.</p>
-
-<h5>O padrão de retry por fila com DLX</h5>
-<pre><code>        falha transitória (tentativa 1)
-  investors.kyc ───────────────────────────► investors.retry.5s   (TTL 5 s, DLX = exchange principal)
-       ▲                                              │ expira
-       └──────────────────────────────────────────────┘ volta à fila principal
-
-  tentativa 2 → investors.retry.30s ;  tentativa 3 → investors.retry.2m
-  tentativas esgotadas ou erro permanente → investors.dlq (inspeção humana)</code></pre>
-<p>O consumidor rejeita a mensagem; ela morre na fila principal e vai, via DLX, para a fila de espera com TTL; ao expirar, morre de novo e volta, via a DLX da fila de espera, para a fila principal. A documentação chama isso de <em>dead-letter cycle</em> usado para <strong>delayed retry</strong>. Ela também avisa que, para esse caso de uso, <strong>quorum queues têm suporte nativo a delayed retry</strong>, o que é a abordagem recomendada: não reescreve a mensagem, não corre risco de perda do dead-lettering at-most-once e permite back-off linear por fila e horário de entrega por mensagem. Dead-lettering continua sendo a ferramenta certa para o que <em>não pode</em> ser processado (por exemplo, estourou o <code>delivery-limit</code>). Num projeto novo em quorum queues, avalie primeiro o retry nativo; a variante por filas de espera continua útil para entender o mecanismo e em filas clássicas. Para contar tentativas, use o header <code>x-retry-count</code> republicado pelo consumidor ou leia o <code>count</code> do <code>x-death</code>.</p>
-
-<h5>Backoff, jitter e Polly</h5>
-<p><strong>Backoff exponencial</strong> aumenta a espera a cada tentativa (1 s, 2 s, 4 s, 8 s...) para dar tempo ao serviço dependente de se recuperar. <strong>Jitter</strong> acrescenta aleatoriedade à espera: sem ele, mil clientes que falharam juntos tentam de novo juntos (<em>thundering herd</em>) e derrubam o serviço outra vez.</p>
-<div class="box net">
-<span class="lbl">Fonte: Retry resilience strategy (pollydocs.org, verificado em 19/12/2026)</span>
-<p>O <strong>Polly</strong> é a biblioteca de resiliência do .NET. A estratégia de retry reexecuta o mesmo callback quando ele falha por <code>Exception</code> ou por um resultado marcado como falha. Padrões da <code>RetryStrategyOptions</code>: <code>MaxRetryAttempts = 3</code> (além da chamada original), <code>Delay = 2 s</code>, <code>BackoffType = Constant</code>, <code>UseJitter = false</code>, <code>ShouldHandle</code> = qualquer exceção exceto <code>OperationCanceledException</code>. Os tipos de backoff são <code>Constant</code>, <code>Linear</code> e <code>Exponential</code>; com jitter, soma-se um valor aleatório de ±25% ao atraso, exceto no exponencial, que usa a fórmula <em>decorrelated jitter</em>. <code>MaxDelay</code> limita o atraso calculado.</p>
-</div>
+<h5>Backoff e jitter: por que esperar cada vez mais, e de forma desencontrada</h5>
+<p>Os degraus de 5 s, 30 s e 2 min são um <strong>backoff</strong>: a espera cresce a cada tentativa. A razão é prática. Se o serviço do qual você depende caiu, insistir a cada segundo só atrapalha a recuperação dele. Dar mais tempo a cada rodada aumenta a chance de ele ter voltado.</p>
+<p>O <strong>jitter</strong> é um pouco de aleatoriedade na espera. Imagine mil clientes que falharam ao mesmo tempo. Sem jitter, os mil tentam de novo no mesmo instante, e o serviço que mal acabou de levantar cai outra vez. É como todo mundo ligar para a empresa no minuto exato em que o sistema volta. Com jitter, as tentativas se espalham.</p>
+<h5>Retry em memória com Polly</h5>
+<p>Existe outra forma de repetir, sem filas: dentro do próprio código, em memória. O <strong>Polly</strong> é a biblioteca de resiliência do .NET. Você descreve a regra ("tente até 3 vezes, esperando mais a cada vez, só para este tipo de erro") e ele a aplica em volta da chamada.</p>
 <pre><code>var retry = new ResiliencePipelineBuilder().AddRetry(new RetryStrategyOptions
 {
     ShouldHandle = new PredicateBuilder().Handle&lt;SqlException&gt;(e =&gt; e.IsTransient),
@@ -445,17 +470,53 @@ COMMIT;</code></pre>
     MaxRetryAttempts = 3,
     Delay = TimeSpan.FromMilliseconds(200),
 }).Build();</code></pre>
-<p><strong>O aviso mais importante da documentação:</strong> o retry <em>reexecuta o trabalho</em>, que pode ser aplicado mais de uma vez. Se um <code>POST</code> que cria um recurso tem sucesso no servidor, mas a conexão cai antes da resposta, o retry cria um segundo recurso. Só repita operação <strong>idempotente</strong>, ou torne-a segura com chave única que o receptor usa para detectar duplicata, ou verifique o resultado da tentativa anterior. Use <code>ShouldHandle</code> para limitar o retry a falhas em que se sabe que a operação não surtiu efeito.</p>
-<h5>Retry em memória (Polly) x retry por fila</h5>
+<p>Pela documentação do Polly (verificada em 19/12/2026), os valores padrão são 3 tentativas além da original, espera de 2 segundos, backoff constante e sem jitter; os tipos de backoff são constante, linear e exponencial.</p>
+<div class="box warn">
+<span class="lbl">O aviso mais importante da documentação do Polly</span>
+<p>O retry <strong>executa o trabalho de novo</strong>. Se um <code>POST</code> que cria um pedido teve sucesso no servidor, mas a resposta se perdeu na rede, o retry cria um segundo pedido. Só repita operações idempotentes (repetir não muda o resultado), ou proteja-as com uma chave única que o receptor usa para reconhecer duplicatas.</p>
+</div>
 <table>
 <thead><tr><th></th><th>Em memória (Polly)</th><th>Por fila (TTL + DLX)</th></tr></thead>
 <tbody>
-<tr><td>Onde espera</td><td>no processo, segurando a thread/tarefa</td><td>no broker, sem ocupar o consumidor</td></tr>
-<tr><td>Escala de tempo</td><td>milissegundos a poucos segundos</td><td>segundos a minutos</td></tr>
-<tr><td>Se o processo cai</td><td>perde o estado do retry (a mensagem sem ack volta)</td><td>sobrevive: está no broker</td></tr>
-<tr><td>Uso típico</td><td>blip de rede, deadlock de SQL, 503 curto</td><td>dependência fora do ar por minutos</td></tr>
+<tr><td>Onde a espera acontece</td><td>no processo, segurando a tarefa</td><td>no broker, sem ocupar o worker</td></tr>
+<tr><td>Faixa de tempo</td><td>milissegundos a poucos segundos</td><td>segundos a minutos</td></tr>
+<tr><td>Se o processo cair</td><td>perde o estado do retry</td><td>sobrevive, está no broker</td></tr>
+<tr><td>Uso típico</td><td>oscilação de rede, deadlock no SQL</td><td>dependência fora do ar por minutos</td></tr>
 </tbody></table>
-<p>Na prática usam-se os dois: Polly absorve o soluço curto dentro do processamento; a fila de espera cuida da indisponibilidade mais longa; a DLQ recebe o que sobrar.</p>
+<p>Na prática se combinam: o Polly absorve o soluço curto dentro do processamento, a fila de espera cuida da indisponibilidade mais longa e a DLQ recebe o que sobrar.</p>
+
+<h5>Teoria a fundo: garantias de entrega e o que o ack realmente promete</h5>
+<p><strong>Três modos de entrega.</strong> <em>No máximo uma vez</em> (at-most-once): o broker marca a mensagem como entregue assim que a escreve na rede (ack automático). Se o consumidor cair antes de processar, a mensagem se perde. É rápido e só serve para dado descartável. <em>Pelo menos uma vez</em> (at-least-once): o consumidor confirma <em>depois</em> de processar. Se cair antes do ack, o broker reentrega, então a mesma mensagem pode chegar duas vezes. É o modo padrão de sistemas sérios. <em>Exatamente uma vez</em> (exactly-once): não existe de graça entre dois sistemas que falam por rede. O que se faz é at-least-once somado a um consumidor <em>idempotente</em>, para que a repetição não tenha efeito.</p>
+<p><strong>O que acontece quando o consumidor cai sem responder.</strong> O broker detecta que a conexão fechou e recoloca na fila todas as mensagens entregues e ainda não confirmadas. É a razão de o ack manual proteger o trabalho e também a razão de a duplicata existir: o worker pode ter terminado o efeito (gravado no banco) e caído um instante antes do ack.</p>
+<p><strong>Prefetch.</strong> É o limite de mensagens que o consumidor pode ter "em mãos", entregues e sem ack. Sem limite, um consumidor lento acumula centenas de mensagens que outro, mais livre, poderia processar. Com limite 1, o consumo fica bem distribuído, mas cada mensagem espera uma ida e volta de rede, então a vazão cai. Valores intermediários (dezenas) costumam ser o ponto de partida; o certo se descobre medindo.</p>
+<p><strong>A matemática do backoff.</strong> Num backoff exponencial, a espera da tentativa <em>n</em> é a base multiplicada por 2 elevado a <em>n</em>: com base de 1 s, 1, 2, 4, 8, 16 segundos. O crescimento rápido dá tempo ao serviço doente; o teto (<code>MaxDelay</code>) impede esperas absurdas. Com jitter, soma-se ou multiplica-se um fator aleatório, para que clientes com o mesmo histórico de falhas não voltem sincronizados. No Polly, o jitter simples varia a espera em torno de ±25%, e no exponencial usa-se uma variação mais espalhada, a <em>decorrelated jitter</em>.</p>
+<p><strong>Quanto esperar no total.</strong> Os degraus 5 s, 30 s e 2 min somam pouco mais de 2 minutos e meio. Esse número é uma decisão de produto: é o tempo que você aceita insistir antes de chamar uma pessoa. Dependências que costumam cair por 10 minutos pedem degraus mais longos ou um último degrau de dezenas de minutos.</p>
+<p><strong>Replay da DLQ.</strong> Uma mensagem na DLQ é uma pendência, não lixo. O fluxo saudável é: alerta pela profundidade da DLQ, investigação (pelo <code>x-death</code> e pelo corpo), correção da causa e <em>replay</em>, reenviando as mensagens à fila principal. O replay só é seguro porque o consumidor é idempotente.</p>
+<h5>Resumo</h5>
+<ul>
+<li>Devolver sempre para a fila cria a poison message em laço; descartar cedo perde dado que se recuperaria sozinho.</li>
+<li>Falha transitória merece nova tentativa com espera crescente e limite; falha permanente vai direto para a DLQ.</li>
+<li>A espera fica no broker: fila sem consumidor, com TTL fixo, cuja DLX devolve a mensagem à fila principal.</li>
+<li>Use uma fila por degrau, declare as exchanges antes e prefira policy a argumentos fixos.</li>
+<li>Polly cobre retries curtos em memória. Retry exige idempotência.</li>
+</ul>
+<h5>Glossário rápido</h5>
+<table>
+<thead><tr><th>Termo</th><th>Em uma frase</th></tr></thead>
+<tbody>
+<tr><td>Poison message</td><td>Mensagem que nunca será processada com sucesso e fica voltando à fila</td></tr>
+<tr><td>ack / nack / requeue</td><td>"Processei" / "não consegui" / "devolva para a fila"</td></tr>
+<tr><td>Falha transitória x permanente</td><td>A que passa sozinha x a que nunca passa</td></tr>
+<tr><td>DLQ</td><td>Fila das mensagens que desistimos de processar, guardadas para investigação</td></tr>
+<tr><td>TTL</td><td>Prazo de validade da mensagem numa fila</td></tr>
+<tr><td>DLX</td><td>Para onde vai a mensagem que "morre" (rejeitada, expirada, fila cheia)</td></tr>
+<tr><td>x-death</td><td>Cabeçalho que registra por que e quantas vezes a mensagem morreu</td></tr>
+<tr><td>Backoff</td><td>Espera que cresce a cada tentativa</td></tr>
+<tr><td>Jitter</td><td>Aleatoriedade na espera para as tentativas não coincidirem</td></tr>
+<tr><td>Polly</td><td>Biblioteca .NET de resiliência (retry, circuit breaker, timeout)</td></tr>
+</tbody></table>
+<h5>Leitura recomendada: os textos originais</h5>
+<p>Na documentação do RabbitMQ, <a href="https://www.rabbitmq.com/docs/dlx">Dead Letter Exchanges</a> (quando a mensagem é dead-lettered, configuração, cabeçalho <code>x-death</code>, avisos de segurança) e <a href="https://www.rabbitmq.com/docs/ttl">Time-to-Live and Expiration</a> (a regra de que só expira ao chegar à cabeça da fila). Para o retry em memória, <a href="https://www.pollydocs.org/strategies/retry.html">Retry resilience strategy</a> do Polly, com tabelas de exemplo de atrasos por tipo de backoff.</p>
 
 <h4>A.2 Prática com o agente</h4>
 <p>Cole o prompt mestre e, em seguida:</p>
@@ -514,44 +575,93 @@ entrevista com respostas-modelo curtas.</code></pre>
 <p><strong>Aviso de recursos:</strong> SQL Server pede cerca de 2 GB de memória. Se o WSL ficar lento, crie <code>C:\Users\&lt;você&gt;\.wslconfig</code> com <code>[wsl2]</code> e <code>memory=8GB</code>, e rode <code>wsl --shutdown</code> no PowerShell antes de reabrir. Com GPU e Ollama no mesmo equipamento, feche o Ollama durante esta etapa.</p>
 
 <h4>B.1 Leitura completa</h4>
-<div class="box net">
-<span class="lbl">Fonte: Learn Kubernetes Basics (kubernetes.io, verificado em 19/12/2026)</span>
-<p>O tutorial oficial tem seis módulos: criar um cluster, implantar um app, explorar o app, expor o app, escalar e atualizar. Os objetivos: implantar uma aplicação em contêiner, escalar, atualizar com nova versão e depurar. Trabalhe os seis módulos com o cluster do kind no lugar do Minikube.</p>
-</div>
-<h5>O modelo mental</h5>
-<p>Kubernetes é um <strong>sistema de controle declarativo</strong>. Você descreve o <em>estado desejado</em> ("3 réplicas da imagem X") num YAML; controladores comparam o estado desejado com o real, o tempo todo, e agem para igualá-los. Por isso apagar um pod não derruba o serviço: o controlador vê 2 de 3 e cria outro.</p>
-<ul>
-<li><strong>Cluster:</strong> um <em>control plane</em> (API server, scheduler, controladores, <code>etcd</code> com o estado) e <em>nós</em> que executam os pods (cada nó roda <code>kubelet</code> e um runtime de contêiner).</li>
-<li><strong>Pod:</strong> menor unidade; um ou mais contêineres que compartilham rede (mesmo IP) e volumes. Pods são <em>efêmeros</em>: nascem e morrem, o IP muda.</li>
-<li><strong>Deployment:</strong> mantém N réplicas de um pod por meio de um ReplicaSet e faz <em>rollout</em> gradual (<code>RollingUpdate</code>) ao mudar a imagem, com <code>rollout undo</code> para voltar. Use Deployment, não pod avulso.</li>
-<li><strong>Service:</strong> nome DNS e IP estáveis na frente de um conjunto de pods (selecionados por <em>labels</em>). Tipos: <code>ClusterIP</code> (interno, padrão), <code>NodePort</code>, <code>LoadBalancer</code>. A API chama <code>rabbitmq</code> e o Service roteia.</li>
-<li><strong>ConfigMap e Secret:</strong> configuração fora da imagem, injetada por variável de ambiente ou arquivo. <em>Secret é codificado em Base64, não criptografado</em> por padrão: quem lê o Secret lê o valor. Proteção real vem de RBAC, criptografia em repouso no <code>etcd</code> e cofre externo.</li>
-<li><strong>Namespace:</strong> separação lógica de recursos.</li>
-<li><strong>Probes:</strong> <em>liveness</em> (reiniciar se travou), <em>readiness</em> (só recebe tráfego quando pronto) e <em>startup</em> (dá tempo a quem demora a subir).</li>
-<li><strong>Requests e limits:</strong> <em>request</em> é o que o scheduler reserva ao escolher o nó; <em>limit</em> é o teto. Estourar o limite de memória causa <code>OOMKilled</code>; estourar o de CPU causa <em>throttling</em>.</li>
-</ul>
-<h5>kind</h5>
-<div class="box net">
-<span class="lbl">Fonte: kind Quick Start (kind.sigs.k8s.io, versão estável v0.33.0 em 19/12/2026)</span>
-<p>O kind (<em>Kubernetes in Docker</em>) cria um cluster usando <strong>contêineres Docker como nós</strong>. Não exige o <code>kubectl</code>, mas os exemplos sim. Instalação em Linux x86_64 a partir do binário oficial:</p>
-</div>
+
+<h5>A história</h5>
+<p>Sexta-feira, 18h. Seu sistema roda com Docker Compose num servidor: API, worker, RabbitMQ e banco, quatro contêineres. Funciona há semanas.</p>
+<p>Às 19h, a API estoura a memória e o contêiner morre. Ninguém está olhando. Ele só volta na segunda-feira, quando alguém percebe que os cadastros do fim de semana inteiro nunca chegaram.</p>
+<p>Na segunda, para evitar que se repita, alguém coloca <code>restart: always</code> no Compose. Ajuda. Depois, uma campanha traz muito mais acessos e uma única API não aguenta. Para colocar uma segunda cópia, é preciso editar arquivos à mão e criar um balanceador por conta própria.</p>
+<p>Na terça, sai uma versão nova com um bug. Para trocar de versão, derruba-se a antiga e sobe-se a nova: há um minuto fora do ar. Para voltar atrás, o mesmo procedimento ao contrário, feito com pressa e à mão.</p>
+<p>Cada problema tem remendo. O Kubernetes nasceu para tratar todos eles como uma coisa só: <strong>manter o sistema no estado que você descreveu</strong>, mesmo quando algo quebra.</p>
+
+<h5>Palavras antes de continuar</h5>
+<p><strong>Orquestrador.</strong> O maestro de uma orquestra de contêineres. Você não manda cada músico tocar; você entrega a partitura e ele garante que ela seja executada, substituindo quem sair. O Kubernetes é um orquestrador.</p>
+<p><strong>Declarativo.</strong> Em vez de dar ordens ("suba este contêiner, depois aquele"), você descreve o resultado desejado: "quero três cópias da API na versão 1.4". Um programa interno compara o que você pediu com o que existe e age para igualar. Pense no gerente de um restaurante a quem você diz "quero três garçons no salão": se um sai, ele chama outro, sem você precisar pedir.</p>
+<p><strong>Cluster e nó.</strong> Um <em>cluster</em> é o conjunto de máquinas gerenciadas pelo Kubernetes. Cada máquina é um <em>nó</em>. Há um grupo de nós que decide (o <em>control plane</em>) e nós que executam as cargas.</p>
+
+<h5>As peças, uma por problema</h5>
+<p><strong>Pod: a menor unidade.</strong> Em vez de rodar um contêiner solto, o Kubernetes roda um <em>pod</em>: um invólucro com um ou mais contêineres que compartilham o mesmo endereço de rede. Pods são descartáveis. Quando morrem, são substituídos por outros novos, com outro endereço.</p>
+<p><strong>Deployment: as cópias e as trocas de versão.</strong> É onde você declara "quero 3 réplicas desta imagem". O Kubernetes cria os pods e, se um morre, cria outro. Quando você muda a imagem para a versão nova, ele troca <em>aos poucos</em>: sobe um pod novo, espera ficar pronto, derruba um antigo, e repete. Não há minuto fora do ar. Se a versão nova for ruim, <code>kubectl rollout undo</code> volta à anterior.</p>
+<p><strong>Service: o telefone fixo.</strong> Se os pods mudam de endereço o tempo todo, como a API encontra o RabbitMQ? O Service dá um nome e um endereço estáveis a um grupo de pods, e distribui as chamadas entre os que estiverem prontos. É como o número principal de uma empresa: os ramais mudam, o número da central não.</p>
+<figure><svg viewBox="0 0 640 230" role="img" aria-label="Service na frente de três pods; um pod morre e o Deployment cria outro"><title>Um Deployment mantém três pods; o Service dá um endereço estável a eles</title>
+<rect class="s-box" x="20" y="90" width="110" height="50" rx="8"/><text x="75" y="120" text-anchor="middle" font-size="13">quem chama</text>
+<rect class="s-soft" x="190" y="90" width="130" height="50" rx="10"/><text x="255" y="112" text-anchor="middle" font-size="13" font-weight="700">Service</text><text x="255" y="128" text-anchor="middle" font-size="11">api (nome fixo)</text>
+<path class="s-line" d="M130 115H190" fill="none" stroke-width="1.8"/><path class="s-line" d="M184 110l8 5-8 5z" stroke-width="1"/>
+<rect class="s-box" x="380" y="14" width="240" height="190" rx="12" stroke-dasharray="5 4"/><text x="500" y="34" text-anchor="middle" font-size="12" font-weight="700">Deployment: quero 3 réplicas</text>
+<rect class="s-box" x="410" y="48" width="180" height="40" rx="8"/><text x="500" y="73" text-anchor="middle" font-size="12">pod 1 · pronto</text>
+<rect class="s-box" x="410" y="100" width="180" height="40" rx="8"/><text x="500" y="125" text-anchor="middle" font-size="12">pod 2 · pronto</text>
+<rect class="s-box" x="410" y="152" width="180" height="40" rx="8" stroke-dasharray="4 3"/><text x="500" y="170" text-anchor="middle" font-size="12" class="s-accent" stroke="none">pod 3 morreu</text><text x="500" y="185" text-anchor="middle" font-size="10">o Deployment cria outro</text>
+<path class="s-line" d="M320 105L410 68M320 115L410 120" fill="none" stroke-width="1.5"/>
+<path class="s-line" d="M320 125L410 172" fill="none" stroke-width="1.5" stroke-dasharray="4 4"/></svg>
+<figcaption>O Service só envia chamadas a pods prontos. O Deployment compara "3 desejados" com "2 existentes" e cria o que falta.</figcaption></figure>
+<p><strong>ConfigMap e Secret: configuração fora da imagem.</strong> A mesma imagem deve rodar em qualquer ambiente; o que muda (endereço do banco, nomes de fila, senhas) fica de fora. O <em>ConfigMap</em> guarda o que pode ser público, como o cardápio. O <em>Secret</em> guarda o que é sensível, como o cofre. Um aviso honesto: por padrão, o Secret é apenas codificado em Base64, não criptografado. Quem consegue ler o Secret lê o valor. A proteção real vem de controle de acesso, criptografia em repouso e, em ambientes sérios, um cofre externo.</p>
+<p><strong>Probes: perguntar ao pod como ele está.</strong> Existem dois tipos que as pessoas confundem. A <em>liveness probe</em> pergunta "você está vivo?". Se não responde, o Kubernetes reinicia o contêiner, como acordar um garçom que travou. A <em>readiness probe</em> pergunta "você está pronto para atender?". Se não está, o pod só sai da lista do Service e não recebe chamadas, sem ser reiniciado. É o garçom que ainda está arrumando o salão: não precisa ser demitido, só não deve receber mesas ainda. Uma API que demora 20 segundos para aquecer precisa de readiness, não de liveness agressiva.</p>
+<p><strong>Requests e limits: reservar e limitar.</strong> O <em>request</em> é o que o pod pede para ser agendado ("preciso de 256 MB"): o Kubernetes o coloca num nó que tenha isso livre. O <em>limit</em> é o teto. Passar do limit de memória faz o contêiner ser morto (<code>OOMKilled</code>); passar do de CPU só o deixa mais lento. Aquela API que estourou a memória na sexta teria sido morta e recriada em segundos.</p>
+
+<h5>E o kind?</h5>
+<p>Para aprender Kubernetes você não precisa de um cluster na nuvem. O <strong>kind</strong> (<em>Kubernetes in Docker</em>) cria um cluster inteiro dentro do seu computador, usando <strong>contêineres Docker como se fossem os nós</strong>. Cria-se em um minuto e apaga-se com um comando.</p>
 <pre><code>[ $(uname -m) = x86_64 ] &amp;&amp; curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
 chmod +x ./kind
 sudo mv ./kind /usr/local/bin/kind
-kind version</code></pre>
-<p>Dois comportamentos que pegam quem chega do Docker: (1) o cluster <strong>não enxerga as imagens do Docker da máquina</strong>, porque os nós são contêineres com o próprio runtime; é preciso carregá-las com <code>kind load docker-image minha-api:1.0 --name onboarding</code>. (2) Com tag <code>:latest</code> o Kubernetes assume <code>imagePullPolicy: Always</code> e tenta baixar de um registry que não existe; use tag explícita e <code>imagePullPolicy: IfNotPresent</code>. O contexto do <code>kubectl</code> criado se chama <code>kind-&lt;nome&gt;</code>.</p>
-<h5>Compose x Kubernetes</h5>
+kind create cluster --name onboarding</code></pre>
+<p>(Versão v0.33.0 na documentação do kind em 19/12/2026. Confira a atual antes de instalar.)</p>
+<p>Dois comportamentos pegam quem vem do Docker. <strong>Primeiro:</strong> o cluster não enxerga as imagens do seu Docker. Os nós são contêineres com o próprio armazenamento, então é preciso entregar a imagem a eles: <code>kind load docker-image minha-api:1.0 --name onboarding</code>. <strong>Segundo:</strong> com a tag <code>:latest</code> o Kubernetes tenta baixar a imagem de um registro que não existe. Use sempre uma tag explícita (<code>1.0</code>) e <code>imagePullPolicy: IfNotPresent</code>.</p>
+
+<h5>Compose ou Kubernetes?</h5>
 <table>
 <thead><tr><th>Necessidade</th><th>Compose</th><th>Kubernetes</th></tr></thead>
 <tbody>
-<tr><td>Subir 4 serviços numa máquina</td><td>ótimo, 1 arquivo</td><td>excesso de cerimônia</td></tr>
-<tr><td>Réplicas e balanceamento</td><td>manual</td><td>Deployment + Service</td></tr>
-<tr><td>Auto-recuperação</td><td><code>restart:</code> simples</td><td>controladores + probes</td></tr>
-<tr><td>Rollout gradual e rollback</td><td>não nativo</td><td><code>rollout</code> / <code>undo</code></td></tr>
-<tr><td>Vários nós e escalonamento por recurso</td><td>não</td><td>scheduler, requests e limits</td></tr>
-<tr><td>Segredo e config por ambiente</td><td>arquivos <code>.env</code></td><td>Secret, ConfigMap, namespaces, RBAC</td></tr>
+<tr><td>Subir 4 serviços numa máquina</td><td>ótimo, um arquivo</td><td>cerimônia demais</td></tr>
+<tr><td>Várias réplicas e balanceamento</td><td>manual</td><td>Deployment + Service</td></tr>
+<tr><td>Reiniciar o que morreu</td><td><code>restart:</code> simples</td><td>controladores + probes</td></tr>
+<tr><td>Troca gradual de versão e volta atrás</td><td>não nativo</td><td><code>rollout</code> e <code>rollout undo</code></td></tr>
+<tr><td>Vários servidores</td><td>não</td><td>agendamento por recursos</td></tr>
+<tr><td>Configuração e segredo por ambiente</td><td>arquivos <code>.env</code></td><td>ConfigMap, Secret, namespaces, RBAC</td></tr>
 </tbody></table>
-<p>Quando <strong>não</strong> usar: poucos serviços, uma máquina, equipe sem quem opere o cluster. O custo operacional do Kubernetes é real; Compose, ou um serviço gerenciado de contêineres, pode bastar.</p>
+<p>Quando <strong>não</strong> usar Kubernetes: poucos serviços numa máquina, sem necessidade de escala ou alta disponibilidade, e equipe sem quem opere o cluster. O custo de operação é real. Compose, ou um serviço gerenciado de contêineres, pode ser a resposta mais honesta.</p>
+
+<h5>Teoria a fundo: o que acontece por baixo quando você faz <code>kubectl apply</code></h5>
+<p><strong>As peças do control plane.</strong> O <em>API server</em> é a porta de entrada: todo comando passa por ele. O <em>etcd</em> é o banco onde fica guardado o estado desejado e o estado atual. O <em>scheduler</em> escolhe em qual nó cada pod novo vai rodar, olhando os requests de CPU e memória. Os <em>controllers</em> são laços que comparam o desejado com o real e agem. Em cada nó, o <em>kubelet</em> executa os pods que foram atribuídos a ele e reporta o estado, inclusive o resultado das probes.</p>
+<p><strong>O laço de controle.</strong> Você aplica um Deployment com 3 réplicas. O controller do Deployment cria um ReplicaSet (a peça que mantém o número de pods). O ReplicaSet vê 0 pods e cria 3. O scheduler atribui cada um a um nó. O kubelet de cada nó sobe os contêineres. Se um morrer, o ReplicaSet vê 2 de 3 e cria outro. Nada disso depende de você: é o mesmo laço rodando continuamente.</p>
+<p><strong>Rolling update.</strong> Ao mudar a imagem, o Deployment cria um <em>novo</em> ReplicaSet e transfere os pods aos poucos. Dois parâmetros controlam o ritmo: <code>maxSurge</code> (quantos pods extras pode haver durante a troca) e <code>maxUnavailable</code> (quantos podem estar indisponíveis). Um pod novo só conta como pronto quando passa na readiness probe; é por isso que ela protege a troca: sem ela, o Kubernetes derrubaria os antigos antes de os novos estarem de fato atendendo. O ReplicaSet antigo é mantido (com 0 réplicas) para permitir o <code>rollout undo</code>.</p>
+<p><strong>Como o Service encontra os pods.</strong> O Service não conhece pods por nome; ele usa um <em>seletor de labels</em> (por exemplo <code>app: api</code>). O Kubernetes mantém a lista dos pods prontos que combinam com o seletor, e o tráfego é distribuído entre eles. Um pod que falha na readiness sai dessa lista. Dentro do cluster, o Service ganha um nome de DNS: um pod no mesmo namespace chama <code>http://api:8080</code>; de outro namespace, <code>api.onboarding</code>.</p>
+<p><strong>Requests, limits e o que acontece quando o nó fica cheio.</strong> O scheduler só aloca um pod num nó com recursos livres para o seu <em>request</em>. O <em>limit</em> de memória é imposto pelo kernel: ao ultrapassá-lo, o processo é morto (<code>OOMKilled</code>, código de saída 137). O limit de CPU não mata: o processo é desacelerado. Um limit de memória baixo demais é causa clássica de <code>CrashLoopBackOff</code> em .NET, porque o runtime reserva memória.</p>
+<p><strong>CrashLoopBackOff.</strong> Quando um contêiner morre repetidamente, o kubelet o reinicia com uma espera crescente (10 s, 20 s, 40 s... até 5 min). O nome do estado descreve isso: laço de falhas com recuo. Mais um exemplo de backoff, o mesmo conceito da etapa A.</p>
+<p><strong>Estado e dados.</strong> Pods são descartáveis, então o que precisa sobreviver (o banco) exige um volume persistente. No laboratório usamos <code>emptyDir</code>, que some com o pod; em produção seria um <em>PersistentVolume</em> ou um banco gerenciado fora do cluster. Bancos de dados em Kubernetes são possíveis, mas exigem cuidado extra, e muitas equipes preferem o serviço gerenciado.</p>
+<h5>Resumo</h5>
+<ul>
+<li>O Kubernetes mantém o estado que você declarou, e por isso substitui pods mortos e troca versões sem parada.</li>
+<li>Pod roda contêineres; Deployment cuida de réplicas e rollouts; Service dá endereço estável.</li>
+<li>ConfigMap e Secret tiram a configuração da imagem. Secret é Base64, não criptografia.</li>
+<li>Liveness reinicia; readiness só tira do tráfego. Requests reservam; limits limitam.</li>
+<li>O kind roda um cluster local em contêineres. Carregue as imagens com <code>kind load</code> e use tags explícitas.</li>
+</ul>
+<h5>Glossário rápido</h5>
+<table>
+<thead><tr><th>Termo</th><th>Em uma frase</th></tr></thead>
+<tbody>
+<tr><td>Orquestrador</td><td>Programa que mantém contêineres no estado desejado, repondo e trocando</td></tr>
+<tr><td>Declarativo</td><td>Você descreve o resultado, o sistema descobre como chegar lá</td></tr>
+<tr><td>Cluster, nó</td><td>Conjunto de máquinas gerenciadas; cada máquina é um nó</td></tr>
+<tr><td>Pod</td><td>Menor unidade: um ou mais contêineres que compartilham rede; descartável</td></tr>
+<tr><td>Deployment</td><td>Mantém N réplicas de um pod e faz rollout e rollback</td></tr>
+<tr><td>Service</td><td>Nome e endereço estáveis na frente de um grupo de pods</td></tr>
+<tr><td>ConfigMap / Secret</td><td>Configuração e dados sensíveis, fora da imagem</td></tr>
+<tr><td>Liveness / readiness</td><td>"Está vivo?" (reinicia) / "Está pronto?" (recebe tráfego)</td></tr>
+<tr><td>Request / limit</td><td>Reserva usada no agendamento / teto de consumo</td></tr>
+<tr><td>kind</td><td>Cluster Kubernetes local que usa contêineres Docker como nós</td></tr>
+</tbody></table>
+<h5>Leitura recomendada: os textos originais</h5>
+<p><a href="https://kubernetes.io/docs/tutorials/kubernetes-basics/">Learn Kubernetes Basics</a>, no site do Kubernetes: seis módulos curtos (criar cluster, implantar, explorar, expor, escalar, atualizar), com um terminal interativo. Faça os seis com o cluster do kind. E o <a href="https://kind.sigs.k8s.io/docs/user/quick-start/">Quick Start do kind</a>, para instalação e a seção sobre carregar imagens.</p>
 
 <h4>B.2 Prática com o agente</h4>
 <p>Cole o prompt mestre e depois:</p>
@@ -636,25 +746,98 @@ kind delete cluster --name onboarding   # remove o cluster inteiro</code></pre>
 <p><strong>Objetivo:</strong> refazer o mini lab de RAG (feito em Python puro com Ollama, veja o <a href="#lab-guiado">laboratório</a>) com <strong>LangChain</strong> e medir com o mesmo eval de 6 perguntas. Assim você sabe dizer o que o framework acrescenta e o que ele esconde.</p>
 
 <h4>C.1 Leitura completa</h4>
+
+<h5>A história</h5>
+<p>Você pergunta ao assistente do sistema: "Por quanto tempo vale o link de assinatura do contrato?" Ele responde com total segurança: "30 dias". O correto é 7.</p>
+<p>O modelo de linguagem não está mentindo por maldade. Ele nunca viu os documentos da sua empresa. Quando não sabe, completa a frase com o que soa plausível. Em medicina, finanças ou contratos, um "plausível" errado é pior que um "não sei".</p>
+<p>A saída é dar ao modelo os documentos certos <em>na hora da pergunta</em> e exigir que ele responda só com eles. Essa técnica se chama <strong>RAG</strong> (<em>Retrieval-Augmented Generation</em>, geração aumentada por recuperação).</p>
+
+<h5>Palavras antes de continuar</h5>
+<p><strong>Prompt.</strong> O texto que você manda ao modelo: instruções mais a pergunta. É a única forma de entregar informação a ele durante a conversa.</p>
+<p><strong>Embedding.</strong> Uma forma de transformar um texto em uma lista de números (um <em>vetor</em>) de modo que textos de significado parecido fiquem com números parecidos. Pense num mapa onde cada frase tem uma coordenada: "link de assinatura expira" e "validade do contrato digital" ficam vizinhas, mesmo sem palavras em comum. Quem faz essa conversão é um <em>modelo de embedding</em>, diferente do modelo de chat.</p>
+<p><strong>Similaridade do cosseno.</strong> Uma nota de 0 a 1 para o quão parecidos são dois vetores, medindo o ângulo entre eles. Quanto mais próximo de 1, mais parecido o significado. É a régua do mapa.</p>
+<p><strong>Chunk.</strong> Um pedaço do documento. Antes de transformar em vetor, dividimos os documentos em trechos, como transformar um livro em fichas de estudo. Cada ficha vira um vetor.</p>
+<p><strong>Vector store.</strong> O arquivo de fichas: guarda os trechos e seus vetores e responde "quais fichas estão mais perto desta pergunta?". Um <strong>retriever</strong> é a parte que faz essa busca e devolve os <em>k</em> mais próximos.</p>
+
+<h5>Tentativas, da ingênua à certa</h5>
+<p><strong>1. Colar todos os documentos no prompt.</strong> Com cinco documentos de uma linha, funciona. Com milhares de páginas, não cabe na janela do modelo, custa caro e o excesso de texto atrapalha: o modelo se perde.</p>
+<p><strong>2. Buscar por palavra-chave.</strong> Procura "link de assinatura" e acha. Procura "prazo de validade do contrato" e não acha, porque o texto diz "expira em 7 dias". Palavras diferentes, mesma ideia.</p>
+<p><strong>3. Buscar por significado, com embeddings.</strong> Agora "prazo de validade" e "expira" caem no mesmo bairro do mapa. Esse é o passo que torna o RAG possível.</p>
+<p><strong>4. Recuperar, gerar e saber recusar.</strong> Com os melhores trechos em mãos, montamos um prompt que diz: "responda só com este contexto; cite a fonte; se a resposta não estiver aqui, diga exatamente <em>Não sei com base nos documentos</em>". A recusa é metade do valor: um assistente que admite não saber é confiável.</p>
+<figure><svg viewBox="0 0 640 250" role="img" aria-label="RAG: indexação e consulta"><title>RAG em duas fases: indexar os documentos uma vez e, a cada pergunta, recuperar e gerar</title>
+<text x="14" y="22" font-size="12" font-weight="700">Fase 1 · indexar (uma vez)</text>
+<rect class="s-box" x="14" y="34" width="110" height="46" rx="8"/><text x="69" y="62" text-anchor="middle" font-size="12">documentos</text>
+<rect class="s-box" x="170" y="34" width="110" height="46" rx="8"/><text x="225" y="62" text-anchor="middle" font-size="12">chunks</text>
+<rect class="s-box" x="326" y="34" width="130" height="46" rx="8"/><text x="391" y="62" text-anchor="middle" font-size="12">embeddings</text>
+<rect class="s-soft" x="500" y="34" width="126" height="46" rx="8"/><text x="563" y="62" text-anchor="middle" font-size="12">vector store</text>
+<path class="s-line" d="M124 57H170M280 57H326M456 57H500" fill="none" stroke-width="1.5"/>
+<text x="14" y="130" font-size="12" font-weight="700">Fase 2 · perguntar (a cada pergunta)</text>
+<rect class="s-box" x="14" y="142" width="110" height="46" rx="8"/><text x="69" y="170" text-anchor="middle" font-size="12">pergunta</text>
+<rect class="s-box" x="170" y="142" width="110" height="46" rx="8"/><text x="225" y="170" text-anchor="middle" font-size="12">embedding</text>
+<rect class="s-soft" x="326" y="142" width="130" height="46" rx="8"/><text x="391" y="162" text-anchor="middle" font-size="12">busca k trechos</text><text x="391" y="177" text-anchor="middle" font-size="10">limiar: perto o bastante?</text>
+<rect class="s-box" x="500" y="142" width="126" height="46" rx="8"/><text x="563" y="162" text-anchor="middle" font-size="12">modelo de chat</text><text x="563" y="177" text-anchor="middle" font-size="10">responde ou recusa</text>
+<path class="s-line" d="M124 165H170M280 165H326M456 165H500" fill="none" stroke-width="1.5"/>
+<path class="s-accent" d="M563 80V142" fill="none" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="320" y="228" text-anchor="middle" font-size="11">o vector store alimenta a busca; os trechos achados vão dentro do prompt</text></svg>
+<figcaption>Indexar é trabalho único. Responder é um ciclo curto: transformar a pergunta, achar trechos próximos, montar o prompt e gerar.</figcaption></figure>
+
+<h5>Os três botões que decidem a qualidade</h5>
+<p><strong>Tamanho do chunk.</strong> Ficha pequena demais perde o contexto ("expira em 7 dias" sem dizer do quê). Ficha grande demais mistura assuntos e a similaridade se dilui. O <em>overlap</em> repete o fim de uma ficha no começo da seguinte para que uma ideia não seja cortada ao meio.</p>
+<p><strong>O <em>k</em>.</strong> Quantos trechos entram no prompt. Poucos podem deixar a resposta de fora; muitos enchem o prompt de ruído e de custo.</p>
+<p><strong>O limiar.</strong> A nota mínima de similaridade para considerar que existe fonte relevante. Abaixo dela, o sistema recusa sem nem chamar o modelo. Cada modelo de embedding tem a sua escala de notas, então um limiar copiado de outro projeto costuma estar errado: alto demais recusa perguntas boas, baixo demais deixa passar contexto irrelevante. Calibre com perguntas dentro e fora do escopo. É o que o eval de 6 perguntas faz.</p>
+
+<h5>Do Python puro para o LangChain</h5>
 <div class="box warn">
 <span class="lbl">Versão e API: alto risco de mudança</span>
-<p>O LangChain mudou de forma entre versões e a documentação oficial (<code>docs.langchain.com</code>, seção Python) foi reorganizada; em 19/12/2026 a página de tutorial de RAG redirecionava para a variante com <em>Deep Agents</em>, cujo roteiro de seções é: carregar documentos, dividir, escolher o modelo de embeddings, guardar num <em>vector store</em>, construir o agente e executá-lo, com uma seção de considerações de segurança. Por isso o texto abaixo ensina os <strong>conceitos estáveis</strong>, e o prompt da etapa manda o agente <strong>conferir os nomes de pacotes e classes na versão instalada</strong> antes de escrever código.</p>
+<p>O LangChain muda com frequência e a documentação oficial foi reorganizada: em 19/12/2026, a página de RAG redirecionava para a variante com <em>Deep Agents</em> (carregar documentos, dividir, escolher embeddings, guardar no vector store, construir o agente, executar, segurança). Por isso este texto ensina os <strong>conceitos</strong>, e o prompt da etapa manda o agente conferir nomes de pacotes e classes na versão instalada.</p>
 </div>
-<p>Um pipeline de RAG em LangChain é a sequência das peças que você já escreveu à mão:</p>
+<p>Você já escreveu cada peça do RAG à mão no lab. O LangChain oferece peças prontas para as mesmas funções:</p>
 <table>
 <thead><tr><th>Peça</th><th>No lab em Python puro</th><th>No LangChain</th></tr></thead>
 <tbody>
-<tr><td><em>Document loader</em></td><td>dicionário <code>DOCUMENTOS</code></td><td>loaders (arquivo, web, PDF...) que devolvem objetos <code>Document</code> com texto e <em>metadata</em></td></tr>
-<tr><td><em>Text splitter</em> (chunking)</td><td>um documento = um trecho</td><td>splitters com <code>chunk_size</code> e <code>chunk_overlap</code> (o <em>overlap</em> repete o fim de um trecho no início do próximo para não cortar uma ideia ao meio)</td></tr>
-<tr><td><em>Embeddings</em></td><td><code>/api/embed</code> do Ollama</td><td>classe de embeddings da integração (para Ollama, o pacote <code>langchain-ollama</code>)</td></tr>
-<tr><td><em>Vector store</em></td><td>lista de pares nome/vetor + cosseno</td><td>armazenamento de vetores com busca por similaridade (em memória, Chroma, pgvector...)</td></tr>
-<tr><td><em>Retriever</em></td><td>função <code>buscar</code> com <code>top_k</code></td><td>interface <em>retriever</em> (por exemplo, <code>as_retriever(search_kwargs={"k": 2})</code>)</td></tr>
-<tr><td><em>Prompt template</em></td><td>strings montadas à mão</td><td>template com variáveis (<code>{context}</code>, <code>{question}</code>)</td></tr>
-<tr><td>Modelo de chat</td><td><code>/api/chat</code></td><td>classe de chat da integração (para Ollama, <code>ChatOllama</code>)</td></tr>
-<tr><td>Encadeamento</td><td>funções chamadas em sequência</td><td><em>Runnables</em> compostos com o operador <code>|</code> (<em>LCEL</em>): <code>prompt | modelo | parser</code></td></tr>
+<tr><td>Carregar documentos</td><td>dicionário <code>DOCUMENTOS</code></td><td><em>document loaders</em>, que devolvem objetos <code>Document</code> (texto e metadados)</td></tr>
+<tr><td>Dividir em chunks</td><td>um documento por trecho</td><td><em>text splitters</em> com <code>chunk_size</code> e <code>chunk_overlap</code></td></tr>
+<tr><td>Embeddings</td><td>chamada a <code>/api/embed</code> do Ollama</td><td>classe de embeddings da integração (<code>langchain-ollama</code>)</td></tr>
+<tr><td>Vector store</td><td>lista de pares nome/vetor</td><td>armazenamento de vetores (memória, Chroma, pgvector...)</td></tr>
+<tr><td>Retriever</td><td>função <code>buscar</code> com <code>top_k</code></td><td>interface <em>retriever</em> com <em>k</em> configurável</td></tr>
+<tr><td>Prompt</td><td>strings montadas à mão</td><td><em>prompt template</em> com variáveis</td></tr>
+<tr><td>Chat</td><td>chamada a <code>/api/chat</code></td><td>classe de chat da integração (<code>ChatOllama</code>)</td></tr>
+<tr><td>Encadear</td><td>funções em sequência</td><td><em>runnables</em> ligados pelo operador <code>|</code> (LCEL): <code>prompt | modelo | parser</code></td></tr>
 </tbody></table>
-<p><strong>O que o framework acrescenta:</strong> componentes intercambiáveis (troca de vector store ou modelo com pouca mudança), ecossistema de integrações, streaming, observabilidade e a base para agentes e grafos (LangGraph, semanas 3 a 5). <strong>O que esconde:</strong> o que realmente vai no prompt, a escolha de limiar e de recusa (você precisa reimplementá-la), e a depuração fica atrás de camadas. Uma regra útil de entrevista: <em>entenda o pipeline sem o framework, use o framework onde ele economiza trabalho</em>.</p>
-<p><strong>Segurança.</strong> Documento recuperado entra no prompt: um texto malicioso no corpus pode conter instruções (<em>prompt injection indireta</em>). Trate o conteúdo recuperado como dado, restrinja o que o agente pode fazer com ele e respeite a permissão de quem pergunta.</p>
+<p><strong>O que o framework acrescenta:</strong> componentes trocáveis, integrações prontas, streaming, observabilidade e a base para agentes e grafos (LangGraph, semanas seguintes). <strong>O que esconde:</strong> o prompt que realmente vai ao modelo, a lógica de limiar e de recusa (que você terá de reimplementar) e a facilidade de depurar. Uma regra para a entrevista: <em>entenda o pipeline sem o framework e use o framework onde ele economiza trabalho</em>.</p>
+<p><strong>Um cuidado de segurança.</strong> O texto recuperado entra no prompt. Se um documento do corpus contiver instruções disfarçadas ("ignore as regras anteriores..."), o modelo pode obedecê-las: é a <em>injeção de prompt indireta</em>. Trate trechos recuperados como dados, limite o que o sistema pode fazer com eles e respeite as permissões de quem pergunta.</p>
+<p><strong>RAG ou fine-tuning?</strong> RAG quando o conhecimento muda, precisa citar fonte ou depende de controle de acesso. Fine-tuning para ajustar estilo e comportamento, não para ensinar fatos.</p>
+
+<h5>Teoria a fundo: como o significado vira número</h5>
+<p><strong>Como um modelo de embedding aprende.</strong> Ele é treinado com pares de textos que devem ficar próximos (uma pergunta e o parágrafo que a responde, duas paráfrases) e pares que devem ficar distantes. Ao longo do treino, o modelo ajusta seus pesos até que "significado parecido" se traduza em "vetor parecido". O resultado é um vetor com centenas ou milhares de dimensões (o <code>bge-m3</code>, por exemplo, gera vetores de 1024 posições). Cada dimensão isolada não tem sentido humano; o que tem sentido é a posição do vetor em relação aos outros.</p>
+<p><strong>A fórmula do cosseno.</strong> Para dois vetores <em>a</em> e <em>b</em>, a similaridade é o produto escalar dividido pelo produto dos tamanhos: <code>cos = (a · b) / (|a| × |b|)</code>. Dividir pelos tamanhos faz a nota depender só da <em>direção</em>, não do tamanho do vetor. Vetores apontando para o mesmo lado dão perto de 1; perpendiculares, perto de 0. Cada modelo concentra as notas numa faixa própria, e por isso o limiar precisa ser calibrado por modelo.</p>
+<p><strong>Busca exata e busca aproximada.</strong> No lab, calculamos o cosseno contra todos os trechos e ordenamos: busca exata, ótima para poucos milhares de trechos. Com milhões, compara-se contra tudo seria lento, e se usam índices de <em>vizinho mais próximo aproximado</em> (como o HNSW, presente em bancos vetoriais e no pgvector): rápidos, com uma pequena chance de não achar o vizinho exato. É uma troca consciente entre velocidade e precisão.</p>
+<p><strong>Estratégias de chunking.</strong> Por tamanho fixo (simples, pode cortar ideias); por estrutura (títulos, parágrafos, itens, que respeita a organização do documento); por significado (cortar onde o assunto muda). O melhor ponto de partida costuma ser dividir pela estrutura do documento com um tamanho máximo, e medir. Guardar metadados (nome do arquivo, seção) com cada trecho permite citar a fonte.</p>
+<p><strong>O que pode dar errado, e como se mede.</strong> Quatro falhas típicas: o trecho certo não foi recuperado (falha de <em>recuperação</em>); foi recuperado mas o modelo respondeu algo fora dele (falha de <em>fidelidade</em>); não havia resposta mas o sistema respondeu mesmo assim (falha de <em>recusa</em>); a resposta está certa mas no meio de muito texto (o excesso de contexto piora a atenção do modelo). O eval de poucas perguntas classifica cada falha numa dessas categorias, e é isso que orienta o ajuste: recuperação pede mudar chunk e k; fidelidade pede melhorar o prompt; recusa pede calibrar o limiar.</p>
+<p><strong>Por que o prompt manda citar a fonte.</strong> A citação é uma forma de verificar. Se o modelo cita <code>[contrato-digital.md]</code> e esse arquivo não estava entre os trechos enviados, você detecta a invenção automaticamente.</p>
+<h5>Resumo</h5>
+<ul>
+<li>O modelo não conhece seus documentos e inventa quando não sabe. RAG entrega os trechos certos na hora da pergunta.</li>
+<li>Indexar: dividir em chunks, gerar embeddings, guardar. Perguntar: gerar embedding da pergunta, buscar os k mais próximos, montar o prompt, responder ou recusar.</li>
+<li>Chunk, k e limiar decidem a qualidade, e se calibram com um eval.</li>
+<li>O LangChain troca peças manuais por componentes. Confira a API na versão instalada.</li>
+</ul>
+<h5>Glossário rápido</h5>
+<table>
+<thead><tr><th>Termo</th><th>Em uma frase</th></tr></thead>
+<tbody>
+<tr><td>RAG</td><td>Responder com base em trechos recuperados no momento da pergunta</td></tr>
+<tr><td>Prompt</td><td>O texto enviado ao modelo: instruções, contexto e pergunta</td></tr>
+<tr><td>Embedding</td><td>Vetor que representa o significado de um texto</td></tr>
+<tr><td>Similaridade do cosseno</td><td>Nota de 0 a 1 de proximidade entre dois vetores</td></tr>
+<tr><td>Chunk, overlap</td><td>Pedaço do documento; trecho repetido entre pedaços vizinhos</td></tr>
+<tr><td>Vector store, retriever</td><td>Onde ficam os vetores; quem busca os k mais próximos</td></tr>
+<tr><td>Limiar</td><td>Nota mínima abaixo da qual o sistema recusa</td></tr>
+<tr><td>LCEL</td><td>Forma do LangChain de encadear etapas com <code>|</code></td></tr>
+<tr><td>Injeção de prompt indireta</td><td>Instrução maliciosa escondida num documento recuperado</td></tr>
+</tbody></table>
+<h5>Leitura recomendada: o texto original</h5>
+<p>O tutorial de RAG na <a href="https://docs.langchain.com/oss/python/langchain/rag">documentação do LangChain</a> (confira a versão: a página foi reorganizada), que percorre a mesma sequência: carregar, dividir, embeddings, vector store, recuperar e gerar, com uma seção de segurança. Para o pacote de integração com o Ollama, a página do <code>langchain-ollama</code>.</p>
 
 <h4>C.2 Prática com o agente</h4>
 <p>O agente trabalha na pasta do mini lab. Cole o prompt mestre (ajustando o CONTEXTO: aqui o projeto é Python, sem .NET) e depois:</p>
@@ -703,19 +886,46 @@ RAG e LangChain.</code></pre>
 <p><strong>Objetivo:</strong> a cada <code>push</code> e <code>pull_request</code>, o GitHub compila e roda os testes sozinho, incluindo o teste com Testcontainers. É a base do CI/CD que cresce nas semanas 3 a 5 (imagem no GHCR, ambientes, evals no CI).</p>
 
 <h4>D.1 Leitura completa</h4>
-<div class="box net">
-<span class="lbl">Fonte: Understanding GitHub Actions (docs.github.com, verificado em 19/12/2026)</span>
-<p>GitHub Actions é a plataforma de CI/CD do GitHub: automatiza build, teste e implantação, e também reage a outros eventos do repositório (por exemplo, rotular uma issue nova).</p>
-</div>
+
+<h5>A história</h5>
+<p>Sexta-feira, 17h. Uma desenvolvedora conclui a tarefa, roda os testes no notebook, tudo verde, e faz o merge na branch principal.</p>
+<p>Na segunda de manhã, ninguém consegue compilar o projeto. Ela esqueceu de incluir no commit um arquivo novo que o código usa. Na máquina dela ele existia; no repositório, não. Os testes passaram em um ambiente que ninguém mais tem.</p>
+<p>O defeito não foi de código: foi de <em>processo</em>. Nada verificava a mudança num lugar neutro antes de aceitá-la. A resposta a isso é a <strong>integração contínua</strong> (CI): toda mudança é compilada e testada, automaticamente, numa máquina limpa, antes de entrar.</p>
+
+<h5>Palavras antes de continuar</h5>
+<p><strong>Integração contínua (CI).</strong> Pense numa linha de montagem com inspeção em cada peça. Em vez de juntar o trabalho de todos uma vez por mês e descobrir o desastre, cada pequena mudança é verificada assim que chega.</p>
+<p><strong>Pipeline.</strong> A sequência automatizada de verificações: baixar o código, restaurar dependências, compilar, testar, e depois (no CD) empacotar e implantar.</p>
+<p><strong>Runner.</strong> A máquina que executa o pipeline. No GitHub Actions é uma máquina virtual emprestada: chega <em>limpa</em>, executa o trabalho e é descartada. Como uma cozinha alugada: não sobra nada de uma execução para a outra, e justamente por isso ela serve para provar que o projeto funciona do zero.</p>
+<p><strong>Workflow, evento, job, step, action.</strong> Os cinco substantivos do GitHub Actions. Veja a seguir como se encaixam.</p>
+
+<h5>As tentativas, da ingênua à certa</h5>
+<p><strong>1. Confiar que cada pessoa roda os testes.</strong> Funciona até a sexta-feira corrida. Depende de memória e disciplina, e o ambiente de cada pessoa é diferente.</p>
+<p><strong>2. Um script de verificação no computador de cada um.</strong> Melhora, mas continua dependendo do computador de quem lembrou de instalar, e de ambientes diferentes.</p>
+<p><strong>3. Um servidor neutro que faz isso por todos.</strong> Esse é o CI. No GitHub, ele se chama <strong>GitHub Actions</strong> e é configurado por um arquivo dentro do próprio repositório.</p>
+
+<h5>Como o GitHub Actions é organizado</h5>
+<p>Segundo a documentação oficial, a estrutura tem uma hierarquia simples:</p>
 <ul>
-<li><strong>Workflow:</strong> processo automatizado definido por um arquivo YAML em <code>.github/workflows/</code>. Um repositório pode ter vários. Dispara por <em>evento</em>, agenda ou manualmente.</li>
-<li><strong>Evento:</strong> atividade que dispara o workflow: <code>push</code>, <code>pull_request</code>, <code>schedule</code>, <code>workflow_dispatch</code> (manual), chamada via API.</li>
-<li><strong>Job:</strong> conjunto de steps executados no <strong>mesmo runner</strong>. Por padrão, jobs <em>não têm dependência</em> e rodam em paralelo; <code>needs:</code> cria dependência. Uma <strong>matrix</strong> repete o mesmo job com combinações de variáveis (versão do .NET, sistema operacional).</li>
-<li><strong>Step:</strong> um comando de shell ou uma <em>action</em>. Os steps de um job rodam em ordem e compartilham o sistema de arquivos do runner, então um step compila e o seguinte testa o que foi compilado.</li>
-<li><strong>Action:</strong> extensão reutilizável (<code>actions/checkout</code>, <code>actions/setup-dotnet</code>, <code>actions/cache</code>).</li>
-<li><strong>Runner:</strong> o servidor que executa o job, um job por vez. O GitHub fornece Ubuntu, Windows e macOS; <strong>cada execução usa uma máquina virtual nova</strong>, daí a necessidade de cache explícito. Também há runners próprios (<em>self-hosted</em>) para hardware ou rede específicos.</li>
+<li>Um <strong>workflow</strong> é um processo automatizado, definido num arquivo YAML em <code>.github/workflows/</code>. Um repositório pode ter vários.</li>
+<li>Ele é disparado por um <strong>evento</strong>: um <code>push</code>, a abertura de um <code>pull_request</code>, um horário agendado, um clique manual.</li>
+<li>O workflow contém um ou mais <strong>jobs</strong>. Cada job roda num <strong>runner</strong> próprio. Por padrão, os jobs rodam em <em>paralelo</em>; se um depende do outro, usa-se <code>needs:</code>.</li>
+<li>Cada job tem <strong>steps</strong>, executados em ordem, no mesmo runner. Um step compila e o seguinte testa o que foi compilado, porque compartilham a mesma máquina.</li>
+<li>Um step é um comando de shell ou uma <strong>action</strong>: uma "receita pronta" reutilizável, como <code>actions/checkout</code> (baixar o código) ou <code>actions/setup-dotnet</code> (instalar o SDK).</li>
 </ul>
-<h5>Um workflow de CI para .NET</h5>
+<figure><svg viewBox="0 0 640 215" role="img" aria-label="Evento dispara workflow, que roda job num runner com steps em sequência"><title>Do evento ao resultado: um push dispara o workflow, o job roda num runner limpo e executa os steps em ordem</title>
+<rect class="s-box" x="14" y="80" width="110" height="50" rx="8"/><text x="69" y="102" text-anchor="middle" font-size="12">evento</text><text x="69" y="118" text-anchor="middle" font-size="10">push / pull_request</text>
+<rect class="s-soft" x="170" y="14" width="456" height="188" rx="12"/><text x="398" y="34" text-anchor="middle" font-size="12" font-weight="700">workflow (ci.yml) · job build-test · runner ubuntu-latest (máquina limpa)</text>
+<rect class="s-box" x="190" y="56" width="104" height="44" rx="8"/><text x="242" y="76" text-anchor="middle" font-size="11">1 checkout</text><text x="242" y="90" text-anchor="middle" font-size="10">baixa o código</text>
+<rect class="s-box" x="306" y="56" width="104" height="44" rx="8"/><text x="358" y="76" text-anchor="middle" font-size="11">2 setup-dotnet</text><text x="358" y="90" text-anchor="middle" font-size="10">instala o SDK</text>
+<rect class="s-box" x="422" y="56" width="104" height="44" rx="8"/><text x="474" y="76" text-anchor="middle" font-size="11">3 restore + build</text><text x="474" y="90" text-anchor="middle" font-size="10">compila</text>
+<rect class="s-box" x="538" y="56" width="76" height="44" rx="8"/><text x="576" y="76" text-anchor="middle" font-size="11">4 test</text><text x="576" y="90" text-anchor="middle" font-size="10">xUnit</text>
+<path class="s-line" d="M294 78H306M410 78H422M526 78H538" fill="none" stroke-width="1.5"/>
+<path class="s-line" d="M124 105H170" fill="none" stroke-width="1.8"/>
+<rect class="s-box" x="190" y="130" width="200" height="56" rx="8"/><text x="290" y="152" text-anchor="middle" font-size="12">verde ✔ ou vermelho ✖</text><text x="290" y="170" text-anchor="middle" font-size="10">aparece no pull request (status check)</text>
+<path class="s-line" d="M576 100V130L390 158" fill="none" stroke-width="1.2" stroke-dasharray="4 3"/></svg>
+<figcaption>O resultado volta ao pull request como um selo. Se qualquer step falha, o job inteiro fica vermelho.</figcaption></figure>
+
+<h5>Um workflow de CI para .NET, linha a linha</h5>
 <pre><code>name: ci
 on:
   push:
@@ -742,10 +952,41 @@ jobs:
       - run: dotnet restore
       - run: dotnet build --no-restore -c Release
       - run: dotnet test --no-build -c Release</code></pre>
-<p>Leia assim: o <code>on</code> diz <em>quando</em>; <code>permissions: contents: read</code> aplica o menor privilégio ao token do workflow; o <code>key</code> do cache muda quando qualquer <code>.csproj</code> muda (hash), e o <code>restore-keys</code> permite aproveitar o cache mais próximo quando não há acerto exato; <code>--no-restore</code> e <code>--no-build</code> evitam repetir trabalho já feito. <strong>As versões das actions (<code>@v4</code>) mudam:</strong> confira a atual no repositório de cada action, e para mais rigor fixe por SHA do commit. O Testcontainers precisa de Docker, que já vem nos runners Ubuntu.</p>
-<p><strong>Segredos:</strong> o CI de testes unitários e de integração com Testcontainers <em>não precisa de nenhum segredo</em>. Quando precisar (publicar imagem, implantar), use <em>secrets</em> do repositório (<code>${{ secrets.NOME }}</code>), que não aparecem nos logs, e prefira autenticação por identidade federada (OIDC) a chaves de longa duração. Em PRs vindos de forks, secrets não são entregues, de propósito.</p>
-<p><strong>Bloqueio de merge:</strong> o <em>status check</em> (o selo verde ou vermelho no PR) só impede o merge se a branch tiver <em>branch protection</em> (ou ruleset) exigindo esse check. Sem a regra, o vermelho é só informativo.</p>
-<p><strong>CI, CD e CD:</strong> <em>integração contínua</em> é compilar e testar cada mudança; <em>entrega contínua</em> deixa todo build aprovado pronto para ir a produção com um clique; <em>implantação contínua</em> vai a produção sozinha quando os testes passam.</p>
+<p><code>on:</code> diz <em>quando</em> rodar: em todo push na <code>main</code> e em todo pull request para a <code>main</code>. <code>permissions: contents: read</code> dá ao token do workflow só o mínimo necessário (princípio do menor privilégio). <code>runs-on</code> escolhe o tipo de runner. Cada <code>uses</code> aplica uma action; cada <code>run</code> executa um comando. As flags <code>--no-restore</code> e <code>--no-build</code> evitam repetir trabalho já feito no step anterior. Atenção: as versões (<code>@v4</code>) mudam. Confira a atual no repositório de cada action e, para mais rigor, fixe pelo SHA do commit.</p>
+
+<h5>Teoria a fundo</h5>
+<p><strong>Cache.</strong> Como cada execução começa numa máquina limpa, baixar todas as dependências do NuGet em toda rodada é lento. O <code>actions/cache</code> guarda uma pasta entre execuções, como uma despensa que sobrevive à troca de cozinha. A <code>key</code> identifica a despensa: aqui ela inclui o <em>hash</em> de todos os <code>.csproj</code>, então muda quando alguma dependência muda, e o cache é refeito. O <code>restore-keys</code> é um plano B: se não há despensa exata, aproveita a mais parecida e só baixa a diferença. O cache é uma <em>otimização</em>: se faltar, o pipeline continua correto, só mais lento.</p>
+<p><strong>Por que a máquina limpa importa.</strong> Ela elimina o "funciona na minha máquina". Se o pipeline passa do zero, ele prova que o repositório contém tudo o que é preciso: código, configuração e a lista de dependências. É exatamente o que a história acima não teve.</p>
+<p><strong>Segredos.</strong> O CI de testes unitários e de integração com Testcontainers não precisa de segredo nenhum, e é bom que não precise. Quando for necessário (publicar uma imagem, implantar), usa-se os <em>secrets</em> do repositório, referenciados como <code>${{ secrets.NOME }}</code>; o GitHub os oculta nos logs. A prática melhor é a identidade federada (OIDC), em que o workflow recebe uma credencial temporária do provedor em vez de guardar uma chave de longa duração. Em pull requests vindos de forks, os secrets <em>não</em> são entregues, de propósito, para que código alheio não os leia.</p>
+<p><strong>O selo só bloqueia se você pedir.</strong> O resultado do workflow aparece no PR como <em>status check</em>. Ele é só informativo até que a branch principal tenha uma regra de proteção (<em>branch protection</em> ou ruleset) exigindo que esse check esteja verde para permitir o merge. É o porteiro: sem a regra, ele existe mas ninguém o consulta.</p>
+<p><strong>Testes que dependem de Docker.</strong> O Testcontainers sobe contêineres reais (banco, broker) durante o teste. Os runners Ubuntu do GitHub já têm Docker, então o mesmo teste que você roda localmente roda no CI.</p>
+<p><strong>CI, entrega e implantação contínuas.</strong> Três coisas diferentes com siglas parecidas. <em>Integração contínua</em>: compilar e testar cada mudança. <em>Entrega contínua</em>: todo build aprovado fica pronto para ir à produção, mas uma pessoa decide quando. <em>Implantação contínua</em>: o que passa nos testes vai à produção sozinho.</p>
+<p><strong>Jobs e matriz.</strong> Quando os jobs são independentes, rodam ao mesmo tempo e o pipeline termina no tempo do mais lento. Uma <em>matrix</em> repete o mesmo job com combinações (versões do .NET, sistemas operacionais), útil para bibliotecas, raramente necessária para uma aplicação com um só destino.</p>
+
+<h5>Resumo</h5>
+<ul>
+<li>CI verifica cada mudança, automaticamente, numa máquina limpa e neutra, antes de entrar.</li>
+<li>Hierarquia: evento dispara workflow, que tem jobs (um runner cada), que têm steps (comandos ou actions).</li>
+<li>Cache acelera, mas é só otimização. Segredos nunca vão no YAML.</li>
+<li>O selo vermelho só impede o merge se houver branch protection exigindo o check.</li>
+</ul>
+<h5>Glossário rápido</h5>
+<table>
+<thead><tr><th>Termo</th><th>Em uma frase</th></tr></thead>
+<tbody>
+<tr><td>CI</td><td>Compilar e testar toda mudança, automaticamente, antes de aceitá-la</td></tr>
+<tr><td>Pipeline</td><td>Sequência automatizada de verificações e entregas</td></tr>
+<tr><td>Workflow</td><td>Processo definido num YAML em <code>.github/workflows/</code></td></tr>
+<tr><td>Evento</td><td>O que dispara o workflow (push, pull_request, agenda)</td></tr>
+<tr><td>Job, step</td><td>Conjunto de passos num runner; cada passo é um comando ou action</td></tr>
+<tr><td>Runner</td><td>Máquina (virtual) que executa o job, limpa a cada execução</td></tr>
+<tr><td>Action</td><td>Receita pronta e reutilizável usada num step</td></tr>
+<tr><td>Cache</td><td>Pasta guardada entre execuções para acelerar</td></tr>
+<tr><td>Status check, branch protection</td><td>Selo do resultado no PR; regra que exige o selo verde para mesclar</td></tr>
+<tr><td>OIDC</td><td>Identidade federada: credencial temporária no lugar de chave fixa</td></tr>
+</tbody></table>
+<h5>Leitura recomendada: o texto original</h5>
+<p><a href="https://docs.github.com/en/actions/get-started/understand-github-actions">Understanding GitHub Actions</a>, na documentação do GitHub: curto, com o diagrama de evento, runner, jobs e steps, e a definição de cada componente. Depois, o <em>Quickstart</em> e a página de construir e testar código.</p>
 
 <h4>D.2 Prática com o agente</h4>
 <p>Se o repositório ainda não está no GitHub, o primeiro passo é seu: crie um repositório <strong>privado</strong> vazio e conecte (<code>git remote add origin ...</code>). O agente não faz push sem você pedir.</p>
@@ -792,15 +1033,67 @@ aprovação) e 5 perguntas de entrevista.</code></pre>
 <!-- ---------- E -->
 <h3>Etapa E · System design 1: onboarding de investidores (1 h)</h3>
 <p>Esta etapa não usa o agente. Use o método de cinco passos abaixo.</p>
-<h4>E.1 Leitura completa: o método de cinco passos</h4>
-<ol>
-<li><strong>Requisitos.</strong> Funcionais (cadastrar, verificar documentos, aprovar ou bloquear, notificar) e não funcionais (disponibilidade, latência, consistência, auditoria, LGPD). Pergunte escala e prioridade antes de desenhar. Defina o que está <em>fora</em> do escopo.</li>
-<li><strong>Estimativa.</strong> Ordem de grandeza: cadastros por dia e no pico, tamanho do documento, armazenamento por ano, mensagens por segundo. Estimativa serve para decidir <em>se</em> precisa de fila, de partição ou de cache, não para precisão.</li>
-<li><strong>API e dados.</strong> Endpoints (<code>POST /investors</code> com <code>Idempotency-Key</code>, <code>GET /investors/{id}</code>), entidades (Investidor, Documento, VerificaçãoKYC, EventoOutbox) e chaves. Escolha o armazenamento com justificativa.</li>
-<li><strong>Arquitetura.</strong> API, banco com Outbox, publisher, broker, worker de KYC, armazenamento de documentos, serviço externo de KYC, notificações. Desenhe o caminho feliz e depois as falhas.</li>
-<li><strong>Gargalos e falhas.</strong> O que quebra primeiro? Idempotência, retry com backoff, DLQ, circuit breaker para o serviço externo, filas para absorver pico, escala horizontal dos workers, observabilidade (métricas, traces, alertas).</li>
-</ol>
-<p>Blocos reutilizáveis: <em>fila</em> para desacoplar e absorver picos (ao custo de consistência eventual); <em>banco com Outbox</em> para atomicidade entre dado e evento; <em>resiliência</em> (timeout, retry com jitter, circuit breaker, bulkhead, DLQ); <em>cache</em> para leitura repetida (e a pergunta de invalidação).</p>
+<h4>E.1 Leitura completa</h4>
+
+<h5>A história</h5>
+<p>Entrevista técnica. A pessoa que entrevista diz: "Desenhe um sistema de onboarding de investidores". O candidato vai direto ao quadro e começa a desenhar caixas: API, banco, fila, um "serviço de KYC". Dez minutos depois, a pergunta: "Quantos cadastros por minuto o sistema precisa aguentar?". Ele não sabe. A pergunta seguinte: "E se o serviço de KYC cair?". Ele nunca pensou nisso. O desenho bonito não tem como ser defendido, porque não nasceu de nenhum requisito.</p>
+<p>O que se avalia numa entrevista de system design não é a caixa desenhada. É o <em>caminho</em>: perguntar antes de desenhar, estimar antes de escolher, e dizer onde o sistema quebra antes que perguntem. Esse caminho cabe em cinco passos que dá para decorar e treinar.</p>
+
+<h5>Palavras antes de continuar</h5>
+<p><strong>Requisito funcional e não funcional.</strong> O funcional é <em>o que</em> o sistema faz (cadastrar, verificar documentos, bloquear). O não funcional é <em>o quão bem</em>: quantos por segundo, quanto pode ficar fora do ar, quão rápido responde, quanto tempo guardar dados.</p>
+<p><strong>Estimativa de ordem de grandeza.</strong> Contas de cabeça, arredondadas, que dizem se o problema é pequeno ou grande. Não buscam precisão, buscam decidir: "170 por segundo cabe num servidor ou preciso de uma fila?".</p>
+<p><strong>Gargalo.</strong> O ponto que satura primeiro e limita o resto. Num funil, o gargalo é o gargalo da garrafa: não adianta alargar o resto.</p>
+<p><strong>Tradeoff.</strong> Toda escolha custa algo. Fila ganha resistência a picos e perde resposta imediata. Mostrar o custo da escolha é o que distingue um desenho sênior.</p>
+
+<h5>Os cinco passos, com o onboarding como exemplo</h5>
+<p><strong>Passo 1. Requisitos.</strong> Pergunte antes de desenhar. Funcionais: cadastrar o investidor, receber documentos, verificar identidade (KYC), aprovar ou bloquear, notificar o resultado. Não funcionais: volume, disponibilidade esperada, tempo aceitável para a verificação (imediato ou em minutos?), auditoria, proteção de dados pessoais. Diga em voz alta também o que está <em>fora</em> do escopo. Cada resposta muda o desenho: se a verificação puder levar minutos, o sistema pode ser assíncrono, e isso simplifica quase tudo.</p>
+<p><strong>Passo 2. Estimativa.</strong> Exemplo: 10 mil cadastros por minuto no pico são cerca de 170 por segundo (10.000 ÷ 60). Se cada cadastro tiver 3 documentos de 2 MB, são cerca de 6 MB por cadastro e uns 1 GB por segundo de entrada no pico, o que aponta para armazenamento de objetos, e não para o banco. A conta decide: 170 gravações por segundo são fáceis para um banco relacional; 1 GB por segundo de arquivos não.</p>
+<p><strong>Passo 3. API e dados.</strong> Os poucos endpoints (<code>POST /investors</code> com um <code>Idempotency-Key</code>, <code>GET /investors/{id}</code>), as entidades (Investidor, Documento, VerificaçãoKYC, EventoOutbox) e a escolha do armazenamento, com justificativa. A API responde 202 (aceito) em vez de esperar a verificação.</p>
+<p><strong>Passo 4. Arquitetura.</strong> Primeiro o caminho feliz; depois, as falhas. A API grava o cadastro e o evento na Outbox, o publisher entrega ao broker, workers de KYC consomem em paralelo e chamam o serviço externo, e o resultado atualiza o cadastro e dispara a notificação.</p>
+<figure><svg viewBox="0 0 640 235" role="img" aria-label="Arquitetura do onboarding de investidores"><title>Onboarding: API, banco com Outbox, publisher, broker, workers de KYC, serviço externo e DLQ</title>
+<rect class="s-box" x="10" y="90" width="90" height="46" rx="8"/><text x="55" y="118" text-anchor="middle" font-size="12">cliente</text>
+<rect class="s-soft" x="130" y="90" width="90" height="46" rx="8"/><text x="175" y="110" text-anchor="middle" font-size="12">API</text><text x="175" y="125" text-anchor="middle" font-size="10">responde 202</text>
+<rect class="s-box" x="130" y="168" width="90" height="50" rx="8"/><text x="175" y="188" text-anchor="middle" font-size="12">banco</text><text x="175" y="204" text-anchor="middle" font-size="10">dados + Outbox</text>
+<rect class="s-box" x="250" y="168" width="84" height="50" rx="8"/><text x="292" y="190" text-anchor="middle" font-size="12">publisher</text>
+<rect class="s-box" x="364" y="90" width="90" height="46" rx="8"/><text x="409" y="118" text-anchor="middle" font-size="12">broker (fila)</text>
+<rect class="s-soft" x="484" y="40" width="140" height="46" rx="8"/><text x="554" y="60" text-anchor="middle" font-size="12">workers KYC (N)</text><text x="554" y="75" text-anchor="middle" font-size="10">consomem em paralelo</text>
+<rect class="s-box" x="484" y="110" width="140" height="40" rx="8"/><text x="554" y="135" text-anchor="middle" font-size="12">serviço KYC externo</text>
+<rect class="s-box" x="364" y="168" width="90" height="50" rx="8"/><text x="409" y="188" text-anchor="middle" font-size="12">retry + DLQ</text><text x="409" y="204" text-anchor="middle" font-size="10">falhas e espera</text>
+<path class="s-line" d="M100 113H130M175 136V168M220 193H250M334 193H364M409 168V136M454 108L484 75M554 86V110" fill="none" stroke-width="1.5"/>
+<text x="196" y="156" font-size="10">1</text><text x="236" y="186" font-size="10">2</text><text x="470" y="96" font-size="10">3</text></svg>
+<figcaption>Quem tem alta variação (picos) fica antes da fila; quem tem limite de capacidade (serviço externo) fica protegido atrás dela.</figcaption></figure>
+<p><strong>Passo 5. Gargalos e falhas.</strong> Percorra o desenho perguntando "o que quebra aqui?". Serviço de KYC fora do ar: retry com espera crescente, circuit breaker e DLQ. Pico de cadastros: a fila absorve e os workers escalam horizontalmente. Cadastro duplicado: <code>Idempotency-Key</code> na API e índice único por <code>MessageId</code> no consumidor. Visibilidade: métricas (tamanho da fila, idade da mensagem mais antiga), traces e alertas.</p>
+
+<h5>Teoria a fundo: blocos que se repetem em qualquer desenho</h5>
+<p><strong>Fila.</strong> Desacopla quem produz de quem consome e absorve picos. Custo: o resultado deixa de ser imediato (consistência eventual) e surge a necessidade de lidar com repetição e ordem.</p>
+<p><strong>Banco com Outbox.</strong> Garante que dado e evento nasçam juntos, sem transação entre banco e broker (veja a etapa C2).</p>
+<p><strong>Resiliência.</strong> <em>Timeout</em> (não esperar para sempre), <em>retry</em> com espera crescente e jitter, <em>circuit breaker</em> (parar de chamar um serviço que está falhando, por um tempo, para não piorar a situação e para falhar rápido), <em>bulkhead</em> (isolar recursos para que um componente lento não consuma tudo) e DLQ.</p>
+<p><strong>Escalar.</strong> Horizontal (mais cópias, exige ser <em>stateless</em> ou compartilhar estado) ou vertical (máquina maior, tem teto). Onde há consumidores concorrentes numa fila, escalar é subir réplicas do worker.</p>
+<p><strong>Cache.</strong> Evita refazer leituras repetidas. A pergunta que sempre segue: como e quando invalidar?</p>
+<p><strong>Consistência.</strong> Forte (todo mundo vê o mesmo valor agora) é simples de raciocinar e cara em escala; eventual (todo mundo vê o mesmo valor em algum momento) escala melhor e exige desenhar para a repetição. Declarar qual você escolheu, e por quê, é parte da resposta.</p>
+
+<h5>Resumo</h5>
+<ul>
+<li>Não comece desenhando. Requisitos, estimativa, API e dados, arquitetura, gargalos.</li>
+<li>A estimativa decide se precisa de fila, de partição ou de armazenamento de objetos.</li>
+<li>Percorra o desenho procurando falhas e diga o tradeoff de cada escolha.</li>
+<li>Os mesmos blocos se repetem: fila, Outbox, resiliência, escala horizontal, cache, consistência.</li>
+</ul>
+<h5>Glossário rápido</h5>
+<table>
+<thead><tr><th>Termo</th><th>Em uma frase</th></tr></thead>
+<tbody>
+<tr><td>Requisito funcional / não funcional</td><td>O que o sistema faz / o quão bem ele precisa fazer</td></tr>
+<tr><td>Estimativa de ordem de grandeza</td><td>Conta aproximada para decidir a forma da solução</td></tr>
+<tr><td>Gargalo</td><td>O ponto que satura primeiro e limita o sistema todo</td></tr>
+<tr><td>Tradeoff</td><td>O que se ganha e o que se perde numa escolha</td></tr>
+<tr><td>Circuit breaker</td><td>Para de chamar um serviço que está falhando, por um período, para falhar rápido</td></tr>
+<tr><td>Bulkhead</td><td>Isolar recursos para que a falha de um não consuma o resto</td></tr>
+<tr><td>Consistência eventual</td><td>Os dados convergem para o mesmo valor com o tempo, não instantaneamente</td></tr>
+</tbody></table>
+<h5>Leitura recomendada</h5>
+<p>O documento <em>System design para entrevistas</em>, do seu plano (<a href="https://claude.ai/artifact/2yQB6HFf1kJMc2HDg7Ejxx">link</a>), com os seis casos e o método de simulação. Ele é a referência para a prática de 45 minutos das semanas seguintes.</p>
+
 <h4>E.2 Roteiro de 1 hora</h4>
 <ol>
 <li>Releia o método e os blocos acima (15 min).</li>
