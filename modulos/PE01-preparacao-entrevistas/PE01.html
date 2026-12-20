@@ -219,20 +219,141 @@ ENTRYPOINT ["dotnet", "Api.dll"]</code></pre>
 <details><summary>Resposta-modelo</summary><p>401 quando a identidade não foi provada; 403 quando foi, mas não tem permissão.</p></details></li>
 </ol>
 
-<h3>Etapa C2 · Outbox e publisher</h3>
-<h4>Leitura completa</h4>
-<p><strong>O problema</strong> é a escrita dupla: cadastrar o investidor no banco <em>e</em> avisar o resto do sistema via broker. Banco e broker não compartilham transação. Se você faz <code>INSERT</code>, <code>COMMIT</code> e depois publica, uma queda entre os dois deixa o dado salvo e o evento perdido. Se publica antes do commit, um rollback deixa um evento falso circulando.</p>
-<p><strong>Transactional Outbox.</strong> Na <em>mesma transação SQL</em> do cadastro, grava-se uma linha numa tabela <code>Outbox</code> (id do evento, tipo, payload, criado em, publicado em nulo). A atomicidade do banco garante que ou existem os dois registros ou nenhum. Um <strong>publisher</strong> separado (no .NET, um <code>BackgroundService</code>) lê as linhas pendentes, publica no RabbitMQ <strong>com publisher confirm</strong> e só depois marca <code>PublicadoEm</code>.</p>
-<p><strong>A garantia é at-least-once, não exactly-once.</strong> Há uma janela: o broker confirmou, o publisher caiu <em>antes</em> do <code>UPDATE</code> que marca publicado; ao reiniciar, publica de novo. O ponto que o checkpoint 1 mostrou fraco: <strong>a duplicata nasce entre o confirm e o UPDATE</strong>, não da falta de confirm. A resposta é tornar o <em>consumidor</em> idempotente, não tentar eliminar a janela no produtor. Com várias instâncias do publisher, a leitura das pendentes precisa de exclusão (<code>SELECT ... WITH (UPDLOCK, READPAST)</code> no SQL Server, ou <code>FOR UPDATE SKIP LOCKED</code> no PostgreSQL) para que duas instâncias não peguem a mesma linha.</p>
-<p>Alternativas: <em>CDC</em> (ler o log de transações, como Debezium) elimina o polling mas acrescenta infraestrutura; <em>polling</em> é mais simples e suficiente para centenas de eventos por segundo.</p>
+<h3>Etapa C2 · Outbox: como avisar sem perder o aviso</h3>
+
+<div class="box fund">
+<span class="lbl">Como ler esta etapa</span>
+<p>Esta é a primeira etapa escrita no formato de história: começa por um problema real, mostra as soluções que parecem boas e falham, e só então chega à solução certa. Termos novos são explicados antes de aparecerem. O resumo, o glossário e as perguntas de entrevista ficam no fim, de propósito.</p>
+</div>
+
+<h4>A história</h4>
+<p>Segunda-feira, 15h. Uma investidora termina o cadastro no seu sistema. A API grava os dados no banco e responde "recebido".</p>
+<p>Depois dessa resposta, o time de verificação de identidade (o KYC, de <em>Know Your Customer</em>) precisa ser avisado para começar a checar os documentos.</p>
+<p>Na terça, ela liga: "meu cadastro continua pendente". Você olha o banco e o cadastro está lá. Olha os logs e não há nenhum erro. O time de KYC jura que nunca recebeu nada.</p>
+<p>O que aconteceu: entre gravar o cadastro e mandar o aviso, a API foi reiniciada por um deploy. A janela foi de dois segundos. O cadastro ficou salvo. O aviso nunca saiu. E ninguém foi alertado, porque, para o sistema, nada falhou.</p>
+<p>Esse tipo de defeito tem nome: <strong>dual-write</strong>, a escrita dupla. É quando uma única ação do usuário precisa mudar dois sistemas diferentes e você confia que os dois vão dar certo.</p>
+
+<h4>Três palavras antes de continuar</h4>
+<p><strong>Transação.</strong> Pense no caixa do supermercado. Ou você paga e leva tudo, ou desiste e deixa tudo. Não existe pagar metade. No banco de dados, uma transação é um grupo de comandos que valem todos juntos (<code>COMMIT</code>) ou não valem nenhum (<code>ROLLBACK</code>).</p>
+<p><strong>Evento.</strong> Um bilhete que diz "isto aconteceu". Aqui, o bilhete é "investidora cadastrada, id 42". Quem recebe decide o que fazer com ele.</p>
+<p><strong>Broker.</strong> O correio. Ele recebe bilhetes de quem escreve e os entrega nas caixas de quem precisa ler. O RabbitMQ é um broker. As filas são as caixas de correio.</p>
+<p>Agora o ponto que explica a história inteira: <strong>o banco e o broker são dois sistemas separados</strong>. A transação do banco protege só o banco. O correio não sabe o que o banco decidiu, e o banco não sabe o que o correio recebeu.</p>
+
+<h4>Tentativa 1: gravar e depois avisar</h4>
+<p>É o que quase todo mundo escreve primeiro:</p>
+<pre><code>1. grava o cadastro no banco   (COMMIT)
+2. publica o aviso no broker</code></pre>
+<p>No caminho feliz funciona. O problema aparece quando algo para o programa entre o passo 1 e o passo 2: um deploy, falta de memória, queda de rede, uma exceção ao falar com o broker.</p>
+<figure><svg viewBox="0 0 640 175" role="img" aria-label="Dual-write: grava no banco, cai antes de avisar o broker"><title>Gravar e depois avisar: se a API cai entre os dois passos, o aviso se perde</title>
+<rect class="s-box" x="20" y="62" width="110" height="50" rx="8"/><text x="75" y="92" text-anchor="middle" font-size="14">API</text>
+<rect class="s-box" x="300" y="10" width="200" height="52" rx="8"/><text x="400" y="33" text-anchor="middle" font-size="13">Banco de dados</text><text x="400" y="50" text-anchor="middle" font-size="12">cadastro gravado ✔</text>
+<rect class="s-box" x="300" y="112" width="200" height="52" rx="8"/><text x="400" y="135" text-anchor="middle" font-size="13">Broker (correio)</text><text x="400" y="152" text-anchor="middle" font-size="12">nenhum aviso chegou ✖</text>
+<path class="s-line" d="M130 76L300 38" fill="none" stroke-width="1.8"/><path class="s-line" d="M292 32l10 5-8 8z" stroke-width="1"/>
+<text x="205" y="44" text-anchor="middle" font-size="12">1. grava</text>
+<path class="s-accent" d="M130 98L300 136" fill="none" stroke-width="1.8" stroke-dasharray="6 5"/>
+<text x="205" y="128" text-anchor="middle" font-size="12">2. avisa</text>
+<text x="205" y="150" text-anchor="middle" font-size="12" class="s-accent" stroke="none">a API caiu aqui</text>
+<text x="570" y="92" text-anchor="middle" font-size="12">dado sem aviso</text><text x="570" y="108" text-anchor="middle" font-size="12">e sem erro visível</text></svg>
+<figcaption>Dois sistemas, dois passos. Se o programa para entre eles, o banco fica certo e o resto do sistema nunca fica sabendo.</figcaption></figure>
+
+<h4>Tentativa 2: avisar primeiro</h4>
+<p>"Então inverto a ordem." Primeiro o aviso, depois a gravação.</p>
+<p>Agora o defeito é o oposto. Se a gravação falhar (por exemplo, um dado inválido ou o banco indisponível), o aviso já saiu. O time de KYC começa a verificar uma investidora que não existe no sistema.</p>
+<p>Você trocou um aviso perdido por um aviso falso. O segundo costuma ser pior, porque gera trabalho real em cima de uma informação errada.</p>
+
+<h4>Tentativa 3: avisar dentro da transação</h4>
+<p>"E se eu chamar o broker no meio da transação, antes do <code>COMMIT</code>?"</p>
+<p>Continua falhando. O aviso sai e, logo depois, o <code>COMMIT</code> pode ser recusado. O aviso não volta: o correio já entregou o bilhete. A transação do banco não alcança o broker.</p>
+<p>Existe um mecanismo feito para esse caso, o <em>commit em duas fases</em> (2PC), em que um coordenador pergunta aos dois lados "pode confirmar?" antes de mandar confirmar. Na prática, ele exige que banco e broker suportem o protocolo, amarra o seu serviço aos dois e é pouco usado em sistemas com mensageria moderna.</p>
+
+<h4>A ideia: um caderno de avisos dentro do banco</h4>
+<p>Repare no que o banco já faz bem: tudo que está <em>dentro</em> dele vale junto ou não vale. Então, em vez de entregar o bilhete ao correio na hora, <strong>escreva o bilhete no próprio banco, na mesma transação do cadastro</strong>.</p>
+<p>Uma analogia: o balconista fecha a venda e, no mesmo ato, cola na nota fiscal um recado "avisar a entrega". Se a venda é cancelada, a nota some e o recado some com ela. Se a venda vale, o recado existe. Depois, um entregador passa, recolhe os recados e os leva.</p>
+<p>O "caderno" é uma tabela comum, chamada <strong>Outbox</strong> (caixa de saída):</p>
+<pre><code>BEGIN;
+  INSERT INTO Investidores (id, nome, ...) VALUES (42, 'Ana', ...);
+  INSERT INTO Outbox (id_evento, tipo, payload, criado_em, publicado_em)
+         VALUES ('a1b2...', 'InvestidorCadastrado', '{"id":42}', now(), NULL);
+COMMIT;</code></pre>
+<p>Duas linhas, uma transação. Se o <code>COMMIT</code> acontece, as duas existem. Se há <code>ROLLBACK</code> ou queda, nenhuma existe. O aviso passou a ter exatamente a mesma sorte do cadastro.</p>
+<figure><svg viewBox="0 0 640 225" role="img" aria-label="Outbox: cadastro e aviso gravados na mesma transação; o publisher entrega ao broker"><title>Com Outbox: o cadastro e o aviso entram juntos no banco, e um publisher entrega depois</title>
+<rect class="s-box" x="10" y="90" width="90" height="50" rx="8"/><text x="55" y="120" text-anchor="middle" font-size="14">API</text>
+<rect class="s-soft" x="125" y="12" width="240" height="200" rx="12"/><text x="245" y="34" text-anchor="middle" font-size="12" font-weight="700">Banco: uma única transação</text>
+<rect class="s-box" x="145" y="52" width="200" height="52" rx="8"/><text x="245" y="83" text-anchor="middle" font-size="13">tabela Investidores</text>
+<rect class="s-box" x="145" y="130" width="200" height="52" rx="8"/><text x="245" y="152" text-anchor="middle" font-size="13">tabela Outbox</text><text x="245" y="170" text-anchor="middle" font-size="11">(o caderno de avisos)</text>
+<path class="s-line" d="M100 115H125" fill="none" stroke-width="1.8"/><path class="s-line" d="M119 110l8 5-8 5z" stroke-width="1"/>
+<text x="55" y="160" text-anchor="middle" font-size="11">1. COMMIT:</text><text x="55" y="174" text-anchor="middle" font-size="11">os dois ou nenhum</text>
+<rect class="s-box" x="400" y="130" width="100" height="52" rx="8"/><text x="450" y="152" text-anchor="middle" font-size="13">Publisher</text><text x="450" y="170" text-anchor="middle" font-size="11">(o entregador)</text>
+<path class="s-line" d="M345 156H400" fill="none" stroke-width="1.8"/><path class="s-line" d="M394 151l8 5-8 5z" stroke-width="1"/><text x="372" y="148" text-anchor="middle" font-size="11">2. lê</text>
+<rect class="s-box" x="530" y="130" width="100" height="52" rx="8"/><text x="580" y="152" text-anchor="middle" font-size="13">Broker</text><text x="580" y="170" text-anchor="middle" font-size="11">(correio)</text>
+<path class="s-line" d="M500 156H530" fill="none" stroke-width="1.8"/><path class="s-line" d="M524 151l8 5-8 5z" stroke-width="1"/><text x="515" y="148" text-anchor="middle" font-size="11">3</text>
+<rect class="s-box" x="530" y="30" width="100" height="52" rx="8"/><text x="580" y="52" text-anchor="middle" font-size="13">Worker KYC</text><text x="580" y="70" text-anchor="middle" font-size="11">(quem verifica)</text>
+<path class="s-line" d="M580 130V82" fill="none" stroke-width="1.8"/><path class="s-line" d="M575 88l5-8 5 8z" stroke-width="1"/><text x="600" y="108" font-size="11">4</text></svg>
+<figcaption>O aviso nasce junto com o cadastro, dentro da mesma transação. A entrega ao broker vira um trabalho separado, que pode ser repetido quantas vezes for preciso.</figcaption></figure>
+
+<h4>Quem leva o aviso até o correio</h4>
+<p>O <strong>publisher</strong> é um processo que fica em segundo plano e repete sempre os mesmos passos. Em .NET, costuma ser um <code>BackgroundService</code>: uma classe que roda junto com a aplicação, sem ser chamada por nenhuma requisição.</p>
+<ol>
+<li>Lê da tabela Outbox as linhas que ainda não foram publicadas (<code>publicado_em</code> vazio).</li>
+<li>Entrega cada aviso ao broker.</li>
+<li>Espera o <strong>publisher confirm</strong>: o recibo do correio dizendo "recebi e guardei com segurança". Sem esse recibo, entregar não prova nada.</li>
+<li>Só depois do recibo, anota <code>publicado_em</code> na linha.</li>
+<li>Volta ao passo 1.</li>
+</ol>
+<p>A ordem importa. Se o publisher riscasse a linha antes de receber o recibo e caísse, o aviso estaria marcado como entregue sem nunca ter sido. Esse é exatamente o bug da história, de volta pela porta dos fundos.</p>
+
+<h4>O que ainda pode dar errado, e por que aceitamos</h4>
+<p>O Outbox elimina o aviso perdido. Em troca, aceita um defeito menor: o <strong>aviso repetido</strong>.</p>
+<p>Imagine o entregador recebendo o recibo do correio e caindo <em>antes</em> de riscar a linha no caderno. Ao voltar, ele vê a linha sem risco e entrega de novo. O correio recebe dois bilhetes idênticos.</p>
+<p>Isso se chama garantia <strong>at-least-once</strong> (pelo menos uma vez): o aviso chega, e pode chegar mais de uma vez. Não existe um "exatamente uma vez" de graça entre dois sistemas separados. Quem promete isso sem custo está escondendo uma das falhas.</p>
+<p>A solução é combinar com o outro lado: quem <em>recebe</em> o aviso precisa tolerar repetição. Isso se chama ser <strong>idempotente</strong>: processar o mesmo bilhete duas vezes tem o mesmo efeito que processar uma. É o assunto da próxima etapa (C3).</p>
+<p>Uma segunda fonte de repetição: se houver dois publishers rodando ao mesmo tempo, os dois podem pegar a mesma linha. Para evitar, a leitura das pendentes usa um bloqueio que pula as linhas já "reservadas" por outro (<code>FOR UPDATE SKIP LOCKED</code> no PostgreSQL; <code>UPDLOCK, READPAST</code> no SQL Server).</p>
+<div class="box warn">
+<span class="lbl">Ponto fraco do checkpoint 1</span>
+<p>Pergunta: "de onde vem a duplicata, mesmo com confirm?" Resposta: do intervalo entre o recibo do broker e o risco no caderno (queda do publisher), ou de dois publishers lendo a mesma linha. Não é falta de confirm.</p>
+</div>
+
+<h4>E quando não usar</h4>
+<p>Se perder um aviso de vez em quando não causa dano (um log de uso, uma estatística), publicar direto é mais simples e o Outbox é exagero.</p>
+<p>No outro extremo, com volume muito alto, a tabela e o laço de leitura viram gargalo. A alternativa é o <strong>CDC</strong> (<em>change data capture</em>): uma ferramenta, como o Debezium, lê o registro interno de mudanças do banco e publica por conta própria. Elimina o laço de leitura, mas acrescenta mais uma peça de infraestrutura para operar.</p>
+<p>Sobre ordem: o publisher entrega os avisos na ordem em que foram gravados, o que preserva a ordem de publicação. Entre vários consumidores concorrentes, a ordem de processamento não é garantida.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>O problema é o dual-write: banco e broker não compartilham transação, então gravar e avisar em dois passos pode perder (ou inventar) o aviso.</li>
+<li>A solução é gravar o aviso numa tabela Outbox, na mesma transação do dado.</li>
+<li>Um publisher separado lê a Outbox, entrega ao broker, espera o confirm e só então marca como publicado.</li>
+<li>A garantia resultante é at-least-once: pode haver aviso repetido.</li>
+<li>O consumidor precisa ser idempotente (etapa C3).</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Em uma frase</th></tr></thead>
+<tbody>
+<tr><td>Dual-write</td><td>Uma ação que precisa gravar em dois sistemas diferentes sem uma transação que cubra os dois</td></tr>
+<tr><td>Transação, COMMIT, ROLLBACK</td><td>Grupo de comandos do banco que valem todos (commit) ou nenhum (rollback)</td></tr>
+<tr><td>Evento</td><td>Bilhete que informa que algo aconteceu</td></tr>
+<tr><td>Broker</td><td>O correio: recebe os eventos e os entrega às filas (ex.: RabbitMQ)</td></tr>
+<tr><td>Outbox</td><td>Tabela, no mesmo banco do dado, que guarda os eventos a publicar</td></tr>
+<tr><td>Publisher</td><td>Processo que lê a Outbox e entrega os eventos ao broker</td></tr>
+<tr><td>Publisher confirm</td><td>Recibo do broker: "recebi e guardei"</td></tr>
+<tr><td>At-least-once</td><td>Garantia de entrega "pelo menos uma vez", com possibilidade de repetição</td></tr>
+<tr><td>Idempotência</td><td>Repetir uma operação tem o mesmo efeito que fazê-la uma vez</td></tr>
+<tr><td>CDC</td><td>Publicar eventos lendo o registro de mudanças do banco, sem tabela Outbox consultada em laço</td></tr>
+</tbody></table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p><a href="https://microservices.io/patterns/data/transactional-outbox.html">Pattern: Transactional outbox</a>, de Chris Richardson (microservices.io, verificado em 20/12/2026). É curto, apresenta o contexto, o problema e as forças em jogo (por que 2PC não serve, por que a ordem importa) e lista os mesmos limites que vimos: o relay pode publicar mais de uma vez, então o consumidor deve ser idempotente. Para o lado do recibo, a seção <em>Publisher Confirms</em> da <a href="https://www.rabbitmq.com/docs/confirms">documentação do RabbitMQ</a> (já resumida na etapa B).</p>
+
 <h4>Perguntas de entrevista</h4>
 <ol>
 <li>Por que não publicar direto depois do commit?
-<details><summary>Resposta-modelo</summary><p>Porque não há transação entre banco e broker. Uma queda entre os dois perde o evento. A Outbox grava a intenção na mesma transação do dado; a entrega vira um problema separado, repetível.</p></details></li>
+<details><summary>Resposta-modelo</summary><p>Porque não há transação entre banco e broker. Uma queda entre os dois perde o evento, e o sistema não registra erro. Na Outbox, o evento é gravado na mesma transação do dado; a entrega ao broker vira um problema separado, que pode ser repetido.</p></details></li>
 <li>De onde vêm as duplicatas, mesmo com publisher confirm?
-<details><summary>Resposta-modelo</summary><p>Do intervalo entre o confirm do broker e o <code>UPDATE</code> que marca a linha como publicada: se o publisher cair ali, publica de novo. Também de duas instâncias lendo a mesma linha sem lock. A defesa é consumidor idempotente.</p></details></li>
+<details><summary>Resposta-modelo</summary><p>Do intervalo entre o confirm do broker e a marcação de publicado: se o publisher cair ali, ele publica de novo. Também de duas instâncias lendo a mesma linha sem bloqueio. A defesa é um consumidor idempotente.</p></details></li>
 <li>Outbox dá exactly-once?
-<details><summary>Resposta-modelo</summary><p>Não. Dá at-least-once na entrega. O efeito "exatamente uma vez" vem da combinação com um consumidor idempotente.</p></details></li>
+<details><summary>Resposta-modelo</summary><p>Não. Dá at-least-once na entrega. O efeito "exatamente uma vez" vem de combinar a Outbox com um consumidor idempotente.</p></details></li>
 </ol>
 
 <h3>Etapa C3 · Worker KYC idempotente, DLQ</h3>
@@ -869,7 +990,8 @@ MODELO_EMBEDDING=embeddinggemma-2:270m LIMIAR=0.3 uv run python -m rag_lab</code
 <tr><td><a href="https://docs.github.com/en/actions/get-started/understand-github-actions">GitHub Docs, Understanding GitHub Actions</a></td><td>workflow, evento, job, step, action, runner (bloco 3, D)</td><td>oficial</td><td>19/12/2026</td></tr>
 <tr><td><a href="https://docs.langchain.com/oss/python/langchain/rag">LangChain, RAG</a></td><td>roteiro de seções e conceitos de RAG (bloco 3, C); <strong>API em mudança</strong>, conferir a versão instalada</td><td>oficial; versão de alto risco</td><td>19/12/2026 (a página redirecionava para a variante com Deep Agents)</td></tr>
 <tr><td><a href="https://www.rfc-editor.org/rfc/rfc7519">RFC 7519, JSON Web Token</a></td><td>estrutura e claims do JWT (bloco 2, C1)</td><td>padrão aberto</td><td>não reaberta; leitura de referência</td></tr>
-<tr><td>Padrão Transactional Outbox e consumidor idempotente</td><td>explicação do bloco 2 (C2, C3), descrita por padrão de engenharia consolidado, sem fonte única</td><td>padrão de prática</td><td>—</td></tr>
+<tr><td><a href="https://microservices.io/patterns/data/transactional-outbox.html">microservices.io, Pattern: Transactional outbox</a> (Chris Richardson)</td><td>contexto, problema, forças e limites do Outbox (bloco 2, C2)</td><td>texto de referência de praticante, rotulado como complemento</td><td>20/12/2026</td></tr>
+<tr><td>Consumidor idempotente (bloco 2, C3)</td><td>explicação por padrão de engenharia consolidado, sem fonte única</td><td>padrão de prática</td><td>—</td></tr>
 <tr><td>Ambiente do laboratório</td><td>Python 3.14.6, uv 0.11.32, Linux x86_64; 8 testes</td><td>execução real</td><td>19/12/2026</td></tr>
 </tbody></table>
 <p>Limitações: não reli as páginas de Docker, JWT e LangChain na íntegra; os textos do bloco 2 e a parte conceitual de Kubernetes e LangChain vêm de conhecimento consolidado e devem ser confrontados com a documentação oficial antes de virarem resposta de entrevista. Versões de imagens (<code>dotnet/sdk:9.0</code>), actions (<code>@v4</code>) e kind mudam: revalide antes de usar. Nenhum número de mercado é usado neste módulo.</p>
