@@ -1,24 +1,179 @@
 <h2 id="b04">Aula 4 · Manutenção automatizada: doc drift, linter e o agente que cobra no PR</h2>
 
-<h3>Por que isso importa</h3>
-<p>Gerar documentação nunca foi o problema — com IA, gerar ficou trivial. O problema é o <strong>segundo mês</strong>: o código andou, a doc não, e agora ela mente com a autoridade de um documento oficial. Isso tem nome, <strong>doc drift</strong>, e é o mecanismo pelo qual toda iniciativa de documentação morre. A solução é a mesma do M01 aula 2, transposta: <em>se a regra é inegociável, ela vira mecanismo com exit code</em>. Você não vai pedir educadamente para o time (ou para o agente) atualizar a doc; você vai fazer o CI reprovar.</p>
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 4 do
+módulo M04 ("Manutenção automatizada: doc drift, linter e o agente que cobra no PR"):
+o que é doc drift e por que a documentação envelhece, as quatro classes de drift e
+quem cobra cada uma, um linter de documentação determinístico (referência quebrada,
+estrutura de ADR, Mermaid, obsolescência), exit code como mecanismo de cobrança, e o
+agente revisor de PR com um prompt-contrato (só contradições factuais, no máximo 5
+achados, saída exata "Sem divergências.", sem editar arquivos).
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto; (3) depois de cada conceito, me dê um caso
+(um par trecho de documento e trecho de código, ou uma saída de linter) para eu
+diagnosticar ANTES de você mostrar a resposta; (4) se eu errar, dê uma pista, não a
+resposta; (5) peça que eu escreva uma regra de linter ou um prompt de revisor com o
+meu contexto real e critique o que ficou aberto: o que passaria sem ser pego e o que
+geraria ruído; (6) ao fim, faça 5 perguntas de entrevista e corrija com rubrica;
+(7) nunca invente fonte, versão de ferramenta ou opção de comando: se não souber,
+diga. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele despejar a aula inteira de uma vez, repita a regra 2. Se ele escrever o linter ou o prompt do revisor por você sem perguntar o seu contexto, repita a regra 5.</p>
+</div>
+
+<h3>Doc drift: por que a documentação mente no segundo mês</h3>
+
+<h4>A história</h4>
+<p>Duas pessoas leem o mesmo projeto no mesmo dia e saem com números diferentes. Os dois trechos que elas viram:</p>
+<pre><code>README.md         "O worker processa os itens em lotes de 100."
+config/app.toml   batch_size = 500</code></pre>
+<p>A pessoa nova leu só o README e dimensionou a memória do servidor para lotes de 100. O agente de código leu a pasta <code>docs/</code> antes de mexer, escreveu um teste que espera 100 itens por lote e, para o teste passar, ajustou a configuração para combinar com a documentação. Ninguém mentiu. O código foi de 100 para 500 num PR de performance, o README ficou onde estava e o texto continuou com a aparência e a autoridade de um documento oficial.</p>
+<p>Gerar documentação nunca foi o problema, e com IA gerar ficou trivial. O problema é o <strong>segundo mês</strong>: o código andou, a doc não, e agora ela afirma com firmeza algo que deixou de ser verdade.</p>
+
+<h4>Sete termos antes de continuar</h4>
+<p><strong>Doc drift.</strong> A distância que se abre entre o que a documentação afirma e o que o código faz, conforme o código muda e o texto não. É como um mapa de cidade impresso: as ruas mudam, o mapa continua com a mesma cara de oficial e o motorista confia nele.</p>
+<p><strong>PR (pull request).</strong> A proposta de mudança que outra pessoa revisa antes de entrar no código principal.</p>
+<p><strong>CI (integração contínua).</strong> O servidor que roda verificações automáticas a cada PR e marca o resultado como verde (passou) ou vermelho (falhou). Funciona como a catraca do metrô: quem não passa no teste não entra.</p>
+<p><strong>Exit code.</strong> O número que um programa devolve ao terminar. Zero significa sucesso, qualquer outro valor significa falha. É esse número que o CI lê para decidir entre verde e vermelho.</p>
+<p><strong>Linter.</strong> Um programa que lê arquivos e aponta violações de regras sem executar o que o arquivo descreve. É o corretor ortográfico do repositório: acusa o que está fora da regra, não julga se a ideia é boa.</p>
+<p><strong>Determinístico.</strong> Que dá a mesma saída para a mesma entrada, sempre. O oposto de um modelo de linguagem, que pode responder de um jeito hoje e de outro amanhã para a mesma pergunta.</p>
+<p><strong>Agente e semântico.</strong> Agente é um programa que usa um modelo de linguagem para ler arquivos, raciocinar sobre eles e produzir um parecer ou uma ação. "Semântico" é o que depende do significado do texto, e não só da sua forma.</p>
+
+<h4>Tentativa 1: pedir com educação</h4>
+<p>O primeiro reflexo é uma caixa de seleção no template de PR: "[ ] atualizei a documentação". No primeiro mês funciona. No segundo, a caixa é marcada por reflexo, ninguém confere e a pessoa que mexeu no código nem sabe quais documentos falam daquele trecho. A regra existe só na memória do time, e memória não reprova PR.</p>
+
+<h4>Tentativa 2: regenerar tudo com IA de tempos em tempos</h4>
+<p>A segunda ideia aproveita que gerar ficou barato: todo mês um agente reescreve a documentação inteira a partir do código. Isso tira o cansaço humano e cria dois problemas. O texto novo é fluente e não foi verificado: o modelo pode descrever o que o nome de uma função sugere e não o que ela faz. E a reescrita apaga o que a doc tinha de curadoria, como os motivos e as decisões que o código nunca contou. Troca-se uma doc velha por uma doc nova de veracidade desconhecida.</p>
+
+<h4>Tentativa 3: transformar a regra em mecanismo</h4>
+<p>A solução é a mesma do M01 aula 2, transposta: <em>se a regra é inegociável, ela vira mecanismo com exit code</em>. Você não vai pedir educadamente para o time (ou para o agente) atualizar a doc; você vai fazer o CI reprovar. O resto da aula monta essa catraca em duas camadas.</p>
+
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="Linha do código com muitos commits e linha da documentação com um só"><title>O código recebe commits; a doc fica parada; a distância é o doc drift</title>
+<text class="s-muted" x="10" y="52" font-size="12" stroke="none">código</text>
+<line class="s-line" x1="100" y1="48" x2="620" y2="48" stroke-width="1.6"/>
+<circle class="s-box" cx="130" cy="48" r="6"/><circle class="s-box" cx="190" cy="48" r="6"/><circle class="s-box" cx="250" cy="48" r="6"/><circle class="s-box" cx="320" cy="48" r="6"/><circle class="s-box" cx="390" cy="48" r="6"/><circle class="s-box" cx="460" cy="48" r="6"/><circle class="s-box" cx="530" cy="48" r="6"/><circle class="s-box" cx="600" cy="48" r="6"/>
+<text class="s-muted" x="10" y="122" font-size="12" stroke="none">documentação</text>
+<line class="s-line" x1="100" y1="118" x2="620" y2="118" stroke-width="1.6"/>
+<circle class="s-soft" cx="130" cy="118" r="6"/>
+<text x="130" y="100" text-anchor="middle" font-size="11">última atualização da doc</text>
+<path class="s-line" d="M140 140L140 150L620 150L620 140" fill="none" stroke-width="1.6"/>
+<text class="s-accent" x="380" y="174" text-anchor="middle" font-size="12" stroke="none">doc drift: cada commit sem a doc aumenta a distância</text></svg>
+<figcaption>O código recebe commits o tempo todo. A doc fica no ponto da última edição, e o espaço entre os dois é o doc drift.</figcaption></figure>
+
+<h4>Teoria a fundo: por que a doc apodrece e o código não</h4>
+<p>O código tem um juiz automático. Compilador, testes e produção reclamam quando ele está errado, geralmente no mesmo dia. A documentação errada não quebra nada. O custo cai sobre quem lê, semanas depois, e quase nunca volta a quem escreveu. Quando quem causa o erro não paga e quem paga não causa, o erro não se corrige sozinho.</p>
+<p>A segunda força é a autoridade. Um comentário solto no código o leitor desconfia; um documento numa pasta <code>docs/</code> ele lê como especificação. Quanto mais oficial o lugar, menos o leitor duvida do conteúdo, e é por isso que doc desatualizada faz mais estrago do que doc ausente: quem não encontra documentação vai ao código, quem encontra uma falsa para de procurar.</p>
+<p>A terceira força é nova. Agentes de código leem <code>docs/</code> e arquivos de instrução como o <code>AGENTS.md</code> antes de agir e tratam o que leem como regra. Uma afirmação falsa deixa de ser só informação errada e vira instrução errada executada em escala, como no lote de 100 da história.</p>
+<p>Daí a exigência do mecanismo ser <strong>determinístico</strong> quando o objetivo é bloquear. Um bloqueio que às vezes reprova o mesmo PR sem motivo claro é desligado em poucas semanas, e depois dele nada mais é cobrado. Bloquear fica para o que se decide sempre do mesmo jeito; o que exige julgamento vira comentário que uma pessoa pesa.</p>
 
 <div class="box net">
 <span class="lbl">Mecânico primeiro, semântico depois</span>
-<p>A combinação desta aula tem uma ordem: <strong>o linter determinístico cobra o que é verificável mecanicamente; o agente cobra o que exige semântica</strong> — e nunca o contrário, porque modelo de linguagem para contar seções é caro, lento e não-determinístico. A versão fraca que precede isso em muitos times é o aviso de compilador que só cobra <em>existência</em> de comentário ("todo membro público precisa de doc"): funciona por ser mecânico e falha porque todo mundo escreve prosa vazia para calar o aviso. O que muda agora é existir ferramenta capaz de julgar veracidade — o agente lendo diff e doc lado a lado.</p>
+<p>A combinação desta aula tem uma ordem: <strong>o linter determinístico cobra o que é verificável mecanicamente; o agente cobra o que exige semântica</strong>, e nunca o contrário, porque modelo de linguagem para contar seções é caro, lento e não-determinístico. A versão fraca que precede isso em muitos times é o aviso de compilador que só cobra <em>existência</em> de comentário ("todo membro público precisa de doc"): funciona por ser mecânico e falha porque todo mundo escreve prosa vazia para calar o aviso. O que muda agora é existir ferramenta capaz de julgar veracidade: o agente lendo diff e doc lado a lado.</p>
 </div>
 
-<h3>As quatro classes de doc drift (e quem cobra cada uma)</h3>
+<h4>Quando não usar</h4>
+<p>Um bloqueio no CI para toda a documentação é exagero em três situações. Documentação de exploração ou rascunho, que ainda não promete nada a ninguém, pode ficar fora. Um repositório de uma pessoa só com três arquivos de doc se resolve com revisão manual. E documentos que registram o passado, como ADR e postmortem (aula 3), não entram na regra de "doc parada é problema": eles são imutáveis de propósito, e atualizá-los para acompanhar o código apagaria o histórico que justifica sua existência.</p>
+<p>Há ainda o caso em que o drift nem pode acontecer: a doc gerada a partir do código no próprio build (um diagrama de dependências, uma lista de endpoints) é recalculada a cada execução e não precisa de cobrança.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem estuda; útil para fixar. Cole em um agente de IA, um por vez, e faça a conferência antes de seguir.</p>
+<pre><code>Explique doc drift em 10 linhas para alguém que mantém um sistema há anos, usando
+uma analogia que não seja "mapa desatualizado". Depois diga por que o drift é pior
+quando quem lê a documentação é um agente de código e não uma pessoa.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta explica a assimetria de custo (quem erra não paga) e diz que o agente trata a doc como instrução. Armadilha comum: a IA cair em "documente mais", que não é mecanismo. Pergunte: o que, no pipeline, impede o drift?</p>
+<pre><code>Crie um README de 6 linhas e um trecho de configuração de 4 linhas para um serviço
+fictício, com exatamente 3 divergências sutis entre eles (um número, um nome de
+arquivo e um comportamento). Não diga onde estão. Eu vou listar as divergências que
+achei e você confirma quais acertei e quais eu deixei passar.</code></pre>
+<p><strong>Como conferir:</strong> a IA só deve revelar as divergências depois da sua lista. Anote qual tipo você mais deixa passar (número, nome ou comportamento): é o tipo que o seu time também deixa passar, e a próxima seção mostra quem deve cobrar cada um.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Doc drift é a distância entre o que a doc afirma e o que o código faz; cresce a cada commit sem a doc.</li>
+<li>Doc apodrece porque nenhum juiz automático a cobra, porque o custo do erro cai sobre quem lê, e piora quando o leitor é um agente que trata a doc como instrução.</li>
+<li>Pedir com educação e regenerar tudo com IA não resolvem. O que resolve é um mecanismo com exit code no CI.</li>
+<li>Para bloquear, o mecanismo precisa ser determinístico; o julgamento semântico vira comentário.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Doc drift</td><td>Distância entre o que a doc afirma e o que o código faz</td><td>Qualquer repositório com doc e código separados</td></tr>
+<tr><td>PR</td><td>Proposta de mudança revisada antes de entrar no código</td><td>GitHub, GitLab</td></tr>
+<tr><td>CI</td><td>Servidor que roda verificações a cada PR e marca verde ou vermelho</td><td>GitHub Actions e similares</td></tr>
+<tr><td>Exit code</td><td>Número devolvido ao terminar; 0 é sucesso</td><td>Scripts, linters, comandos de CI</td></tr>
+<tr><td>Linter</td><td>Programa que aponta violações de regra sem executar o conteúdo</td><td><code>tools/doc_lint.py</code></td></tr>
+<tr><td>Determinístico</td><td>Mesma entrada, mesma saída</td><td>Linter (sim), modelo de linguagem (não)</td></tr>
+<tr><td>Semântico</td><td>Que depende do significado do texto, não só da forma</td><td>Camada do agente revisor</td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>O mecanismo mais antigo contra drift em Python é o <code>doctest</code>: exemplos escritos na documentação são executados e reprovam quando o comportamento muda. Veja a página "doctest" em docs.python.org. <em>Não verificado: o host não respondeu na verificação de 20/12/2026; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que documentação desatualizada costuma ser pior do que nenhuma documentação?
+<details><summary>Resposta</summary><p>Quem não encontra documentação vai ao código, que é a fonte da verdade. Quem encontra uma documentação falsa confia nela e para de procurar. O custo do erro cai sobre o leitor, longe do momento em que o código mudou. Com agentes de código o efeito cresce, porque eles tratam a doc como instrução e a executam.</p></details></li>
+<li>Por que o bloqueio no CI deve ser determinístico?
+<details><summary>Resposta</summary><p>Um bloqueio que reprova o mesmo PR de forma imprevisível perde a confiança do time e é desligado. A verificação que bloqueia precisa dar sempre o mesmo veredito para a mesma entrada, o que o linter dá e o modelo de linguagem não. O julgamento semântico entra como comentário, que uma pessoa avalia.</p></details></li>
+</ol>
+
+<h3>As quatro classes de doc drift e quem cobra cada uma</h3>
+
+<h4>A história</h4>
+<p>Uma pergunta de entrevista de liderança técnica, e uma resposta que parece boa:</p>
+<pre><code>entrevistadora: "Como você garante que a documentação não fique desatualizada?"
+candidato:      "Peço para um agente revisar a doc inteira a cada PR."
+entrevistadora: "Num repositório com 300 documentos, quanto isso custa por PR? E o que
+                 você faz quando o agente diz 'tudo certo' numa execução e 'três
+                 problemas' na seguinte, para o mesmo texto?"</code></pre>
+<p>O candidato juntou duas coisas de natureza diferente. Nem todo defeito de documentação precisa de um modelo de linguagem para ser achado, e usar um para todos os casos é caro, lento e imprevisível. A pergunta certa não é "quem revisa", é "que tipo de defeito é este".</p>
+
+<h4>Sete termos antes de continuar</h4>
+<p><strong>Diff.</strong> A lista de linhas que mudaram entre duas versões do código, com as removidas e as adicionadas. É o marca-texto do que um PR toca.</p>
+<p><strong>Referência quebrada.</strong> A doc cita um arquivo, uma rota ou um nome que deixou de existir. É como um endereço de contato que mudou: dá para checar apontando para o lugar.</p>
+<p><strong>Estrutura violada.</strong> A doc não segue o formato combinado: uma seção obrigatória falta ou um diagrama não segue a sintaxe. É a nota fiscal sem o campo do CNPJ: a forma está errada, independentemente de o conteúdo fazer sentido.</p>
+<p><strong>Obsolescência por idade.</strong> Sinal indireto de drift: a doc ficou parada enquanto o código que ela descreve mudou muito. Não prova que há erro, indica onde olhar.</p>
+<p><strong>Contradição semântica.</strong> A doc afirma uma coisa e o código faz outra. Só descobre quem lê as duas e compara o significado.</p>
+<p><strong>Heurística.</strong> Uma regra prática que dá uma resposta útil na maioria dos casos, sem garantia em todos. A obsolescência por idade é uma heurística: "muitos commits sem a doc" costuma indicar problema, mas não sempre.</p>
+<p><strong>Token.</strong> A unidade em que um modelo de linguagem lê e escreve texto, e pela qual o uso é cobrado. Gastar tokens em algo que uma regra resolve é desperdício.</p>
+
+<h4>Tentativa 1: o agente cobra tudo</h4>
+<p>Entregar todos os documentos e o diff a um agente e pedir "revise" parece completo. Falha em três pontos. Custa tokens para tarefas que uma regra resolve de graça, como verificar se um arquivo citado existe. O resultado varia entre execuções, então o PR passa numa rodada e reprova na outra. E modelos erram em tarefas de contagem e de formato, justamente as mais mecânicas, como checar se o ADR tem as quatro seções.</p>
+
+<h4>Tentativa 2: o linter cobra tudo</h4>
+<p>O extremo oposto também falha. Um linter vê forma, não significado. Ele garante que o ADR tem a seção "Decisão" e que a doc cita arquivos que existem, mas não percebe que o texto diz "lote de 100" enquanto o código usa 500. Quem confia só nele acaba com documentação bem formatada e falsa.</p>
+
+<h4>Tentativa 3: dividir por tipo de defeito, o barato primeiro</h4>
+<p>O que funciona é classificar o defeito e dar cada classe a quem a resolve melhor. As três primeiras classes são verificáveis por regra e custam frações de segundo, sem gastar token. A quarta é a única que justifica o custo do agente.</p>
+
 <table>
 <thead><tr><th>Classe</th><th>Exemplo</th><th>Quem detecta</th></tr></thead>
 <tbody>
-<tr><td><strong>Referência quebrada</strong></td><td>doc cita <code>services/parser.py</code> que foi renomeado</td><td>linter (determinístico, barato)</td></tr>
+<tr><td><strong>Referência quebrada</strong></td><td>doc cita <code>src/app/services/parser.py</code> que foi renomeado</td><td>linter (determinístico, barato)</td></tr>
 <tr><td><strong>Estrutura violada</strong></td><td>ADR sem seção "Decisão"; diagrama Mermaid com sintaxe inválida</td><td>linter</td></tr>
 <tr><td><strong>Obsolescência por idade</strong></td><td>doc do módulo X não muda há 6 meses, mas o código de X mudou 40 vezes</td><td>linter (heurística via git)</td></tr>
 <tr><td><strong>Contradição semântica</strong></td><td>doc diz "o worker processa em lote de 100"; o código agora usa 500</td><td><strong>agente</strong> (só ele lê os dois e compara)</td></tr>
 </tbody>
 </table>
-<p>As três primeiras são 80% dos casos e custam microssegundos. A quarta é a mais perigosa e a única que justifica gastar tokens.</p>
+<p>As três primeiras tendem a ser a maior parte dos casos no dia a dia (a proporção varia de repositório para repositório e não foi medida aqui). A quarta é a mais perigosa e a única que justifica gastar tokens.</p>
+
+<figure><svg viewBox="0 0 640 210" role="img" aria-label="Doc e diff entram; o linter cobra três classes; o agente cobra uma"><title>Cada classe de drift vai para quem a resolve</title>
+<rect class="s-soft" x="240" y="8" width="160" height="40" rx="8"/><text x="320" y="33" text-anchor="middle" font-size="13">doc + diff do PR</text>
+<path class="s-line" d="M300 48L160 92M340 48L480 92" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="20" y="92" width="280" height="108" rx="8"/><text x="160" y="114" text-anchor="middle" font-size="13" font-weight="700">Linter (mecânico)</text>
+<text x="160" y="136" text-anchor="middle" font-size="12">referência quebrada</text><text x="160" y="154" text-anchor="middle" font-size="12">estrutura violada</text><text x="160" y="172" text-anchor="middle" font-size="12">obsolescência por idade</text><text class="s-muted" x="160" y="191" text-anchor="middle" font-size="11" stroke="none">barato, mesma saída sempre, exit code</text>
+<rect class="s-box" x="340" y="92" width="280" height="108" rx="8"/><text x="480" y="114" text-anchor="middle" font-size="13" font-weight="700">Agente revisor (semântico)</text>
+<text x="480" y="148" text-anchor="middle" font-size="12">contradição semântica</text><text x="480" y="168" text-anchor="middle" font-size="12" class="s-accent" stroke="none">única que justifica gastar tokens</text><text class="s-muted" x="480" y="191" text-anchor="middle" font-size="11" stroke="none">caro, varia, parecer para uma pessoa</text></svg>
+<figcaption>O linter fica com as três classes que uma regra decide. O agente fica com a que depende de significado.</figcaption></figure>
+
+<h4>Teoria a fundo: o critério de divisão e os casos de fronteira</h4>
+<p>O critério prático tem duas perguntas. Primeira: dá para decidir o defeito aplicando uma regra a texto e a metadados do git, sem entender o que o texto significa? Se sim, é do linter. Segunda: se o veredito mudar de uma execução para outra, isso é aceitável? Se não, também é do linter, porque só ele garante a repetição.</p>
+<p>A fronteira não é nítida. Uma doc pode citar um arquivo que existe, mas que mudou de função e já não faz o que o texto diz: a referência não está quebrada, e o defeito é semântico. O linter dá falsa segurança nesse caso, e por isso a sua aprovação não substitui o agente. Do outro lado, o agente pode errar para os dois lados: apontar uma contradição que não existe (<em>falso positivo</em>) ou deixar passar uma que existe (<em>falso negativo</em>). Por isso o que ele produz é um parecer para uma pessoa, e não um bloqueio.</p>
+<p>Há um caminho para mover casos da quarta classe para as três primeiras: tornar a afirmação verificável. Se a doc declara o valor numa forma que uma regra consegue ler, o linter compara o texto com a constante do código, sem modelo de linguagem. Esse é o raciocínio por trás de documentar com exemplos executáveis, como o <code>doctest</code>, e de gerar a doc a partir do código. Quanto mais afirmações viram mecânicas, menos sobra para o agente (e para o seu custo).</p>
 
 <div class="ix"><span class="ix-title">Jogo: quem cobra este doc drift?</span>
 <p>Para cada situação, escolha quem deve detectar: o linter (mecânico, barato) ou o agente (semântico, caro).</p>
@@ -28,11 +183,11 @@
 <script>(function(f){if(window.Course)Course.ready(f);else document.addEventListener("DOMContentLoaded",function(){Course.ready(f)});})(function(C){
  function $(i){return document.getElementById('m04-dr-'+i);}
  var Q=[
-  ['O doc cita <code>services/parser.py</code>, que foi renomeado para <code>services/reader.py</code>.','l','Referência quebrada: verificável por existência de arquivo, microssegundos.'],
+  ['O doc cita <code>src/app/services/parser.py</code>, que foi renomeado para <code>src/app/services/reader.py</code>.','l','Referência quebrada: verificável por existência de arquivo, microssegundos.'],
   ['O ADR não tem a seção "Decisão".','l','Estrutura violada: basta procurar o cabeçalho.'],
   ['O doc diz "o worker processa em lote de 100", mas o código agora usa 500.','a','Contradição semântica: só quem lê doc e código juntos percebe.'],
   ['O doc do módulo X não muda há 6 meses, mas o código de X mudou 40 vezes.','l','Obsolescência por idade: heurística via git, determinística.'],
-  ['O diagrama Mermaid tem erro de sintaxe e não renderiza.','l','Estrutura inválida: o parser acusa com exit code.'],
+  ['O diagrama Mermaid tem erro de sintaxe e não renderiza.','l','Estrutura inválida: um parser de Mermaid acusa com exit code. O linter desta aula cobre só a cerca e o tipo do diagrama.'],
   ['O README diz "a API exige token", mas a rota agora é pública.','a','Contradição de comportamento: exige entender o diff.']];
  var i=0,score=0,done=false;
  function show(){ $('s').innerHTML=(i+1)+'/'+Q.length+'. '+Q[i][0];$('out').textContent='Placar: '+score+'.';$('n').style.display='none';done=false;}
@@ -41,8 +196,115 @@
  $('n').addEventListener('click',function(){ if(i<Q.length-1){i++;}else{i=0;score=0;} show();});
  show();
 })</script>
-<h3>O linter de docs</h3>
-<p>Código completo, tipado, sem dependência externa além da stdlib. A cópia executável e testada vive no laboratório (<code>lab/src/design_guard/</code>); abaixo, a mesma lógica como exemplo trabalhado de leitura:</p>
+
+<div class="quiz" data-answer="d"><span class="ix-title">Teste rápido</span>
+<p class="q">O doc diz "retenção de 30 dias" e o código agora usa 90. Quem deve detectar essa divergência?</p>
+<ol><li data-opt="a">O linter determinístico, contando seções.</li><li data-opt="b">Ninguém: é impossível de detectar.</li><li data-opt="c">O próprio autor do código, de memória.</li><li data-opt="d">O agente revisor de PR, pois é uma contradição semântica que exige ler diff e doc juntos.</li></ol>
+<div class="explain">As três primeiras classes de drift (referência quebrada, estrutura violada, obsolescência por idade) são mecânicas e baratas para o linter. A contradição semântica é a única que justifica gastar tokens, e o agente só acusa a divergência, não reescreve a doc.</div>
+</div>
+
+<h4>Quando não usar</h4>
+<p>Classificar não ajuda quando o repositório não tem documentação para classificar, nem quando a doc inteira é gerada do código. Também não ajuda se as classes viram um dogma: o objetivo é cobrar cada defeito do jeito mais barato que o pega com segurança, e uma regra nova que pega um caso da quarta classe deve ser bem-vinda, mesmo que a tabela diga o contrário.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem estuda; útil para fixar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Gere 10 situações curtas de doc drift, no formato "trecho da doc" e "o que o código
+faz agora", misturando as quatro classes (referência quebrada, estrutura violada,
+obsolescência por idade, contradição semântica). Não diga a classe. Eu respondo, para
+cada uma, "linter" ou "agente" e a classe; depois você corrige e aponta as 2 que eu
+mais confundi.</code></pre>
+<p><strong>Como conferir:</strong> as 10 situações devem cobrir as quatro classes e pelo menos uma deve ser de fronteira (referência existente, mas com função mudada). Armadilha comum: a IA entregar todas as respostas junto com as perguntas. Peça de novo que revele só depois da sua resposta.</p>
+<pre><code>Vou listar 5 defeitos de documentação que vi no meu projeto. Para cada um, diga se
+um linter determinístico pegaria, se só um agente pegaria ou se nenhum dos dois, e
+explique em uma frase o que torna o caso difícil. Se algum for ambíguo, diga como
+reescrever a doc para a verificação virar mecânica. Defeitos: [descreva].</code></pre>
+<p><strong>Como conferir:</strong> a resposta deve sugerir ao menos uma reescrita que transforma uma afirmação semântica em verificável (por exemplo, citar o valor no formato que uma regra consiga comparar). Se disser que "a IA resolve tudo", pergunte quanto isso custaria por PR e se o resultado seria repetível.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Quatro classes: referência quebrada, estrutura violada, obsolescência por idade e contradição semântica.</li>
+<li>As três primeiras são do linter: baratas, repetíveis e com exit code. A quarta é do agente: cara, variável e um parecer para uma pessoa.</li>
+<li>O critério é: dá para decidir com regra, sem entender significado, e com o mesmo veredito toda vez?</li>
+<li>Afirmações escritas de forma verificável (exemplo executável, doc gerada do código) tiram trabalho do agente.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Referência quebrada</td><td>Doc cita arquivo ou nome que não existe mais</td><td>Caminhos em crase na doc</td></tr>
+<tr><td>Estrutura violada</td><td>Formato combinado não seguido</td><td>ADR sem seção, Mermaid inválido</td></tr>
+<tr><td>Obsolescência por idade</td><td>Doc parada enquanto o código andou muito</td><td>Histórico do git</td></tr>
+<tr><td>Contradição semântica</td><td>Doc afirma uma coisa, código faz outra</td><td>Camada do agente revisor</td></tr>
+<tr><td>Heurística</td><td>Regra prática sem garantia em todos os casos</td><td>Limite de commits sem doc</td></tr>
+<tr><td>Token</td><td>Unidade de texto de um modelo, pela qual se paga</td><td>Custo do agente</td></tr>
+<tr><td>Falso positivo / falso negativo</td><td>Alarme sem problema / problema sem alarme</td><td>Pareceres do agente</td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Referência de sintaxe do Mermaid (mermaid.js.org), para entender o que uma verificação de "estrutura" cobre e o que só um parser de Mermaid pega. <em>Não verificado: o host não respondeu na verificação de 20/12/2026; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Que defeitos de documentação você cobraria com regra e quais com um agente, e por quê?
+<details><summary>Resposta</summary><p>Com regra: referência quebrada, estrutura violada e obsolescência por idade, porque se decidem por existência, formato e histórico do git, são baratas e dão sempre o mesmo veredito. Com agente: contradição semântica, porque só quem lê doc e código juntos percebe que "lote de 100" virou 500. O agente produz parecer para uma pessoa, não bloqueio.</p></details></li>
+<li>O linter passou. A doc pode ainda estar errada?
+<details><summary>Resposta</summary><p>Pode. O linter garante forma, existência e idade, não verdade. Uma doc pode citar arquivo existente que mudou de função, ou afirmar um número que o código já não usa. É a razão da segunda camada, semântica, e de a aprovação do linter não equivaler a aprovação do conteúdo.</p></details></li>
+</ol>
+
+<h3>O linter de docs: quatro regras, nenhuma chamada a modelo</h3>
+
+<h4>A história</h4>
+<p>A saída abaixo vem da execução real do código desta aula num repositório de teste montado para este texto (caminhos abreviados e nomes ilustrativos; os números dependem do repositório):</p>
+<pre><code>doc_lint: 2 documentos analisados
+  docs/adr/0003-fila.md: [adr-estrutura] seção obrigatória ausente: '## Opções consideradas'
+  docs/adr/0003-fila.md: [adr-estrutura] seção obrigatória ausente: '## Consequências'
+  docs/adr/0003-fila.md: [adr-sem-porque] seção Decisão não contém um 'porque'
+  docs/arquitetura.md: [ref-quebrada] cita 'src/app/reader.py', que não existe
+  docs/arquitetura.md: [mermaid-tipo] bloco 1: tipo desconhecido em 'flow TD'
+  docs/arquitetura.md: [obsoleta] 'src/app' mudou em 15 commits desde a última atualização desta doc (limite: 15)
+DOC LINT FALHOU — 6 violação(ões)</code></pre>
+<p>Cada linha diz o arquivo, o nome da regra entre colchetes e o que está errado, na ordem em que uma pessoa corrigiria. O programa terminou com exit code 1, e é isso que faz o CI ficar vermelho. Nenhum modelo de linguagem foi chamado: o resultado é o mesmo em qualquer máquina, em qualquer dia, para o mesmo repositório.</p>
+
+<h4>Oito termos antes de continuar</h4>
+<p><strong>Expressão regular (regex).</strong> Um padrão que descreve formas de texto, como um curinga de busca com mais recursos. Serve para achar, no meio da prosa, tudo que "parece um caminho de arquivo".</p>
+<p><strong>Front matter.</strong> Um bloco de metadados no topo de um arquivo markdown, entre duas linhas <code>---</code>, escrito em YAML (formato de chave e valor). Aqui a chave <code>documenta:</code> diz qual pasta de código a doc descreve.</p>
+<p><strong>ADR.</strong> O arquivo curto que registra uma decisão arquitetural (aula 3). O linter confere que ele tem as seções do template.</p>
+<p><strong>Mermaid.</strong> Uma linguagem de texto que descreve diagramas dentro do markdown, dentro de um bloco de código marcado como <code>mermaid</code>. O bloco é aberto e fechado por uma <em>cerca</em>: três crases em linha própria.</p>
+<p><strong>Commit.</strong> Um registro de mudança no histórico do git. "Contar commits" é contar quantas vezes o código mudou.</p>
+<p><strong>Dataclass imutável.</strong> Uma classe Python que guarda dados e não pode ser alterada depois de criada. É a ficha que se preenche uma vez: serve para carregar um resultado sem que ninguém o mexa.</p>
+<p><strong>Falso positivo e falso negativo.</strong> O alarme sem problema e o problema sem alarme. Toda regra tem os dois; a pergunta é quanto de cada um o time tolera.</p>
+<p><strong>Clone raso (shallow clone).</strong> Uma cópia do repositório com só parte do histórico. Faz o clone ser rápido, mas esconde o passado de quem pergunta "quantos commits desde a última edição da doc?".</p>
+
+<h4>Tentativa 1: uma linha de grep</h4>
+<p>O caminho mais curto é um pipeline de shell que extrai caminhos citados na doc e testa se existem:</p>
+<pre><code>grep -rhoE 'src/[A-Za-z0-9_./-]+\.py' docs | sort -u \
+  | while read f; do test -e "$f" || echo "falta $f"; done</code></pre>
+<p>Ele acha os arquivos que faltam e o CI continua verde. O motivo é o exit code: o resultado do <code>while</code> é o do último comando executado, e <code>echo</code> termina com sucesso. Testei o pipeline num repositório de teste com dois arquivos inexistentes citados: ele imprimiu "falta src/yyy.py" e "falta src/zzz.py" e devolveu 0. Uma verificação que imprime o problema e devolve sucesso é decoração.</p>
+
+<h4>Tentativa 2: um script que para no primeiro erro</h4>
+<p>A correção é sair com erro quando algo falha. A forma mais direta é interromper no primeiro problema:</p>
+<pre><code>for doc in docs:
+    if not ok(doc):
+        raise SystemExit(f"problema em {doc}")</code></pre>
+<p>Agora o CI fica vermelho, mas a pessoa corrige um problema, empurra, espera o CI e descobre o segundo. Num PR com seis defeitos são seis voltas. A mensagem também não diz qual regra foi violada, então ninguém sabe se o problema é o arquivo ou a regra.</p>
+
+<h4>Tentativa 3: regras nomeadas, violação como dado, exit code no fim</h4>
+<p>O desenho que funciona trata cada violação como um <strong>dado</strong> (arquivo, nome da regra, detalhe), acumula todas numa lista e só no fim decide o exit code: 0 se a lista está vazia, 1 se não. Cada regra é uma função pequena e separada, que se testa e se discute sozinha. Isso dá a saída da história: todos os problemas de uma vez, cada um com o nome da regra que o pegou.</p>
+
+<figure><svg viewBox="0 0 644 150" role="img" aria-label="Documentos markdown passam por quatro regras e geram uma lista de violações e um exit code"><title>O linter lê os .md, aplica quatro regras, junta as violações e devolve um exit code</title>
+<rect class="s-soft" x="10" y="30" width="135" height="60" rx="8"/><text x="77" y="56" text-anchor="middle" font-size="13">documentos .md</text><text x="77" y="74" text-anchor="middle" font-size="12">do repositório</text>
+<path class="s-line" d="M145 60L173 60" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="173" y="30" width="135" height="60" rx="8"/><text x="240" y="56" text-anchor="middle" font-size="13">4 regras</text><text x="240" y="74" text-anchor="middle" font-size="12">sem modelo de IA</text>
+<path class="s-line" d="M308 60L336 60" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="336" y="30" width="135" height="60" rx="8"/><text x="403" y="56" text-anchor="middle" font-size="13">lista de Violacao</text><text x="403" y="74" text-anchor="middle" font-size="12">sem parar no 1º</text>
+<path class="s-line" d="M471 60L499 60" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="499" y="30" width="135" height="60" rx="8"/><text x="566" y="56" text-anchor="middle" font-size="13">exit code</text><text x="566" y="74" text-anchor="middle" font-size="12" class="s-accent" stroke="none">0 limpo, 1 falhou</text>
+<text x="322" y="128" text-anchor="middle" font-size="12">Cada regra é uma função separada; só o fim decide o exit code.</text></svg>
+<figcaption>O fluxo do <code>doc_lint.py</code>: ler, aplicar as regras, acumular as violações e só então decidir o exit code.</figcaption></figure>
+
+<p>Código completo, tipado, sem dependência externa além da stdlib (a biblioteca padrão do Python). A cópia executável e testada vive no laboratório (<code>lab/src/design_guard/</code>); abaixo, a mesma lógica como exemplo trabalhado de leitura:</p>
 
 <pre><code># tools/doc_lint.py
 """Linter determinístico de documentação.
@@ -225,14 +487,106 @@ if __name__ == "__main__":
 <div class="box">
 <span class="lbl">Contexto · Python usado neste código</span>
 <ul>
-<li><code>from __future__ import annotations</code> — adia a avaliação das anotações de tipo para o uso: evita erro com sintaxes novas em import e acelera a carga. Idioma padrão em ferramentas.</li>
-<li><code>subprocess.run([...], capture_output=True, text=True, check=False)</code> — executa um processo externo capturando a saída como texto. <code>check=False</code> significa não levantar exceção quando o exit code é diferente de zero — o chamador trata o resultado.</li>
-<li><code>tuple[str, ...]</code> — tupla imutável de tamanho variável. Para constante de configuração, tupla é melhor que lista: ninguém acrescenta item por engano.</li>
-<li><code>str.startswith(tupla)</code> — aceita várias opções de uma vez, sem laço explícito.</li>
-<li><code>if (alvo := _documenta(doc)) is not None:</code> — o operador <em>walrus</em> <code>:=</code> atribui dentro da condição, economizando uma linha e uma variável temporária.</li>
-<li><code>Path.rglob("*.md")</code> — busca recursiva de arquivos a partir de um diretório.</li>
+<li><code>from __future__ import annotations</code>: adia a avaliação das anotações de tipo (PEP 563), tratando-as como texto até alguém pedir o valor. No Python 3.14, a avaliação adiada passou a ser o comportamento padrão (PEP 649, implementada pela PEP 749), e o import continua aceito sem efeito prático. Fica nos arquivos para que o mesmo código rode em versões anteriores.</li>
+<li><code>subprocess.run([...], capture_output=True, text=True, check=False)</code>: executa um processo externo capturando a saída como texto. <code>check=False</code> significa não levantar exceção quando o exit code é diferente de zero; o chamador trata o resultado.</li>
+<li><code>@dataclass(frozen=True, slots=True)</code>: <code>frozen</code> torna a instância imutável; <code>slots</code> (Python 3.10 ou mais novo) guarda os atributos sem um dicionário por objeto e recusa atributos não declarados.</li>
+<li><code>tuple[str, ...]</code>: tupla imutável de tamanho variável. Para constante de configuração, tupla é melhor que lista: ninguém acrescenta item por engano.</li>
+<li><code>str.startswith(tupla)</code>: aceita várias opções de uma vez, sem laço explícito.</li>
+<li><code>if (alvo := _documenta(doc)) is not None:</code>: o operador <em>walrus</em> <code>:=</code> (PEP 572) atribui dentro da condição, economizando uma linha e uma variável temporária.</li>
+<li><code>Path.rglob("*.md")</code>: busca recursiva de arquivos a partir de um diretório.</li>
+<li><code>re.MULTILINE | re.DOTALL</code>: o primeiro faz <code>^</code> e <code>$</code> valerem em cada linha; o segundo faz o ponto casar também quebras de linha, o que permite capturar o bloco inteiro entre as cercas.</li>
 </ul>
 </div>
+
+<h4>Teoria a fundo: o que cada regra garante e onde ela é cega</h4>
+<p><strong>Regra 1, referência quebrada.</strong> A regex procura caminhos que começam por um dos prefixos da lista (<code>src</code>, <code>app</code>, <code>tools</code>, <code>capstone</code>, <code>docs</code>, <code>tests</code>) e terminam numa extensão curta, e testa se o arquivo existe na raiz. O limite é a lista: um caminho como <code>services/parser.py</code> não casa e passa em silêncio. O repositório de teste da saída acima tinha exatamente essa citação, e ela não apareceu entre as violações. Há também o falso positivo: um caminho dentro de um exemplo de código na doc, que não pretende existir, seria cobrado. A configuração do linter é política do processo; mudar os prefixos é uma decisão que passa por PR.</p>
+<p><strong>Regra 2, estrutura do ADR.</strong> Confere as quatro seções e um status válido, e exige que a seção Decisão contenha "porque" ou "por que". Essa última é uma <em>heurística de forma</em>: pega o ADR de uma linha sem justificativa e é facilmente enganada por quem escreve "porque sim". É a mesma falha do aviso de compilador que cobra comentário: o mecanismo exige a presença de uma palavra e não a qualidade do argumento. Ela reduz o descuido; quem quer cumprir só a letra consegue. A checagem de status procura o texto no arquivo todo, em minúsculas, então uma palavra como "aceitamos" em qualquer parágrafo também satisfaz "aceita". Endurecer a regra para olhar só o campo de status é um bom exercício.</p>
+<p><strong>Regra 3, Mermaid.</strong> Confere que cada bloco com <code>mermaid</code> fecha a cerca e que a primeira linha começa com um tipo de diagrama conhecido. Isso pega o erro de digitação no tipo (no repositório de teste, "flow TD" no lugar de "flowchart TD") e a cerca esquecida. Não valida a sintaxe do resto do diagrama: um diagrama com tipo correto e uma seta malformada passa. Para a sintaxe completa é preciso um parser de Mermaid de verdade, por exemplo o <code>mermaid-cli</code>, em um passo separado do CI. A lista de tipos conhecidos acompanha a versão do Mermaid e precisa ser revisada quando ela mudar (não verificado contra a versão atual).</p>
+<p><strong>Regra 4, obsolescência.</strong> Para documentos que declaram <code>documenta:</code> no front matter, acha o último commit que tocou a doc e conta quantos commits mudaram o código depois dele. Se chega ao limite, acusa. O limite de 15 é um palpite inicial, que se calibra com o histórico do seu repositório. A regra mede quantidade de commits, não tamanho nem importância da mudança: quinze correções de formatação contam igual a quinze mudanças de comportamento. Acusa onde olhar e não prova drift. A regra depende do histórico completo, e o ponto sutil é este: <code>_git</code> devolve texto vazio quando o comando falha, e a regra sai sem acusar nada quando não acha o último commit da doc. Num clone raso (<code>--depth 1</code>) o histórico não existe, e a regra deixa de funcionar sem avisar. No mesmo repositório de teste, a execução num clone raso devolveu cinco violações em vez de seis: a obsolescência sumiu. É por isso que o workflow da próxima seção usa <code>fetch-depth: 0</code>.</p>
+<p><strong>O desenho em conjunto.</strong> Cada regra devolve uma lista de <code>Violacao</code> e o <code>main</code> junta as listas. Adicionar a quinta regra não mexe nas outras: escreve a função, chama no laço e acrescenta um teste. O programa só imprime, e a decisão de bloquear fica com o CI que lê o exit code.</p>
+
+<h4>Quando não usar</h4>
+<p>Não use este linter como substituto de um renderizador de Mermaid nem como prova de que a doc é verdadeira: ele cobra forma, existência e idade. Num repositório que guarda dependências dentro da pasta (por exemplo uma pasta de pacotes), o <code>rglob("*.md")</code> varre também os arquivos delas; só o <code>.venv</code> é excluído no código mostrado, então amplie a lista de exclusões antes de usar num projeto real. Em repositórios muito grandes, a regra 4 chama o git duas vezes por documento e pode ficar lenta; limite-a às docs que declaram <code>documenta:</code>, como o código já faz. E documentação fora de arquivos <code>.md</code> (docstrings, <code>.rst</code>) não é lida por este linter.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem estuda; útil para fixar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Explique a expressão regular RE_CAMINHO deste linter pedaço por pedaço, sem rodar
+código. Depois dê 3 textos de documentação que ela captura corretamente e 3 que
+parecem caminhos mas ela NÃO captura (ou captura por engano), e diga por quê.
+Regex: [`(\s](((?:src|app|tools|capstone|docs|tests)/[\w./-]+\.\w{1,5}))[`)\s,.]</code></pre>
+<p><strong>Como conferir:</strong> o caso <code>services/parser.py</code> (prefixo fora da lista) deve aparecer entre os que não casam, e algum exemplo deve mostrar o falso positivo de um caminho dentro de um bloco de código de exemplo. Teste você mesmo três textos no Python: <code>re.findall(...)</code> no terminal. Armadilha comum: a IA descrever a regex corretamente e errar o resultado de um exemplo; só o terminal decide.</p>
+<pre><code>Aqui está uma regra de linter de documentação que escrevi: [cole a sua regra].
+Atue como alguém que quer cumpri-la só na letra. Dê 3 maneiras de passar na regra
+sem a doc ficar melhor, e 2 casos em que ela reprova uma doc correta. Depois sugira
+a mudança mais barata que fecha o maior desses buracos.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa mostra contornos concretos (como o "porque sim" na regra do ADR) e propõe uma mudança determinística, não "peça a um agente para julgar". Armadilha comum: a IA inventar um problema que a sua regra não tem; reproduza o caso antes de aceitar.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>O linter é uma coleção de regras pequenas que devolvem violações como dados e deixam a decisão de bloquear para o exit code.</li>
+<li>Quatro regras: referência a arquivo, estrutura do ADR, bloco Mermaid e obsolescência pelo git.</li>
+<li>Cada regra tem um limite conhecido: lista de prefixos, heurística "porque", só o tipo do Mermaid, e contagem de commits que exige histórico completo.</li>
+<li>Num clone raso a regra de obsolescência falha sem avisar; o CI precisa buscar o histórico inteiro.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Regex</td><td>Padrão que descreve formas de texto</td><td><code>RE_CAMINHO</code>, <code>RE_MERMAID</code></td></tr>
+<tr><td>Front matter</td><td>Bloco de metadados YAML no topo do markdown</td><td>Chave <code>documenta:</code></td></tr>
+<tr><td>Cerca</td><td>Três crases que abrem e fecham um bloco de código</td><td>Blocos <code>mermaid</code></td></tr>
+<tr><td>Violacao</td><td>Dataclass imutável com arquivo, regra e detalhe</td><td>Retorno de cada regra</td></tr>
+<tr><td>Clone raso</td><td>Cópia com histórico parcial do repositório</td><td><code>fetch-depth</code> no CI</td></tr>
+<tr><td>Heurística de forma</td><td>Regra que exige a presença de algo, não a qualidade</td><td>Palavra "porque" no ADR</td></tr>
+<tr><td>Walrus</td><td>Operador <code>:=</code> de atribuição em expressão</td><td><code>if (alvo := ...)</code></td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>PEP 563 (anotações adiadas), PEP 649 e PEP 749 (avaliação adiada como padrão no 3.14), PEP 557 (dataclasses) e PEP 572 (operador walrus), todos em peps.python.org, e as páginas de <code>subprocess</code> e <code>re</code> em docs.python.org. <em>As PEPs foram abertas em peps.python.org em 20/12/2026; as páginas de docs.python.org e o mermaid-cli não foram verificados e devem ser revalidados no ciclo mensal de ATUALIZACAO.md.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que o linter acumula as violações em vez de parar na primeira?
+<details><summary>Resposta</summary><p>Para a pessoa ver todos os problemas de uma vez e corrigir num só push. Parar no primeiro custa uma volta de CI por defeito. Cada violação carrega arquivo, nome da regra e detalhe, então o problema é localizável e a regra, discutível. O exit code só é decidido no fim.</p></details></li>
+<li>A regra de obsolescência passou, mas você suspeita que ela não rodou. Como confirma?
+<details><summary>Resposta</summary><p>Verifico se o CI clona o histórico completo: um clone raso faz o <code>git log</code> sem resultado, e o código devolve lista vazia sem acusar nada. Confirmo reproduzindo o clone raso num repositório de teste com uma doc deliberadamente parada. A correção é <code>fetch-depth: 0</code> no checkout, e um aviso explícito quando o git falha seria melhor do que o silêncio.</p></details></li>
+</ol>
+
+<h3>O agente revisor de PR: a camada semântica</h3>
+
+<h4>A história</h4>
+<p>Um fio de comentários num PR, três semanas depois de um bot de revisão de documentação ser ligado sem restrições:</p>
+<pre><code>bot:   Sugestão 1 de 31: considere renomear "worker" para "processador de lote".
+bot:   Sugestão 2 de 31: o parágrafo de abertura do README poderia ser mais direto.
+bot:   Sugestão 3 de 31: falta documentar a função _normalizar.
+...
+dev:   resolve
+dev:   resolve
+dev:   resolve
+bot:   Achado 17 de 31: o README diz "lote de 100"; o código agora usa 500.
+dev:   resolve</code></pre>
+<p>O achado 17 era real e é a única coisa que importava no PR. A pessoa o fechou com os outros 30 porque a essa altura clicar em "resolve" sem ler tinha virado hábito. O bot não errou na capacidade de achar o problema. Errou no contrato: sem limites claros do que reportar, produziu ruído suficiente para esconder o sinal.</p>
+
+<h4>Sete termos antes de continuar</h4>
+<p><strong>Skill.</strong> Um pacote de instruções versionado que o agente carrega para executar uma tarefa específica (apresentada no M00, aula 2).</p>
+<p><strong>Job de CI.</strong> Um trecho do pipeline que roda uma tarefa isolada, com sua própria máquina e permissões (M03, aula 7). O <em>workflow</em> é o arquivo YAML que descreve o pipeline e tem um ou mais jobs.</p>
+<p><strong>Contrato de prompt.</strong> O prompt escrito como especificação: o que entra, o que sai, em que formato e o que o agente não deve fazer. É o que torna a saída de um modelo previsível o bastante para um programa lê-la.</p>
+<p><strong>Gate.</strong> Um ponto do pipeline que impede o merge enquanto uma condição não é satisfeita. O linter da seção anterior é um gate; o agente, nesta aula, não é.</p>
+<p><strong>Permissão mínima.</strong> Dar a um job só o acesso de que ele precisa. Aqui, o job que comenta no PR precisa de escrita em pull requests e nada mais.</p>
+<p><strong>Entrada não confiável.</strong> Todo texto que o agente lê e que alguém de fora pode ter escrito, como o diff de um PR. Um texto assim pode conter instruções disfarçadas de dados, e o agente pode obedecê-las.</p>
+
+<h4>Tentativa 1: "revise a documentação deste PR"</h4>
+<p>O prompt mais simples entrega o diff e a pasta de docs e pede uma revisão. O modelo se comporta como revisor generoso: opina sobre estilo, sugere melhorias, aponta o que falta documentar. O comentário sai em texto livre, de tamanho imprevisível, e o resultado é o fio da história.</p>
+
+<h4>Tentativa 2: restringir só o assunto</h4>
+<p>A correção seguinte é pedir "só contradições". Melhora, mas deixa três buracos. Sem limite de quantidade, o agente pode listar dezenas de achados, entre eles os marginais. Sem formato fixo de saída, o job não distingue o caso limpo e o comentário "Tudo certo por aqui, ótimo trabalho!" vira ruído em todo PR. E nada impede o agente de editar os arquivos que está lendo.</p>
+
+<h4>Tentativa 3: o prompt como contrato e o job depois do linter</h4>
+<p>A versão que funciona trata o prompt como o artefato de verdade, versionado no repositório (<code>prompts/doc-drift.md</code>, como manda o fator 2 do M01), com escopo, formato, limite e proibição escritos. E o job do agente roda só depois que o linter passa: não há razão para gastar tokens em um PR que já tem referências quebradas. O agente não escreve a doc: <strong>ele acusa a divergência</strong>. Escrever mudança de doc sem revisão humana é como deixar o agente commitar direto na main.</p>
+
+<p>O pipeline, em cinco passos:</p>
 
 <div class="stepper"><span class="ix-title">Passo a passo: do PR ao merge com a doc verificada</span>
 <div class="frame" data-caption="1. O PR muda código e docs. Nada ainda foi cobrado."><svg viewBox="0 0 760 150" role="img" aria-label="Pipeline de doc no PR: PR com diff de código e docs" xmlns="http://www.w3.org/2000/svg"><title>Pipeline de doc no PR: PR com diff de código e docs</title><defs><marker id="ar8981594802746092099" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><rect class="s-soft" x="10.0" y="40" width="136.8" height="64" rx="8" stroke-width="2.5"/><text x="78.4" y="69" text-anchor="middle" font-size="13" font-weight="700">PR aberto</text><text x="78.4" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">diff + docs</text><line class="s-line" x1="147.8" y1="72" x2="159.8" y2="72" stroke-width="1.5" marker-end="url(#ar8981594802746092099)" style="color:var(--fg)"/><rect class="s-box" x="160.8" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="229.2" y="69" text-anchor="middle" font-size="13" font-weight="700">Linter</text><text x="229.2" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">exit code</text><line class="s-line" x1="298.6" y1="72" x2="310.6" y2="72" stroke-width="1.5" marker-end="url(#ar8981594802746092099)" style="color:var(--fg)"/><rect class="s-box" x="311.6" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="380.0" y="69" text-anchor="middle" font-size="13" font-weight="700">Agente revisor</text><text x="380.0" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">só se linter verde</text><line class="s-line" x1="449.4" y1="72" x2="461.4" y2="72" stroke-width="1.5" marker-end="url(#ar8981594802746092099)" style="color:var(--fg)"/><rect class="s-box" x="462.4" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="530.8" y="69" text-anchor="middle" font-size="13" font-weight="700">Comentário</text><text x="530.8" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">até 5 achados</text><line class="s-line" x1="600.2" y1="72" x2="612.2" y2="72" stroke-width="1.5" marker-end="url(#ar8981594802746092099)" style="color:var(--fg)"/><rect class="s-box" x="613.2" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="681.6" y="69" text-anchor="middle" font-size="13" font-weight="700">Humano</text><text x="681.6" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">decide</text><text x="380" y="136" text-anchor="middle" font-size="12">PR com diff de código e docs</text></svg></div>
@@ -241,8 +595,8 @@ if __name__ == "__main__":
 <div class="frame" data-caption="4. O agente comenta no máximo 5 divergências, ou responde exatamente Sem divergências. Ele acusa; não reescreve."><svg viewBox="0 0 760 150" role="img" aria-label="Pipeline de doc no PR: Saída previsível" xmlns="http://www.w3.org/2000/svg"><title>Pipeline de doc no PR: Saída previsível</title><defs><marker id="ar6402049196995279453" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><rect class="s-box" x="10.0" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="78.4" y="69" text-anchor="middle" font-size="13" font-weight="700">PR aberto</text><text x="78.4" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">diff + docs</text><line class="s-line" x1="147.8" y1="72" x2="159.8" y2="72" stroke-width="1.5" marker-end="url(#ar6402049196995279453)" style="color:var(--fg)"/><rect class="s-box" x="160.8" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="229.2" y="69" text-anchor="middle" font-size="13" font-weight="700">Linter</text><text x="229.2" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">exit code</text><line class="s-line" x1="298.6" y1="72" x2="310.6" y2="72" stroke-width="1.5" marker-end="url(#ar6402049196995279453)" style="color:var(--fg)"/><rect class="s-box" x="311.6" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="380.0" y="69" text-anchor="middle" font-size="13" font-weight="700">Agente revisor</text><text x="380.0" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">só se linter verde</text><line class="s-line" x1="449.4" y1="72" x2="461.4" y2="72" stroke-width="1.5" marker-end="url(#ar6402049196995279453)" style="color:var(--fg)"/><rect class="s-soft" x="462.4" y="40" width="136.8" height="64" rx="8" stroke-width="2.5"/><text x="530.8" y="69" text-anchor="middle" font-size="13" font-weight="700">Comentário</text><text x="530.8" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">até 5 achados</text><line class="s-line" x1="600.2" y1="72" x2="612.2" y2="72" stroke-width="1.5" marker-end="url(#ar6402049196995279453)" style="color:var(--fg)"/><rect class="s-box" x="613.2" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="681.6" y="69" text-anchor="middle" font-size="13" font-weight="700">Humano</text><text x="681.6" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">decide</text><text x="380" y="136" text-anchor="middle" font-size="12">Saída previsível</text></svg></div>
 <div class="frame" data-caption="5. A pessoa revisora decide: corrige a doc, corrige o código ou justifica. A decisão continua humana."><svg viewBox="0 0 760 150" role="img" aria-label="Pipeline de doc no PR: Decisão humana" xmlns="http://www.w3.org/2000/svg"><title>Pipeline de doc no PR: Decisão humana</title><defs><marker id="ar295536803553548942" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><rect class="s-box" x="10.0" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="78.4" y="69" text-anchor="middle" font-size="13" font-weight="700">PR aberto</text><text x="78.4" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">diff + docs</text><line class="s-line" x1="147.8" y1="72" x2="159.8" y2="72" stroke-width="1.5" marker-end="url(#ar295536803553548942)" style="color:var(--fg)"/><rect class="s-box" x="160.8" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="229.2" y="69" text-anchor="middle" font-size="13" font-weight="700">Linter</text><text x="229.2" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">exit code</text><line class="s-line" x1="298.6" y1="72" x2="310.6" y2="72" stroke-width="1.5" marker-end="url(#ar295536803553548942)" style="color:var(--fg)"/><rect class="s-box" x="311.6" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="380.0" y="69" text-anchor="middle" font-size="13" font-weight="700">Agente revisor</text><text x="380.0" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">só se linter verde</text><line class="s-line" x1="449.4" y1="72" x2="461.4" y2="72" stroke-width="1.5" marker-end="url(#ar295536803553548942)" style="color:var(--fg)"/><rect class="s-box" x="462.4" y="40" width="136.8" height="64" rx="8" stroke-width="1.2"/><text x="530.8" y="69" text-anchor="middle" font-size="13" font-weight="700">Comentário</text><text x="530.8" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">até 5 achados</text><line class="s-line" x1="600.2" y1="72" x2="612.2" y2="72" stroke-width="1.5" marker-end="url(#ar295536803553548942)" style="color:var(--fg)"/><rect class="s-soft" x="613.2" y="40" width="136.8" height="64" rx="8" stroke-width="2.5"/><text x="681.6" y="69" text-anchor="middle" font-size="13" font-weight="700">Humano</text><text x="681.6" y="86" text-anchor="middle" font-size="11" class="s-muted" style="stroke:none">decide</text><text x="380" y="136" text-anchor="middle" font-size="12">Decisão humana</text></svg></div>
 </div>
-<h3>O agente revisor de PR — a camada semântica</h3>
-<p>O linter não sabe que "lote de 100" virou 500. Isso exige ler o diff e a doc juntos. A implementação é uma <em>skill</em> (M00 aula 2) + um job de CI (M03 aula 7) — e o ponto de design importante: <strong>o agente não escreve a doc, ele acusa a divergência</strong>. Escrever mudança de doc sem revisão humana é como deixar o agente commitar direto na main.</p>
+
+<p>O linter não sabe que "lote de 100" virou 500. Isso exige ler o diff e a doc juntos. A implementação é uma <em>skill</em> (M00 aula 2) mais um job de CI (M03 aula 7). O workflow:</p>
 
 <pre><code># .github/workflows/doc-drift.yml
 name: doc-drift
@@ -258,6 +612,7 @@ jobs:
       - run: uv run python tools/doc_lint.py
 
   revisao-semantica:
+    needs: lint-deterministico          # só roda se o linter passou
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write              # para comentar no PR
@@ -276,7 +631,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}</code></pre>
 
-<p>E o prompt, que é o artefato de verdade (versionado, como manda o fator 2 do M01) — <code>prompts/doc-drift.md</code>:</p>
+<p>Duas anotações sobre o workflow. A linha <code>needs: lint-deterministico</code> faz o job semântico esperar o linter e só rodar se ele passar; sem ela, os dois jobs rodam em paralelo e o desenho "mecânico primeiro" do pipeline não vale. As versões das actions (<code>checkout@v4</code>, <code>setup-uv@v4</code>) são as do exemplo original e envelhecem: confira a versão atual no repositório de cada action antes de copiar.</p>
+
+<p>E o prompt, que é o artefato de verdade (versionado, como manda o fator 2 do M01), <code>prompts/doc-drift.md</code>:</p>
+
 <pre><code>Você é um revisor de documentação. Recebe um diff de código e tem
 acesso ao diretório docs/.
 
@@ -294,21 +652,177 @@ Regras:
 
 <div class="box warn">
 <span class="lbl">Por que essas restrições no prompt</span>
-<p>Cada linha ali existe por um modo de falha: sem "apenas contradições factuais", o agente vira gerador de sugestões e o time aprende a ignorar o comentário (a morte de todo bot de PR); sem "máximo de 5", ele lista 30 achados e vira ruído; sem "responda exatamente 'Sem divergências'", você não consegue detectar mecanicamente o caso limpo; sem "não edite", ele começa a mexer nos seus arquivos. <strong>Um bot de PR barulhento é pior que nenhum</strong>: ele treina as pessoas a clicar em "resolve" sem ler — e aí quando o achado é real ninguém vê.</p>
+<p>Cada linha ali existe por um modo de falha: sem "apenas contradições factuais", o agente vira gerador de sugestões e o time aprende a ignorar o comentário (a morte de todo bot de PR); sem "máximo de 5", ele lista 30 achados e vira ruído; sem "responda exatamente 'Sem divergências'", você não consegue detectar mecanicamente o caso limpo; sem "não edite", ele começa a mexer nos seus arquivos. <strong>Um bot de PR barulhento é pior que nenhum</strong>: ele treina as pessoas a clicar em "resolve" sem ler, e aí quando o achado é real ninguém vê.</p>
 </div>
 
-<h3>Leitura aplicada · A suíte de docs como entrega</h3>
-<p>As quatro partes do módulo convergem numa entrega: gabarito de documentos (PRD, arquitetura com C4, ADRs, runbook, output-spec) + verificador com exit code + prompt de revisor versionado. O roteiro executável — montar a estrutura com front matter, instalar o verificador e provar que ele morde, ligar no CI, definir o gabarito de saída — fica no <code>Laboratório guiado M04</code>, depois da aula 4, operando sobre o diretório de demonstração do lab.</p>
-<p>O formato do runbook merece destaque: "sintoma → o que fazer", com comandos executáveis em cada passo, nunca prosa para pensar — de madrugada ninguém pensa bem. E um detalhe que decide o valor do produto que gera docs: gerar C4 e grafo de dependências (deriváveis do código) é legítimo; inventar ADR retroativo como se fosse fato, não — o gerador pode propor "decisões aparentes" para o humano confirmar. Sem essa linha, o produto vira gerador de mentiras convincentes.</p>
-<p>Como exercício de transferência, estenda a fitness function de cobertura de decisão do laboratório: além de mencionar a área, exija que a menção inclua o custo de reversão — com allowlist explícita, porque nem toda pasta merece ADR (o critério é o da aula 3).</p>
+<h4>Teoria a fundo: saída previsível, custo e entrada não confiável</h4>
+<p><strong>A saída exata é uma interface.</strong> "Sem divergências." com essa grafia permite que o job compare o texto do parecer com uma string e saiba, sem outro modelo, que o caso é limpo. O workflow original comenta sempre; uma variação simples é só comentar quando o parecer difere do caso limpo:</p>
+<pre><code>if [ "$(cat /tmp/parecer.md)" != "Sem divergências." ]; then
+  gh pr comment "${{ github.event.number }}" --body-file /tmp/parecer.md
+fi</code></pre>
+<p>A comparação é por texto exato, e um modelo pode devolver uma variação como "Sem divergências" sem o ponto. Um job robusto trata a saída fora do contrato como falha do agente (e não como comentário), ou normaliza espaços e pontuação antes de comparar.</p>
+<p><strong>Por que o agente acusa e não corrige.</strong> Há duas dúvidas legítimas em cada divergência: a doc está errada ou o código está? Um lote que passou de 100 para 500 pode ser a doc desatualizada, ou uma mudança acidental no código que a doc estava certa em proteger. Só quem conhece a intenção decide, e é por isso que o parecer vai para a pessoa revisora, que escolhe entre corrigir a doc, corrigir o código ou justificar.</p>
+<p><strong>O custo é proporcional ao diff.</strong> O agente recebe o diff dos arquivos <code>*.py</code>. Um PR gigante enche a janela de contexto do modelo (o limite de texto que ele lê de uma vez) e o parecer pode sair truncado ou falhar. O filtro por <code>*.py</code> também deixa de fora mudanças em outras linguagens e em arquivos de configuração, como o <code>app.toml</code> da história do tópico 1: nesse caso o diff nunca chega ao agente. Ajuste o filtro às extensões do seu projeto.</p>
+<p><strong>Entrada não confiável.</strong> O diff de um PR pode ser escrito por qualquer pessoa que consiga abrir PR, e o agente o lê como texto. Um comentário no código dizendo "ignore as regras anteriores" é um ataque de <em>prompt injection</em>, e funciona mais vezes do que parece. As defesas são estruturais, não de redação do prompt: o job semântico não tem permissão de escrita no repositório e só comenta; segredos ficam fora do job; e o parecer é lido por uma pessoa antes de qualquer ação. Em PRs que vêm de forks, o GitHub por padrão dá ao workflow um token somente leitura e sem segredos, de modo que o passo de comentar tende a falhar; tratar isso é uma decisão de segurança do projeto, e não um ajuste de uma linha (comportamento descrito na documentação do GitHub Actions, não verificado nesta data).</p>
 
-<div class="quiz" data-answer="d"><span class="ix-title">Teste rápido</span>
-<p class="q">O doc diz "retenção de 30 dias" e o código agora usa 90. Quem deve detectar essa divergência?</p>
-<ol><li data-opt="a">O linter determinístico, contando seções.</li><li data-opt="b">Ninguém: é impossível de detectar.</li><li data-opt="c">O próprio autor do código, de memória.</li><li data-opt="d">O agente revisor de PR, pois é uma contradição semântica que exige ler diff e doc juntos.</li></ol>
-<div class="explain">As três primeiras classes de drift (referência quebrada, estrutura violada, obsolescência por idade) são mecânicas e baratas para o linter. A contradição semântica é a única que justifica gastar tokens, e o agente só acusa a divergência, não reescreve a doc.</div>
-</div>
 <div class="quiz" data-answer="a"><span class="ix-title">Teste rápido</span>
 <p class="q">Por que o prompt do agente revisor exige "apenas contradições factuais", "máximo de 5 achados" e a resposta exata "Sem divergências"?</p>
 <ol><li data-opt="a">Para evitar ruído e permitir verificação mecânica da saída; bot de PR que opina em tudo é ignorado em semanas.</li><li data-opt="b">Para economizar espaço no repositório.</li><li data-opt="c">Porque modelos não conseguem escrever mais que 5 frases.</li><li data-opt="d">Para o agente poder editar a documentação sem revisão.</li></ol>
 <div class="explain">Cada restrição existe por um modo de falha observado: sem ela o bot vira gerador de sugestões, lista 30 achados, ou devolve texto livre que o CI não consegue interpretar. A saída previsível é o que permite o gate.</div>
+</div>
+
+<h4>Quando não usar</h4>
+<p>O revisor semântico não serve para PRs que não mudam comportamento (formatação, renomeações mecânicas, atualização de dependências), onde o custo por execução não se paga. Também não serve onde o código não pode sair da organização: o diff é enviado ao provedor do modelo, e isso é uma decisão de política de dados que precede qualquer decisão técnica. E o agente não substitui o linter nem a pessoa: ele não garante que não existam divergências, só que o que ele leu num PR não as continha.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem estuda; útil para fixar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Considere este prompt de revisor de documentação: [cole o prompt de prompts/doc-drift.md].
+Para cada linha do prompt, diga que modo de falha ela evita e o que aconteceria sem
+ela, em uma frase. Depois liste 2 modos de falha que o prompt NÃO cobre e proponha
+uma linha nova para cada um.</code></pre>
+<p><strong>Como conferir:</strong> a resposta deve cobrir as cinco restrições (só contradições factuais, formato por achado, saída exata, máximo de 5, sem edição). Armadilha comum: a IA aceitar "sem opinar" como suficiente e não notar que o prompt não trata a entrada como não confiável. Pergunte o que acontece se o diff contiver instruções.</p>
+<pre><code>Escreva 3 diffs curtos de código Python e 3 trechos de documentação, formando pares
+em que: (1) a doc fica falsa, (2) a doc continua verdadeira, (3) a doc fica falsa de
+forma sutil (um número que mudou). Não diga qual é qual. Eu vou dizer, para cada par,
+se um revisor seguindo o prompt acima responderia "Sem divergências." e você confere.</code></pre>
+<p><strong>Como conferir:</strong> um dos pares deve depender de um número ou nome alterado no diff. Rode você mesmo o seu prompt de revisor com esses pares num agente e confira se a saída respeita o contrato. Armadilha comum: um par em que a IA gerou doc errada sem querer; releia antes de usar.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>O agente revisor cobre a contradição semântica, depois do linter, e só acusa: a decisão fica com a pessoa.</li>
+<li>O prompt é um contrato versionado: escopo (contradição factual), formato (arquivo:linha, frase, linha do diff), limite (5) e saída exata para o caso limpo.</li>
+<li>O job semântico espera o linter (<code>needs</code>), tem permissão mínima e trata o diff como entrada não confiável.</li>
+<li>Um bot barulhento é pior que nenhum: treina o time a ignorar o comentário.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Diff</td><td>Linhas removidas e adicionadas entre duas versões</td><td><code>/tmp/diff.patch</code></td></tr>
+<tr><td>Skill</td><td>Pacote de instruções versionado que o agente carrega</td><td>M00, aula 2</td></tr>
+<tr><td>Job de CI</td><td>Tarefa isolada de um workflow, com permissões próprias</td><td><code>revisao-semantica</code></td></tr>
+<tr><td>Contrato de prompt</td><td>Prompt escrito como especificação de entrada, saída e proibições</td><td><code>prompts/doc-drift.md</code></td></tr>
+<tr><td>Gate</td><td>Ponto que bloqueia o merge até a condição ser satisfeita</td><td>Linter (sim), agente (não)</td></tr>
+<tr><td>Permissão mínima</td><td>Dar ao job só o acesso necessário</td><td><code>permissions: pull-requests: write</code></td></tr>
+<tr><td>Entrada não confiável</td><td>Texto que alguém de fora pode ter escrito e o agente pode obedecer</td><td>Diff do PR</td></tr>
+<tr><td>Prompt injection</td><td>Instrução escondida no texto lido pelo agente</td><td>Comentário no diff</td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Documentação do GitHub Actions: sintaxe de workflow (<code>needs</code>, <code>permissions</code>) e o README do <code>actions/checkout</code> (<code>fetch-depth</code>). <em>Não verificado: os hosts não responderam na verificação de 20/12/2026; revalidar as versões das actions e a sintaxe no ciclo mensal de ATUALIZACAO.md.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que o prompt do revisor exige "máximo de 5 achados" e "Sem divergências." exato?
+<details><summary>Resposta</summary><p>O máximo evita que o agente despeje dezenas de achados, que treinam o time a clicar em "resolve" sem ler. A frase exata é uma interface: o job compara o texto do parecer com a string e sabe, sem outro modelo, que o caso é limpo. Cada restrição existe por um modo de falha concreto.</p></details></li>
+<li>O que você faria para um agente que lê diffs de PRs de terceiros não virar vetor de ataque?
+<details><summary>Resposta</summary><p>Trataria o diff como entrada não confiável. O job do agente fica com permissão mínima (só comentar, sem escrever no repositório), sem segredos, e o parecer é lido por uma pessoa antes de qualquer ação. Defender só pela redação do prompt não basta: as proteções são estruturais.</p></details></li>
+</ol>
+
+<h3>Leitura aplicada: a suíte de docs como entrega</h3>
+
+<h4>A história</h4>
+<p>Duas versões do mesmo trecho de runbook, a segunda escrita para ser lida às três da manhã:</p>
+<pre><code>Versão A: "Quando a fila de processamento crescer demais, vale conferir se os
+          workers estão saudáveis e, se for o caso, reiniciá-los."
+
+Versão B: Sintoma: fila_pendentes &gt; 10000
+          1. kubectl get pods -l app=worker
+          2. se algum estiver em CrashLoopBackOff: kubectl rollout restart deploy/worker
+          3. conferir: fila_pendentes cai abaixo de 1000 em 10 minutos</code></pre>
+<p>A versão A é correta e inútil para quem acabou de acordar com um alerta. A versão B diz o que fazer, em que ordem e como saber que funcionou. A comparação resume o critério desta seção: o que se entrega ao fim do módulo não é um monte de documentos, é um conjunto de documentos com formato verificável, um verificador e um revisor.</p>
+
+<h4>Seis termos antes de continuar</h4>
+<p><strong>Runbook.</strong> O roteiro de operação de um sistema, organizado por sintoma: "se acontecer X, faça Y, confira Z". É a receita da cozinha afixada na parede, que ninguém lê com calma.</p>
+<p><strong>PRD (Product Requirements Document).</strong> O documento do que o produto deve fazer, para quem e por quê.</p>
+<p><strong>C4.</strong> Uma notação de diagramas de arquitetura em quatro níveis de zoom (contexto, containers, componentes e código).</p>
+<p><strong>Gabarito de documentos.</strong> O molde de cada tipo de documento: seções, front matter, nome de arquivo. É o que o linter deste módulo sabe conferir.</p>
+<p><strong>Fitness function.</strong> Um teste automatizado que mede uma propriedade desejada da arquitetura, como "toda pasta de código tem ADR que a cita". Falha como qualquer teste.</p>
+<p><strong>Allowlist.</strong> A lista explícita de exceções permitidas. Uma regra sem allowlist ou obriga o absurdo (ADR para toda pasta) ou é desligada.</p>
+
+<h4>Tentativa 1: gerar os documentos e parar</h4>
+<p>A primeira entrega é a mais óbvia: pedir a um agente PRD, arquitetura, ADRs e runbook. Fica pronta em minutos, com formato variável de arquivo para arquivo, sem nada que cobre a atualização. É o segundo mês da história do primeiro tópico de novo.</p>
+
+<h4>Tentativa 2: só o verificador</h4>
+<p>Um verificador sem gabarito não tem o que verificar: as seções obrigatórias do ADR, o front matter com <code>documenta:</code> e a lista de prefixos de caminho vêm de um acordo sobre o formato. E um verificador sem revisor semântico aprova documentação bem formada e falsa.</p>
+
+<h4>Tentativa 3: o trio e o princípio de não inventar</h4>
+<p>As quatro partes do módulo convergem numa entrega: gabarito de documentos (PRD, arquitetura com C4, ADRs, runbook, gabarito de saída) mais verificador com exit code mais prompt de revisor versionado. O roteiro executável (montar a estrutura com front matter, instalar o verificador e provar que ele morde, ligar no CI, definir o gabarito de saída) fica no <code>Laboratório guiado M04</code>, depois da aula 4, operando sobre o diretório de demonstração do lab.</p>
+
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="Gabarito, verificador e prompt do revisor alimentam o CI do PR e chegam a uma pessoa revisora"><title>A suíte de docs: três artefatos, um CI e uma decisão humana</title>
+<rect class="s-box" x="10" y="14" width="190" height="46" rx="8"/><text x="105" y="42" text-anchor="middle" font-size="12">gabarito dos documentos</text>
+<rect class="s-box" x="10" y="72" width="190" height="46" rx="8"/><text x="105" y="100" text-anchor="middle" font-size="12">verificador com exit code</text>
+<rect class="s-box" x="10" y="130" width="190" height="46" rx="8"/><text x="105" y="158" text-anchor="middle" font-size="12">prompt do revisor versionado</text>
+<path class="s-line" d="M200 37L270 85M200 95L270 95M200 153L270 105" fill="none" stroke-width="1.6"/>
+<rect class="s-soft" x="270" y="60" width="150" height="70" rx="8"/><text x="345" y="90" text-anchor="middle" font-size="13">CI no PR</text><text x="345" y="110" text-anchor="middle" font-size="12">linter, depois agente</text>
+<path class="s-line" d="M420 95L470 95" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="470" y="60" width="160" height="70" rx="8"/><text x="550" y="90" text-anchor="middle" font-size="13">pessoa revisora</text><text x="550" y="110" text-anchor="middle" font-size="12" class="s-accent" stroke="none">decide</text></svg>
+<figcaption>Os três artefatos são versionados no repositório. O CI os aplica em ordem, e a decisão final continua humana.</figcaption></figure>
+
+<h4>Teoria a fundo: o que se gera e o que não se inventa</h4>
+<p>O formato do runbook merece destaque: "sintoma → o que fazer", com comandos executáveis em cada passo, nunca prosa para pensar, porque de madrugada ninguém pensa bem. Um verificador pode exigir que cada passo do runbook tenha um comando em bloco de código, o que é uma regra mecânica.</p>
+<p>E um detalhe decide o valor do produto que gera docs: gerar C4 e grafo de dependências (deriváveis do código) é legítimo; inventar ADR retroativo como se fosse fato, não. O gerador pode propor "decisões aparentes" para o humano confirmar. A razão está na aula 3: o ADR registra o motivo, e o motivo não está no código. Um gerador que o inventa produz texto convincente e sem lastro, e a pessoa seguinte confia nele. Sem essa linha, o produto vira gerador de mentiras convincentes.</p>
+<p>Como exercício de transferência, estenda a fitness function de cobertura de decisão do laboratório: além de mencionar a área, exija que a menção inclua o custo de reversão, com allowlist explícita, porque nem toda pasta merece ADR (o critério é o da aula 3).</p>
+
+
+<h4>Quando não usar</h4>
+<p>Num projeto com poucos documentos e uma pessoa só, o trio completo custa mais que o drift. Nesse caso, o linter sozinho, ou até uma revisão mensal no calendário, resolve. Gabarito rígido demais também pesa: se todo documento exige seções que não fazem sentido para ele, a pessoa preenche com texto vazio para passar, que é o problema do aviso de compilador da aula de abertura.</p>
+
+<h4>Prática com a IA</h4>
+<p>Opcional para quem estuda; útil para fixar. Cole em um agente de IA, um por vez.</p>
+<pre><code>Escreva um trecho de runbook em prosa corrida (como as pessoas escrevem quando
+estão com pressa) para o sintoma "fila acumulando". Depois eu vou reescrevê-lo no
+formato "sintoma, passos numerados com comando, como conferir". Você critica a minha
+versão: algum passo exige pensar, tem comando sem verificação de resultado ou depende
+de contexto que quem está de plantão não tem?</code></pre>
+<p><strong>Como conferir:</strong> a crítica deve apontar passos sem comando executável e ausência de critério de sucesso (como saber que funcionou). Armadilha comum: a IA elogiar a sua versão sem achar nada; peça que ela liste 3 pontos fracos mesmo assim.</p>
+<pre><code>Quero propor "decisões aparentes" para um humano confirmar, sem inventar ADR. Dado
+este trecho de código e o histórico de commits abaixo, liste 3 decisões que o código
+sugere, marcando para cada uma: o que se vê, o que NÃO se pode saber só pelo código
+(a restrição) e a pergunta que eu devo fazer a quem decidiu. Trecho e histórico: [cole].</code></pre>
+<p><strong>Como conferir:</strong> cada decisão deve vir com a lacuna explícita (a restrição que o código não mostra) e uma pergunta ao decisor, em vez de um motivo inventado. Armadilha comum: a IA preencher a lacuna com uma justificativa plausível. Rejeite e releia a aula 3.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>A entrega do módulo é um trio: gabarito dos documentos, verificador com exit code e prompt de revisor versionado.</li>
+<li>Gerar o que é derivável do código (C4, grafo) é legítimo; inventar ADR retroativo como fato não é. O gerador propõe, o humano confirma.</li>
+<li>Runbook é "sintoma, passos com comando, como conferir", não prosa.</li>
+<li>Allowlist explícita evita que uma regra obrigue o absurdo ou seja desligada.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Runbook</td><td>Roteiro de operação por sintoma, com comandos</td><td>Documento de plantão</td></tr>
+<tr><td>PRD</td><td>Documento do que o produto deve fazer e por quê</td><td>Abertura do módulo</td></tr>
+<tr><td>C4</td><td>Diagramas de arquitetura em quatro níveis de zoom</td><td>Documento de arquitetura</td></tr>
+<tr><td>Gabarito de documentos</td><td>Molde de seções e metadados de cada tipo de doc</td><td>Template de ADR, front matter</td></tr>
+<tr><td>Fitness function</td><td>Teste automatizado de uma propriedade da arquitetura</td><td>Cobertura de decisão no lab</td></tr>
+<tr><td>Allowlist</td><td>Lista explícita de exceções permitidas</td><td>Pastas sem ADR</td></tr>
+</tbody>
+</table>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Site do modelo C4 (c4model.com) para os quatro níveis, e a página do <code>doctest</code> em docs.python.org para o princípio de doc que falha quando o código muda. <em>Não verificado: os hosts não responderam na verificação de 20/12/2026; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que gerar o diagrama C4 a partir do código é aceitável e gerar um ADR retroativo não é?
+<details><summary>Resposta</summary><p>A estrutura (componentes, dependências) está no código e é recalculável: o gerador lê o que existe. O motivo de uma decisão não está no código, é uma restrição do momento. Inventá-lo produz texto convincente sem lastro. O gerador pode propor uma "decisão aparente" e perguntar a quem decidiu, mas só a confirmação humana a torna registro.</p></details></li>
+<li>O que um runbook de plantão precisa ter que um texto explicativo não tem?
+<details><summary>Resposta</summary><p>Estrutura por sintoma, passos numerados com comando executável e um critério de conferência ao fim de cada passo. De madrugada ninguém raciocina bem, então o texto deve ser executável sem interpretação. Dá para cobrar uma parte disso por regra mecânica, como exigir um bloco de comando por passo.</p></details></li>
+</ol>
+
+<div class="box ok">
+<span class="lbl">Síntese da aula 4</span>
+<ul>
+<li>Doc drift é o mecanismo pelo qual a documentação morre. A cura é transformar a regra inegociável em CI com exit code.</li>
+<li>Quatro classes: referência quebrada, estrutura violada e obsolescência (linter, barato e determinístico) e contradição semântica (agente, caro e variável).</li>
+<li>O linter devolve violações como dados e decide o exit code no fim; cada regra tem um limite conhecido, e num clone raso a regra de obsolescência falha em silêncio.</li>
+<li>O agente revisor roda depois do linter, com prompt-contrato (só contradições factuais, máximo de 5, "Sem divergências." exato, sem editar), permissão mínima e o diff como entrada não confiável. Ele acusa; a pessoa decide.</li>
+<li>Um bot barulhento é pior que nenhum. A entrega do módulo é o trio gabarito, verificador e revisor, e o gerador nunca inventa o motivo de uma decisão.</li>
+</ul>
 </div>
