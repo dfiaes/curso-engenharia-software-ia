@@ -47,6 +47,8 @@ def main(argv: list[str]) -> int:
         old = subprocess.run(["git", "show", f"{base}:{name}"], capture_output=True, text=True)
         if old.returncode == 0:
             found += removed_attrs(html, old.stdout)
+        else:
+            found.append(f"cannot compare ids/data-key: no {base}:{name} ({old.stderr.strip()[:80]}); fetch the base or pass --base")
         problems += [f"{name}: {p}" for p in found]
     print("\n".join(problems) if problems else "ok")
     return 1 if problems else 0
