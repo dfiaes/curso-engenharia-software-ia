@@ -1,4 +1,4 @@
-/* LT02 · Bloco 6: incidente multiworker e defesa das garantias. Fonte: LT02.html#b06. Degradação simulada local; broker e container reais ficam em trilha própria. */
+/* LT02 · Aula 6: incidente multiworker e defesa das garantias. Fonte: LT02.html#b06. Degradação simulada local; broker e container reais ficam em trilha própria. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -66,9 +66,9 @@
           '<p><strong>Incidente</strong> é o desvio observável de uma garantia declarada: fila que envelhece além do contratado, efeito duas vezes no ledger, mensagem que some sem quarentena. <strong>Invariante</strong> é a frase que o incidente tenta quebrar: "cada intenção produz no máximo um efeito lógico", "toda mensagem tem destino observável". A <strong>failure matrix</strong> lista, para cada falha, o invariante ameaçado e o sinal que a denuncia.</p>' +
           '<p>Regra: <strong>hipótese antes de qualquer toque</strong>. Antes de reiniciar, reenviar ou limpar, escreva o que suspeita, o sinal que confirmaria e o sinal que refutaria. Hipótese sem os dois sinais é palpite; comando sem hipótese é destruição de evidência.</p>' +
           '<h3>Três falhas, três assinaturas</h3>' +
-          '<ul><li><strong>Confirm perdido</strong>: o broker persistiu e o producer não sabe; republicação com o mesmo <code>message_id</code> encontra confirmada e efeito consultável, e o dedup decide (Bloco 2).</li>' +
-          '<li><strong>Worker morto em ponto sorteado</strong>: deixa voo sem ack ou <code>started</code> sem conclusão; redelivery mais reconciliação fecham (Bloco 3).</li>' +
-          '<li><strong>Upstream ambíguo</strong>: timeout sem consulta possível; guarda de deadline, orçamento e caso humano (Bloco 4).</li></ul>' +
+          '<ul><li><strong>Confirm perdido</strong>: o broker persistiu e o producer não sabe; republicação com o mesmo <code>message_id</code> encontra confirmada e efeito consultável, e o dedup decide (Aula 2).</li>' +
+          '<li><strong>Worker morto em ponto sorteado</strong>: deixa voo sem ack ou <code>started</code> sem conclusão; redelivery mais reconciliação fecham (Aula 3).</li>' +
+          '<li><strong>Upstream ambíguo</strong>: timeout sem consulta possível; guarda de deadline, orçamento e caso humano (Aula 4).</li></ul>' +
           '<p>Elimine do mais barato ao mais destrutivo: ler sinais, consultar estados, reconciliar identidades, e só então conter e reparar.</p>' },
         { tipo: 'texto', html:
           '<h3>Observabilidade sem dado sensível</h3>' +

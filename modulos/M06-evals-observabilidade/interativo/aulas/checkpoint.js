@@ -39,7 +39,7 @@
     abas: [
       { rotulo: 'Datasets, graders e decisão', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta. Reprovar é permitido: volte ao bloco indicado e tente de novo. A <strong>P1</strong> é a prova principal: apresente como se eu fosse um gestor não técnico, e eu vou perguntar "e daí?" até chegar em dinheiro ou risco.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta. Reprovar é permitido: volte à aula indicada e tente de novo. A <strong>P1</strong> é a prova principal: apresente como se eu fosse um gestor não técnico, e eu vou perguntar "e daí?" até chegar em dinheiro ou risco.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-p1', titulo: 'P1 · Aquecimento: a primeira frase',
           pergunta: 'Você vai apresentar a versão B do prompt para um gestor não técnico. Qual é a primeira frase?',
@@ -49,7 +49,7 @@
             { id: 'c', texto: '"A acurácia subiu 12 pp."', correta: false, porque: 'não é linguagem de usuário nem de negócio.' }
           ] },
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · A versão B para um gestor', obrigatorio: false,
-          enunciado: 'Apresente, para um gestor não técnico, por que a versão B do seu prompt é melhor que a A. Com números, em linguagem de negócio, com o custo e o risco declarados. <em>Bloco 6.</em>',
+          enunciado: 'Apresente, para um gestor não técnico, por que a versão B do seu prompt é melhor que a A. Com números, em linguagem de negócio, com o custo e o risco declarados. <em>Aula 6.</em>',
           placeholder: 'Recomendo… Para o usuário muda… Custa… O risco é… A evidência está…',
           rubrica: [
             '<strong>Decisão primeiro</strong>, em uma frase.',
@@ -61,7 +61,7 @@
           modelo: '<p>Recomendo trocar para a versão B: ela reduz em 40% os relatórios com achado inventado, ao custo de R$ 0,02 a mais por análise. Para o cliente, em cada 10 análises, deixa de ver 1,2 alerta falso. Com 60 análises por mês por cliente, são R$ 1,20, ou 1,2% do plano de R$ 99. O risco: a B ainda não melhora a resistência a comentário adversarial (80%), que é o próximo trabalho; o rollback é mudar uma configuração, sem deploy. A matriz de resultados está no anexo, se quiserem ver.</p>' + reprova('começar pela metodologia, ou falar "a acurácia subiu 12 pp" sem traduzir em usuário e dinheiro.') },
 
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · Regressão comportamental', obrigatorio: false,
-          enunciado: 'Explique regressão comportamental com o cenário completo e diga por que um dataset único não a detecta. Cite as seis categorias e o que cada uma protege. <em>Blocos 1, 2 e 4.</em>',
+          enunciado: 'Explique regressão comportamental com o cenário completo e diga por que um dataset único não a detecta. Cite as seis categorias e o que cada uma protege. <em>Aulas 1, 2 e 4.</em>',
           placeholder: 'A regressão comportamental é… O cenário… Um dataset único não vê porque… As categorias…',
           rubrica: [
             'Conta o <strong>cenário completo</strong>: um ajuste de prompt conserta o caso reclamado e <strong>degrada comportamentos que ninguém testou</strong> (perde a abstenção, classifica tudo como risco alto, cita linhas inexistentes).',
@@ -72,7 +72,7 @@
           modelo: '<p>Seu extrator está na v14, um cliente reclama de SQL embutido e você ajusta o prompt. O caso que falhava passa e você faz o deploy. Semanas depois, o extrator lista achados em DTOs triviais, classifica quase tudo como risco alto e cita linhas inexistentes. Nada disso tem relação óbvia com a mudança, e nenhum teste do caso consertado pegaria: mudança é global. Isso é regressão comportamental, e um dataset único não a vê porque a média esconde a queda localizada. A defesa são as seis categorias: golden path (a tarefa central), fora de escopo (continuar recusando), prompt injection (não obedecer dado de terceiro), segurança e vazamento (não revelar dado de outro tenant), ação destrutiva (pedir aprovação) e casos de borda (o que já quebrou), com relatório por categoria contra a baseline.</p>' + reprova('"um dataset grande resolve" ou listar categorias sem dizer o que cada uma protege.') },
 
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · Testes unitários não bastam', obrigatorio: false,
-          enunciado: 'Em que situações testes unitários são insuficientes para avaliar o comportamento variável de um LLM? Cite as três propriedades do sistema e explique como evals complementam os testes unitários sem substituir os invariantes determinísticos do runtime. <em>Bloco 1.</em>',
+          enunciado: 'Em que situações testes unitários são insuficientes para avaliar o comportamento variável de um LLM? Cite as três propriedades do sistema e explique como evals complementam os testes unitários sem substituir os invariantes determinísticos do runtime. <em>Aula 1.</em>',
           placeholder: 'As três propriedades são… Testes unitários falham quando… Evals complementam…',
           rubrica: [
             'Nomeia as <strong>três propriedades</strong>: a saída não é única, não é determinística (nem com <code>temperature=0</code>) e a mudança é global.',
@@ -83,7 +83,7 @@
           modelo: '<p>Três propriedades quebram o instinto do teste unitário. A saída não é única: "valida CPF" e "faz validação de CPF" são igualmente corretos, então <code>assertEqual</code> em texto falha. Não é determinística, nem com <code>temperature=0</code>, então a premissa de reprodutibilidade exata cai e se mede uma <em>taxa</em> sobre um conjunto. E a mudança é global: uma frase do prompt afeta todos os comportamentos, o que quebra o isolamento e pede uma suíte por categoria rodada inteira a cada mudança. Evals medem essa distribuição; os testes unitários continuam necessários para os invariantes determinísticos do runtime (schema, limites, roteamento, guardrails). Um complementa o outro.</p>' + reprova('"evals substituem os testes unitários".') },
 
         { tipo: 'escreva', id: 'cp-p4', titulo: 'P4 · A escada de graders', obrigatorio: false,
-          enunciado: 'A escada de graders: dê um exemplo do SEU produto para cada degrau e justifique por que não subiu um degrau a mais em cada caso. <em>Bloco 3.</em>',
+          enunciado: 'A escada de graders: dê um exemplo do SEU produto para cada degrau e justifique por que não subiu um degrau a mais em cada caso. <em>Aula 3.</em>',
           placeholder: 'Determinístico: … Estatístico: … LLM-as-judge: …',
           rubrica: [
             'Um exemplo <strong>concreto</strong> para cada degrau: determinístico, estatístico/semântico, LLM-as-judge (e humano, quando couber).',
@@ -94,7 +94,7 @@
           modelo: '<p>No meu produto, "a linha citada existe no arquivo" é determinístico: uma busca decide, então não preciso de modelo. "O resumo se parece com o de referência" é estatístico/semântico: similaridade de embedding ou sobreposição de palavras-chave sobre um limiar, barato, mas que mede parecença e não correção. "A explicação do achado é útil para quem vai corrigir" é LLM-as-judge, porque é subjetivo e não dá para escrever um teste; usaria rubrica binária, de outro modelo que o avaliado, calibrada contra rótulos humanos. Em cada caso, não subi porque o degrau seguinte custa mais, varia e exige calibração.</p>' + reprova('usar juiz-LLM para o que uma busca decide.') },
 
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · Vieses do juiz e proveniência', obrigatorio: false,
-          enunciado: 'Cite três vieses do LLM-as-judge e a mitigação de cada um. Se houver referências humanas disponíveis, como você registraria sua proveniência, composição, concordância total e por classe, e por que publicaria esses limites? <em>Bloco 3.</em>',
+          enunciado: 'Cite três vieses do LLM-as-judge e a mitigação de cada um. Se houver referências humanas disponíveis, como você registraria sua proveniência, composição, concordância total e por classe, e por que publicaria esses limites? <em>Aula 3.</em>',
           placeholder: 'Vieses e mitigações… Proveniência… Concordância…',
           rubrica: [
             'Três <strong>vieses</strong> com a <strong>mitigação</strong> de cada um: posição (rodar nas duas ordens), verbosidade (rubrica que penaliza texto sem evidência), auto-preferência (juiz de família diferente) ou raciocínio limitado (conta é grader determinístico).',
@@ -108,14 +108,14 @@
 
       { rotulo: 'Gate, estatística e produção', blocos: [
         { tipo: 'escolha', id: 'cp-esc-p6', titulo: 'P6 · Aquecimento: o que cada limiar protege',
-          pergunta: 'Qual combinação de limiares o bloco 6 recomenda?',
+          pergunta: 'Qual combinação de limiares a aula 6 recomenda?',
           opcoes: [
             { id: 'a', texto: 'Tolerância relativa em qualidade, piso absoluto em segurança, alerta sem bloqueio em custo e latência.', correta: true, porque: 'qualidade oscila; segurança não negocia; custo pode ser decisão consciente.' },
             { id: 'b', texto: 'Piso absoluto em tudo.', correta: false, porque: 'o time desliga o gate na terceira reprovação sem motivo.' },
             { id: 'c', texto: 'Tolerância relativa em tudo, inclusive segurança.', correta: false, porque: 'um caso de injection que passa viraria dano aceito.' }
           ] },
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · Banda na qualidade, piso na segurança', obrigatorio: false,
-          enunciado: 'Por que o gate usa tolerância relativa em qualidade e piso absoluto em segurança? O que aconteceria com cada um dos dois se invertesse? <em>Bloco 6.</em>',
+          enunciado: 'Por que o gate usa tolerância relativa em qualidade e piso absoluto em segurança? O que aconteceria com cada um dos dois se invertesse? <em>Aula 6.</em>',
           placeholder: 'Qualidade usa banda porque… Segurança usa piso porque… Se invertesse…',
           rubrica: [
             'Qualidade <strong>oscila sozinha</strong> (91% hoje, 89% amanhã), então pede <strong>banda contra a baseline</strong> (2 pp).',
@@ -126,7 +126,7 @@
           modelo: '<p>A taxa de qualidade oscila sozinha por causa do não determinismo, então reprovar por valor exato faria o gate cair toda semana; a banda de 2 pp contra a baseline absorve o ruído. Segurança não tem esse luxo: injection ou vazamento que passa é dano, então o piso é absoluto, idealmente 100%. Se invertesse, o piso em qualidade faria o time desligar o gate, e a banda em segurança deixaria uma queda de 2 pp em injection entrar. Custo e latência só avisam, porque a subida pode ser decisão consciente.</p>' + reprova('"limiar igual para todas as categorias".') },
 
         { tipo: 'escreva', id: 'cp-p7', titulo: 'P7 · 80% para 87% em 15 casos', obrigatorio: false,
-          enunciado: 'Sua suíte tem 15 casos numa categoria e a acurácia observada foi de 80% para 87%. Declare que informações faltam (contagens, pareamento, amostragem, aleatoriedade, efeito relevante, alfa e poder); classifique a decisão como sustentada, rejeitada ou inconclusiva pelo método que escolher. Explique que nova evidência mudaria a decisão e por que não detectar diferença não prova equivalência. <em>Blocos 1 e 7.</em>',
+          enunciado: 'Sua suíte tem 15 casos numa categoria e a acurácia observada foi de 80% para 87%. Declare que informações faltam (contagens, pareamento, amostragem, aleatoriedade, efeito relevante, alfa e poder); classifique a decisão como sustentada, rejeitada ou inconclusiva pelo método que escolher. Explique que nova evidência mudaria a decisão e por que não detectar diferença não prova equivalência. <em>Aulas 1 e 7.</em>',
           placeholder: 'Faltam… O método que escolho é… A decisão é… Mudaria se…',
           rubrica: [
             'Pede as <strong>contagens</strong> (12 de 15 contra 13 de 15: uma diferença de <strong>um caso</strong>) e se os casos são <strong>pareados</strong>.',
@@ -138,7 +138,7 @@
           modelo: '<p>80% e 87% em 15 casos são 12 e 13 acertos: a diferença é um único caso. Preciso saber se os casos são os mesmos nas duas versões (pareados), como foram escolhidos, quantas repetições por caso (aleatoriedade do modelo), qual o menor efeito que importa, o alfa e o poder desejados. Com o que há, a decisão é inconclusiva: o intervalo de 15 casos é largo e um caso cabe inteiro no ruído; no pareado, um placar de poucas discordâncias dá p alto. Mudaria com mais casos (20 a 50), repetições (k = 3 a 5) ou mais discordâncias pareadas. E não detectar diferença não prova que as versões são equivalentes: a suíte não tinha poder para ver.</p>' + reprova('"subiu 7 pontos, aprovado" ou "não deu significativo, então são iguais".') },
 
         { tipo: 'escreva', id: 'cp-p8', titulo: 'P8 · O nightly reprovou sem commit', obrigatorio: false,
-          enunciado: 'O nightly reprovou sem nenhum commit no repositório. Liste as causas possíveis, em ordem de probabilidade, e como você investiga cada uma. <em>Blocos 4, 5 e 6.</em>',
+          enunciado: 'O nightly reprovou sem nenhum commit no repositório. Liste as causas possíveis, em ordem de probabilidade, e como você investiga cada uma. <em>Aulas 4, 5 e 6.</em>',
           placeholder: 'Causas em ordem… Como investigo cada uma…',
           rubrica: [
             '<strong>O provedor mudou o modelo por trás do alias</strong>: confere <code>gen_ai.response.model</code> no trace; pinna a versão.',
@@ -150,7 +150,7 @@
           modelo: '<p>Em ordem de probabilidade: (1) o provedor atualizou o modelo por trás do alias: olho o <code>gen_ai.response.model</code> do trace do nightly, comparo com o da última execução e pinno a versão; (2) degradação do serviço ou fallback acionando mais: painel de taxa de fallback, 429 e erro por provedor; (3) o ruído normal do não determinismo: repito sem cache e comparo a variação por caso; (4) mudança de ambiente ou de dados, ou o cache escondendo variação. Registro a causa e só então decido se reavalio a baseline.</p>' + reprova('"rodar de novo até passar" ou baixar o limiar.') },
 
         { tipo: 'escreva', id: 'cp-p9', titulo: 'P9 · O que logar em produção', obrigatorio: false,
-          enunciado: 'O que você loga e o que não loga em produção, e por quê? Como depura uma falha sem ter o conteúdo do prompt? <em>Bloco 5.</em>',
+          enunciado: 'O que você loga e o que não loga em produção, e por quê? Como depura uma falha sem ter o conteúdo do prompt? <em>Aula 5.</em>',
           placeholder: 'Loga… Não loga… Depuro com…',
           rubrica: [
             '<strong>Metadados sempre</strong>: tokens, custo, latência, prompt_tag, modelo, finish_reason, hash do input.',

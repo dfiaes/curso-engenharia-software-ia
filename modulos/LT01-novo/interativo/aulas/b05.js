@@ -1,10 +1,10 @@
-/* LT01 · Bloco 5: saturação, Little's Law e observabilidade do runtime. Fonte: LT01.html#b05. Degraus derivados pela Little's Law a partir dos valores do simulador do bloco (8 workers, 100 ms); demais números são exemplo variável. */
+/* LT01 · Aula 5: saturação, Little's Law e observabilidade do runtime. Fonte: LT01.html#b05. Degraus derivados pela Little's Law a partir dos valores do simulador do bloco (8 workers, 100 ms); demais números são exemplo variável. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
 
   var refCarga = `"""Carga e tempo: dois relógios, vazão, Little e breakdown local/upstream.
-Referencia executavel do Bloco 5. So STDLIB (time).
+Referencia executavel do Aula 5. So STDLIB (time).
 Trabalho injetado pelo chamador; nenhuma rede, nenhum container.
 """
 from __future__ import annotations
@@ -46,7 +46,7 @@ def dividir_latencias(local_s: float, upstream_s: float) -> dict[str, float]:
     return {"local_s": local_s, "upstream_s": upstream_s, "total_s": local_s + upstream_s}`;
 
   var refMemoria = `"""Memória RSS: residente atual, crescimento e veredito em três leituras.
-Referencia executavel do Bloco 5. So STDLIB (os, resource).
+Referencia executavel do Aula 5. So STDLIB (os, resource).
 POSIX: fora de plataforma com resource, indisponibilidade registrada.
 Conversão ru_maxrss em bytes na semântica Linux documentada no contrato.
 """
@@ -84,7 +84,7 @@ def classificar_crescimento(baseline: int, pico: int, apos_limpeza: int, toleran
     return "baseline"`;
 
   var refPercentis = `"""Percentis e cardinalidade: cauda resumida, custo contido.
-Referencia executavel do Bloco 5. So STDLIB (threading).
+Referencia executavel do Aula 5. So STDLIB (threading).
 Amostras em memória; guarda com teto declarado e recusa explícita.
 """
 from __future__ import annotations
@@ -256,7 +256,7 @@ class GuardaCardinalidade:
     id: 'lt01-b5',
     titulo: 'Saturação, Little\'s Law e observabilidade do runtime',
     minutos: 50,
-    resumo: 'Quando tudo dos Blocos 1 a 4 está certo e a API ainda degrada: qual recurso saturou primeiro, e qual número prova. Little\'s Law e knee point, dois relógios, RSS em três leituras, percentis, USE, golden signals e cardinalidade como custo.',
+    resumo: 'Quando tudo dos Aulas 1 a 4 está certo e a API ainda degrada: qual recurso saturou primeiro, e qual número prova. Little\'s Law e knee point, dois relógios, RSS em três leituras, percentis, USE, golden signals e cardinalidade como custo.',
     objetivo: 'Explicar por que dobrar a carga parou de entregar throughput, separar vazamento de cache pela terceira leitura, ler p50 contra p95 e conter cardinalidade sem perder o diagnóstico.',
     revisao: [
       { id: 'lt01b5-little', pergunta: 'Concorrência média de 40 requisições em curso e latência média de 200 ms. Qual o throughput pela Little\'s Law?',
@@ -288,7 +288,7 @@ class GuardaCardinalidade:
     abas: [
       { rotulo: 'Little e o knee point', blocos: [
         { tipo: 'texto', html:
-          '<p>Os Blocos 1 a 4 entregaram processo observado, filesystem confinado, caminho da conexão e conversa HTTP com pool, prazo e cancelamento. Este responde à pergunta que resta quando tudo isso está certo e a API ainda degrada: <strong>qual recurso saturou primeiro, e qual número prova</strong>. Todo exemplo é Python 3.14 só com stdlib (<code>time</code>, <code>os</code>, <code>resource</code>, <code>threading</code>).</p>' +
+          '<p>Os Aulas 1 a 4 entregaram processo observado, filesystem confinado, caminho da conexão e conversa HTTP com pool, prazo e cancelamento. Este responde à pergunta que resta quando tudo isso está certo e a API ainda degrada: <strong>qual recurso saturou primeiro, e qual número prova</strong>. Todo exemplo é Python 3.14 só com stdlib (<code>time</code>, <code>os</code>, <code>resource</code>, <code>threading</code>).</p>' +
           '<h3>O trabalho tem três números</h3>' +
           '<p><strong>Throughput</strong> (vazão) é quantas operações concluem por segundo. <strong>Latência</strong> é quanto cada operação leva. <strong>Concorrência</strong> é quantas estão em curso ao mesmo tempo. <strong>Fila</strong> é onde a excedente espera por um slot: toda espera por recurso contado é fila, chame-se pool, backlog ou buffer.</p>' +
           '<p>A <strong>Little\'s Law</strong> amarra os três em regime estável: <code>L = λ × W</code>, concorrência média igual a throughput vezes latência média. Não prevê o futuro nem descreve transiente: vale para médias num intervalo em que entrada e saída se equilibram. O uso é inverso: medir dois números e derivar o terceiro.</p>' },
@@ -318,7 +318,7 @@ class GuardaCardinalidade:
       { rotulo: 'CPU, memória e exaustão', blocos: [
         { tipo: 'texto', html:
           '<h3>Dois relógios para um trabalho</h3>' +
-          '<p><strong>Tempo de parede</strong> (wall-clock) é o que o relógio da sala marcaria, incluindo toda espera. <strong>Tempo de CPU</strong> é quanto o processador gastou executando o trabalho, sem a espera. Em Python, <code>time.perf_counter</code> mede a parede e <code>time.process_time</code> a CPU do processo. Parede muito acima da CPU é I/O-bound; os dois andando juntos é CPU-bound: a decisão do Bloco 1, agora com instrumento.</p>' +
+          '<p><strong>Tempo de parede</strong> (wall-clock) é o que o relógio da sala marcaria, incluindo toda espera. <strong>Tempo de CPU</strong> é quanto o processador gastou executando o trabalho, sem a espera. Em Python, <code>time.perf_counter</code> mede a parede e <code>time.process_time</code> a CPU do processo. Parede muito acima da CPU é I/O-bound; os dois andando juntos é CPU-bound: a decisão do Aula 1, agora com instrumento.</p>' +
           '<p><strong>Load average</strong> declara quantos processos estiveram prontos para rodar ou em espera ininterrupta, em média nos últimos 1, 5 e 15 minutos: um comprimento de fila, não um percentual. Load 4 em 4 CPUs é equilíbrio tenso; em 1 CPU, fila permanente. <strong>Throttling</strong> é o teto imposto de fora (quota de CPU do container que pausa o processo): CPU medida abaixo do esperado com latência subindo. Leia a quota antes de culpar o código. Nenhum dos dois é lido pelos scripts do lab, que só usam stdlib: aparecem como vocabulário do veredito.</p>' },
         { tipo: 'callout', tom: 'danger', titulo: '"CPU no teto, então o código é CPU-bound"', html:
           '<p>Nem sempre. Laço sem prazo, retry sem teto e fila de reprocessamento mantêm a CPU ocupada sem concluir nada: a CPU sobe, o throughput fica parado, e o gargalo real é espera convertida em giro. CPU alta com parede proporcional acusa conta; CPU alta com throughput parado e fila crescendo acusa giro sobre espera. Correlação temporal nunca é causa.</p>' },
@@ -326,7 +326,7 @@ class GuardaCardinalidade:
           '<h3>Memória: RSS, virtual, vazamento contra cache</h3>' +
           '<p><strong>RSS</strong> (resident set size) é a memória física que o processo ocupa de fato. <strong>Memória virtual</strong> é o espaço de endereçamento reservado, que inclui mapeamentos não tocados e bibliotecas compartilhadas e pode ser ordens de magnitude maior sem nada errado. Em POSIX, <code>resource.getrusage</code> lê o pico de RSS do processo (<code>ru_maxrss</code>).</p>' +
           '<p>O procedimento tem três leituras: <strong>baseline</strong> (em repouso), <strong>pico</strong> (sob carga) e <strong>pós-limpeza</strong>. <strong>Vazamento</strong> é crescimento que a limpeza não reverte; <strong>cache</strong> é crescimento que a limpeza reverte até a tolerância. O veredito mora na terceira leitura.</p>' +
-          '<p><strong>Exhaustion</strong> é decorada pelo mecanismo: CPU esgotada converte oferta em fila; memória esgotada converte alocação em erro ou morte pelo sistema; FD e socket recusam abertura nova (Bloco 2); pool falha na aquisição (Bloco 4); event loop saturado atrasa inocentes com CPU baixa (Bloco 1); upstream lento prende slot local e vira fila interna. A conclusão nomeia o primeiro recurso saturado, com o sinal que o prova e os demais declarados saudáveis.</p>' },
+          '<p><strong>Exhaustion</strong> é decorada pelo mecanismo: CPU esgotada converte oferta em fila; memória esgotada converte alocação em erro ou morte pelo sistema; FD e socket recusam abertura nova (Aula 2); pool falha na aquisição (Aula 4); event loop saturado atrasa inocentes com CPU baixa (Aula 1); upstream lento prende slot local e vira fila interna. A conclusão nomeia o primeiro recurso saturado, com o sinal que o prova e os demais declarados saudáveis.</p>' },
         { tipo: 'codigo', linguagem: 'python', texto: refMemoria },
         { tipo: 'callout', tom: 'neutral', titulo: 'Leia a referência com ceticismo', html:
           '<p>A docstring de <code>rss_bytes</code> diz "residente atual", mas <code>ru_maxrss</code> é o <em>pico</em> de residência do processo, como o próprio texto do bloco descreve. Pico nunca desce: a leitura pós-limpeza precisa de um instrumento de residente atual (por exemplo, <code>/proc/self/status</code> no Linux), ou o veredito vira "vazamento" sempre.</p>' },

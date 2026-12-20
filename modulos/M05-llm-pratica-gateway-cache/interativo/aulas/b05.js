@@ -1,4 +1,4 @@
-/* M05 · Bloco 5: Caching. Fonte: M05.html#b05. Preços: retrato ago/2026 (revalidar em 90 dias). Saídas do exercício "quebre" são exemplo calculado com a fórmula e a tabela, não execução real. */
+/* M05 · Aula 5: Caching. Fonte: M05.html#b05. Preços: retrato ago/2026 (revalidar em 90 dias). Saídas do exercício "quebre" são exemplo calculado com a fórmula e a tabela, não execução real. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -223,7 +223,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>No bloco 3 você mediu o custo de um loop de agente e o número assustou. A causa é estrutural: o prompt inteiro é reenviado a cada turno (instruções, definições de ferramentas, todo o histórico). Num loop de 8 passos com um prompt de sistema de 3k tokens e um arquivo de 8k, você paga pelo mesmo conteúdo oito vezes. O <strong>prompt caching</strong> ataca exatamente isso: a leitura de cache custa 10% do preço do token de entrada, uma redução de 90% na parte reaproveitada. É a otimização de maior retorno por linha de código do módulo.</p>' +
+          '<p>Na aula 3 você mediu o custo de um loop de agente e o número assustou. A causa é estrutural: o prompt inteiro é reenviado a cada turno (instruções, definições de ferramentas, todo o histórico). Num loop de 8 passos com um prompt de sistema de 3k tokens e um arquivo de 8k, você paga pelo mesmo conteúdo oito vezes. O <strong>prompt caching</strong> ataca exatamente isso: a leitura de cache custa 10% do preço do token de entrada, uma redução de 90% na parte reaproveitada. É a otimização de maior retorno por linha de código do módulo.</p>' +
           '<h3>Teoria de cache, reciclada</h3>' +
           '<p>Nada aqui é novo; o que muda é onde dói. Cinco conceitos reaparecem com nome diferente neste módulo.</p>' +
           '<ul><li><strong>Localidade</strong> é a premissa. Cache só funciona se o acesso se repetir (temporal ou espacial). Se cada request é único, cache é overhead puro. Pergunte antes: qual é a taxa esperada de reuso?</li>' +
@@ -288,7 +288,7 @@
         { tipo: 'callout', tom: 'danger', titulo: 'Chave de cache sem vazamento', html:
           '<p>O cache de resposta é um cache chave-valor comum, com dois cuidados novos. A chave precisa incluir a <strong>versão do modelo e os parâmetros de amostragem</strong>; senão você serve resposta do modelo antigo depois do upgrade, um bug silencioso clássico. E precisa incluir o <strong>tenant</strong> quando o prompt contém dado do cliente; senão vira vazamento entre tenants (M12). O cache de embeddings é memoização pura de função determinística, guardada numa tabela com o hash como chave primária.</p>' },
         { tipo: 'texto', html:
-          '<p>A memoização de embeddings segue o mesmo molde (adapter com chamada real, trilha live opcional). Repare no <code>ON CONFLICT DO NOTHING</code>: dois workers podem calcular o mesmo texto ao mesmo tempo, e a corrida é resolvida por constraint (M03 bloco 2), não por <code>if</code>. E repare no modelo dentro da chave: trocar de modelo de embedding invalida o cache inteiro por construção, em vez de servir vetores incompatíveis.</p>' },
+          '<p>A memoização de embeddings segue o mesmo molde (adapter com chamada real, trilha live opcional). Repare no <code>ON CONFLICT DO NOTHING</code>: dois workers podem calcular o mesmo texto ao mesmo tempo, e a corrida é resolvida por constraint (M03 aula 2), não por <code>if</code>. E repare no modelo dentro da chave: trocar de modelo de embedding invalida o cache inteiro por construção, em vez de servir vetores incompatíveis.</p>' },
         { tipo: 'codigo', linguagem: 'python', texto: embedPy },
         { tipo: 'texto', html: '<h3>Praticar</h3><p>Monte o prompt na ordem certa, calcule o custo do prefixo e escreva a chave de cache. Tudo roda com modelo e cache fakes, sem rede.</p>' },
         { tipo: 'ordene', id: 'cache-ordene', titulo: 'Ordene o prompt por estabilidade', obrigatorio: false,

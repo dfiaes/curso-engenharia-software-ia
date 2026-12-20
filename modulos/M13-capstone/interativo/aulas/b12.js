@@ -1,4 +1,4 @@
-/* M13 · Bloco 12: hardening de segurança e isolamento de tenant. Fonte: M13.html#h-b12. Saídas do rode são a execução registrada no bloco (evidence/m13/B12). */
+/* M13 · Aula 12: hardening de segurança e isolamento de tenant. Fonte: M13.html#h-b12. Saídas do rode são a execução registrada no bloco (evidence/m13/B12). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -64,7 +64,7 @@ def test_caminhos_normais_passam():
     resumo: 'Segurança que mora no prompt é decoração: o modelo obedece ao texto mais recente, e o corpus é texto. Os controles do bloco moram em código e dado, e o threat model é testado.',
     objetivo: 'Explicar por que nenhum controle depende do prompt, o que o tempo constante protege, como redaction e escopo de tenant funcionam na borda e o que o risco residual declarado significa.',
     revisao: [
-      { id: 'm13b12-prompt', pergunta: 'Por que nenhum controle deste bloco depende de instrução no prompt do modelo?',
+      { id: 'm13b12-prompt', pergunta: 'Por que nenhum controle desta aula depende de instrução no prompt do modelo?',
         opcoes: [
           opc('a', 'O modelo obedece ao texto mais recente e o corpus é texto; controle de verdade mora em código e dado', true, 'escopo de tenant na query, filtro de conteúdo no índice, assinatura HMAC e validação de caminho.'),
           opc('b', 'Porque prompts são caros', false, 'o motivo é que prompt é persuadível, não o custo.'),

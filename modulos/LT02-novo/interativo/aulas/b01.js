@@ -1,4 +1,4 @@
-/* LT02 · Bloco 1: falha parcial, tempo, ordem e consistência. Fonte: LT02.html#b01. Fontes científicas citadas no bloco: Gilbert e Lynch (CAP) e Abadi (PACELC), consulta 14/08/2026. */
+/* LT02 · Aula 1: falha parcial, tempo, ordem e consistência. Fonte: LT02.html#b01. Fontes científicas citadas no bloco: Gilbert e Lynch (CAP) e Abadi (PACELC), consulta 14/08/2026. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -59,7 +59,7 @@
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
           '<h3>Quando a operação sai do processo, ninguém vê o agora</h3>' +
-          '<p>O LT01 mostrou o caminho entre a requisição e o processo que a atende e ensinou que deadline é orçamento, não profecia. Este bloco começa onde ele para: a operação lenta, cara ou não determinística sai do processo HTTP e passa a ser executada por vários workers que não compartilham relógio nem memória.</p>' +
+          '<p>O LT01 mostrou o caminho entre a requisição e o processo que a atende e ensinou que deadline é orçamento, não profecia. Esta aula começa onde ele para: a operação lenta, cara ou não determinística sai do processo HTTP e passa a ser executada por vários workers que não compartilham relógio nem memória.</p>' +
           '<p><strong>Sistema distribuído</strong> é um conjunto de participantes que coordenam trabalho trocando mensagens por uma rede que pode atrasar, duplicar, perder e reordenar. A definição é negativa: não existe <strong>relógio global</strong> instantâneo nem <strong>estado global</strong> instantâneo. Cada participante conhece o próprio estado agora e o passado que as mensagens contaram.</p>' +
           '<ul><li>Relógios locais divergem, e a diferença anda. Ordenar eventos de participantes distintos por carimbo local é ordenar por instrumentos que discordam.</li>' +
           '<li>"O estado do sistema" é uma ficção útil apenas dentro de uma fronteira declarada.</li>' +
@@ -70,7 +70,7 @@
           '<table><thead><tr><th>Porta</th><th>O que o domínio pede</th><th>Limite</th></tr></thead><tbody>' +
           '<tr><td><code>MessageBus</code></td><td>Publicar, entregar e confirmar mensagens, com partição controlável no fake</td><td>Não promete ordem global nem ausência de duplicata, só o que a suíte verifica</td></tr>' +
           '<tr><td><code>JobRepository</code></td><td>Persistir o estado do job (criado, em curso, concluído, desconhecido)</td><td>Estado persistido não é efeito executado</td></tr>' +
-          '<tr><td><code>IdempotencyStore</code></td><td>Guardar identidade da intenção e resposta, com concorrência e expiração (Bloco 3)</td><td>Chave em memória não é idempotência</td></tr>' +
+          '<tr><td><code>IdempotencyStore</code></td><td>Guardar identidade da intenção e resposta, com concorrência e expiração (Aula 3)</td><td>Chave em memória não é idempotência</td></tr>' +
           '<tr><td><code>EffectLedger</code></td><td>Contar os efeitos reais no mundo externo simulado</td><td>É o oráculo: acusa duplicata, não a impede</td></tr>' +
           '<tr><td><code>Clock</code></td><td>Tempo e prazos controláveis, com avanço explícito nos testes</td><td>Relógio de teste mede ordem e prazo, nunca latência de produção</td></tr></tbody></table>' +
           '<p><strong>CloudEvents</strong> é o envelope interoperável: <code>message_id</code>, <code>correlation_id</code>, <code>causation_id</code>, <code>tenant_id</code>, <code>intent_hash</code>, <code>attempt</code>, <code>occurred_at</code>, <code>deadline_at</code> e versão do schema, sem dado sensível. <strong>AsyncAPI</strong> é o contrato documentado dos canais.</p>' },
@@ -95,7 +95,7 @@
         { tipo: 'texto', largo: true, html:
           '<h3>Os quatro modos de falha da mensagem</h3>' +
           '<table><thead><tr><th>Modo</th><th>Mecanismo típico</th><th>O que o desenho precisa prever</th></tr></thead><tbody>' +
-          '<tr><td>Duplicação</td><td>Redelivery após crash antes do ack; confirm perdido que provoca republish; retry sobre timeout ambíguo</td><td>Efeito idempotente por identidade da intenção e dedup no consumo (Blocos 2 e 3); contar efeitos no ledger, não tentativas</td></tr>' +
+          '<tr><td>Duplicação</td><td>Redelivery após crash antes do ack; confirm perdido que provoca republish; retry sobre timeout ambíguo</td><td>Efeito idempotente por identidade da intenção e dedup no consumo (Aulas 2 e 3); contar efeitos no ledger, não tentativas</td></tr>' +
           '<tr><td>Atraso</td><td>Fila profunda, consumidor lento, partição que isola e depois descarrega o acumulado</td><td>Deadline por tentativa e do job; mensagem velha fora do prazo é descartada ou reconciliada, nunca executada às cegas</td></tr>' +
           '<tr><td>Perda</td><td>Crash entre receber e persistir; ack prematuro; descarte silencioso por limite sem quarentena</td><td>Ack somente após processamento e persistência; redelivery ou reconciliação no desenho</td></tr>' +
           '<tr><td>Reordenação</td><td>Partição por chave com consumidores em velocidades distintas; retries que ultrapassam a tentativa original</td><td>Ordenação declarada por chave quando a ordem é requisito, com versão ou sequência que detecte o fora-de-ordem</td></tr></tbody></table>' },
@@ -114,7 +114,7 @@
           '<table><thead><tr><th>Pergunta</th><th>Linearizability</th><th>Serializability</th></tr></thead><tbody>' +
           '<tr><td>Sobre o quê?</td><td>Operações isoladas num objeto</td><td>Transações multioperação</td></tr>' +
           '<tr><td>Que ordem promete?</td><td>A do tempo real: terminado-antes implica visível-depois</td><td>Alguma ordem serial equivalente, sem vínculo com o relógio</td></tr>' +
-          '<tr><td>O que o teste observa?</td><td>Leitura iniciada após escrita concluída vê a escrita</td><td>Anomalias de isolamento ausentes (Bloco 5)</td></tr>' +
+          '<tr><td>O que o teste observa?</td><td>Leitura iniciada após escrita concluída vê a escrita</td><td>Anomalias de isolamento ausentes (Aula 5)</td></tr>' +
           '<tr><td>Confusão típica</td><td>Cobrar tempo real de lote transacional</td><td>Achar que "serial" é "na ordem em que terminaram"</td></tr></tbody></table>' },
         { tipo: 'texto', html:
           '<h3>CAP sob partição, PACELC fora dela</h3>' +

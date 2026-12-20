@@ -26,12 +26,28 @@ O modo **interativo é o padrão**: quando existe, `modulos/<pasta>/<CÓDIGO>-in
 1. `<h1>` com código e título; linha `.meta` com fase, carga estimada e pré-requisitos.
 2. Caixa "O que muda ao final deste módulo" e **Diagnóstico rápido** (5–8 perguntas; quem acerta tudo pode pular para o checkpoint).
 3. Roteiro (`.toc`) com âncoras reais.
-4. Blocos: `<h2 id="b01">Bloco 1 · Título</h2>` … (o portal detecta "Bloco N" no `h2`; o `id` é obrigatório).
+4. Aulas: `<h2 id="b01">Aula 1 · Título</h2>` … (o portal detecta "Aula N" no `h2`, e ainda aceita o antigo "Bloco N" na Fase 0; o `id` `bNN` é obrigatório e não muda com o nome).
 5. `<h2 id="lab-guiado">Laboratório guiado <CÓDIGO></h2>`: passos com objetivo, comando exato, resultado esperado e diagnóstico.
 6. `<h2>Tabela de Diagnóstico</h2>` (sintoma → causa → conserto).
 7. `<h2>Checkpoint <CÓDIGO></h2>`: perguntas por cenário com rubrica "Basta / Reprova".
 8. `<h2>Fontes e versões</h2>` e caixa de conclusão curta.
 9. `<script src="../../portal/course-bridge.js" data-unit="<CÓDIGO>"></script>` antes de `</body>`.
+
+## Estilo de escrita das aulas (reescrita em andamento)
+
+Cada aula (`h2 id="bNN"`) se divide em tópicos (`h3`). Regras e ordem completas em [`docs/PROMPT-REESCRITA.md`](docs/PROMPT-REESCRITA.md); modelo vivo: `PE01.html`, etapa C2 e semana 2.
+
+1. Abrir com uma história e o problema real; mostrar o que quebra sem a tecnologia.
+2. Uma ideia por parágrafo. Todo termo novo é explicado antes de ser usado, com analogia do cotidiano.
+3. Um diagrama SVG simples (`s-box`, `s-soft`, `s-line`, `s-accent`) em `figure` com `figcaption`.
+4. Evoluir em tentativas: ingênua, o que quebra, próxima, até a certa.
+5. Teoria a fundo por conceito: mecanismo, fórmula, limites. Condensar menos.
+6. Só no fim do tópico: resumo, glossário (tabela) e perguntas com resposta-modelo.
+7. "Leitura recomendada": fonte oficial ou original, com data de verificação.
+8. Sem "além disso", "vale ressaltar" nem travessão; fato concreto no lugar de adjetivo.
+9. Ressalva só quando o limite técnico é real.
+
+Ordem do tópico: história, termos, tentativas, figura, teoria a fundo, quando não usar, resumo, glossário, perguntas, leitura recomendada. Tamanho: de 1,5x a 2,5x do original. Fase 0 e M02 ficam fora desta reescrita por ora.
 
 ## Laboratórios
 

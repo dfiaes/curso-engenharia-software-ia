@@ -1,4 +1,4 @@
-/* M08 · Bloco 5: O loop. Fonte: M08.html#b05. Exemplo condutor: o agente investigador do laboratório (modelo falso determinístico). */
+/* M08 · Aula 5: O loop. Fonte: M08.html#b05. Exemplo condutor: o agente investigador do laboratório (modelo falso determinístico). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -132,7 +132,7 @@ def test_parcial_sem_fatos_diz_que_nao_ha_fato():
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Você já escreveu um loop de tool calling no M05 (bloco 3). Aqui ele vira algo que sobrevive à produção: com critério de parada explícito, orçamento em três dimensões, tratamento de erro que não envenena o contexto e ponto de intervenção humana. A frase que resume o risco: <strong>agente sem critério de parada não é autônomo, é uma fatura aberta com esperança de convergir</strong>.</p>' +
+          '<p>Você já escreveu um loop de tool calling no M05 (aula 3). Aqui ele vira algo que sobrevive à produção: com critério de parada explícito, orçamento em três dimensões, tratamento de erro que não envenena o contexto e ponto de intervenção humana. A frase que resume o risco: <strong>agente sem critério de parada não é autônomo, é uma fatura aberta com esperança de convergir</strong>.</p>' +
           '<h3>Anatomia do loop</h3>' +
           '<p>É o ciclo <strong>ReAct</strong> (Reason + Act): enquanto não terminou e dentro do orçamento, o modelo <strong>planeja</strong> (responder ou chamar ferramenta), o <em>seu código</em> <strong>age</strong> (valida, autoriza e executa), o resultado ou o erro acionável <strong>volta ao contexto</strong> (observar) e o runtime <strong>avalia</strong> os critérios de parada.</p>' +
           '<p>Na prática moderna, a parte "Reason" não precisa ser texto solto pedido no prompt: os modelos atuais raciocinam nativamente e emitem a chamada estruturada. O que você controla, e onde mora a diferença entre um agente que funciona e um que queima orçamento, é o passo 2 (autorização e execução) e o passo 4 (parada): os dois são código seu.</p>' },
@@ -189,13 +189,13 @@ def test_parcial_sem_fatos_diz_que_nao_ha_fato():
               L('hint', 'passo 6/12 · repetições da assinatura: 3/3 · contador de assinaturas = loop estéril detectado')] },
             { id: 'parcial', nome: '7 · Parcial honesta', descricao: 'Para com diagnóstico', tom: 'ink', ms: 1, linhas: [
               L('out', 'parou: loop estéril · fatos: 4 · faltou verificar: 2'),
-              L('hint', 'parcial > vazia > inventada; as notas em disco (bloco 4) tornam a parcial útil')] }
+              L('hint', 'parcial > vazia > inventada; as notas em disco (aula 4) tornam a parcial útil')] }
           ],
           tutorDepois: 'Orçamento e parada ficam <em>fora</em> do modelo: o modelo propõe, o runtime decide se a volta acontece.',
           callout: 'Você acompanhou as sete etapas, da primeira volta à parada com resposta parcial.' },
         { tipo: 'texto', html:
           '<h3>Resposta parcial &gt; vazia &gt; inventada</h3>' +
-          '<p>Quando o orçamento acaba, a tentação é devolver erro genérico ("não consegui"). Isso desperdiça tudo o que foi apurado. O correto é devolver o que se sabe, <strong>marcado como parcial</strong>, com o que faltou verificar, e é aqui que as <strong>notas estruturadas</strong> do bloco 4 pagam sozinhas: os fatos já estão registrados. A ordem de preferência é resposta completa, parcial honesta, "não encontrei" e, por último, resposta inventada, a única inaceitável e o lugar para onde o sistema escorrega se você não implementar as outras.</p>' +
+          '<p>Quando o orçamento acaba, a tentação é devolver erro genérico ("não consegui"). Isso desperdiça tudo o que foi apurado. O correto é devolver o que se sabe, <strong>marcado como parcial</strong>, com o que faltou verificar, e é aqui que as <strong>notas estruturadas</strong> da aula 4 pagam sozinhas: os fatos já estão registrados. A ordem de preferência é resposta completa, parcial honesta, "não encontrei" e, por último, resposta inventada, a única inaceitável e o lugar para onde o sistema escorrega se você não implementar as outras.</p>' +
           '<h3>O loop robusto, em linhas gerais</h3>' +
           '<ul><li>Os orçamentos (custo e tempo) são verificados <em>antes</em> de gastar mais; o de passos é o próprio <code>for</code>.</li>' +
           '<li>Cada chamada gera uma <strong>assinatura</strong> (nome + argumentos ordenados) contada num <code>Counter</code>; passou do máximo de repetições, encerra como <code>loop_esteril</code>.</li>' +
@@ -218,7 +218,7 @@ def test_parcial_sem_fatos_diz_que_nao_ha_fato():
           '<li><strong>Timeout por ferramenta</strong>, não só global: uma busca que trava não pode consumir o orçamento inteiro.</li>' +
           '<li><strong>Idempotência.</strong> O job pode ser reexecutado (fila, retry, restart): chave de idempotência por execução e ferramentas de escrita idempotentes, senão o agente cria o mesmo relatório três vezes.</li>' +
           '<li><strong>HITL como política.</strong> A lista de ferramentas que exigem aprovação é código.</li>' +
-          '<li><strong>Tudo no trace:</strong> sequência de ferramentas, motivo de parada, custo, passos (M06 bloco 5). Sem isso você não depura execução não determinística.</li></ul>' },
+          '<li><strong>Tudo no trace:</strong> sequência de ferramentas, motivo de parada, custo, passos (M06 aula 5). Sem isso você não depura execução não determinística.</li></ul>' },
         { tipo: 'callout', tom: 'neutral', titulo: 'Fundamento: terminação, invariantes, ciclos', html:
           '<ul><li><strong>Variante decrescente.</strong> Todo loop precisa de uma quantidade que garanta terminação. Como o progresso semântico não é mensurável, você impõe variantes artificiais (passos, custo, tempo). Sem elas não há prova de terminação.</li>' +
           '<li><strong>Invariantes de loop.</strong> A cada volta: o escopo (tenant/repo) não muda, nenhum fato registrado é apagado, o orçamento só diminui. Escrevê-los ajuda a achar o bug quando o agente "faz algo estranho".</li>' +

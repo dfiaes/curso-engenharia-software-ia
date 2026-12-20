@@ -1,4 +1,4 @@
-/* E02 · Bloco 6: multimodal e agentes de uso de computador. Fonte: E02.html#b06. Adapter (toolset de computer use) verificado em 11/10/2026, revalidar em até 90 dias. Latências de voz e tokens por captura são ordens de grandeza da fonte. */
+/* E02 · Aula 6: multimodal e agentes de uso de computador. Fonte: E02.html#b06. Adapter (toolset de computer use) verificado em 11/10/2026, revalidar em até 90 dias. Latências de voz e tokens por captura são ordens de grandeza da fonte. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   var J = function (a) { return a.join('\n'); };
@@ -270,7 +270,7 @@
           '<p>Um agente de uso de computador observa a tela por capturas de imagem e age por mouse e teclado, num laço: <strong>capturar → decidir → agir → capturar</strong>. Serve onde não há API (sistemas legados, interfaces de terceiros) e custa caro frente a uma API: cada passo envia uma imagem e o modelo precisa localizar elementos por coordenadas.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'Adapter atual · verificado em 11/10/2026 · revalidar em até 90 dias', html:
           '<p>Segundo a documentação da Anthropic: a ferramenta é declarada como um <strong>toolset</strong> (<code>computer_toolset_20260801</code>), que expõe ao modelo 17 ferramentas-membro (<code>screenshot</code>, <code>left_click</code>, <code>type</code>, <code>key</code>, <code>scroll</code>, <code>zoom</code>, entre outras), sem cabeçalho beta nessa versão; sua aplicação executa cada chamada num ambiente que você controla. Versões anteriores (<code>computer_20251124</code>, <code>computer_20250124</code>) exigem cabeçalho beta e mapeiam para modelos mais antigos.</p>' +
-          '<ul><li>O modelo pode devolver várias ações num turno; a aplicação deve executá-las em ordem, parar na primeira falha e devolver um resultado para cada bloco (os posteriores marcados como não executados).</li>' +
+          '<ul><li>O modelo pode devolver várias ações num turno; a aplicação deve executá-las em ordem, parar na primeira falha e devolver um resultado para cada aula (os posteriores marcados como não executados).</li>' +
           '<li>Coordenadas estão no espaço de pixels das capturas que você devolve (se reduzir a imagem, escale de volta antes de clicar).</li>' +
           '<li>Cada captura custa algo como 1.000 a 1.800 tokens de entrada, e a definição do toolset acrescenta cerca de 4.500 tokens por requisição.</li>' +
           '<li>A documentação descreve a latência como possivelmente lenta demais para interação humana em tempo real e recomenda tarefas em segundo plano.</li></ul>' +

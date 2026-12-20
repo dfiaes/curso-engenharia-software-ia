@@ -1,4 +1,4 @@
-/* S01 · Bloco 5: Padrões que valem em Python. Fonte: S01.html#b05 (exemplos/b05_padroes.py e pacote pedidos/). */
+/* S01 · Aula 5: Padrões que valem em Python. Fonte: S01.html#b05 (exemplos/b05_padroes.py e pacote pedidos/). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -39,7 +39,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Padrões de projeto são <strong>vocabulário</strong>: nomes para soluções recorrentes que permitem dizer "isto é um adapter" em vez de explicar dez linhas. O catálogo GoF (1994) foi escrito para linguagens onde funções não são valores e não há tipagem estrutural; muitos padrões ali compensam limites de C++ e Smalltalk-80. Em Python, boa parte vira uma função, um dicionário ou um decorador. O que fica é a intenção. Este bloco cobre sete que aparecem todo dia, na forma que o Python favorece, e fecha com o que a linguagem dispensa.</p>' +
+          '<p>Padrões de projeto são <strong>vocabulário</strong>: nomes para soluções recorrentes que permitem dizer "isto é um adapter" em vez de explicar dez linhas. O catálogo GoF (1994) foi escrito para linguagens onde funções não são valores e não há tipagem estrutural; muitos padrões ali compensam limites de C++ e Smalltalk-80. Em Python, boa parte vira uma função, um dicionário ou um decorador. O que fica é a intenção. Esta aula cobre sete que aparecem todo dia, na forma que o Python favorece, e fecha com o que a linguagem dispensa.</p>' +
           '<h3>Strategy: variar o algoritmo atrás de uma interface</h3>' +
           '<p>Problema: um passo do algoritmo muda conforme o contexto (ordenação, tabela de frete, cálculo de taxa) e você não quer um <code>if</code> espalhado. Se a estratégia não tem estado, ela é uma função, e o "contexto" recebe um <code>Callable</code>:</p>' },
         { tipo: 'codigo', linguagem: 'python', texto: [
@@ -281,7 +281,7 @@
           '    def obter(self, pedido_id: str) -> PedidoCalculado | None: ...',
           '    def listar_do_dia(self, dia: date) -> list[PedidoCalculado]: ...'].join('\n') },
         { tipo: 'texto', html:
-          '<p>O contrato inclui o que não está na assinatura: <code>salvar</code> com id repetido lança <code>PedidoJaExiste</code>; <code>obter</code> de id inexistente devolve <code>None</code>; <code>listar_do_dia</code> ordena por id. Se o fake e o adapter real passam nos mesmos quatro testes de contrato, o fake é confiável em todos os outros testes: o serviço é testado em milissegundos, e a lacuna entre fake e banco real é coberta pelo contrato (bloco 7).</p>' +
+          '<p>O contrato inclui o que não está na assinatura: <code>salvar</code> com id repetido lança <code>PedidoJaExiste</code>; <code>obter</code> de id inexistente devolve <code>None</code>; <code>listar_do_dia</code> ordena por id. Se o fake e o adapter real passam nos mesmos quatro testes de contrato, o fake é confiável em todos os outros testes: o serviço é testado em milissegundos, e a lacuna entre fake e banco real é coberta pelo contrato (aula 7).</p>' +
           '<h3>Injeção por construtor e composition root</h3>' +
           '<p>A técnica: um objeto recebe suas dependências no <code>__init__</code> em vez de criá-las ou buscá-las em global. É o DIP posto em prática. O lugar onde as classes concretas são escolhidas e montadas é o <strong>composition root</strong>, perto do ponto de entrada.</p>' },
         { tipo: 'complete', id: 'b5-complete', titulo: 'Monte o composition root', linguagem: 'python', obrigatorio: false,

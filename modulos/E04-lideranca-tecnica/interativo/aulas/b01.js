@@ -1,4 +1,4 @@
-/* E04 · Bloco 1: Papéis e escopo. Fonte: E04.html#b01. */
+/* E04 · Aula 1: Papéis e escopo. Fonte: E04.html#b01. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -131,7 +131,7 @@ def diagnostico(antes, depois, entrega_antes, entrega_depois):
           ] },
           etapas: [
             { id: 'escutar', nome: 'Dias 1-15: escutar e mapear', descricao: '1:1 com todos', tom: 'dns', ms: 15, linhas: [
-              L('cmd', '1:1 com cada pessoa (roteiro no bloco 5)'),
+              L('cmd', '1:1 com cada pessoa (roteiro na aula 5)'),
               L('info', 'pergunta fixa: "o que atrasa você hoje e que eu poderia resolver?"'),
               L('out', 'entregável: lista de dez atritos ordenada por frequência'),
               L('hint', 'critério: três itens têm dono e data')] },

@@ -1,4 +1,4 @@
-/* M11 · Bloco 7 (aula 4): servir local e preservar a porta do M05. Fonte: M11.html#b07. Comandos de servidor (curl, pull, run, ps) ficam na trilha externa; aqui tudo roda sem servidor. Saídas de dimensionar_local.py e validar_local calculadas em CPython com o contrato do módulo (modelo ilustrativo de 8B); são exemplo variável. */
+/* M11 · Aula 7 (aula 4): servir local e preservar a porta do M05. Fonte: M11.html#b07. Comandos de servidor (curl, pull, run, ps) ficam na trilha externa; aqui tudo roda sem servidor. Saídas de dimensionar_local.py e validar_local calculadas em CPython com o contrato do módulo (modelo ilustrativo de 8B); são exemplo variável. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -100,7 +100,7 @@
           opc('c', 'Na máquina de desenvolvimento sem GPU', false, 'o vLLM nasceu para GPU e para escala.')] },
       { id: 'm11b4-ctx', pergunta: 'O que acontece quando o prompt excede o contexto padrão de 4096 do Ollama?',
         opcoes: [
-          opc('a', 'Trunca em silêncio e descarta o começo, onde mora o system; defesa: forçar num_ctx por requisição e validar n_ctx ≥ prompt estimado', true, 'nenhum erro, só resposta pior. Elevar num_ctx eleva o KV (Bloco 6).'),
+          opc('a', 'Trunca em silêncio e descarta o começo, onde mora o system; defesa: forçar num_ctx por requisição e validar n_ctx ≥ prompt estimado', true, 'nenhum erro, só resposta pior. Elevar num_ctx eleva o KV (Aula 6).'),
           opc('b', 'Erro explícito de contexto excedido', false, 'não há erro; é o que torna a armadilha perigosa.'),
           opc('c', 'O servidor amplia o contexto sozinho', false, 'o contexto é configuração, e ampliar custa KV.')] },
       { id: 'm11b4-host', pergunta: 'Qual é a política de host para o servidor local?',
@@ -112,7 +112,7 @@
         opcoes: [
           opc('a', 'Força num_ctx e keep_alive por chamada, traduz usage para o tipo Uso com custo_usd=0.0 e propaga logprobs', true, 'nenhum arquivo em retrieval, agent ou api muda: um arquivo novo e duas linhas no factory.'),
           opc('b', 'Reescreve o domínio para o formato do Ollama', false, 'o domínio depende da abstração, não do adapter.'),
-          opc('c', 'Cobra o custo por token do hardware', false, 'o custo na chamada é 0.0; o custo amortizado entra no Bloco 8.')] },
+          opc('c', 'Cobra o custo por token do hardware', false, 'o custo na chamada é 0.0; o custo amortizado entra no Aula 8.')] },
       { id: 'm11b4-adr', pergunta: 'Como o ADR-0005 trata "onde vale modelo local" no Cartógrafo?',
         opcoes: [
           opc('a', 'Por etapa, cada linha vira item de ADR com contexto, decisão e consequências, e com gatilho de revisão explícito', true, 'a resposta honesta quase nunca é tudo local nem nada local. Exemplo de gatilho: revisar quando um modelo aberto passar de 85% no eval próprio de tool calling.'),
@@ -122,8 +122,8 @@
     abas: [
       { rotulo: 'Escolher o servidor', blocos: [
         { tipo: 'texto', html:
-          '<h3>Por que a porta do M05 decide este bloco</h3>' +
-          '<p>Voltamos ao cliente cujo código não pode sair da rede. A condição técnica para atendê-lo é uma só: <strong>o código de chamada não distingue API de servidor local</strong>. O M05 definiu a porta <code>ChatProvider</code>: o domínio depende da abstração e os adapters dependem da mesma abstração. A segunda implementação mede a primeira (DIP, inversão de dependência): trocar o motor inteiro custa <strong>um arquivo novo e duas linhas</strong> no factory e na configuração. Fora de <code>services/llm/providers/</code>, nenhum arquivo muda. A abstração de <em>tool calling</em> vaza entre provedores por formato; o Bloco 8 mostra onde.</p>' },
+          '<h3>Por que a porta do M05 decide esta aula</h3>' +
+          '<p>Voltamos ao cliente cujo código não pode sair da rede. A condição técnica para atendê-lo é uma só: <strong>o código de chamada não distingue API de servidor local</strong>. O M05 definiu a porta <code>ChatProvider</code>: o domínio depende da abstração e os adapters dependem da mesma abstração. A segunda implementação mede a primeira (DIP, inversão de dependência): trocar o motor inteiro custa <strong>um arquivo novo e duas linhas</strong> no factory e na configuração. Fora de <code>services/llm/providers/</code>, nenhum arquivo muda. A abstração de <em>tool calling</em> vaza entre provedores por formato; o Aula 8 mostra onde.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Ferramenta</th><th>O que é</th><th>Melhor para</th><th>Não use para</th></tr></thead><tbody>' +
           '<tr><td><strong>Ollama</strong></td><td>Servidor que embrulha o <code>llama.cpp</code> com gerenciamento de modelos, API própria e endpoint compatível com OpenAI</td><td>Desenvolvimento local, provas de conceito, instalação single-box no cliente</td><td>Alta concorrência: o padrão é 1 requisição paralela por modelo</td></tr>' +
@@ -132,7 +132,7 @@
           '<tr><td><strong>vLLM</strong></td><td>Servidor de inferência de produção, com <em>PagedAttention</em> e <em>continuous batching</em></td><td>Servir muitos usuários em GPU com vazão alta</td><td>Sua máquina de dev sem GPU: nasceu para GPU e para escala</td></tr>' +
           '</tbody></table>' },
         { tipo: 'callout', tom: 'info', titulo: 'Continuous batching e PagedAttention', html:
-          '<p>Requisições geram quantidades distintas de tokens. O batch tradicional prende o lote na requisição mais longa. O <strong>continuous batching</strong> troca a requisição terminada por uma nova a cada passo de geração. A <strong>PagedAttention</strong> aloca o KV do Bloco 6 em páginas fixas, como memória virtual, em vez de um bloco contíguo por requisição: elimina fragmentação e eleva o número de simultâneas na mesma VRAM. A combinação explica por que o vLLM vence em GPU sob concorrência; com um usuário só, a diferença não aparece. Ganhos citados em material de produto variam por carga e hardware, e nenhum multiplicador aqui é medida.</p>' },
+          '<p>Requisições geram quantidades distintas de tokens. O batch tradicional prende o lote na requisição mais longa. O <strong>continuous batching</strong> troca a requisição terminada por uma nova a cada passo de geração. A <strong>PagedAttention</strong> aloca o KV do Aula 6 em páginas fixas, como memória virtual, em vez de um bloco contíguo por requisição: elimina fragmentação e eleva o número de simultâneas na mesma VRAM. A combinação explica por que o vLLM vence em GPU sob concorrência; com um usuário só, a diferença não aparece. Ganhos citados em material de produto variam por carga e hardware, e nenhum multiplicador aqui é medida.</p>' },
         { tipo: 'texto', html:
           '<p><strong>O critério:</strong> Ollama para desenvolver e para single-box; vLLM com concorrência real e GPU. Comece pelo Ollama mesmo com destino vLLM, porque a API compatível com OpenAI mantém a troca em configuração, não em código. "Começar pelo vLLM porque é produção" é o erro: sem concorrência medida, o custo operacional chega antes do ganho.</p>' },
         { tipo: 'takeaway', html: 'Ollama para <mark>desenvolver e single-box</mark>; vLLM quando há <mark>GPU e concorrência real</mark>; a porta do M05 mantém a troca em <mark>configuração</mark>.' }
@@ -185,14 +185,14 @@
       { rotulo: 'A porta e o dimensionamento', blocos: [
         { tipo: 'texto', html:
           '<h3>O provedor atrás da porta do M05</h3>' +
-          '<p>O servidor local fala o dialeto OpenAI em <code>/v1</code>, inclusive <code>usage</code>. O adapter faz três coisas além de chamar: <strong>força <code>num_ctx</code> e <code>keep_alive</code> por chamada</strong>, <strong>traduz <code>usage</code> para o tipo <code>Uso</code> do gateway com <code>custo_usd=0.0</code></strong> e <strong>propaga <code>logprobs</code></strong> para o <code>resumir</code> do Bloco 1. O registro no factory é um <code>match</code>: um arquivo novo e duas linhas. Nenhum arquivo em retrieval, agent ou api muda. Na referência, o transporte é injetável (uma função que recebe URL e corpo e devolve o JSON), então tudo se testa sem servidor e sem rede.</p>' },
+          '<p>O servidor local fala o dialeto OpenAI em <code>/v1</code>, inclusive <code>usage</code>. O adapter faz três coisas além de chamar: <strong>força <code>num_ctx</code> e <code>keep_alive</code> por chamada</strong>, <strong>traduz <code>usage</code> para o tipo <code>Uso</code> do gateway com <code>custo_usd=0.0</code></strong> e <strong>propaga <code>logprobs</code></strong> para o <code>resumir</code> do Aula 1. O registro no factory é um <code>match</code>: um arquivo novo e duas linhas. Nenhum arquivo em retrieval, agent ou api muda. Na referência, o transporte é injetável (uma função que recebe URL e corpo e devolve o JSON), então tudo se testa sem servidor e sem rede.</p>' },
         { tipo: 'texto', html:
           '<h3>Do orçamento ao parâmetro de servidor</h3>' +
-          '<p>A referência <code>lab/dimensionar_local.py</code> reaproveita o <code>orcamento_vram</code> do Bloco 6: dada a VRAM, devolve o maior quant da escada (<code>Q8_0</code>, <code>Q6_K</code>, <code>Q5_K_M</code>, <code>Q4_K_M</code>, <code>Q4_K_S</code>, <code>Q3_K_S</code>) que cabe com o contexto e o paralelismo pedidos; senão tenta contexto reduzido (metade, 4096, 2048); senão devolve <code>"API"</code>. Modelo ilustrativo de 8B.</p>' },
+          '<p>A referência <code>lab/dimensionar_local.py</code> reaproveita o <code>orcamento_vram</code> do Aula 6: dada a VRAM, devolve o maior quant da escada (<code>Q8_0</code>, <code>Q6_K</code>, <code>Q5_K_M</code>, <code>Q4_K_M</code>, <code>Q4_K_S</code>, <code>Q3_K_S</code>) que cabe com o contexto e o paralelismo pedidos; senão tenta contexto reduzido (metade, 4096, 2048); senão devolve <code>"API"</code>. Modelo ilustrativo de 8B.</p>' },
         { tipo: 'rode', id: 'm11b4-rode', titulo: 'Dimensione (quant, ctx, parallel) pela VRAM', enunciado: 'Três máquinas, o mesmo modelo ilustrativo de 8B. A barra mostra a VRAM disponível em GB.',
           prefixo: '$', entrada: 'python dimensionar_local.py --vram 24 --ctx-max 8192 --parallel 1', unidade: 'GB', terminalTitulo: 'dimensionar_local', etapas: etapasDimensionar(),
           prever: { pergunta: 'Com 24 GB, contexto máximo 131072 e 4 slots, o que recomendar() devolve?', opcoes: [
-            { id: 'a', texto: 'Q8_0 com ctx=131072 e parallel=4: 24 GB bastam.', correta: false, porque: 'o KV de 128k × 4 sozinho é 64 GB (Bloco 6); nenhum quant resolve isso.' },
+            { id: 'a', texto: 'Q8_0 com ctx=131072 e parallel=4: 24 GB bastam.', correta: false, porque: 'o KV de 128k × 4 sozinho é 64 GB (Aula 6); nenhum quant resolve isso.' },
             { id: 'b', texto: 'Q8_0 ctx=4096 parallel=4 (reduzido): o contexto cai, a concorrência pedida fica.', correta: true, porque: 'o contrato tenta reduzir o contexto antes de desistir; com 4096 o KV é 2 GB e o Q8_0 cabe.' },
             { id: 'c', texto: '"API": nenhuma configuração local cabe.', correta: false, porque: 'com contexto reduzido a configuração cabe; "API" só sai quando nem o menor quant cabe com o contexto mínimo.' }
           ] },
@@ -207,8 +207,8 @@
           '<tr><td>Parse e construção do grafo (M10)</td><td>Determinismo</td><td><strong>Não usa LLM</strong></td><td>É <code>tree-sitter</code>: já era local, grátis e exato</td></tr>' +
           '<tr><td>Embeddings (M07)</td><td>Vazão, custo por unidade</td><td><strong>Sim, o melhor candidato</strong></td><td>Tarefa fechada, modelos pequenos competitivos, maior volume de chamadas do sistema</td></tr>' +
           '<tr><td>Classificação barata (roteamento, é-teste-ou-não)</td><td>Latência, custo</td><td><strong>Sim</strong></td><td>Saída curta e restrita; um 8B resolve</td></tr>' +
-          '<tr><td>Extração estruturada por arquivo (M05)</td><td>Aderência a schema</td><td><strong>Talvez</strong>: meça</td><td>Depende do suporte a structured output; é o experimento do Bloco 8</td></tr>' +
-          '<tr><td>Loop de agente com ferramentas (M08)</td><td>Tool calling, estado multi-turno</td><td><strong>Provavelmente não</strong></td><td>É onde modelos abertos mais ficam para trás (Bloco 8)</td></tr>' +
+          '<tr><td>Extração estruturada por arquivo (M05)</td><td>Aderência a schema</td><td><strong>Talvez</strong>: meça</td><td>Depende do suporte a structured output; é o experimento do Aula 8</td></tr>' +
+          '<tr><td>Loop de agente com ferramentas (M08)</td><td>Tool calling, estado multi-turno</td><td><strong>Provavelmente não</strong></td><td>É onde modelos abertos mais ficam para trás (Aula 8)</td></tr>' +
           '<tr><td>Redação do relatório final</td><td>Qualidade de escrita</td><td><strong>Não, se houver escolha</strong></td><td>É o entregável que o cliente lê: não economize aqui</td></tr>' +
           '</tbody></table>' },
         { tipo: 'takeaway', html: 'Um <mark>arquivo e duas linhas</mark> validam a porta; o ADR-0005 registra <mark>etapa por etapa</mark>, com gatilho de revisão.' }
@@ -223,7 +223,7 @@
           codigo: codigoLocal, testes: testesLocal,
           dica: '<code>politica_host</code>: se <code>cfg.host == "0.0.0.0" and cfg.exige_auth_no_proxy</code>, levante <code>ValueError</code>. <code>converter_resposta</code>: use <code>bruta.get("usage", {})</code> e a média de <code>bruta.get("logprobs", [])</code>, ou <code>None</code> se a lista estiver vazia.',
           solucao: solucaoLocal,
-          tutorDepois: 'Os testes cobrem a borda (n_ctx igual ao prompt passa), o caso proibido (0.0.0.0 sem proxy levanta) e a ausência de usage e logprobs. O custo é sempre 0.0: o custo do hardware entra no Bloco 8.',
+          tutorDepois: 'Os testes cobrem a borda (n_ctx igual ao prompt passa), o caso proibido (0.0.0.0 sem proxy levanta) e a ausência de usage e logprobs. O custo é sempre 0.0: o custo do hardware entra no Aula 8.',
           callout: 'O adapter local recusa configuração perigosa e preserva usage e logprobs atrás da porta.' },
         { tipo: 'escolha', id: 'm11b4-esc-ctx', titulo: 'Confira: o contexto padrão',
           pergunta: 'Você envia a um Ollama com configuração padrão um prompt maior que o contexto de 4096. O que acontece, e qual é a defesa?',

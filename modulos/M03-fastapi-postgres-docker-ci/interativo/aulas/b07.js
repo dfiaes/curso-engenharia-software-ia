@@ -1,4 +1,4 @@
-/* M03 · Bloco 7: CI, imagem imutável e contrato de release. Fonte: M03.html#b07. Fontes consultadas em 21/08/2026 (revalidar em até 90 dias). Nada aqui exige conta externa; o SHA da esteira é exemplo. */
+/* M03 · Aula 7: CI, imagem imutável e contrato de release. Fonte: M03.html#b07. Fontes consultadas em 21/08/2026 (revalidar em até 90 dias). Nada aqui exige conta externa; o SHA da esteira é exemplo. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -166,7 +166,7 @@
           '<p>Até aqui os gates (lint, tipos, testes) rodam na máquina de quem lembra de rodá-los. O <strong>CI</strong> os promove a lei: todo push, todo pull request, sem exceção, numa máquina que não é a sua. O <strong>release</strong> fecha o ciclo: a mesma imagem verificada, endereçada por revisão imutável, com migrations aplicadas antes de promover e rollback ensaiado. Nada aqui exige conta externa: qualidade, imagem e contrato de release são locais e versionados; publicação externa é trilha opcional.</p>' +
           '<h3>GitHub Actions em 90 segundos</h3>' +
           '<p>CI nativo do GitHub. Um <strong>workflow</strong> é um YAML em <code>.github/workflows/</code>; dispara por <strong>evento</strong> (<code>push</code>, <code>pull_request</code>); contém <strong>jobs</strong> (cada um numa máquina efêmera); cada job tem <strong>steps</strong> que rodam shell (<code>run:</code>) ou invocam actions reutilizáveis (<code>uses:</code>). Segredos ficam no cofre do repositório, expostos como <code>${{ secrets.NOME }}</code> e mascarados no log: nunca em código, imagem ou saída.</p>' },
-        { tipo: 'callout', tom: 'info', titulo: 'Pré-requisitos', html: '<p>Blocos 1 a 6 (gates locais e suíte com e sem Docker). Este bloco é leitura; o roteiro executável (workflow, script local equivalente, build do wheel e contrato de release) fica no laboratório guiado.</p>' },
+        { tipo: 'callout', tom: 'info', titulo: 'Pré-requisitos', html: '<p>Aulas 1 a 6 (gates locais e suíte com e sem Docker). Esta aula é leitura; o roteiro executável (workflow, script local equivalente, build do wheel e contrato de release) fica no laboratório guiado.</p>' },
         { tipo: 'texto', html: '<h3>O pipeline do laboratório</h3><p>Exemplo de referência; corresponde a <code>.github/workflows/ci-m03.yml</code> do repositório e a <code>scripts/check.sh</code> do lab (o equivalente local).</p>' },
         { tipo: 'codigo', linguagem: 'yaml', texto: [
           '# .github/workflows/ci-m03.yml (referência)',
@@ -217,10 +217,10 @@
       { rotulo: 'Release', blocos: [
         { tipo: 'texto', html:
           '<h3>Migrations no release: a decisão que separa deploy de incidente</h3>' +
-          '<p>Nunca crie schema com <code>create_all</code> no startup em produção e nunca deixe a migration para "depois". O padrão é o <strong>comando de release</strong>: <code>alembic upgrade head</code> roda num passo efêmero <em>antes</em> de promover a versão nova. Se a migration falha, o release aborta e a versão anterior segue no ar. Combine com a regra do bloco 2 (migration compatível com a versão anterior, expandir e contrair em duas releases) e o banco deixa de ser o ponto sem volta.</p>' +
+          '<p>Nunca crie schema com <code>create_all</code> no startup em produção e nunca deixe a migration para "depois". O padrão é o <strong>comando de release</strong>: <code>alembic upgrade head</code> roda num passo efêmero <em>antes</em> de promover a versão nova. Se a migration falha, o release aborta e a versão anterior segue no ar. Combine com a regra da aula 2 (migration compatível com a versão anterior, expandir e contrair em duas releases) e o banco deixa de ser o ponto sem volta.</p>' +
           '<h3>Configuração, segredos e as três perguntas de release</h3>' +
           '<ul><li><strong>Mesma imagem, configuração no ambiente.</strong> O que muda entre dev e produção é injetado, não rebuildado. Se trocar de ambiente exige rebuildar, o desenho está errado. Configuração obrigatória ausente deve falhar cedo e alto, e a mensagem de falha nunca revela o valor do segredo.</li>' +
-          '<li><strong>Segredo nunca em código, imagem ou log.</strong> Só no cofre da plataforma. O <code>.dockerignore</code> do bloco 5 e o mascaramento do CI são as redes; a disciplina é sua.</li></ul>' },
+          '<li><strong>Segredo nunca em código, imagem ou log.</strong> Só no cofre da plataforma. O <code>.dockerignore</code> da aula 5 e o mascaramento do CI são as redes; a disciplina é sua.</li></ul>' },
         { tipo: 'callout', tom: 'info', titulo: 'As três perguntas, antes de o release existir', html:
           '<ol><li><strong>Como sei que quebrou?</strong> Health check e logs.</li><li><strong>Como volto?</strong> Redeploy da SHA anterior e downgrade compatível, ensaiado, não teórico.</li><li><strong>O banco volta junto?</strong> Downgrade testado ou expandir e contrair.</li></ol><p>Sem as três respostas, não é release: é aposta.</p>' },
         { tipo: 'esteira', id: 'b7-esteira', titulo: 'Promova um commit da qualidade ao release', obrigatorio: false,
@@ -294,7 +294,7 @@
             { id: 'c', texto: 'No startup da aplicação via <code>create_all</code>.', correta: false, porque: '<code>create_all</code> em produção não tem histórico nem volta.' },
             { id: 'd', texto: 'Manualmente, quando alguém notar o erro.', correta: false, porque: 'não é um passo de release, é um incidente.' }
           ], tutorDepois: 'O banco deixa de ser o ponto sem volta.' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: documentação do GitHub Actions (workflow syntax) e Security hardening for GitHub Actions. Consultadas em 21/08/2026; documentação de plataforma deve ser revalidada em até 90 dias. O SHA mostrado na esteira é só um exemplo.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes desta aula: documentação do GitHub Actions (workflow syntax) e Security hardening for GitHub Actions. Consultadas em 21/08/2026; documentação de plataforma deve ser revalidada em até 90 dias. O SHA mostrado na esteira é só um exemplo.</p>' },
         { tipo: 'takeaway', html: 'Mesma <mark>imagem</mark>, configuração no <mark>ambiente</mark>, falha <mark>cedo</mark> sem vazar segredo, e publicação externa como <mark>trilha opcional</mark>.' }
       ] }
     ]

@@ -1,4 +1,4 @@
-/* M07 · Bloco 7: O pipeline de 18 etapas e a avaliação de RAG. Fonte: M07.html#b07. */
+/* M07 · Aula 7: O pipeline de 18 etapas e a avaliação de RAG. Fonte: M07.html#b07. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -14,7 +14,7 @@
         L('hint', 'se ainda erra, é geração (prompt, modelo, formato de saída); se acerta, o problema estava na recuperação')] },
       { id: 'fora', nome: 'Fora do corpus', descricao: 'não havia resposta', tom: 'ink', ms: 1, linhas: [
         L('cmd', 'consulta sem resposta no corpus -> o sistema respondeu algo plausível?'),
-        L('hint', 'se inventou: falha de abstenção (limiar e prompt de abstenção, bloco 6)')] }
+        L('hint', 'se inventou: falha de abstenção (limiar e prompt de abstenção, aula 6)')] }
     ];
   };
 
@@ -54,7 +54,7 @@
     abas: [
       { rotulo: 'As 18 etapas', blocos: [
         { tipo: 'texto', html:
-          '<p>Você construiu as peças. Este bloco monta o mapa completo, para ver quanto do RAG de produção fica invisível num tutorial, e resolve o problema de medição específico do padrão: quando a resposta sai errada, a culpa é da recuperação ou da geração? Sem separar as duas, você fica ajustando prompt para consertar um problema de chunking, o que não converge nunca.</p>' },
+          '<p>Você construiu as peças. Esta aula monta o mapa completo, para ver quanto do RAG de produção fica invisível num tutorial, e resolve o problema de medição específico do padrão: quando a resposta sai errada, a culpa é da recuperação ou da geração? Sem separar as duas, você fica ajustando prompt para consertar um problema de chunking, o que não converge nunca.</p>' },
         { tipo: 'texto', largo: true, html:
           '<h3>Ingestão (offline, roda quando o corpus muda)</h3>' +
           '<table><thead><tr><th>#</th><th>Etapa</th><th>Onde foi construída</th><th>O que quebra sem ela</th></tr></thead><tbody>' +
@@ -139,7 +139,7 @@
           '<tr><td><strong>Citação válida</strong></td><td>As linhas citadas existem e contêm o afirmado</td><td>Determinístico: a linha está no arquivo? O trecho contém o termo?</td><td>Não</td></tr>' +
           '</tbody></table>' },
         { tipo: 'callout', tom: 'success', titulo: 'A vantagem do seu produto sobre um RAG de texto genérico', html:
-          '<p>Faithfulness em resumo de contrato exige juiz LLM: não há verdade objetiva barata. No Cartógrafo há: a linha 412 existe ou não existe; o método <code>Processar</code> é chamado por aquelas 7 classes ou não é. Isso permite <strong>graders determinísticos</strong> (M06 bloco 3, degrau 1) para boa parte das métricas, mais baratos, rápidos e confiáveis que qualquer juiz. É o que o <code>projeto-final.md</code> chama de "verdade verificável", e o que torna a sua suíte de evals um diferencial defensável e não um enfeite.</p>' },
+          '<p>Faithfulness em resumo de contrato exige juiz LLM: não há verdade objetiva barata. No Cartógrafo há: a linha 412 existe ou não existe; o método <code>Processar</code> é chamado por aquelas 7 classes ou não é. Isso permite <strong>graders determinísticos</strong> (M06 aula 3, degrau 1) para boa parte das métricas, mais baratos, rápidos e confiáveis que qualquer juiz. É o que o <code>projeto-final.md</code> chama de "verdade verificável", e o que torna a sua suíte de evals um diferencial defensável e não um enfeite.</p>' },
         { tipo: 'codigo', linguagem: 'python', texto: [
           '# evals/graders_rag.py: graders determinísticos de RAG',
           '"""Métricas de recuperação e de citação, sem LLM."""',
@@ -176,7 +176,7 @@
           '        return False, f"trecho citado não contém \'{termo}\'"',
           '    return True, ""'].join('\n') },
         { tipo: 'callout', tom: 'neutral', titulo: 'Frameworks de eval de RAG', html:
-          '<p><strong>Ragas</strong> é o mais conhecido: implementa faithfulness, context precision/recall e answer relevancy, quase todos com LLM por trás. <strong>TruLens</strong> e <strong>DeepEval</strong> jogam no mesmo espaço; <strong>promptfoo</strong> (M06) também cobre RAG. Vale conhecer o vocabulário porque aparece em entrevista e em post de blog. A recomendação é a do M06: construa as métricas determinísticas você mesmo e adote framework para as que exigem juiz, se e quando o volume justificar. Métrica com LLM custa tokens <em>a cada rodada da suíte</em>, e a sua suíte roda em todo PR (M06 bloco 6).</p>' },
+          '<p><strong>Ragas</strong> é o mais conhecido: implementa faithfulness, context precision/recall e answer relevancy, quase todos com LLM por trás. <strong>TruLens</strong> e <strong>DeepEval</strong> jogam no mesmo espaço; <strong>promptfoo</strong> (M06) também cobre RAG. Vale conhecer o vocabulário porque aparece em entrevista e em post de blog. A recomendação é a do M06: construa as métricas determinísticas você mesmo e adote framework para as que exigem juiz, se e quando o volume justificar. Métrica com LLM custa tokens <em>a cada rodada da suíte</em>, e a sua suíte roda em todo PR (M06 aula 6).</p>' },
         { tipo: 'takeaway', html: 'Código tem <mark>verdade verificável</mark>: recall, MRR e citação saem de <mark>graders determinísticos</mark>, sem juiz.' }
       ] },
 

@@ -1,4 +1,4 @@
-/* M06 · Bloco 6: Gate na CI, relatório e entrega. Fonte: M06.html#b06. Saídas do gate são execuções reais do gate.py do bloco com baselines de exemplo. */
+/* M06 · Aula 6: Gate na CI, relatório e entrega. Fonte: M06.html#b06. Saídas do gate são execuções reais do gate.py do bloco com baselines de exemplo. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -50,7 +50,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Tudo que você construiu nos cinco blocos anteriores vira teatro se depender de alguém lembrar de rodar. O princípio do M01 bloco 2 vale aqui: <strong>regra inegociável vira exit code</strong>. A complicação é que o gate de qualidade de IA é <em>caro</em>, <em>lento</em> e <em>não determinístico</em>. Este bloco resolve as três.</p>' },
+          '<p>Tudo que você construiu nos cinco blocos anteriores vira teatro se depender de alguém lembrar de rodar. O princípio do M01 aula 2 vale aqui: <strong>regra inegociável vira exit code</strong>. A complicação é que o gate de qualidade de IA é <em>caro</em>, <em>lento</em> e <em>não determinístico</em>. Esta aula resolve as três.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'Quality gate com número que oscila', html:
           '<p>Um <strong>quality gate</strong> reprova a mudança quando a qualidade cai. Aqui ele <strong>custa dinheiro por execução</strong> (não roda tudo em todo push) e o número que compara <strong>oscila sozinho</strong> (a comparação é contra uma baseline com banda, não contra um valor fixo). Se o seu time já usou "cobertura não pode cair mais de X%" em vez de "cobertura >= 80%", você conhece a mecânica da tolerância relativa.</p>' },
         { tipo: 'texto', largo: true, html:
@@ -65,7 +65,7 @@
           '<li><strong>Piso absoluto nas categorias de segurança:</strong> injection e vazamento não caem abaixo do piso combinado (idealmente 100%); um caso de injection que passa é bloqueio de merge.</li>' +
           '<li><strong>Alerta sem bloqueio</strong> para custo e latência: subiu 30%? Comenta no PR, não reprova, porque pode ser decisão consciente.</li></ul>' },
         { tipo: 'callout', tom: 'neutral', titulo: 'Ferramentas de eval, e por que o curso constrói o runner à mão', html:
-          '<p>Existem ferramentas prontas: <strong>promptfoo</strong> (declarativo em YAML, roda em CI, bom para matriz de prompt x modelo), <strong>Langfuse</strong> e <strong>LangSmith</strong> (datasets, tracing e eval integrados), <strong>Ragas</strong> (métricas de RAG, M07) e <strong>DeepEval</strong> (estilo pytest). Todas são legítimas e você provavelmente vai adotar uma. O curso constrói o runner à mão por dois motivos: as decisões que importam (categorias, graders, limiar) são <em>suas</em> em qualquer ferramenta, e quem nunca escreveu um runner adota a ferramenta sem entender o que aceita; e o Capstone tem graders de domínio ("a linha existe no arquivo", "o método é realmente chamado por essas classes") que nenhuma ferramenta traz pronto. Depois deste bloco, migrar para promptfoo é trabalho de uma tarde.</p>' },
+          '<p>Existem ferramentas prontas: <strong>promptfoo</strong> (declarativo em YAML, roda em CI, bom para matriz de prompt x modelo), <strong>Langfuse</strong> e <strong>LangSmith</strong> (datasets, tracing e eval integrados), <strong>Ragas</strong> (métricas de RAG, M07) e <strong>DeepEval</strong> (estilo pytest). Todas são legítimas e você provavelmente vai adotar uma. O curso constrói o runner à mão por dois motivos: as decisões que importam (categorias, graders, limiar) são <em>suas</em> em qualquer ferramenta, e quem nunca escreveu um runner adota a ferramenta sem entender o que aceita; e o Capstone tem graders de domínio ("a linha existe no arquivo", "o método é realmente chamado por essas classes") que nenhuma ferramenta traz pronto. Depois desta aula, migrar para promptfoo é trabalho de uma tarde.</p>' },
         { tipo: 'takeaway', html: 'Gate de IA: <mark>banda</mark> na qualidade, <mark>piso</mark> na segurança, <mark>alerta</mark> em custo e latência; suíte <mark>rápida</mark> no PR, <mark>completa</mark> no nightly.' }
       ] },
 
@@ -122,7 +122,7 @@
           '<li><strong>O que muda para o usuário</strong>, em linguagem de usuário. Não "acurácia subiu 12 pp"; sim "em cada 10 análises, o cliente deixa de ver 1,2 alerta falso".</li>' +
           '<li><strong>O custo, em dinheiro e por unidade de negócio.</strong> "R$ 0,02 por análise; com 60 análises por mês por cliente, R$ 1,20, ou 1,2% do plano de R$ 99."</li>' +
           '<li><strong>O risco e o plano B.</strong> "A versão B ainda não melhora a resistência a comentário adversarial (80%); é o próximo trabalho. Rollback é mudar uma configuração, sem deploy."</li>' +
-          '<li><strong>A evidência, no anexo.</strong> A matriz do bloco 4, mostrada só se perguntarem.</li></ol>' },
+          '<li><strong>A evidência, no anexo.</strong> A matriz da aula 4, mostrada só se perguntarem.</li></ol>' },
         { tipo: 'ordene', id: 'b6-ordene', titulo: 'Ordene o relatório para o gestor', obrigatorio: false,
           enunciado: 'Ponha as partes do relatório na ordem em que o gestor deve lê-las.',
           itens: [

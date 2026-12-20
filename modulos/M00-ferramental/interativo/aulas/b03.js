@@ -1,4 +1,4 @@
-/* M00 · Bloco 3: Tools, delegação, permissões e conteúdo não confiável. Fonte: M00.html#b03. Saídas do harness_lab são execuções reais do laboratório. */
+/* M00 · Aula 3: Tools, delegação, permissões e conteúdo não confiável. Fonte: M00.html#b03. Saídas do harness_lab são execuções reais do laboratório. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -258,7 +258,7 @@
             { id: 'd', texto: 'Sandbox vale para leitura, approval policy vale para escrita.', correta: false, porque: 'ambos podem se aplicar a qualquer ação; a divisão é entre limitar e consentir.' }
           ], tutorDepois: 'Um “aceitar tudo” só é seguro se a sandbox for o limite real.' },
         { tipo: 'callout', tom: 'neutral', titulo: 'Marca de verificação', html:
-          '<p>Comportamento de produto citado neste bloco (sandbox e approval policy do Codex, hooks para enforcement no Claude Code) vem da documentação de cada produto, revalidada em 15/08/2026. A OWASP LLM01:2025 é a fonte do padrão de risco.</p>' },
+          '<p>Comportamento de produto citado nesta aula (sandbox e approval policy do Codex, hooks para enforcement no Claude Code) vem da documentação de cada produto, revalidada em 15/08/2026. A OWASP LLM01:2025 é a fonte do padrão de risco.</p>' },
         { tipo: 'takeaway', html: 'Menor privilégio e <mark>decisão determinística</mark> fora do modelo: é isso que limita o <mark>impacto</mark>.' }
       ] }
     ]

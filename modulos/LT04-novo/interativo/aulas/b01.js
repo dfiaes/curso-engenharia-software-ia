@@ -1,4 +1,4 @@
-/* LT04 · Bloco 1: Versionamento e changelog. Fonte: LT04.html#b01. Saídas do terminal vêm de execução local de lab/versao_release.py (exemplo, não evidência do lab). */
+/* LT04 · Aula 1: Versionamento e changelog. Fonte: LT04.html#b01. Saídas do terminal vêm de execução local de lab/versao_release.py (exemplo, não evidência do lab). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -173,7 +173,7 @@
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
           '<p>"Subimos a latest." Na terça funcionou. Na sexta ninguém sabe qual conteúdo era esse, qual release veio antes, nem para onde voltar. O problema não é a ferramenta: é que o rótulo que você usou não identifica coisa nenhuma.</p>' +
-          '<p>Este bloco troca esse rótulo por <strong>identidade ordenada</strong> e <strong>história legível</strong>. Três resultados saem daqui:</p>' +
+          '<p>Esta aula troca esse rótulo por <strong>identidade ordenada</strong> e <strong>história legível</strong>. Três resultados saem daqui:</p>' +
           '<ul><li>aplicar <strong>SemVer</strong> estrito como ordem total de release: número que decide precedência, não enfeite;</li>' +
           '<li>exigir <strong>changelog</strong> com versão, data e resumo em ordem decrescente, legível por humano e por máquina;</li>' +
           '<li>vincular versão a <strong>digest</strong> imutável: tag mutável nunca é identidade do artefato.</li></ul>' +

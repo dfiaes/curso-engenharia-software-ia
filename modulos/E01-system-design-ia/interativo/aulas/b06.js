@@ -1,4 +1,4 @@
-/* E01 · Bloco 6: Caso 3, pipeline de documentos em lote. Fonte: E01.html#b06.
+/* E01 · Aula 6: Caso 3, pipeline de documentos em lote. Fonte: E01.html#b06.
    Saídas do capacity vêm da execução real do laboratório (11/10/2026). Preços hipotéticos e redondos, como no módulo. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
@@ -144,7 +144,7 @@
         { tipo: 'texto', html:
           '<h3>Por que esse caso é o que mais economiza</h3>' +
           '<p>É o caso que menos aparece em entrevistas e o que mais economiza dinheiro real. Quando ninguém espera a resposta de cada item, a <strong>latência</strong> deixa de importar, e a vazão e o custo por item passam a ser tudo. O problema central vira <em>confiabilidade em escala</em>: o que fazer com 1,2 milhão de itens quando 3% falham de formas diferentes, o provedor muda o modelo no meio e a auditoria pergunta como você sabe que a extração está certa.</p>' +
-          '<p>Os fundamentos de entrega, DLQ e reprocessamento estão no LT02, blocos 2 e 4; a avaliação, no M06. Este bloco dimensiona o pipeline (<code>python -m capacity 3</code>).</p>' },
+          '<p>Os fundamentos de entrega, DLQ e reprocessamento estão no LT02, aulas 2 e 4; a avaliação, no M06. Esta aula dimensiona o pipeline (<code>python -m capacity 3</code>).</p>' },
         { tipo: 'texto', html:
           '<h3>Passo 1 · Requisitos e premissas</h3>' +
           '<p>Enunciado: uma seguradora tem um passivo de <strong>1,2 milhão de páginas</strong> (apólices, laudos, notas fiscais digitalizadas) e precisa extrair campos estruturados (partes, valores, datas, cláusulas) para um banco de dados <strong>em até 7 dias</strong>, com taxa de erro de campo abaixo de 5% e rastro de qual modelo e prompt extraiu cada valor. Depois do passivo haverá fluxo contínuo de ~20 mil páginas por dia, com o mesmo desenho.</p>' +

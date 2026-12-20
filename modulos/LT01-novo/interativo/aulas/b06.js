@@ -1,10 +1,10 @@
-/* LT01 · Bloco 6: incidente, diagnosticar a API degradada. Fonte: LT01.html#b06. Saídas do runbook são as do contrato (AlvoLocal, valores fixos); demais números são exemplo variável. */
+/* LT01 · Aula 6: incidente, diagnosticar a API degradada. Fonte: LT01.html#b06. Saídas do runbook são as do contrato (AlvoLocal, valores fixos); demais números são exemplo variável. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
 
   var refRegistro = `"""Registro de incidente: hipótese antes da leitura, incident.md em seções fixas.
-Referencia executavel do Bloco 6. So STDLIB (dataclasses).
+Referencia executavel do Aula 6. So STDLIB (dataclasses).
 Toda evidencia referencia hipotese previa; veredito em vocabulario fechado.
 """
 from __future__ import annotations
@@ -89,7 +89,7 @@ def gerar_incident_md(incidente: Incidente) -> str:
     return "\\n".join(linhas) + "\\n"`;
 
   var refRunbook = `"""Runbook exercitado contra degradacao simulada local.
-Referencia executavel do Bloco 6. So STDLIB (dataclasses, collections.abc).
+Referencia executavel do Aula 6. So STDLIB (dataclasses, collections.abc).
 O alvo degrada por modo declarado; mitigar contem, nunca apaga o sinal.
 """
 from __future__ import annotations
@@ -153,7 +153,7 @@ def veredito_runbook(resultados: list[ResultadoPasso]) -> str:
     return "nao_mitigado"`;
 
   var refRestauracao = `"""Restauracao como oraculo: faults desligados e verificacao verde.
-Referencia executavel do Bloco 6. So STDLIB (collections.abc).
+Referencia executavel do Aula 6. So STDLIB (collections.abc).
 Restaurado exige as duas metades; "voltou ao normal" sem prova reprova.
 """
 from __future__ import annotations
@@ -323,7 +323,7 @@ def veredito_restauracao(faults: dict[str, bool], resultados: dict[str, bool]) -
         opcoes: [
           opc('a', 'Esconderijo: ganha tempo e apaga o sinal; a correção é fechar o recurso, com patch mínimo e regressão', true, 'mitigação legítima contém sem apagar o sinal que provaria a causa.'),
           opc('b', 'Correção definitiva', false, 'a causa continua armada.'),
-          opc('c', 'Boa prática de rotina', false, 'foi vedada no Bloco 2: elevar o limite sem fechar adia e esconde.')] },
+          opc('c', 'Boa prática de rotina', false, 'foi vedada no Aula 2: elevar o limite sem fechar adia e esconde.')] },
       { id: 'lt01b6-normal', pergunta: '"Voltou ao normal" basta para fechar o incidente?',
         opcoes: [
           opc('a', 'Não: o fechamento exige correção sobre causa provada, regressão que falha antes e passa depois, e restauração com faults desligados e verificação verde', true, 'sintoma que some sem explicação é incidente em pausa.'),
@@ -343,7 +343,7 @@ def veredito_restauracao(faults: dict[str, bool], resultados: dict[str, bool]) -
     abas: [
       { rotulo: 'Triagem e hipóteses', blocos: [
         { tipo: 'texto', html:
-          '<p>Os Blocos 1 a 5 entregaram processo, filesystem, caminho da conexão, conversa HTTP e saturação medida. Este responde à pergunta que resta quando a API degrada em produção e ninguém sabe a camada: <strong>como conduzir o incidente por hipótese e evidência</strong>, do primeiro sintoma ao retorno provado ao baseline. O vocabulário dos blocos anteriores vira repertório de hipóteses. Todo exemplo é Python 3.14 só com stdlib (<code>dataclasses</code>, <code>collections.abc</code>).</p>' +
+          '<p>Os Aulas 1 a 5 entregaram processo, filesystem, caminho da conexão, conversa HTTP e saturação medida. Este responde à pergunta que resta quando a API degrada em produção e ninguém sabe a camada: <strong>como conduzir o incidente por hipótese e evidência</strong>, do primeiro sintoma ao retorno provado ao baseline. O vocabulário das aulas anteriores vira repertório de hipóteses. Todo exemplo é Python 3.14 só com stdlib (<code>dataclasses</code>, <code>collections.abc</code>).</p>' +
           '<h3>Triagem: impacto e baseline antes da causa</h3>' +
           '<p><strong>Incidente</strong> é a degradação observada que exige resposta coordenada; <strong>problema</strong> é a causa ainda desconhecida por trás dele. Primeiro se declara o que o usuário sente e desde quando, depois se investiga o porquê. <strong>Triagem</strong> é essa primeira declaração, curta e datada: serviço, sintoma, alcance, início. <strong>Impacto</strong> é quem sofre e quanto, com percentil e não com média. <strong>Baseline</strong> é o comportamento saudável de comparação: carga, throughput, p95, erros e recursos fora do incidente. Sem baseline, "p95 alto" não acusa nada.</p>' +
           '<p><strong>Timeline</strong> é o registro ordenado do incidente: quando cada sintoma apareceu, cada mudança entrou, cada leitura foi feita e o que concluiu. Durante o incidente, impede testar duas vezes a hipótese refutada; depois, sustenta o postmortem com linhas datadas, não com memória.</p>' },
@@ -422,7 +422,7 @@ def veredito_restauracao(faults: dict[str, bool], resultados: dict[str, bool]) -
         { tipo: 'texto', html:
           '<h3>Mitigar sem esconder, depois corrigir</h3>' +
           '<p><strong>Mitigação</strong> contém o impacto sem remover a causa: conter a entrada, reverter a mudança, isolar o upstream lento, derrubar a série explosiva. <strong>Correção</strong> remove a causa: o patch mínimo sobre o defeito provado. Mitigar primeiro compra o tempo da correção certa; corrigir primeiro, sob impacto aberto, produz o patch apressado.</p>' +
-          '<p>Mitigação que apaga o sinal é <strong>esconderijo</strong>: elevar o limite de descritores sem fechar o vazamento, aumentar o pool sem drenar a fila, desligar a verificação de certificado "para passar o teste" (vedados nos Blocos 2 a 4). A legítima declara o que conteve, o que preservou e o que resta. <strong>Patch mínimo</strong> é a menor mudança que remove a causa provada sem alterar o saudável: cada linha além dela é hipótese não testada indo para produção. <strong>Teste de regressão</strong> falha antes do patch e passa depois: correção sem regressão é relato; com regressão, é garantia.</p>' },
+          '<p>Mitigação que apaga o sinal é <strong>esconderijo</strong>: elevar o limite de descritores sem fechar o vazamento, aumentar o pool sem drenar a fila, desligar a verificação de certificado "para passar o teste" (vedados nos Aulas 2 a 4). A legítima declara o que conteve, o que preservou e o que resta. <strong>Patch mínimo</strong> é a menor mudança que remove a causa provada sem alterar o saudável: cada linha além dela é hipótese não testada indo para produção. <strong>Teste de regressão</strong> falha antes do patch e passa depois: correção sem regressão é relato; com regressão, é garantia.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Mitigação (contém)</th><th>Correção (remove a causa)</th><th>Esconderijo (evite)</th></tr></thead><tbody>' +
           '<tr><td>Conter a entrada (limitar taxa, fila limitada)</td><td>Fechar o recurso que vazava (descritor, corpo, sessão)</td><td>Dobrar o ulimit sem fechar o vazamento</td></tr>' +
@@ -450,7 +450,7 @@ def veredito_restauracao(faults: dict[str, bool], resultados: dict[str, bool]) -
         { tipo: 'codigo', linguagem: 'python', texto: refRestauracao },
         { tipo: 'texto', html:
           '<h3>O registro que sobrevive</h3>' +
-          '<p><strong>incident.md</strong> tem seções fixas: identificação, impacto, baseline, timeline, hipóteses com sinais esperados, evidências com vereditos, mitigação, correção, regressão e restauração; cada evidência referencia a hipótese que testa, cada correção a evidência que a autorizou. Os registros são <strong>sanitizados</strong>: sem segredos, sem dados de usuário, sem detalhe que exponha a operação (segredo no relatório é o segundo incidente, do Bloco 2). O <strong>postmortem sem culpa</strong> (blameless) pergunta pelo sistema, nunca pelo culpado: quais guardas faltavam para que uma ação razoável produzisse o incidente. Onde o erro é punido, a timeline é editada antes de publicada. Termina com causas sistêmicas, ações com dono, a regressão que as garante e o risco residual declarado.</p>' },
+          '<p><strong>incident.md</strong> tem seções fixas: identificação, impacto, baseline, timeline, hipóteses com sinais esperados, evidências com vereditos, mitigação, correção, regressão e restauração; cada evidência referencia a hipótese que testa, cada correção a evidência que a autorizou. Os registros são <strong>sanitizados</strong>: sem segredos, sem dados de usuário, sem detalhe que exponha a operação (segredo no relatório é o segundo incidente, do Aula 2). O <strong>postmortem sem culpa</strong> (blameless) pergunta pelo sistema, nunca pelo culpado: quais guardas faltavam para que uma ação razoável produzisse o incidente. Onde o erro é punido, a timeline é editada antes de publicada. Termina com causas sistêmicas, ações com dono, a regressão que as garante e o risco residual declarado.</p>' },
         { tipo: 'takeaway', html: 'Mitigação <mark>contém</mark>, correção <mark>remove</mark>, esconderijo <mark>apaga o sinal</mark>; restaurado só com as <mark>duas metades</mark>.' }
       ] },
 

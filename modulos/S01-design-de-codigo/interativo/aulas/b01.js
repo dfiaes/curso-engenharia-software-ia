@@ -1,4 +1,4 @@
-/* S01 · Bloco 1: Código legível. Fonte: S01.html#b01. Saídas do medidor são execuções reais do laboratório (11/10/2026). */
+/* S01 · Aula 1: Código legível. Fonte: S01.html#b01. Saídas do medidor são execuções reais do laboratório (11/10/2026). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -43,7 +43,7 @@
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
           '<p>Código é lido muito mais vezes do que escrito, e cada leitura reconstrói um modelo mental: o que entra, o que sai, o que pode dar errado, o que mais isso toca. <strong>Legibilidade</strong> é a medida do custo dessa reconstrução. Ela decide quanto tempo uma revisão leva, se um incidente às 3h da manhã termina em 20 minutos ou em duas horas e se um agente de código consegue alterar o trecho sem quebrar uma regra que só estava implícita. Um agente lê melhor o que é explícito: nomes que dizem o domínio, funções com uma responsabilidade, erros no tipo de retorno em vez de em comentários.</p>' +
-          '<p>Este bloco trata do nível mais baixo do design: nomes, tamanho e forma de função, e como medir. As regras são poucas; o que importa é o mecanismo de cada uma e a medida que a verifica.</p>' +
+          '<p>Esta aula trata do nível mais baixo do design: nomes, tamanho e forma de função, e como medir. As regras são poucas; o que importa é o mecanismo de cada uma e a medida que a verifica.</p>' +
           '<h3>Nomes são a documentação que não apodrece</h3>' +
           '<p>Um nome é uma promessa sobre o que a coisa é ou faz. Três defeitos custam mais que os outros:</p>' +
           '<ul><li><strong>Nome genérico</strong> (<code>data</code>, <code>info</code>, <code>process</code>, <code>handle</code>): obriga a ler o corpo.</li>' +
@@ -323,7 +323,7 @@
           tutorDepois: 'Recuse a divisão: peça guard clauses, tabela de despacho e funções com nome de domínio antes de extrair por extrair.' },
         { tipo: 'texto', html:
           '<h3>Coesão e comentários</h3>' +
-          '<p><strong>Coesão</strong> é o grau em que as partes de um módulo ou classe existem pelo mesmo motivo. Teste prático: liste os métodos e os atributos que cada um usa; se a classe se parte em dois grupos que não compartilham atributos, são duas classes coladas. Sintoma frequente: <code>Utils</code> ou <code>helpers.py</code> que cresce sem fim, porque nada une os itens além de "não sabíamos onde pôr". O antídoto é nomear o módulo pelo conceito (<code>frete.py</code>, <code>descontos.py</code>) e deixar a função morar onde o dado que ela usa mora. O par da coesão é o <strong>acoplamento</strong>: quanto uma parte precisa saber da outra. Alvo: alta coesão dentro, baixo acoplamento entre; o bloco 4 volta a isso como SRP.</p>' +
+          '<p><strong>Coesão</strong> é o grau em que as partes de um módulo ou classe existem pelo mesmo motivo. Teste prático: liste os métodos e os atributos que cada um usa; se a classe se parte em dois grupos que não compartilham atributos, são duas classes coladas. Sintoma frequente: <code>Utils</code> ou <code>helpers.py</code> que cresce sem fim, porque nada une os itens além de "não sabíamos onde pôr". O antídoto é nomear o módulo pelo conceito (<code>frete.py</code>, <code>descontos.py</code>) e deixar a função morar onde o dado que ela usa mora. O par da coesão é o <strong>acoplamento</strong>: quanto uma parte precisa saber da outra. Alvo: alta coesão dentro, baixo acoplamento entre; a aula 4 volta a isso como SRP.</p>' +
           '<p>Comentário explica o <strong>porquê</strong>. O código diz o que e como; só o humano sabe por que. Valem: a decisão e sua razão ("desconto é arredondado para baixo porque contabilidade fecha em centavos inteiros"), a restrição externa ("a API do gateway devolve OK em maiúsculas"), o aviso ("não reordene: o desconto precisa vir antes do frete") e a referência (RFC, ticket). Se você sente necessidade de comentar um bloco para explicar o que ele faz, extraia-o para uma função com esse nome: comentários de bloco no meio de uma função grande são os nomes das funções que faltam. Docstring documenta o contrato (entrada, saída, erros); comentário inline documenta a decisão.</p>' },
         { tipo: 'takeaway', html: 'Extrair só vale com <mark>nome de domínio</mark>: número menor não é legibilidade maior.' }
       ] },

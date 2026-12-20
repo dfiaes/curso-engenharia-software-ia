@@ -1,4 +1,4 @@
-/* M08 · Bloco 4: context engineering, o orçamento de atenção. Fonte: M08.html#b04. Os números do simulador usam as constantes do simulador da fonte (system 1.500, 180 por ferramenta, 5 chunks de 400, 150 de overhead por passo) e são estimativas para intuição, sem tokenizador real. Fontes verificadas em 14/09/2026. */
+/* M08 · Aula 4: context engineering, o orçamento de atenção. Fonte: M08.html#b04. Os números do simulador usam as constantes do simulador da fonte (system 1.500, 180 por ferramenta, 5 chunks de 400, 150 de overhead por passo) e são estimativas para intuição, sem tokenizador real. Fontes verificadas em 14/09/2026. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -102,7 +102,7 @@
           opc('c', 'Uma frase curta e vaga, para o modelo decidir', false, 'é o erro "alto demais".')] },
       { id: 'm08b4-jit', pergunta: 'Qual é o desenho maduro entre recuperação pré-computada e just-in-time?',
         opcoes: [
-          opc('a', 'Híbrido: o RAG traz o contexto inicial provável (barato, uma vez) e o agente navega com ferramentas para aprofundar', true, 'just-in-time é mais preciso mas custa passos e depende de boas ferramentas (bloco 3); pré-computada é rápida mas aposta antes de saber.'),
+          opc('a', 'Híbrido: o RAG traz o contexto inicial provável (barato, uma vez) e o agente navega com ferramentas para aprofundar', true, 'just-in-time é mais preciso mas custa passos e depende de boas ferramentas (aula 3); pré-computada é rápida mas aposta antes de saber.'),
           opc('b', 'Sempre pré-computada, porque é mais rápida', false, 'aposta antes de saber o que o modelo vai precisar.'),
           opc('c', 'Sempre just-in-time, sem RAG', false, 'custa passos e latência sem necessidade para o contexto provável.')] }
     ],
@@ -116,12 +116,12 @@
         { tipo: 'texto', html: '<h3>Onde o contexto é gasto</h3>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Componente</th><th>Tamanho típico</th><th>Como economizar</th></tr></thead><tbody>' +
-          '<tr><td>System prompt</td><td>500 a 3.000 tokens</td><td>Altitude certa; prefixo estável e cacheado (M05, bloco 5)</td></tr>' +
-          '<tr><td>Definições de ferramentas</td><td>100 a 300 por ferramenta</td><td>Menos ferramentas (bloco 3); descrições enxutas mas completas</td></tr>' +
+          '<tr><td>System prompt</td><td>500 a 3.000 tokens</td><td>Altitude certa; prefixo estável e cacheado (M05, aula 5)</td></tr>' +
+          '<tr><td>Definições de ferramentas</td><td>100 a 300 por ferramenta</td><td>Menos ferramentas (aula 3); descrições enxutas mas completas</td></tr>' +
           '<tr><td>Exemplos (few-shot)</td><td>200 a 2.000</td><td>Poucos e diversos: 3 exemplos canônicos batem 15 casos de borda</td></tr>' +
           '<tr><td>Contexto recuperado</td><td>1.000 a 20.000</td><td>O funil do M07: 5 chunks bons, não 30 medianos</td></tr>' +
           '<tr><td>Histórico da conversa ou do loop</td><td>Cresce a cada passo</td><td>Compactação e notas externas</td></tr>' +
-          '<tr><td>Saídas de ferramenta</td><td>O vilão silencioso</td><td>Truncar, paginar, filtrar (bloco 3)</td></tr>' +
+          '<tr><td>Saídas de ferramenta</td><td>O vilão silencioso</td><td>Truncar, paginar, filtrar (aula 3)</td></tr>' +
           '</tbody></table>' },
         { tipo: 'texto', html:
           '<h3>A altitude certa do system prompt</h3>' +
@@ -158,11 +158,11 @@
           ] },
           { rotulo: '2 · Notas externas', blocos: [
             { tipo: 'texto', html:
-              '<p>O agente escreve o progresso em arquivo (um <code>NOTAS.md</code>, uma lista de tarefas, um JSON de estado) e lê de volta quando precisa. O estado sai da janela e vai para o disco, onde não custa token por passo e sobrevive a qualquer reinício. É o princípio do M01 (bloco 2: estado externalizado, sessão descartável), e o teste é o mesmo: dá para matar a sessão e retomar só dos artefatos?</p>' }
+              '<p>O agente escreve o progresso em arquivo (um <code>NOTAS.md</code>, uma lista de tarefas, um JSON de estado) e lê de volta quando precisa. O estado sai da janela e vai para o disco, onde não custa token por passo e sobrevive a qualquer reinício. É o princípio do M01 (aula 2: estado externalizado, sessão descartável), e o teste é o mesmo: dá para matar a sessão e retomar só dos artefatos?</p>' }
           ] },
           { rotulo: '3 · Subagentes', blocos: [
             { tipo: 'texto', html:
-              '<p>Um agente especializado faz a exploração pesada num contexto próprio e devolve ao coordenador só um resumo condensado, tipicamente 1.000 a 2.000 tokens em vez das dezenas de milhares que ele leu. O coordenador mantém a janela limpa para planejar e sintetizar. É o orchestrator-workers do bloco 2 aplicado como técnica de contexto, e é o que você fez à mão no M00 (bloco 3) com o caçador de gap.</p>' }
+              '<p>Um agente especializado faz a exploração pesada num contexto próprio e devolve ao coordenador só um resumo condensado, tipicamente 1.000 a 2.000 tokens em vez das dezenas de milhares que ele leu. O coordenador mantém a janela limpa para planejar e sintetizar. É o orchestrator-workers da aula 2 aplicado como técnica de contexto, e é o que você fez à mão no M00 (aula 3) com o caçador de gap.</p>' }
           ] }
         ] },
         { tipo: 'takeaway', html: 'O vilão quase sempre é <mark>saída de ferramenta</mark>; <mark>instrumente antes de otimizar</mark>.' }

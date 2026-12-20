@@ -1,4 +1,4 @@
-/* LT03 · Bloco 2: APIs declarativas, workloads, rede e configuração. Fonte: LT03.html#b02. Saídas de terminal são exemplo variável, não evidência. */
+/* LT03 · Aula 2: APIs declarativas, workloads, rede e configuração. Fonte: LT03.html#b02. Saídas de terminal são exemplo variável, não evidência. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -174,7 +174,7 @@
         { tipo: 'texto', html:
           '<p>Declarar é contratar reação: selector contrata endpoints, probe contrata tráfego ou reinício, request contrata agendamento, limit contrata contenção, política contrata bloqueio. Manifesto incompleto não é simples: é contrato em branco que o cluster preenche com padrão silencioso. O validador existe para recusar o branco antes que vire incidente.</p>' +
           '<ul><li><strong>Startup</strong> suspende as demais enquanto o processo nasce. <strong>Readiness</strong> remove o Pod dos endpoints sem matar o processo. <strong>Liveness</strong> reinicia o container, e jamais consulta banco, fila ou DNS.</li>' +
-          '<li><strong>Request</strong> é a reserva do agendador; <strong>limit</strong> é o teto imposto (CPU estrangulada, memória com OOMKill). QoS: garantida (pedido e teto coincidem), intermediária (parte), oportunista (nada declarado). Valor sem medição é hipótese; a prova está no Bloco 3.</li>' +
+          '<li><strong>Request</strong> é a reserva do agendador; <strong>limit</strong> é o teto imposto (CPU estrangulada, memória com OOMKill). QoS: garantida (pedido e teto coincidem), intermediária (parte), oportunista (nada declarado). Valor sem medição é hipótese; a prova está no Aula 3.</li>' +
           '<li><strong>HPA</strong> é um control loop atrasado, depende de requests declarados, não cria capacidade instantânea e não corrige dependência saturada.</li></ul>' },
         { tipo: 'quebre', id: 'b2-quebre-rollout', titulo: 'Rollout travado por readiness',
           enunciado: 'Simulação determinística de <code>simular_rollout.py</code>: 3 réplicas, <code>max_indisponiveis=0</code>. As linhas são o resultado do contrato calculado à mão; rótulo: exemplo. Escolha uma falha, rode e depois rode &ldquo;Sem falha&rdquo;.',

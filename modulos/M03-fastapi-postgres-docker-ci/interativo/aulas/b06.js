@@ -1,4 +1,4 @@
-/* M03 · Bloco 6: integração honesta com PostgreSQL descartável. Fonte: M03.html#b06. Fontes consultadas em 13/09/2026 (Testcontainers) e 21/08/2026 (demais); revalidar em até 90 dias. Execução real exige Docker Engine; o python usa sqlite3 só para modelar o isolamento por transação-envelope. */
+/* M03 · Aula 6: integração honesta com PostgreSQL descartável. Fonte: M03.html#b06. Fontes consultadas em 13/09/2026 (Testcontainers) e 21/08/2026 (demais); revalidar em até 90 dias. Execução real exige Docker Engine; o python usa sqlite3 só para modelar o isolamento por transação-envelope. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -183,21 +183,21 @@
           opc('c', 'Banco, API e fila', false, 'são componentes, não fontes de instabilidade.')] },
       { id: 'm03b6-interface', pergunta: 'Por que testar pela interface pública (o client HTTP) e não pelo repository por dentro?',
         opcoes: [
-          opc('a', 'Refatoração interna (bloco 4) não deve quebrar teste; teste acoplado à implementação é âncora, não rede', true, 'o contrato testado é o da API.'),
+          opc('a', 'Refatoração interna (aula 4) não deve quebrar teste; teste acoplado à implementação é âncora, não rede', true, 'o contrato testado é o da API.'),
           opc('b', 'Porque o repository não é testável', false, 'é testável; o ponto é o acoplamento.'),
           opc('c', 'Porque é mais rápido', false, 'o motivo é estabilidade sob refatoração.')] }
     ],
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>O teste unitário prova a lógica pura. Mas constraint de unicidade, transação, migration e JSON no banco só existem <em>no banco</em>: simular o SQLAlchemy para "testá-los" aprova o mock e deixa a constraint que faltava explodir em produção. A regra do módulo: <strong>lógica pura testa com unitário; tudo que atravessa a fronteira do banco testa contra PostgreSQL de verdade, descartável e criado dentro do teste.</strong> O bloco 7 mostra que o CI executa a mesma suíte; este bloco define como ela é escrita.</p>' },
+          '<p>O teste unitário prova a lógica pura. Mas constraint de unicidade, transação, migration e JSON no banco só existem <em>no banco</em>: simular o SQLAlchemy para "testá-los" aprova o mock e deixa a constraint que faltava explodir em produção. A regra do módulo: <strong>lógica pura testa com unitário; tudo que atravessa a fronteira do banco testa contra PostgreSQL de verdade, descartável e criado dentro do teste.</strong> A aula 7 mostra que o CI executa a mesma suíte; esta aula define como ela é escrita.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'Referência do conceito', html: '<p>O cliente ASGI exercita a aplicação sem abrir uma porta HTTP. O PostgreSQL descartável permite verificar SQL, constraints e concorrência no banco real. O primeiro mecanismo testa a fronteira da aplicação; o segundo verifica a integração com a persistência. <strong>Um não substitui o outro.</strong></p>' },
-        { tipo: 'callout', tom: 'neutral', titulo: 'Pré-requisitos e limite', html: '<p>Blocos 2 a 5 (migrations, constraints, Compose). A execução exige Docker Engine; sem ele, o contrato dos testes existe no lab e a execução fica bloqueada. A indisponibilidade do banco (erro observável com cleanup) tem oráculo parcial executável sem Docker.</p>' },
+        { tipo: 'callout', tom: 'neutral', titulo: 'Pré-requisitos e limite', html: '<p>Aulas 2 a 5 (migrations, constraints, Compose). A execução exige Docker Engine; sem ele, o contrato dos testes existe no lab e a execução fica bloqueada. A indisponibilidade do banco (erro observável com cleanup) tem oráculo parcial executável sem Docker.</p>' },
         { tipo: 'texto', html: '<h3>O que faz um teste de integração ser bom</h3>' },
         { tipo: 'abas', rotulo: 'Princípio', itens: [
           { rotulo: 'Isolamento', blocos: [{ tipo: 'texto', html: '<p>Teste não depende de ordem nem de resíduo de outro teste. Teste que só passa rodando a suíte inteira é dívida.</p>' }] },
           { rotulo: 'Determinismo', blocos: [{ tipo: 'texto', html: '<p><strong>Relógio, aleatoriedade e rede</strong> são as três fontes de teste instável. O laboratório elimina duas por construção: o slug é entrada explícita (nenhum gerador aleatório no caminho) e nenhum teste depende da hora atual. Teste instável é pior que ausência de teste, porque ensina a ignorar vermelho.</p>' }] },
-          { rotulo: 'Interface pública', blocos: [{ tipo: 'texto', html: '<p>Chame a API (o client), não o repository por dentro: refatoração interna (bloco 4) não deve quebrar teste. Teste acoplado à implementação é âncora, não rede.</p>' }] },
+          { rotulo: 'Interface pública', blocos: [{ tipo: 'texto', html: '<p>Chame a API (o client), não o repository por dentro: refatoração interna (aula 4) não deve quebrar teste. Teste acoplado à implementação é âncora, não rede.</p>' }] },
           { rotulo: 'Pirâmide', blocos: [{ tipo: 'texto', html: '<p>Integração cobre fluxos e fronteiras; a combinatória de regras fica nos unitários. Uma suíte de integração que ninguém roda porque demora protege menos que uma rápida que roda em todo commit.</p>' }] }
         ] },
         { tipo: 'takeaway', html: 'Lógica pura vai para o <mark>unitário</mark>; o que atravessa o banco vai para <mark>PostgreSQL real e descartável</mark>; <mark>mock de ORM</mark> não prova integração.' }
@@ -323,7 +323,7 @@
             { id: 'b', texto: 'Que o slug duplicado vira 409 por causa da constraint UNIQUE.', correta: true, porque: 'constraint, transação, migration e JSON só existem no banco; simular o ORM aprova o mock.' },
             { id: 'c', texto: 'Que o mapa de situações para status HTTP devolve 422 para schema inválido.', correta: false, porque: 'também é lógica pura, sem fronteira de banco.' }
           ], tutorDepois: 'A pergunta que decide: isto atravessa a fronteira do banco?' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes deste bloco: Testcontainers for Python (consultado em 13/09/2026), documentação do SQLAlchemy asyncio e Alembic cookbook (21/08/2026). Documentação de ferramenta deve ser revalidada em até 90 dias.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes desta aula: Testcontainers for Python (consultado em 13/09/2026), documentação do SQLAlchemy asyncio e Alembic cookbook (21/08/2026). Documentação de ferramenta deve ser revalidada em até 90 dias.</p>' },
         { tipo: 'takeaway', html: 'Concorrência se testa com <mark>sessões próprias</mark> e <mark>total exato</mark>; determinismo por construção: <mark>entradas explícitas</mark>, sem relógio nem aleatoriedade.' }
       ] }
     ]

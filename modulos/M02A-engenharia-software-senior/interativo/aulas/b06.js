@@ -1,4 +1,4 @@
-/* M02A · Bloco 6: runtime, concorrência e backpressure. Fonte: M02A.html#b6. */
+/* M02A · Aula 6: runtime, concorrência e backpressure. Fonte: M02A.html#b6. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

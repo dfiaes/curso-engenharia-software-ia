@@ -39,7 +39,7 @@
     abas: [
       { rotulo: 'Economia, decisão e diagrama', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta. Reprovar é permitido: volte ao bloco indicado e tente de novo. Os entregáveis verificados (gates do laboratório, mutante de referência quebrada, ADR e postmortem passando no verificador, prompt do revisor versionado) você mostra rodando no Laboratório guiado.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta. Reprovar é permitido: volte à aula indicada e tente de novo. Os entregáveis verificados (gates do laboratório, mutante de referência quebrada, ADR e postmortem passando no verificador, prompt do revisor versionado) você mostra rodando no Laboratório guiado.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-p1', titulo: 'P1 · Aquecimento: o leitor agente',
           pergunta: 'Um agente lê um <code>ARCHITECTURE.md</code> que diz "lote de 100" enquanto o código usa 500. Por que isso é pior que não ter doc?',
@@ -49,7 +49,7 @@
             { id: 'c', texto: 'O agente desconfia e confere o código, atrasando a tarefa.', correta: false, porque: 'quem desconfia é o humano.' }
           ] },
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · Inversão econômica', obrigatorio: false,
-          enunciado: 'Explique, com os dois consumidores (humano e agente), por que doc desatualizada é pior que ausente para um agente. Classifique três documentos que você conhece pela taxonomia e por Diátaxis. <em>Bloco 1.</em>',
+          enunciado: 'Explique, com os dois consumidores (humano e agente), por que doc desatualizada é pior que ausente para um agente. Classifique três documentos que você conhece pela taxonomia e por Diátaxis. <em>Aula 1.</em>',
           placeholder: 'O humano… O agente… Documento 1: categoria… tipo Diátaxis…',
           rubrica: [
             'Contrasta humano e agente: o humano <strong>desconfia</strong> e pergunta; o agente <strong>obedece com confiança</strong> e, sem doc, <strong>inventa</strong> uma premissa.',
@@ -60,7 +60,7 @@
           modelo: '<p>O leitor humano percebe que o documento está velho e pergunta ao colega; o agente não tem colega nem faro, lê tudo e obedece com confiança. Sem doc, ele inventa uma premissa plausível, o que é ruim mas verificável; com doc velha, produz código coerente com um sistema que não existe mais, e o erro só aparece na integração: é o context poisoning. Por isso a hierarquia é teste que roda, código, doc gerada, doc escrita à mão. Exemplos: um ADR de banco é decisão e explanation; o AGENTS.md é guidelines e reference; o runbook de deploy é operação e how-to.</p>' + reprova('tratar a doc desatualizada como neutra, ou misturar tutorial com referência no mesmo documento.') },
 
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · Defesa de ADR', obrigatorio: false,
-          enunciado: 'Pegue um ADR do laboratório e ataque a decisão com dois argumentos reais. Depois defenda-a com "o que me faria mudar de ideia" ou reconheça o erro: ambos valem. <em>Bloco 3.</em>',
+          enunciado: 'Pegue um ADR do laboratório e ataque a decisão com dois argumentos reais. Depois defenda-a com "o que me faria mudar de ideia" ou reconheça o erro: ambos valem. <em>Aula 3.</em>',
           placeholder: 'Ataque 1… Ataque 2… Defesa… Gatilho de revisão…',
           rubrica: [
             'Os ataques apontam <strong>restrições ou opções reais</strong>, não gosto pessoal.',
@@ -71,7 +71,7 @@
           modelo: '<p>Ataque 1: o AGE é menos maduro que o Neo4j, e a pergunta que mais vende o produto é de grafo. Ataque 2: depender de Postgres gerenciado que aceite extensões limita onde o produto roda. Defesa: o ADR já declara os dois como custo; a decisão vale enquanto o gargalo do primeiro ano for custo operacional e instalação local, e o gatilho de revisão está escrito: passar de cerca de 5M de vetores por tenant, ou a primeira consulta de grafo que o AGE não expressar em tempo aceitável. Se o gatilho disparar, escrevo um novo ADR que substitui este e marco este como "substituída por".</p>' + reprova('"porque é melhor", sem restrição, custo ou gatilho.') },
 
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · Imutabilidade e critério', obrigatorio: false,
-          enunciado: 'Por que um ADR nunca é editado? Qual é o mecanismo correto quando o time muda de ideia? E o que merece ou não ADR pelo custo de reversão? <em>Bloco 3.</em>',
+          enunciado: 'Por que um ADR nunca é editado? Qual é o mecanismo correto quando o time muda de ideia? E o que merece ou não ADR pelo custo de reversão? <em>Aula 3.</em>',
           placeholder: 'ADR é imutável porque… Quando mudamos de ideia… Merece ADR… Não merece…',
           rubrica: [
             'ADR registra o que se decidiu <strong>naquele contexto</strong>; editar o passado destrói a sequência histórica.',
@@ -89,7 +89,7 @@
             { id: 'c', texto: 'Um diagrama único com tudo, para ninguém precisar de outro.', correta: false, porque: 'diagrama que responde a tudo não responde a nada.' }
           ] },
         { tipo: 'escreva', id: 'cp-p4', titulo: 'P4 · C4 e Mermaid', obrigatorio: false,
-          enunciado: 'Explique a diferença entre container e componente, por que o L4 se gera e onde a alternativa textual (Mermaid versus Structurizr) entra. <em>Bloco 2.</em>',
+          enunciado: 'Explique a diferença entre container e componente, por que o L4 se gera e onde a alternativa textual (Mermaid versus Structurizr) entra. <em>Aula 2.</em>',
           placeholder: 'Container é… Componente é… O L4 se gera porque… Mermaid… Structurizr…',
           rubrica: [
             'Container = <strong>unidade executável/implantável</strong>; componente = bloco <strong>dentro</strong> de um container.',
@@ -110,7 +110,7 @@
             { id: 'c', texto: 'O agente deve corrigir as docs sozinho para não atrasar o PR.', correta: false, porque: 'doc sem revisão humana é como commitar direto na main.' }
           ] },
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · Drift e linter', obrigatorio: false,
-          enunciado: 'Enumere as quatro classes de drift, diga por que só uma justifica LLM e mostre (descrevendo a execução) o verificador reprovando um ADR sem "porque". <em>Bloco 4.</em>',
+          enunciado: 'Enumere as quatro classes de drift, diga por que só uma justifica LLM e mostre (descrevendo a execução) o verificador reprovando um ADR sem "porque". <em>Aula 4.</em>',
           placeholder: 'As quatro classes… Só a … justifica LLM porque… O verificador reprova assim…',
           rubrica: [
             'As quatro classes: <strong>referência quebrada, estrutura violada, obsolescência por idade, contradição semântica</strong>.',
@@ -121,7 +121,7 @@
           modelo: '<p>Referência quebrada, estrutura violada e obsolescência por idade são mecânicas: o linter as cobra em microssegundos com exit code. A contradição semântica ("lote de 100" versus 500) exige ler diff e doc juntos, então só ela justifica gastar tokens, e o agente só roda depois que o linter ficou verde. Mostro o verificador rodando sobre um ADR cuja Decisão diz "Usamos X." sem "porque": sai a violação <code>adr-sem-porque</code> e exit 1; corrijo para "Escolhi X porque…" e passa. O mutante de referência quebrada (citar um arquivo removido) é acusado e revertido. No CI uso <code>fetch-depth: 0</code> para a regra de obsolescência contar commits.</p>' + reprova('usar o agente para contar seções.') },
 
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · Postmortem', obrigatorio: false,
-          enunciado: 'Por que os fatores contribuintes ficam no plural? Para que serve "o que funcionou"? Escreva um fator contribuinte e três ações do incidente da migration que travou a tabela (índice sem CONCURRENTLY). <em>Bloco 3.</em>',
+          enunciado: 'Por que os fatores contribuintes ficam no plural? Para que serve "o que funcionou"? Escreva um fator contribuinte e três ações do incidente da migration que travou a tabela (índice sem CONCURRENTLY). <em>Aula 3.</em>',
           placeholder: 'Plural porque… "O que funcionou" serve para… Fator… Ações (dono e prazo)…',
           rubrica: [
             'Incidente real quase nunca tem <strong>causa única</strong>; insistir em uma conserta a coisa errada.',
@@ -132,7 +132,7 @@
           modelo: '<p>Os fatores são plurais porque o incidente teve vários: o alerta de latência estava calibrado para outra ordem de grandeza, a migration não foi testada com volume de produção e levou 24 minutos para alguém olhar o dashboard. "O que funcionou" (o rollback levou 2 minutos porque foi ensaiado) mantém o documento honesto e faz o próximo postmortem ser escrito. Ações: o CI recusa migration com CREATE INDEX sem CONCURRENTLY (dono: SRE, prazo: 1 sprint); alerta de p95 acima do SLO por 3 minutos (SRE, 1 sprint); rodar migrations contra dump de produção no staging (backend, 2 sprints). Ninguém é nomeado como culpado: a pergunta é que mecanismo permitiu.</p>' + reprova('nomear o engenheiro como culpado, ou ações sem dono e prazo.') },
 
         { tipo: 'escreva', id: 'cp-p7', titulo: 'P7 · Runbook e gabarito', obrigatorio: false,
-          enunciado: 'Converta este parágrafo de operação em "sintoma, então comando": "Quando a fila de ingestão cresce demais, o ideal é verificar se o worker está vivo e, se não estiver, reiniciá-lo e acompanhar o consumo". Depois explique o que um produto que gera docs pode gerar e o que só pode propor. <em>Bloco 4.</em>',
+          enunciado: 'Converta este parágrafo de operação em "sintoma, então comando": "Quando a fila de ingestão cresce demais, o ideal é verificar se o worker está vivo e, se não estiver, reiniciá-lo e acompanhar o consumo". Depois explique o que um produto que gera docs pode gerar e o que só pode propor. <em>Aula 4.</em>',
           placeholder: 'Sintoma: … Passo 1: <comando> … Passo 2… Pode gerar… Só propõe…',
           rubrica: [
             'Formato <strong>sintoma, então o que fazer</strong>, com <strong>comandos executáveis</strong> em cada passo, nunca prosa para pensar às 3h.',

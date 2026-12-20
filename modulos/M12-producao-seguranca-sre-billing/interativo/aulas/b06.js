@@ -1,4 +1,4 @@
-/* M12 · Bloco 6: Quotas, rate limits, token budgets e circuit breaker financeiro. Fonte: M12.html#b6. Exemplos ilustrativos (valores variáveis); limites distribuídos reais moram na trilha seguinte. */
+/* M12 · Aula 6: Quotas, rate limits, token budgets e circuit breaker financeiro. Fonte: M12.html#b6. Exemplos ilustrativos (valores variáveis); limites distribuídos reais moram na trilha seguinte. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -39,7 +39,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Um tenant dispara uma rajada de chamadas de modelo, duas réplicas da API aplicam cada uma o seu contador, e o gasto do mês vai a um múltiplo do contratado. Quatro falhas mostram o desenho que falta: burst que excede o plano, instâncias que dobram o teto com contadores locais, chamada cancelada que vira custo silencioso e fallback para modelo mais barato que viola qualidade, residência ou contrato. Pré-requisitos: identidade, tenant e aprovação (Bloco 3) e idempotência (Bloco 5), que torna a repetição segura; metering e reconciliação (Bloco 7) aparecem só como destino dos custos medidos.</p>' +
+          '<p>Um tenant dispara uma rajada de chamadas de modelo, duas réplicas da API aplicam cada uma o seu contador, e o gasto do mês vai a um múltiplo do contratado. Quatro falhas mostram o desenho que falta: burst que excede o plano, instâncias que dobram o teto com contadores locais, chamada cancelada que vira custo silencioso e fallback para modelo mais barato que viola qualidade, residência ou contrato. Pré-requisitos: identidade, tenant e aprovação (Aula 3) e idempotência (Aula 5), que torna a repetição segura; metering e reconciliação (Aula 7) aparecem só como destino dos custos medidos.</p>' +
           '<h3>Cinco limites que costumam colapsar num só</h3>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Limite</th><th>Pergunta que responde</th><th>Protege</th></tr></thead><tbody>' +
@@ -51,7 +51,7 @@
           '</tbody></table>' },
         { tipo: 'texto', html:
           '<p>O modelo mental é um funil em camadas com <strong>escopo hierárquico</strong>: tenant, usuário, workload, modelo, tool e operação crítica, cada camada com seu teto e sua janela. A checagem acontece antes de qualquer efeito externo, e a negação carrega a regra identificada e o prazo de repetição. O <strong>token budget</strong> existe em dois níveis: por chamada (o máximo aceitável de uma geração, segundo tokens e preço versionado) e por fluxo (o acumulado de um encadeamento agente antes de exigir degradação).</p>' +
-          '<p class="ta-nota">Valores de teto, janela, preço e contagem neste bloco são exemplo variável, nunca medição.</p>' +
+          '<p class="ta-nota">Valores de teto, janela, preço e contagem nesta aula são exemplo variável, nunca medição.</p>' +
           '<h3>Como cada mecanismo conta</h3>' +
           '<ul><li><strong>Token bucket</strong> permite burst controlado até a capacidade do balde.</li>' +
           '<li><strong>Sliding window</strong> aproxima a taxa observada sem fronteiras rígidas de janela.</li>' +

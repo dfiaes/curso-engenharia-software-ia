@@ -1,4 +1,4 @@
-/* LT02 · Bloco 5: transações, WAL, replicação, backup, PITR e retenção. Fonte: LT02.html#b05. SQLite local ensina; PostgreSQL real fica em trilha própria. */
+/* LT02 · Aula 5: transações, WAL, replicação, backup, PITR e retenção. Fonte: LT02.html#b05. SQLite local ensina; PostgreSQL real fica em trilha própria. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

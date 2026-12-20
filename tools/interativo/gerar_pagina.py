@@ -11,8 +11,8 @@ d = pathlib.Path(pasta); low = cod.lower()
 fonte = (d / f'{cod}.html').read_text()
 aulas = sorted(p.name for p in (d / 'interativo' / 'aulas').glob('b*.js'))
 ids = [f"{low}-b{int(a[1:3])}" for a in aulas]
-anc = {int(n): i for i, n in re.findall(r'<h2 id="([^"]+)">\s*Bloco (\d+)', fonte)}
-anc.update({int(n): i for i, n in re.findall(r'<section id="([^"]+)">\s*<h2[^>]*>\s*Bloco (\d+)', fonte) if int(n) not in anc})
+anc = {int(n): i for i, n in re.findall(r'<h2 id="([^"]+)">\s*(?:Aula|Bloco) (\d+)', fonte)}
+anc.update({int(n): i for i, n in re.findall(r'<section id="([^"]+)">\s*<h2[^>]*>\s*(?:Aula|Bloco) (\d+)', fonte) if int(n) not in anc})
 anc.update({int(n): i for i, n in re.findall(r'<h2 id="([^"]+)">\s*B(\d+)\s*[·:]', fonte) if int(n) not in anc})
 ordem_blocos = sorted(anc)
 passo = {}

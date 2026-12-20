@@ -1,4 +1,4 @@
-/* E01 · Bloco 7: Escrever e defender o design. Fonte: E01.html#b07. */
+/* E01 · Aula 7: Escrever e defender o design. Fonte: E01.html#b07. */
 (function () {
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
 
@@ -85,7 +85,7 @@
         { tipo: 'texto', html:
           '<h3>Por que escrever e defender importa</h3>' +
           '<p>Um bom design que ninguém entende ou aprova não vira sistema. A diferença entre um engenheiro sênior e um staff aparece menos no desenho e mais no <strong>documento</strong>: o staff escreve de modo que o leitor decida em 15 minutos, sabendo o que foi descartado e quais riscos permanecem.</p>' +
-          '<p>E aparece na <strong>revisão</strong>: quem defende um design diante de perguntas hostis precisa distinguir "não pensei nisso" (a pergunta melhorou o design) de "pensei e descartei por este motivo" (a pergunta já tinha resposta no documento). Este bloco fecha o módulo com a estrutura do documento, as perguntas que um staff faz, os erros que reprovam e uma rubrica de autoavaliação.</p>' +
+          '<p>E aparece na <strong>revisão</strong>: quem defende um design diante de perguntas hostis precisa distinguir "não pensei nisso" (a pergunta melhorou o design) de "pensei e descartei por este motivo" (a pergunta já tinha resposta no documento). Esta aula fecha o módulo com a estrutura do documento, as perguntas que um staff faz, os erros que reprovam e uma rubrica de autoavaliação.</p>' +
           '<p>O formato de design doc e o processo de revisão com IA estão no M04; aqui interessa o conteúdo específico de sistemas com LLM e a defesa.</p>' },
         { tipo: 'texto', largo: true, html:
           '<h3>Estrutura de um design doc de sistema com IA</h3>' +
@@ -114,7 +114,7 @@
       { rotulo: 'A sala e a defesa', blocos: [
         { tipo: 'texto', html:
           '<h3>Do doc à sala: a primeira meia hora</h3>' +
-          '<p>Em entrevista ou revisão presencial, o tempo é escasso (cerca de 45 minutos) e o método do bloco 1 vira roteiro. Anuncie o que você vai fazer e o que deixará de fora; comece simples e complique somente quando um número justificar. Quem começa por "vou usar Kafka, Redis e um banco vetorial" mostra repertório de componentes, não raciocínio. O E05 trata a preparação e o formato oral.</p>' },
+          '<p>Em entrevista ou revisão presencial, o tempo é escasso (cerca de 45 minutos) e o método da aula 1 vira roteiro. Anuncie o que você vai fazer e o que deixará de fora; comece simples e complique somente quando um número justificar. Quem começa por "vou usar Kafka, Redis e um banco vetorial" mostra repertório de componentes, não raciocínio. O E05 trata a preparação e o formato oral.</p>' },
         { tipo: 'ordene', id: 'b7-ordene', titulo: 'Os 45 minutos de uma sessão', obrigatorio: false,
           enunciado: 'Ordene as fases da sessão de system design, da primeira à última.',
           itens: [

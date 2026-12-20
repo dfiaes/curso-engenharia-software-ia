@@ -1,4 +1,4 @@
-/* M10 · Bloco 4: Human-in-the-loop, interrupt() e a armadilha da reexecução. Fonte: M10.html#b04. O exercício simula o replay com um motor mínimo local. */
+/* M10 · Aula 4: Human-in-the-loop, interrupt() e a armadilha da reexecução. Fonte: M10.html#b04. O exercício simula o replay com um motor mínimo local. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -148,7 +148,7 @@ def test_ttl_na_borda():
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Você já tem o gancho de HITL (<em>human-in-the-loop</em>) desde o M08 bloco 5, a allowlist que pausa o loop, e a promessa do M12 de transformá-lo em camada de política. Este bloco entrega o mecanismo <em>durável</em>: pausar, devolver o controle e retomar <strong>horas ou dias depois, possivelmente em outro processo</strong>, porque o humano não responde em 30 segundos e nenhuma conexão HTTP espera por ele.</p>' +
+          '<p>Você já tem o gancho de HITL (<em>human-in-the-loop</em>) desde o M08 aula 5, a allowlist que pausa o loop, e a promessa do M12 de transformá-lo em camada de política. Esta aula entrega o mecanismo <em>durável</em>: pausar, devolver o controle e retomar <strong>horas ou dias depois, possivelmente em outro processo</strong>, porque o humano não responde em 30 segundos e nenhuma conexão HTTP espera por ele.</p>' +
           '<p>No Capstone: a análise encontrou 12 riscos altos num sistema de pagamentos. Antes do relatório ir para o cliente, um humano confirma, edita ou descarta. Sem persistência, isso obriga a manter o processo vivo esperando; com <code>interrupt()</code>, o estado dorme no Postgres e acorda quando a resposta chegar.</p>' },
         { tipo: 'callout', tom: 'neutral', titulo: 'Padrão conhecido: pausa que sobrevive ao processo', html:
           '<p>Passo de aprovação com registro em tabela e endpoint que retoma depois. A ergonomia aqui é escrever a pausa no meio do nó, como chamada bloqueante, e o runtime congela e descongela. <strong>O preço é a regra da reexecução</strong>: o nó roda de novo desde o começo na retomada.</p>' },
@@ -249,7 +249,7 @@ def test_ttl_na_borda():
           '<tr><td><strong>Revisar chamada de ferramenta</strong></td><td>aprova a ação que o agente propôs</td><td>autorizar uma ferramenta de escrita (M12)</td></tr>' +
           '<tr><td><strong>Fornecer informação</strong></td><td>responde o que o sistema não sabe</td><td>credencial de repositório privado; qual é o entry point real</td></tr>' +
           '</tbody></table>' +
-          '<p>Há simetria com o <strong>MRTR do MCP</strong> (M09 bloco 3: o servidor devolve <code>InputRequiredResult</code> e o cliente retoma) e com o <strong><code>INPUT_REQUIRED</code> do A2A</strong> (M09 bloco 6). Três protocolos convergiram para a mesma forma: <em>trabalho de longa duração que precisa de entrada externa no meio, sem manter conexão aberta</em>. Reconhecer isso como <em>um</em> conceito, e não três, é a síntese que o curso quer produzir.</p>' },
+          '<p>Há simetria com o <strong>MRTR do MCP</strong> (M09 aula 3: o servidor devolve <code>InputRequiredResult</code> e o cliente retoma) e com o <strong><code>INPUT_REQUIRED</code> do A2A</strong> (M09 aula 6). Três protocolos convergiram para a mesma forma: <em>trabalho de longa duração que precisa de entrada externa no meio, sem manter conexão aberta</em>. Reconhecer isso como <em>um</em> conceito, e não três, é a síntese que o curso quer produzir.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'Processos de longa duração e a assimetria humano-máquina', html:
           '<ul><li><strong>A escala de tempo humana quebra pressupostos.</strong> Timeout de HTTP: segundos. Vida de um pod: horas. Resposta de um revisor: dias. Qualquer desenho que mantenha recurso alocado esperando humano falha; a solução é persistir e desalocar.</li>' +
           '<li><strong>Toda espera precisa de compensação e de expiração.</strong> Se o passo seguinte nunca vem, o que desfaz o que já foi feito? No Capstone é barato (descartar a análise); em sistema financeiro, não.</li>' +

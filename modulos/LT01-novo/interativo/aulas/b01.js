@@ -1,4 +1,4 @@
-/* LT01 · Bloco 1: processo, thread, event loop, sinais e shutdown. Fonte: LT01.html#b01. Números de saída são exemplo variável (a medição pertence ao lab/). */
+/* LT01 · Aula 1: processo, thread, event loop, sinais e shutdown. Fonte: LT01.html#b01. Números de saída são exemplo variável (a medição pertence ao lab/). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -27,7 +27,7 @@
   };
 
   var refLoop = `"""Bloqueio do event loop: time.sleep contra await.
-Referencia executavel do Bloco 1. So STDLIB (asyncio, time).
+Referencia executavel do Aula 1. So STDLIB (asyncio, time).
 """
 from __future__ import annotations
 import asyncio
@@ -61,7 +61,7 @@ async def cenario_com_bloqueio(duracao: float = 1.0) -> dict[str, float]:
     return {"tarefas": 2.0, "relógio_s": time.monotonic() - inicio}`;
 
   var refShutdown = `"""Shutdown gracioso: fechar a entrada, cancelar, sair no prazo.
-Referencia executavel do Bloco 1. So STDLIB (asyncio, signal).
+Referencia executavel do Aula 1. So STDLIB (asyncio, signal).
 Semantica POSIX; em Windows, SIGTERM nao tem o mesmo significado.
 """
 from __future__ import annotations
@@ -110,7 +110,7 @@ def instalar_handlers(loop: asyncio.AbstractEventLoop, ao_sinal: Callable[[], No
         loop.add_signal_handler(numero, ao_sinal)`;
 
   var refZumbi = `"""Zombies e coleta: o filho morto aguarda o wait do pai.
-Referencia executavel do Bloco 1. So STDLIB (os).
+Referencia executavel do Aula 1. So STDLIB (os).
 POSIX EXCLUSIVO: usa os.fork e os.waitpid, ausentes no Windows.
 """
 from __future__ import annotations
@@ -241,7 +241,7 @@ def demonstra() -> dict[str, int]:
     abas: [
       { rotulo: 'Processo, thread, loop', blocos: [
         { tipo: 'texto', html:
-          '<p>Este bloco troca "o servidor caiu" por <strong>processo observado, sinal compreendido e shutdown medido</strong>. Pré-requisitos: M02 (Python) e M03 (serviço HTTP com ciclo de vida); a cancelação cooperativa do M02A é usada, não reensinada. Todo exemplo é Python 3.14. Fork, exec e sinais são POSIX (Linux); no Windows <code>os.fork</code> não existe e sinais não têm o mesmo significado, então o caminho reproduzível é um Linux real (container ou WSL).</p>' +
+          '<p>Esta aula troca "o servidor caiu" por <strong>processo observado, sinal compreendido e shutdown medido</strong>. Pré-requisitos: M02 (Python) e M03 (serviço HTTP com ciclo de vida); a cancelação cooperativa do M02A é usada, não reensinada. Todo exemplo é Python 3.14. Fork, exec e sinais são POSIX (Linux); no Windows <code>os.fork</code> não existe e sinais não têm o mesmo significado, então o caminho reproduzível é um Linux real (container ou WSL).</p>' +
           '<h3>O que é um processo</h3>' +
           '<p><strong>Processo</strong> é um programa em execução com identidade, memória e recursos próprios. O programa é o arquivo no disco; o processo é o que o sistema cria para executá-lo, com um número de identidade (PID), memória reservada e uma tabela de recursos abertos. Dois processos do mesmo programa não compartilham memória.</p>' +
           '<p>Todo processo nasce de outro, em dois passos. <strong>fork</strong> duplica o processo atual: cria um filho quase idêntico, com PID novo, que continua da mesma instrução. <strong>exec</strong> substitui o programa na memória do processo atual por outro, mantendo o PID. Só fork serve para delegar; fork seguido de exec serve para virar outro programa. Em Python, <code>subprocess</code> encapsula os dois ao lançar um programa externo; <code>os.fork</code> expõe o primeiro diretamente (só POSIX).</p>' },
@@ -254,7 +254,7 @@ def demonstra() -> dict[str, int]:
           '<tr><td>PID 1</td><td>O primeiro processo do sistema e, num container, o primeiro do container. Adota os órfãos (filhos cujo pai morreu).</td><td>Se não coleta os adotados, eles viram zombies permanentes. A escolha do PID 1 é decisão de engenharia.</td></tr>' +
           '</tbody></table>' },
         { tipo: 'callout', tom: 'info', titulo: 'Isolamento é o preço e o produto', html:
-          '<p>Memória separada por processo é o que mantém o serviço íntegro quando um worker morre no meio de uma requisição: o erro fica contido. O preço aparece no resto da trilha: processos não compartilham nada por padrão, então coordenar trabalho entre eles exige mecanismo explícito (fila, socket, arquivo), e observá-los de fora exige instrumento do sistema (<code>/proc</code>, Bloco 2), não leitura de variável.</p>' },
+          '<p>Memória separada por processo é o que mantém o serviço íntegro quando um worker morre no meio de uma requisição: o erro fica contido. O preço aparece no resto da trilha: processos não compartilham nada por padrão, então coordenar trabalho entre eles exige mecanismo explícito (fila, socket, arquivo), e observá-los de fora exige instrumento do sistema (<code>/proc</code>, Aula 2), não leitura de variável.</p>' },
         { tipo: 'texto', html:
           '<h3>Processo, thread, coroutine</h3>' +
           '<p>Os três executam código; diferem no que compartilham e em quem decide a troca. <strong>Processo</strong> tem memória própria. <strong>Thread</strong> mora dentro de um processo e compartilha a memória dele: é mais barata de criar e corrompe o estado alheio com a mesma facilidade. <strong>Coroutine</strong> (<code>async def</code>) mora dentro de uma thread e só troca de tarefa em pontos explícitos de <code>await</code>.</p>' +
@@ -388,7 +388,7 @@ def demonstra() -> dict[str, int]:
           '# pai chama waitpid: lê o exit code, o sistema libera a entrada.',
           '# sem o waitpid, o zombie permanece até o pai morrer ou coletar.'].join('\n') },
         { tipo: 'callout', tom: 'info', titulo: 'PID 1 do container: init que coleta', html:
-          '<p>Se o processo principal do container lança filhos e não os coleta, os zombies se acumulam pelo tempo de vida do container, semanas em produção. A defesa tem duas formas: o PID 1 instala coleta para os adotados, ou o PID 1 é um init mínimo que faz isso por ofício. A contagem de zombies entra na observabilidade do Bloco 5.</p>' },
+          '<p>Se o processo principal do container lança filhos e não os coleta, os zombies se acumulam pelo tempo de vida do container, semanas em produção. A defesa tem duas formas: o PID 1 instala coleta para os adotados, ou o PID 1 é um init mínimo que faz isso por ofício. A contagem de zombies entra na observabilidade do Aula 5.</p>' },
         { tipo: 'callout', tom: 'neutral', titulo: 'Nota de plataforma', html:
           '<p>Zombie reaping é POSIX. <code>os.fork</code>, <code>os.waitpid</code> e a semântica de zombie não existem no Windows, e SIGTERM não tem lá o mesmo significado. A referência <code>coleta_zumbis.py</code> declara POSIX no cabeçalho; fora de Linux rende erro, não aprendizado. Onde o ambiente estiver ausente, o oráculo nasce <em>BLOCKED</em> com registro, nunca simulado.</p>' },
         { tipo: 'codigo', linguagem: 'python', texto: refZumbi },
@@ -438,7 +438,7 @@ def demonstra() -> dict[str, int]:
           '<tr><td>Deploy mata requisições no meio; a cauda morre</td><td>Handler de SIGTERM ausente ou fora de ordem</td><td>Instalar handlers, fechar a entrada primeiro, cancelar dentro do grace e publicar a timeline</td></tr>' +
           '<tr><td>Grace escorre sem que nada termine</td><td>Trabalho que ignora cancelamento</td><td>Propagar o cancelamento do asyncio, liberar recursos e medir contra o deadline interno</td></tr>' +
           '<tr><td>Requisições aceitas após o SIGTERM morrem no SIGKILL</td><td>Entrada ainda aberta</td><td>Fechar a escuta como passo 1; recusar com "encerrando"</td></tr>' +
-          '<tr><td>Contagem de processos só cresce</td><td>Pai nunca chama wait; ou PID 1 não coleta adotados</td><td>waitpid em todo filho; init que coleta; monitorar zombies no Bloco 5</td></tr>' +
+          '<tr><td>Contagem de processos só cresce</td><td>Pai nunca chama wait; ou PID 1 não coleta adotados</td><td>waitpid em todo filho; init que coleta; monitorar zombies no Aula 5</td></tr>' +
           '<tr><td>Exit code diferente de zero sem causa nos logs</td><td>SIGKILL após o grace, ou convenção de códigos não documentada</td><td>Distinguir saída limpa de morte imposta pela timeline; documentar os códigos</td></tr>' +
           '<tr><td>AttributeError ao exercitar fork/sinais no Windows</td><td>Semântica POSIX fora do Linux</td><td>Executar em Linux (container ou WSL); oráculo BLOCKED registrado onde faltar</td></tr>' +
           '</tbody></table>' },

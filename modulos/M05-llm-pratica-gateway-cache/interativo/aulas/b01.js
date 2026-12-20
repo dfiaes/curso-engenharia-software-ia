@@ -1,4 +1,4 @@
-/* M05 · Bloco 1: o contrato da chamada (tokens, janela, amostragem). Fonte: M05.html#b01. Números de preço conferidos na documentação oficial em agosto de 2026 (Sonnet 5: US$ 2 por milhão de tokens de entrada, retrato ago/2026). Provedor e modelo, aqui, são sempre fakes determinísticos. */
+/* M05 · Aula 1: o contrato da chamada (tokens, janela, amostragem). Fonte: M05.html#b01. Números de preço conferidos na documentação oficial em agosto de 2026 (Sonnet 5: US$ 2 por milhão de tokens de entrada, retrato ago/2026). Provedor e modelo, aqui, são sempre fakes determinísticos. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -187,11 +187,11 @@
           '<p>A <strong>janela de contexto</strong> é o total de tokens que cabem numa chamada, e <em>tudo</em> conta: instruções de sistema, definições de ferramentas, histórico, documentos anexados e a resposta que será gerada. Modelos de 2026 oferecem janelas grandes (centenas de milhares de tokens), e daí vem a armadilha mais cara do campo: achar que janela grande dispensa engenharia de contexto.</p>' +
           '<p>Três motivos, em ordem de importância prática, para não encher a janela só porque cabe:</p>' +
           '<ol>' +
-          '<li><strong>Custo linear.</strong> Você paga por token de entrada em <em>toda</em> chamada. Um documento de 50 mil tokens no prompt de um agente que faz 20 turnos custa 1 milhão de tokens de entrada por tarefa. Sem cache, é dinheiro real (o bloco 5 resolve; o bloco 7 faz a conta).</li>' +
+          '<li><strong>Custo linear.</strong> Você paga por token de entrada em <em>toda</em> chamada. Um documento de 50 mil tokens no prompt de um agente que faz 20 turnos custa 1 milhão de tokens de entrada por tarefa. Sem cache, é dinheiro real (a aula 5 resolve; a aula 7 faz a conta).</li>' +
           '<li><strong>Latência.</strong> O tempo até o primeiro token cresce com o tamanho da entrada. Prompt inchado é UX ruim antes de ser fatura ruim.</li>' +
           '<li><strong>Context rot.</strong> A qualidade da atenção do modelo <em>degrada</em> conforme o contexto cresce. A pesquisa da Chroma popularizou o termo em 2025, e a conclusão é consistente: o desempenho em recuperação e raciocínio cai à medida que a janela enche, mesmo bem abaixo do limite anunciado. Informação relevante enterrada em 100 mil tokens de ruído é pior que um contexto pequeno e bem escolhido.</li></ol>' },
         { tipo: 'callout', tom: 'danger', titulo: 'A regra que vale o módulo inteiro', html:
-          '<p><strong>Janela grande é uma folga de engenharia, não uma licença para preguiça.</strong> O objetivo continua sendo colocar o mínimo suficiente de contexto relevante: é o fator 3 do 12-Factor Agents (M01, bloco 3: <em>own your context window</em>) e o assunto central do M08. Quando alguém disser "com janela de 1M isso deixa de ser problema", a resposta correta tem três palavras: <strong>custo, latência, atenção</strong>.</p>' },
+          '<p><strong>Janela grande é uma folga de engenharia, não uma licença para preguiça.</strong> O objetivo continua sendo colocar o mínimo suficiente de contexto relevante: é o fator 3 do 12-Factor Agents (M01, aula 3: <em>own your context window</em>) e o assunto central do M08. Quando alguém disser "com janela de 1M isso deixa de ser problema", a resposta correta tem três palavras: <strong>custo, latência, atenção</strong>.</p>' },
         { tipo: 'takeaway', html: 'Janela grande é <mark>folga de engenharia</mark>, não licença: cabe não quer dizer que compensa, por <mark>custo, latência e atenção</mark>.' }
       ] },
 
@@ -221,7 +221,7 @@
           '<tr><td><code>top_p</code> (nucleus)</td><td>Corta a cauda: considera só os tokens que somam <em>p</em> de probabilidade acumulada.</td><td>Alternativa à temperatura. <strong>Mexa em um OU no outro</strong>, nunca nos dois: a interação é imprevisível.</td></tr>' +
           '<tr><td><code>top_k</code></td><td>Considera só os <em>k</em> tokens mais prováveis.</td><td>Raramente. Mais grosseiro que top_p.</td></tr>' +
           '<tr><td><code>max_tokens</code></td><td>Teto de tokens gerados. Atingido o teto, a resposta é <strong>cortada no meio</strong>, sem aviso educado.</td><td>Sempre defina. E trate o motivo de parada: se veio <code>max_tokens</code>, a saída está truncada e provavelmente inválida.</td></tr>' +
-          '<tr><td><code>stop_sequences</code></td><td>Strings que interrompem a geração.</td><td>Útil em formatos delimitados; quase desnecessário com structured output (bloco 2).</td></tr>' +
+          '<tr><td><code>stop_sequences</code></td><td>Strings que interrompem a geração.</td><td>Útil em formatos delimitados; quase desnecessário com structured output (aula 2).</td></tr>' +
           '</tbody></table>' },
         { tipo: 'texto', html:
           '<h3>Uma chamada completa, com o contrato nomeado</h3>' +
@@ -231,7 +231,7 @@
           '    model="claude-sonnet-5",        # PINE a versão: é dependência de produção\n' +
           '    max_tokens=1000,                # teto da SAÍDA (não da janela); sempre defina\n' +
           '    temperature=0,                  # extração/classificação/código: 0\n' +
-          '    system=[                        # instruções: prefixo estável (bloco 5 cacheia aqui)\n' +
+          '    system=[                        # instruções: prefixo estável (aula 5 cacheia aqui)\n' +
           '        {"type": "text", "text": "You are a senior software archaeologist..."}\n' +
           '    ],\n' +
           '    messages=[                      # o histórico; TUDO aqui conta na janela\n' +
@@ -287,7 +287,7 @@
               { texto: 'Aumentar max_tokens para acelerar a resposta.', vai: 'f-teto', tom: 'ruim', consequencia: 'max_tokens é teto de saída: não reduz a entrada nem o TTFT.' }
             ] },
             contar: { texto: 'A conta mostra 1 milhão de tokens de entrada por tarefa, e a qualidade da resposta também caiu. Como reduzir o custo sem perder o que o agente precisa?', opcoes: [
-              { texto: 'Colocar o mínimo suficiente de contexto relevante (engenharia de contexto) e, nos trechos que se repetem, usar cache (bloco 5).', vai: 'f-bom', tom: 'ok', consequencia: 'ataca custo, latência e atenção ao mesmo tempo.' },
+              { texto: 'Colocar o mínimo suficiente de contexto relevante (engenharia de contexto) e, nos trechos que se repetem, usar cache (aula 5).', vai: 'f-bom', tom: 'ok', consequencia: 'ataca custo, latência e atenção ao mesmo tempo.' },
               { texto: 'Dobrar a janela para o contexto caber com folga.', vai: 'f-rot', tom: 'ruim', consequencia: 'mais contexto piora o context rot: a atenção degrada mesmo abaixo do limite anunciado.' }
             ] }
           },

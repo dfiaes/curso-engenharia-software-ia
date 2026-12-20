@@ -39,17 +39,17 @@
     abas: [
       { rotulo: 'Contrato, sessão e plano', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. Cada pergunta cobre uma família de cenários; a rubrica diz o que <strong>basta</strong> e o modelo mostra o que <strong>reprova</strong>. Na avaliação completa, a demonstração com a referência do laboratório executa junto (veja os entregáveis na última aba). Reprovar é permitido: volte ao bloco indicado e tente de novo.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. Cada pergunta cobre uma família de cenários; a rubrica diz o que <strong>basta</strong> e o modelo mostra o que <strong>reprova</strong>. Na avaliação completa, a demonstração com a referência do laboratório executa junto (veja os entregáveis na última aba). Reprovar é permitido: volte à aula indicada e tente de novo.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-p1', titulo: 'P1 · Aquecimento: o header hostil',
-          pergunta: 'Um cliente envia <code>x-request-id</code> com um valor que não é UUID e traz uma quebra de linha. O que o middleware do bloco 1 faz?',
+          pergunta: 'Um cliente envia <code>x-request-id</code> com um valor que não é UUID e traz uma quebra de linha. O que o middleware da aula 1 faz?',
           opcoes: [
             { id: 'a', texto: 'Gera um UUID novo e devolve esse no header da resposta; o valor do cliente não chega ao log.', correta: true, porque: 'só um UUID válido é preservado; confiar em qualquer header deixaria o cliente escrever conteúdo arbitrário no log.' },
             { id: 'b', texto: 'Repassa o valor ao log para o rastreio ficar fiel.', correta: false, porque: 'é entrada não confiável.' },
             { id: 'c', texto: 'Responde 400 e recusa a requisição.', correta: false, porque: 'o id é metadado de correlação, não parte do contrato de negócio; a política do exemplo é gerar outro.' }
           ] },
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · Contrato HTTP', obrigatorio: false,
-          enunciado: 'Mostre, pela API, a criação, o inválido, o inexistente e o correlation id. Diga o status e o corpo de cada situação. <em>Bloco 1.</em>',
+          enunciado: 'Mostre, pela API, a criação, o inválido, o inexistente e o correlation id. Diga o status e o corpo de cada situação. <em>Aula 1.</em>',
           placeholder: 'Criação: … Inválido: … Inexistente: … Colisão: … Correlation id: …',
           rubrica: [
             'Status e corpo <strong>deliberados por situação</strong>: <code>201</code> na criação, <code>422</code> para schema inválido, <code>404</code> para slug inexistente, <code>409</code> para colisão.',
@@ -57,10 +57,10 @@
             'Erros num <strong>formato só</strong>, documentado (Problem Details, RFC 9457, se adotado explicitamente).',
             '<strong>Correlation id</strong>: preserva um UUID válido, gera outro nos demais casos e o devolve no header, sem alterar semântica.'
           ],
-          modelo: '<p>Criação devolve 201 com slug e url, só o contrato de saída. JSON bem-formado que viola o schema devolve 422 com corpo estruturado antes de a rota rodar. Slug inexistente devolve 404 com um erro no mesmo formato dos demais. Slug repetido devolve 409, vindo da constraint do banco (bloco 2). O middleware preserva o <code>x-request-id</code> se for UUID válido e gera outro se não for, e o devolve no header; a mesma entrada do cliente nunca chega crua ao log.</p>' + reprova('erro inconsistente entre endpoints, entidade do banco exposta, ou header que altera semântica.') },
+          modelo: '<p>Criação devolve 201 com slug e url, só o contrato de saída. JSON bem-formado que viola o schema devolve 422 com corpo estruturado antes de a rota rodar. Slug inexistente devolve 404 com um erro no mesmo formato dos demais. Slug repetido devolve 409, vindo da constraint do banco (aula 2). O middleware preserva o <code>x-request-id</code> se for UUID válido e gera outro se não for, e o devolve no header; a mesma entrada do cliente nunca chega crua ao log.</p>' + reprova('erro inconsistente entre endpoints, entidade do banco exposta, ou header que altera semântica.') },
 
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · Sessão e migration', obrigatorio: false,
-          enunciado: 'O service levanta uma exceção no meio de um request. Descreva o ciclo da sessão e mostre como a revision sobe e desce. <em>Bloco 2.</em>',
+          enunciado: 'O service levanta uma exceção no meio de um request. Descreva o ciclo da sessão e mostre como a revision sobe e desce. <em>Aula 2.</em>',
           placeholder: 'A sessão é aberta… Se o service levanta… O upgrade… O downgrade…',
           rubrica: [
             '<strong>Uma sessão por request</strong>, aberta pela dependência com <code>yield</code>; engine e pool do processo; nunca compartilhada entre tarefas.',
@@ -78,7 +78,7 @@
             { id: 'c', texto: 'Trocar o B-tree por GIN.', correta: false, porque: 'GIN é para o conteúdo dentro da coluna (arrays, texto integral, JSONB).' }
           ] },
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · Plano e JSONB', obrigatorio: false,
-          enunciado: 'Dado um plano, identifique o nó problemático e diga se o conserto é índice ou estatística. Depois, justifique coluna relacional contra documento pelos dois custos de errar. <em>Bloco 3.</em>',
+          enunciado: 'Dado um plano, identifique o nó problemático e diga se o conserto é índice ou estatística. Depois, justifique coluna relacional contra documento pelos dois custos de errar. <em>Aula 3.</em>',
           placeholder: 'O nó problemático é… Estimativa contra realidade… Coluna quando… JSONB quando…',
           rubrica: [
             'Nó alarmante: <code>Seq Scan</code> (com <code>Sort</code>) em tabela grande leva a <strong>índice no predicado</strong>; <strong>estimativa muito distante da realidade</strong> leva a <code>ANALYZE</code>.',
@@ -99,7 +99,7 @@
             { id: 'c', texto: 'Aumentar o pool; depois aumentar os workers.', correta: false, porque: 'mais concorrência sobre a mesma linha piora.' }
           ] },
         { tipo: 'escreva', id: 'cp-p4', titulo: 'P4 · Concorrência', obrigatorio: false,
-          enunciado: 'Explique por que só a constraint fecha a corrida de slug, descreva o teste do lost update e as correções em ordem de custo. <em>Blocos 2, 3 e 6.</em>',
+          enunciado: 'Explique por que só a constraint fecha a corrida de slug, descreva o teste do lost update e as correções em ordem de custo. <em>Aulas 2, 3 e 6.</em>',
           placeholder: 'A janela do if exists… A constraint… O teste concorrente… As correções…',
           rubrica: [
             'O <code>if exists</code> tem <strong>janela</strong> entre o SELECT e o INSERT; a constraint <code>UNIQUE</code> é verificada <strong>dentro da escrita</strong>.',
@@ -110,7 +110,7 @@
           modelo: '<p>Com um <code>if exists</code>, dois requests passam pela checagem antes de qualquer escrita; a constraint UNIQUE é verificada dentro da escrita, e a rota traduz o <code>IntegrityError</code> em 409. O contador sob READ COMMITTED perde incrementos sem nenhum erro quando duas transações leem o mesmo valor. O teste dispara N incrementos concorrentes, cada um com sessão própria, e exige o total exatamente N: o ingênuo falha, o atômico fecha. Do mais simples ao mais forte: <code>UPDATE hits = hits + 1</code>, <code>SELECT ... FOR UPDATE</code> e coluna de versão com retry.</p>' + reprova('<code>if exists</code> como proteção.') },
 
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · Fronteiras e override', obrigatorio: false,
-          enunciado: 'Enuncie o que cada camada pode importar, mostre como trocar a infraestrutura sem tocar na regra e apresente a decisão registrada. <em>Bloco 4.</em>',
+          enunciado: 'Enuncie o que cada camada pode importar, mostre como trocar a infraestrutura sem tocar na regra e apresente a decisão registrada. <em>Aula 4.</em>',
           placeholder: 'api importa… services… repositories… domain… A troca… O guardrail… O ADR…',
           rubrica: [
             '<code>api</code> importa services, domain e errors (nunca repositories nem models); <code>services</code> importa repositories via <strong>protocolo</strong>, sem FastAPI nem SQLAlchemy; <code>repositories</code> sem regra; <code>domain</code> e <code>errors</code> sem framework; a <strong>composição</strong> é a exceção documentada.',
@@ -128,7 +128,7 @@
             { id: 'c', texto: 'Tagear a imagem pela SHA e usar healthcheck.', correta: false, porque: 'também são boas práticas.' }
           ] },
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · Embalagem', obrigatorio: false,
-          enunciado: 'Explique o Dockerfile linha a linha e o Compose (saúde, rede, volume, limpeza). <em>Bloco 5.</em>',
+          enunciado: 'Explique o Dockerfile linha a linha e o Compose (saúde, rede, volume, limpeza). <em>Aula 5.</em>',
           placeholder: 'Estágio 1… Estágio 2… O Compose… A rede… O volume… A saúde…',
           rubrica: [
             '<strong>Multi-stage</strong>, <strong>manifests antes do código</strong> (cache por camada, de cima para baixo) e <code>--frozen</code>.',
@@ -142,7 +142,7 @@
 
       { rotulo: 'Integração e release', blocos: [
         { tipo: 'escreva', id: 'cp-p7', titulo: 'P7 · Integração', obrigatorio: false,
-          enunciado: 'Prove o isolamento (mesmo slug, em qualquer ordem) e descreva a degradação com o banco parado. <em>Blocos 6 e 8.</em>',
+          enunciado: 'Prove o isolamento (mesmo slug, em qualquer ordem) e descreva a degradação com o banco parado. <em>Aulas 6 e 8.</em>',
           placeholder: 'O isolamento… O determinismo… Com o banco parado…',
           rubrica: [
             '<strong>Rollback do envelope</strong>: cada teste roda em transação desfeita no teardown, sobre PostgreSQL descartável com <strong>schema vindo de migration</strong>.',
@@ -160,7 +160,7 @@
             { id: 'c', texto: 'É requisito só para quem usa Docker.', correta: false, porque: 'não há essa condição.' }
           ] },
         { tipo: 'escreva', id: 'cp-p8', titulo: 'P8 · Release', obrigatorio: false,
-          enunciado: 'Responda as três perguntas de release (como sei que quebrou, como volto, e o banco?) com os mecanismos do pipeline, e diga o que é trilha opcional. <em>Bloco 7.</em>',
+          enunciado: 'Responda as três perguntas de release (como sei que quebrou, como volto, e o banco?) com os mecanismos do pipeline, e diga o que é trilha opcional. <em>Aula 7.</em>',
           placeholder: 'Como sei que quebrou… Como volto… O banco… O que é opcional…',
           rubrica: [
             '<strong>Gates paritários</strong>: o <code>check.sh</code> local roda os mesmos comandos do CI (lint, formato, tipos, testes).',
@@ -176,7 +176,7 @@
           '<li>Fluxo final pela API: criação, consulta, 409, 404, 422, <code>/health</code> 200 e 503 degradado, correlation id.</li>' +
           '<li>Suíte postgres como contrato: verde com Docker, BLOCKED sem ele.</li>' +
           '<li>Contrato de release (<code>RELEASE.md</code>) com gates, SHA, migrations, segredos e trilha opcional registrada.</li></ul>' },
-        { tipo: 'texto', html: '<p class="ta-nota">Estado verificado conforme as fontes dos blocos (consultas de 21/08/2026 e 13/09/2026); documentação de framework, banco e ferramenta deve ser revalidada em até 90 dias. Os comandos executáveis e a demonstração com a referência do lab estão no laboratório guiado do módulo.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Estado verificado conforme as fontes das aulas (consultas de 21/08/2026 e 13/09/2026); documentação de framework, banco e ferramenta deve ser revalidada em até 90 dias. Os comandos executáveis e a demonstração com a referência do lab estão no laboratório guiado do módulo.</p>' },
         { tipo: 'takeaway', html: 'Em cada resposta: o <mark>mecanismo</mark> primeiro e, depois, o que <mark>reprova</mark>.' }
       ] }
     ]

@@ -1,4 +1,4 @@
-/* M11 · Bloco 6 (aula 3): pesos abertos, quantização e o que cabe na máquina. Fonte: M11.html#b06. Saídas de orcamento_vram.py calculadas em CPython com a arquitetura ilustrativa do módulo (32 camadas, 8 cabeças KV, dim. 128, KV a 2 bytes); são exemplo variável, não medida. */
+/* M11 · Aula 6 (aula 3): pesos abertos, quantização e o que cabe na máquina. Fonte: M11.html#b06. Saídas de orcamento_vram.py calculadas em CPython com a arquitetura ilustrativa do módulo (32 camadas, 8 cabeças KV, dim. 128, KV a 2 bytes); são exemplo variável, não medida. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -92,7 +92,7 @@
       { rotulo: 'Licença: ler antes de prometer', blocos: [
         { tipo: 'texto', html:
           '<h3>A porta comercial que a API não abre</h3>' +
-          '<p>Há um cliente que a API não atende: aquele cujo código-fonte não pode sair da rede. Banco, seguradora, órgão público, empresa com confidencialidade rígida. Um produto que roda inteiro no datacenter do cliente tem outro preço e outro comprador. Este bloco torna a promessa verificável: licença, memória, perda medida.</p>' +
+          '<p>Há um cliente que a API não atende: aquele cujo código-fonte não pode sair da rede. Banco, seguradora, órgão público, empresa com confidencialidade rígida. Um produto que roda inteiro no datacenter do cliente tem outro preço e outro comprador. Esta aula torna a promessa verificável: licença, memória, perda medida.</p>' +
           '<p><strong>Peso aberto</strong> significa acesso aos números treinados. <strong>Código aberto</strong> significa direitos de uso, modificação e redistribuição sob licença reconhecida. Confundir os dois assina contrato sobre direito inexistente.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Faixa</th><th>Sinal no cartão</th><th>Efeito comercial</th></tr></thead><tbody>' +
@@ -127,7 +127,7 @@
           tutorDepois: 'O mesmo modelo cabe numa GPU de 8 GB num cenário e pede mais de 64 GB no outro. Dimensione sempre com o contexto máximo real e a concorrência real, nunca com o caso de demonstração.',
           callout: 'Você viu o KV decidir o hardware, com os pesos parados.' },
         { tipo: 'callout', tom: 'danger', titulo: 'KV estoura em silêncio', html:
-          '<p>Um modelo que serve bem um usuário em 8k pode não caber com quatro simultâneos em 128k. Quando não cabe, o servidor descarrega camadas para a CPU e a vazão cai uma ordem de grandeza <strong>sem mensagem de erro</strong>. No Bloco 7 essa conta vira parâmetro de servidor. Cada token de cada sequência ocupa, nesta arquitetura, 128 KiB de KV; os números do exemplo são calculados pela fórmula e a folha L recalcula com a arquitetura declarada do modelo escolhido.</p>' },
+          '<p>Um modelo que serve bem um usuário em 8k pode não caber com quatro simultâneos em 128k. Quando não cabe, o servidor descarrega camadas para a CPU e a vazão cai uma ordem de grandeza <strong>sem mensagem de erro</strong>. No Aula 7 essa conta vira parâmetro de servidor. Cada token de cada sequência ocupa, nesta arquitetura, 128 KiB de KV; os números do exemplo são calculados pela fórmula e a folha L recalcula com a arquitetura declarada do modelo escolhido.</p>' },
         { tipo: 'takeaway', html: 'Só o <mark>KV</mark> multiplica com <mark>contexto × concorrência</mark>; dimensione pelo caso real de produção.' }
       ] },
 
@@ -147,14 +147,14 @@
           '<p>A pergunta que decide produto é quanto <em>cada tarefa</em> perde por quant, não quanto a média perde. Cadeia de raciocínio em várias etapas amplifica o erro de arredondamento passo a passo; reconhecimento de senso comum decide por token isolado e absorve o ruído. A média entre tarefas esconde exatamente a capacidade que um agente de código vende.</p>' +
           '<p>O estudo de quantização citado no legado sem autoria (SRC-M11-20) sugere, só como <strong>formato da curva</strong>, Q4 próximo de FP16 e Q3 com queda perceptível em raciocínio matemático e senso comum quase intacto. Esses números são exemplo variável, fonte a confirmar, e não evidência herdada: a folha L mede no hardware local com os evals próprios do M06, com a perplexidade como sinal auxiliar.</p>' },
         { tipo: 'callout', tom: 'danger', titulo: '"Q3 basta porque a perplexidade subiu pouco"', html:
-          '<p>Perplexidade mede surpresa média por token em texto corrido. Tarefa encadeada mede acerto após vinte decisões dependentes. Um quant pode manter a primeira quase intacta e destruir a segunda: cada passo desvia um pouco e o desvio se propaga. Defesa: rodar os evals próprios por categoria contra o quant específico (o Bloco 8 executa a matriz). A disciplina é a mesma de qualquer representação barata: ela é aceitável até a operação que amplifica o erro, e é nela que se testa, nunca na média.</p>' },
+          '<p>Perplexidade mede surpresa média por token em texto corrido. Tarefa encadeada mede acerto após vinte decisões dependentes. Um quant pode manter a primeira quase intacta e destruir a segunda: cada passo desvia um pouco e o desvio se propaga. Defesa: rodar os evals próprios por categoria contra o quant específico (o Aula 8 executa a matriz). A disciplina é a mesma de qualquer representação barata: ela é aceitável até a operação que amplifica o erro, e é nela que se testa, nunca na média.</p>' },
         { tipo: 'takeaway', html: 'O nome do quant declara <mark>tamanho e esquema</mark>; a <mark>qualidade por tarefa</mark> se mede, e o raciocínio cai primeiro.' }
       ] },
 
       { rotulo: 'Praticar e conferir', blocos: [
         { tipo: 'texto', html:
           '<h3>Estimador de VRAM</h3>' +
-          '<p>A referência <code>lab/orcamento_vram.py</code> soma pesos, KV e overhead e levanta <code>KeyError</code> em quant desconhecido. Implemente o núcleo e a pergunta que o Bloco 7 reaproveita: cabe ou não cabe.</p>' },
+          '<p>A referência <code>lab/orcamento_vram.py</code> soma pesos, KV e overhead e levanta <code>KeyError</code> em quant desconhecido. Implemente o núcleo e a pergunta que o Aula 7 reaproveita: cabe ou não cabe.</p>' },
         { tipo: 'python', id: 'm11b3-python', titulo: 'Calcule pesos + KV + overhead', obrigatorio: false,
           enunciado: 'Complete <code>estimar</code> (devolve <code>(pesos_gb, kv_gb, overhead_gb, total_gb)</code>) e <code>cabe</code>. Use as duas fórmulas do texto, dividindo bytes por <code>1024**3</code>.',
           codigo: codigoVram, testes: testesVram,

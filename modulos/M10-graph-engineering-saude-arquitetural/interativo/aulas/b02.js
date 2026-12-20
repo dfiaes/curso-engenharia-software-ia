@@ -1,4 +1,4 @@
-/* M10 · Bloco 2: Execução, estado, reducers e roteamento. Fonte: M10.html#b02. LangGraph real é trilha externa; o exercício usa um motor mínimo local. */
+/* M10 · Aula 2: Execução, estado, reducers e roteamento. Fonte: M10.html#b02. LangGraph real é trilha externa; o exercício usa um motor mínimo local. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -109,7 +109,7 @@ def test_consolidador_tolera_ou_invalida():
     'g.add_node("grafo", no_construir_grafo)',
     'g.add_node("analisar_arquivo", no_analisar_arquivo)',
     'g.add_node("consolidar", no_consolidar)',
-    'g.add_node("revisao_humana", no_revisao_humana)      # bloco 4',
+    'g.add_node("revisao_humana", no_revisao_humana)      # aula 4',
     'g.add_node("relatorio", no_relatorio)',
     '',
     'g.add_edge(START, "clone")',
@@ -155,7 +155,7 @@ def test_consolidador_tolera_ou_invalida():
           opc('c', 'O reducer deixa de funcionar', false, 'o reducer independe do limite.')] },
       { id: 'm10b2-nos', pergunta: 'Por que os nós são funções comuns, tipadas, sem herdar de nada?',
         opcoes: [
-          opc('a', 'Dá para testá-los isolados com pytest: o grafo testa a orquestração, os nós testam a lógica', true, 'mesma disciplina do M02 bloco 6.'),
+          opc('a', 'Dá para testá-los isolados com pytest: o grafo testa a orquestração, os nós testam a lógica', true, 'mesma disciplina do M02 aula 6.'),
           opc('b', 'Porque o runtime exige funções síncronas', false, 'os nós do exemplo são async def.'),
           opc('c', 'Para evitar tipos no estado', false, 'o estado é tipado e declarado por você.')] }
     ],
@@ -167,7 +167,7 @@ def test_consolidador_tolera_ou_invalida():
           '<p>Biblioteca Python (do time do LangChain, usável sem ele) para descrever computação como <strong>grafo de estados</strong>: você declara um objeto de estado tipado, escreve nós como funções que recebem o estado e devolvem um pedaço dele, e liga os nós com arestas fixas ou condicionais. O runtime executa o grafo e <strong>persiste um snapshot do estado a cada passo</strong>, o que dá retomada após falha, inspeção do histórico e pontos de pausa para intervenção humana.</p>' +
           '<p>Imports centrais: <code>from langgraph.graph import StateGraph, START, END</code>, <code>from langgraph.types import Command, Send</code>, <code>from langgraph.checkpoint.postgres import PostgresSaver</code>. A API evoluiu bastante entre versões: <strong>pinne a versão, leia a doc da SUA versão</strong> e trate a atualização como mudança de código, com eval antes (M06). Verificado em 14/09/2026.</p>' },
         { tipo: 'callout', tom: 'neutral', titulo: 'Padrão conhecido: orquestrador durável, declarativo', html:
-          '<p>Função orquestradora, atividades como nós e log de eventos permitindo retomar depois de crash, com espera por evento externo virando pausa retomável (bloco 4). A restrição central reaparece: <strong>o código pode ser reexecutado, então precisa ser determinístico e idempotente</strong> (bloco 3). Nada de relógio ou aleatoriedade dentro de nó.</p>' },
+          '<p>Função orquestradora, atividades como nós e log de eventos permitindo retomar depois de crash, com espera por evento externo virando pausa retomável (aula 4). A restrição central reaparece: <strong>o código pode ser reexecutado, então precisa ser determinístico e idempotente</strong> (aula 3). Nada de relógio ou aleatoriedade dentro de nó.</p>' },
         { tipo: 'texto', html:
           '<h3>O estado é o coração, e o reducer é a decisão sutil</h3>' +
           '<p>No loop do M08 o estado era uma lista de mensagens. Aqui é um <strong>objeto tipado declarado por você</strong>. Cada nó devolve um <em>pedaço</em> do estado, e o runtime o funde no estado global. Como funde é definido pelo <strong>reducer</strong> de cada campo.</p>' },
@@ -194,7 +194,7 @@ def test_consolidador_tolera_ou_invalida():
           '    relatorio_md: str',
           '    aprovado_por_humano: bool'].join('\n') },
         { tipo: 'callout', tom: 'danger', titulo: 'O reducer padrão sobrescreve: causa nº 1 de bug em execução paralela', html:
-          '<p>Se dois nós rodam em paralelo e ambos devolvem <code>{"analisados": [...]}</code> com o reducer padrão, <strong>um sobrescreve o outro silenciosamente</strong> e você perde metade do trabalho, sem erro e sem log. Com <code>Annotated[list[...], operator.add]</code>, os dois são concatenados. Regra: <em>todo campo que mais de um nó escreve precisa de reducer explícito</em>. É o raciocínio de incremento atômico contra ler-somar-gravar (M02 bloco 4), e falha do mesmo jeito: perde atualização, de forma não determinística.</p>' +
+          '<p>Se dois nós rodam em paralelo e ambos devolvem <code>{"analisados": [...]}</code> com o reducer padrão, <strong>um sobrescreve o outro silenciosamente</strong> e você perde metade do trabalho, sem erro e sem log. Com <code>Annotated[list[...], operator.add]</code>, os dois são concatenados. Regra: <em>todo campo que mais de um nó escreve precisa de reducer explícito</em>. É o raciocínio de incremento atômico contra ler-somar-gravar (M02 aula 4), e falha do mesmo jeito: perde atualização, de forma não determinística.</p>' +
           '<p>Algumas versões do framework acusam erro em atualização concorrente sem reducer; em código próprio de merge o dano continua silencioso. Confira a doc da sua versão.</p>' },
         { tipo: 'takeaway', html: 'Todo campo escrito por mais de um nó precisa de <mark>reducer explícito</mark>; o padrão <mark>sobrescreve</mark> em silêncio.' }
       ] },
@@ -227,16 +227,16 @@ def test_consolidador_tolera_ou_invalida():
           callout: 'Você viu a perda silenciosa e as duas formas de fundir.' },
         { tipo: 'texto', html:
           '<h3>Nós: funções normais, tipadas, testáveis</h3>' +
-          '<p>Cada nó é uma função quase pura: recebe o estado e devolve o pedaço que mudou. Nós são <code>async def</code> comuns, sem herdar de nada, então você os testa isolados com pytest, sem subir o grafo (M02 bloco 6). O grafo testa a <em>orquestração</em>; os nós testam a <em>lógica</em>.</p>' },
+          '<p>Cada nó é uma função quase pura: recebe o estado e devolve o pedaço que mudou. Nós são <code>async def</code> comuns, sem herdar de nada, então você os testa isolados com pytest, sem subir o grafo (M02 aula 6). O grafo testa a <em>orquestração</em>; os nós testam a <em>lógica</em>.</p>' },
         { tipo: 'codigo', linguagem: 'python', texto: [
           'async def no_clone(estado: EstadoIngestao) -> dict[str, object]:',
           '    """Clona o repositório. Idempotente: se já existe, reaproveita."""',
           '    caminho = await clonar(estado["repo_url"], estado["repo_id"])',
-          '    arquivos = listar_arquivos(caminho)            # o filtro do M07 bloco 8',
+          '    arquivos = listar_arquivos(caminho)            # o filtro do M07 aula 8',
           '    return {"caminho_local": caminho, "total_arquivos": len(arquivos), "fase": "parse"}',
           '',
           'async def no_parse(estado: EstadoIngestao) -> dict[str, object]:',
-          '    """Parse determinístico com tree-sitter. SEM LLM: regra de ouro (bloco 5)."""',
+          '    """Parse determinístico com tree-sitter. SEM LLM: regra de ouro (aula 5)."""',
           '    simbolos = await parsear_arquivo.em_lote(estado["caminho_local"])',
           '    return {"fase": "index", "total_simbolos": len(simbolos)}',
           '',
@@ -270,7 +270,7 @@ def test_consolidador_tolera_ou_invalida():
           '<tr><td><code>Send("no", estado_proprio)</code></td><td>dispara N cópias de um nó, cada uma com o próprio estado</td><td><strong>map-reduce</strong>: analisar 400 arquivos em paralelo</td></tr>' +
           '</tbody></table>' },
         { tipo: 'callout', tom: 'danger', titulo: 'Concorrência de verdade, com as regras do M02', html:
-          '<p><code>Send</code> dá paralelismo real e traz de volta o M02 bloco 4 e o M05 bloco 4: <strong>limite de concorrência</strong> (400 chamadas simultâneas ao provedor dão 429 em cascata; configure o limite do grafo e/ou um semáforo dentro do nó), <strong>reducers de acúmulo</strong> em todo campo que os nós paralelos escrevem e <strong>falha parcial</strong>: o que acontece se 3 dos 400 falharem?</p>' +
+          '<p><code>Send</code> dá paralelismo real e traz de volta o M02 aula 4 e o M05 aula 4: <strong>limite de concorrência</strong> (400 chamadas simultâneas ao provedor dão 429 em cascata; configure o limite do grafo e/ou um semáforo dentro do nó), <strong>reducers de acúmulo</strong> em todo campo que os nós paralelos escrevem e <strong>falha parcial</strong>: o que acontece se 3 dos 400 falharem?</p>' +
           '<p>A resposta padrão do curso: o nó captura a exceção, devolve o erro no campo <code>erros</code> (com reducer de acúmulo) e a execução continua; o consolidador decide se o volume de falhas invalida o resultado. Deixar a exceção subir mata o grafo inteiro por causa de um arquivo com encoding estranho.</p>' },
         { tipo: 'takeaway', html: 'O grafo testa a <mark>orquestração</mark>; <mark>Send</mark> paraleliza, e o <mark>limite de concorrência</mark> protege o provedor.' }
       ] },

@@ -1,4 +1,4 @@
-/* E02 · Bloco 1: a decisão entre prompt, RAG, ferramenta, fine-tuning e treino. Fonte: E02.html#b01. Preços do exemplo são hipotéticos; estado de fornecedor verificado em 11/10/2026 (revalidar em até 90 dias). */
+/* E02 · Aula 1: a decisão entre prompt, RAG, ferramenta, fine-tuning e treino. Fonte: E02.html#b01. Preços do exemplo são hipotéticos; estado de fornecedor verificado em 11/10/2026 (revalidar em até 90 dias). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   var J = function (a) { return a.join('\n'); };
@@ -137,7 +137,7 @@
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
           '<h3>Projetos de fine-tuning morrem pelo motivo errado</h3>' +
-          '<p>Raramente é falha técnica. O time resolveu com pesos um problema que outra alavanca resolvia por uma fração do custo, ou ninguém mediu o ponto de partida e o ganho não pôde ser demonstrado. O M11 deu a escada resumida (prompt, structured output, RAG, ferramenta, modelo maior, fine-tuning). Este bloco refaz a decisão com o que a escada omite: o que cada alavanca muda por dentro e a conta de custo total, que costuma inverter a conclusão.</p>' +
+          '<p>Raramente é falha técnica. O time resolveu com pesos um problema que outra alavanca resolvia por uma fração do custo, ou ninguém mediu o ponto de partida e o ganho não pôde ser demonstrado. O M11 deu a escada resumida (prompt, structured output, RAG, ferramenta, modelo maior, fine-tuning). Esta aula refaz a decisão com o que a escada omite: o que cada alavanca muda por dentro e a conta de custo total, que costuma inverter a conclusão.</p>' +
           '<h3>O que cada alavanca muda</h3>' +
           '<p>Um modelo é uma função <code>f(x; θ)</code>: a entrada <code>x</code> (prompt, contexto, imagens) e os pesos <code>θ</code>. Toda adaptação mexe em um dos dois, ou em algo que decide o que entra em <code>x</code>.</p>' },
         { tipo: 'texto', largo: true, html:
@@ -167,7 +167,7 @@
           { rotulo: 'Quando não é', blocos: [{ tipo: 'texto', html:
             '<ul>' +
             '<li>Conhecimento novo ou volátil.</li>' +
-            '<li>Tarefa em que o modelo falha por raciocínio insuficiente: modelo melhor ou de raciocínio (bloco 5) resolve mais barato.</li>' +
+            '<li>Tarefa em que o modelo falha por raciocínio insuficiente: modelo melhor ou de raciocínio (aula 5) resolve mais barato.</li>' +
             '<li>Exatidão numérica: ferramenta.</li>' +
             '<li>Qualquer caso sem ao menos algumas centenas de exemplos de qualidade e sem como medir o resultado.</li></ul>' }] }
         ] },
@@ -177,7 +177,7 @@
             { id: 'ft', texto: 'Comportamento estável, volume alto, centenas de exemplos e suíte? Então SFT/LoRA; preferência ou destilação conforme o caso' },
             { id: 'rag', texto: 'Falta conhecimento volátil ou que exige fonte? Então contexto/RAG (M07)' },
             { id: 'base', texto: 'Ainda não medi o melhor prompt com cache? Então meça antes: esse é o baseline' },
-            { id: 'rac', texto: 'Falta raciocínio em tarefa de vários passos? Então modelo melhor ou de raciocínio (bloco 5)' },
+            { id: 'rac', texto: 'Falta raciocínio em tarefa de vários passos? Então modelo melhor ou de raciocínio (aula 5)' },
             { id: 'tool', texto: 'Falta exatidão: conta, consulta ou ação? Então ferramenta determinística (M08)' }
           ], solucao: ['rag', 'tool', 'rac', 'base', 'ft'],
           dica: 'O ajuste de pesos é a última alavanca: só entra depois de descartar contexto, ferramenta e raciocínio, e de medir o baseline.',
@@ -193,7 +193,7 @@
           '<li><strong>Avaliação:</strong> construir e manter a suíte, incluindo guardas (M06).</li>' +
           '<li><strong>Serving:</strong> endpoint dedicado, capacidade provisionada por hora ou GPU própria (M11 B07). Em baixo volume, o ocioso pode custar mais que o treino.</li>' +
           '<li><strong>Retreino</strong> a cada troca do modelo-base. O adapter é acoplado à versão exata do base e, em API, o modelo ajustado vive enquanto o base não for descontinuado.</li>' +
-          '<li><strong>Operação:</strong> versionamento, monitoramento de drift, plantão (bloco 7).</li>' +
+          '<li><strong>Operação:</strong> versionamento, monitoramento de drift, plantão (aula 7).</li>' +
           '<li><strong>Custo de oportunidade:</strong> o que a equipe não fez enquanto isso.</li></ul>' +
           '<p>Exemplo condutor: classificar tickets em categorias, saída de 20 tokens, 2.000.000 de chamadas por mês. Os preços são <strong>hipotéticos</strong>, escolhidos para ilustrar a estrutura da conta (use os da sua cotação). Preveja o ponto de equilíbrio antes de rodar.</p>' },
         { tipo: 'rode', id: 'b1-rode', titulo: 'Três cenários e o equilíbrio', enunciado: 'Rode a conta e clique em cada etapa para ler só as linhas dela. Os comandos desta tela são um script ilustrativo (a conta é a do módulo, feita à mão), não parte do lab. A barra mostra valores em US$ (custo mensal dos cenários, custo único e, na última etapa, a economia mensal contra B).',

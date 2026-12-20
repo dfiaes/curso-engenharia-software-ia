@@ -1,4 +1,4 @@
-/* M10 · Bloco 5: Modelagem do grafo de conhecimento e extração determinística. Fonte: M10.html#b05. O exercício usa ast da stdlib; tree-sitter e networkx são trilha externa. */
+/* M10 · Aula 5: Modelagem do grafo de conhecimento e extração determinística. Fonte: M10.html#b05. O exercício usa ast da stdlib; tree-sitter e networkx são trilha externa. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -181,12 +181,12 @@ def test_ciclo_longo():
         { tipo: 'texto', html:
           '<p>Aqui começa o grafo de conhecimento, e a primeira decisão é a que mais determina o resultado: <strong>o que vira nó, o que vira aresta e o que vira propriedade</strong>. Modelagem excessiva produz um grafo bonito que ninguém consulta; escassa produz um que não responde as perguntas. A segunda decisão é de custo: <strong>quem extrai, código ou LLM?</strong></p>' +
           '<h3>Ontologia mínima viável</h3>' +
-          '<p>Regra que organiza tudo: <strong>modele a partir das perguntas, não do domínio</strong>. O esquema é a menor estrutura que suporta as três perguntas reescritas no bloco 1.</p>' +
+          '<p>Regra que organiza tudo: <strong>modele a partir das perguntas, não do domínio</strong>. O esquema é a menor estrutura que suporta as três perguntas reescritas na aula 1.</p>' +
           '<ul><li><strong>Nó</strong> é o que você quer contar, agrupar ou usar como ponto de partida. Se nunca vai perguntar "quantos X?" nem "partindo de X…", X provavelmente é propriedade.</li>' +
           '<li><strong>Aresta</strong> é o que você quer percorrer. "O método está no arquivo Y" pode ser propriedade; "o método chama o método Z" tem que ser aresta.</li>' +
           '<li><strong>Propriedade</strong> é o resto, e é barata: adicionar depois é trivial, enquanto mudar o que é nó exige reindexar.</li></ul>' },
         { tipo: 'callout', tom: 'danger', titulo: 'O erro clássico: modelar o mundo em vez da consulta', html:
-          '<p>A tentação é criar <code>Autor</code>, <code>Commit</code>, <code>Branch</code>, <code>Issue</code>, <code>Sprint</code>, porque "existem no domínio". Cada um aumenta o custo de ingestão, o tamanho do grafo e a manutenção, e nenhum responde as suas três perguntas. <strong>Comece com o mínimo e adicione quando uma pergunta real exigir.</strong> Grafo é como índice de banco (M03 bloco 3): custa escrita e só se paga com consulta. Pergunta de corte: <em>que pergunta do usuário deixa de ser respondível se eu remover este tipo de nó?</em></p>' },
+          '<p>A tentação é criar <code>Autor</code>, <code>Commit</code>, <code>Branch</code>, <code>Issue</code>, <code>Sprint</code>, porque "existem no domínio". Cada um aumenta o custo de ingestão, o tamanho do grafo e a manutenção, e nenhum responde as suas três perguntas. <strong>Comece com o mínimo e adicione quando uma pergunta real exigir.</strong> Grafo é como índice de banco (M03 aula 3): custa escrita e só se paga com consulta. Pergunta de corte: <em>que pergunta do usuário deixa de ser respondível se eu remover este tipo de nó?</em></p>' },
         { tipo: 'codigo', linguagem: 'text', texto: [
           'NÓS',
           '  Repositorio  { id, nome, linguagem_principal, commit }',
@@ -212,7 +212,7 @@ def test_ciclo_longo():
         { tipo: 'texto', html:
           '<p>Três decisões do esquema que valem discussão:</p>' +
           '<ul><li><strong><code>EntryPoint</code> existe só para uma pergunta.</strong> "Que código está morto?" é <em>o conjunto de métodos não alcançáveis a partir de algum EntryPoint</em>. Sem esse nó a pergunta não tem resposta.</li>' +
-          '<li><strong><code>CHAMA</code> carrega a linha</strong> como propriedade da aresta: permite citar <em>onde</em> a chamada acontece, e é o que o grader determinístico do M07 bloco 7 verifica.</li>' +
+          '<li><strong><code>CHAMA</code> carrega a linha</strong> como propriedade da aresta: permite citar <em>onde</em> a chamada acontece, e é o que o grader determinístico do M07 aula 7 verifica.</li>' +
           '<li><strong><code>USA_POR_REFLEXAO</code> é de baixa confiança</strong>, e essa honestidade é conteúdo. Reflexão, DI por convenção e chamada por string são os casos que o M08 marcou como <code>esperado_falhar</code>. O grafo melhora neles, mas não os resolve por completo.</li></ul>' },
         { tipo: 'callout', tom: 'neutral', titulo: 'Parser tolerante primeiro', html:
           '<p>A extração ideal resolveria sobrecarga, genéricos e herança com precisão de compilador, mas exige projeto compilando com dependências restauradas, o que em legado nem sempre acontece. Daí a arquitetura em plugin: <strong>parser tolerante como extrator universal</strong> (funciona em qualquer arquivo, mesmo quebrado, com menos precisão) e extrator semântico premium para quem tem build funcionando.</p>' },
@@ -226,11 +226,11 @@ def test_ciclo_longo():
           '<table><thead><tr><th></th><th>Parser</th><th>LLM</th></tr></thead><tbody>' +
           '<tr><td>Custo</td><td>~zero, CPU</td><td><strong>uma ou mais chamadas por arquivo</strong>, o item mais caro de um pipeline de grafo</td></tr>' +
           '<tr><td>Precisão em código</td><td>alta (é gramática)</td><td>média: inventa relação, erra nome, varia entre execuções</td></tr>' +
-          '<tr><td>Reprodutibilidade</td><td>total</td><td>não determinística (M05 bloco 1)</td></tr>' +
+          '<tr><td>Reprodutibilidade</td><td>total</td><td>não determinística (M05 aula 1)</td></tr>' +
           '<tr><td>Cobertura</td><td>o que está na sintaxe</td><td>alcança o implícito (reflexão descrita em comentário, convenção)</td></tr>' +
           '<tr><td>Texto não estruturado</td><td>não serve</td><td>é a única opção</td></tr>' +
           '</tbody></table>' +
-          '<p>Para o seu corpus, <strong>95% do grafo sai do parser</strong>. O LLM entra em três lugares: <strong>desambiguar</strong> o que o parser não resolve (chamada por string, nome de tabela em concatenação); <strong>rotular</strong> semanticamente ("este módulo é o de faturamento"), barato com o alias <code>rapido</code>; e <strong>resumir comunidades</strong>, o passo caro do GraphRAG (bloco 7).</p>' },
+          '<p>Para o seu corpus, <strong>95% do grafo sai do parser</strong>. O LLM entra em três lugares: <strong>desambiguar</strong> o que o parser não resolve (chamada por string, nome de tabela em concatenação); <strong>rotular</strong> semanticamente ("este módulo é o de faturamento"), barato com o alias <code>rapido</code>; e <strong>resumir comunidades</strong>, o passo caro do GraphRAG (aula 7).</p>' },
         { tipo: 'rode', id: 'b5-rode', titulo: 'Extrair, sem LLM', enunciado: 'O mesmo extrator do exercício, sobre um arquivo de 9 linhas com uma chamada por <code>getattr</code> e um <code>log.info</code>. A saída vem de executar a solução.',
           prefixo: '$', entrada: 'python3 extrair.py exemplo.py', unidade: 'ms', terminalTitulo: 'ast da stdlib',
           prever: { pergunta: 'O arquivo tem <code>getattr(x, "taxa")()</code> e <code>log.info("ok")</code>. O que o extrator faz com eles?', opcoes: [
@@ -262,12 +262,12 @@ def test_ciclo_longo():
           callout: 'O extrator passou nos testes, reprodutível e sem LLM.' },
         { tipo: 'callout', tom: 'info', titulo: 'tree-sitter e networkx', html:
           '<p><strong>tree-sitter</strong> é uma biblioteca de parsing incremental com gramáticas para dezenas de linguagens. É <em>tolerante a erro</em> (árvore útil em arquivo que não compila, essencial em legado) e tem <em>a mesma API para todas as linguagens</em>, o que viabiliza a arquitetura de plugin. Não faz resolução semântica: vê a chamada <code>Calcular(x)</code>, mas não sabe qual sobrecarga nem de qual classe. Daí a lista <code>nao_resolvidos</code>.</p>' +
-          '<p><strong>networkx</strong> é a biblioteca padrão de grafos em Python: estrutura em memória e algoritmos prontos (alcançabilidade, ciclos, componentes, centralidade). Estratégia do curso: <strong>construir e analisar em networkx, persistir no banco</strong> (bloco 6). Para dezenas a centenas de milhares de nós, o grafo cabe em memória. O laboratório usa <code>ast</code> da stdlib; tree-sitter é trilha externa.</p>' },
+          '<p><strong>networkx</strong> é a biblioteca padrão de grafos em Python: estrutura em memória e algoritmos prontos (alcançabilidade, ciclos, componentes, centralidade). Estratégia do curso: <strong>construir e analisar em networkx, persistir no banco</strong> (aula 6). Para dezenas a centenas de milhares de nós, o grafo cabe em memória. O laboratório usa <code>ast</code> da stdlib; tree-sitter é trilha externa.</p>' },
         { tipo: 'callout', tom: 'neutral', titulo: 'Esquema é contrato', html:
-          '<ul><li><strong>Migrar grafo dói.</strong> Adicionar propriedade é barato; mudar o que é nó ou aresta reprocessa o corpus. Disciplina de migration destrutiva do M03 bloco 2, com o agravante de custar CPU e às vezes tokens.</li>' +
-          '<li><strong>Identidade estável.</strong> O <code>fqn</code> (nome totalmente qualificado) é a chave lógica; se mudar quando o arquivo se mover de linha, as arestas apontam para o vazio. É o <code>id_estavel</code> do M07 bloco 2.</li>' +
+          '<ul><li><strong>Migrar grafo dói.</strong> Adicionar propriedade é barato; mudar o que é nó ou aresta reprocessa o corpus. Disciplina de migration destrutiva do M03 aula 2, com o agravante de custar CPU e às vezes tokens.</li>' +
+          '<li><strong>Identidade estável.</strong> O <code>fqn</code> (nome totalmente qualificado) é a chave lógica; se mudar quando o arquivo se mover de linha, as arestas apontam para o vazio. É o <code>id_estavel</code> do M07 aula 2.</li>' +
           '<li><strong>Confiança é propriedade do dado.</strong> Guarde <code>confianca</code> na aresta e exponha: "7 chamadas diretas e 2 usos prováveis por reflexão" é mais honesto que uma lista que finge certeza.</li>' +
-          '<li><strong>Garbage in, garbage out vale em dobro.</strong> Lição do context poisoning (M04 bloco 1): valide o extrator contra um arquivo cuja resposta você conhece.</li></ul>' },
+          '<li><strong>Garbage in, garbage out vale em dobro.</strong> Lição do context poisoning (M04 aula 1): valide o extrator contra um arquivo cuja resposta você conhece.</li></ul>' },
         { tipo: 'takeaway', html: 'O parser faz cerca de <mark>95%</mark> do grafo; o LLM resolve só os <mark>não resolvidos</mark>, com confiança menor que 1.' }
       ] },
 
@@ -279,7 +279,7 @@ def test_ciclo_longo():
           '<p>"Instável" mede facilidade de mudança, não defeito: o projeto de UI deve ficar perto de 1 e a biblioteca de tipos base perto de 0. O que a métrica denuncia é a seta na direção errada (princípio das dependências estáveis): componente estável dependendo de instável. Um <strong>ciclo entre componentes</strong> é o achado mais acionável, e <code>nx.simple_cycles</code> o encontra numa linha.</p>' +
           '<p>Martin acrescenta a abstratividade <strong>A</strong> (interfaces e classes abstratas sobre o total) e a distância <code>D = |A + I − 1|</code> da "sequência principal". Só reporte A se o parser distingue abstrato de concreto; em Python isso raramente é claro, e o laboratório reporta A como <em>indefinido</em> em vez de inventar.</p>' },
         { tipo: 'callout', tom: 'danger', titulo: 'Limites da medida', html:
-          '<p>O número muda com a fronteira escolhida (pasta, namespace, comunidade detectada no bloco 7): declare qual usou. I alto ou baixo levanta uma pergunta, não dá veredito; um utilitário estável e concreto, como uma biblioteca de datas, está certo onde está. Pela lei de Goodhart, métrica cobrada como meta é gamificada: use-a para acompanhar tendência (I subindo em seis meses vale mais que um valor isolado) e para priorizar ciclos. Comunidades densas por dentro e fracas por fora são candidatas a extração de serviço.</p>' +
+          '<p>O número muda com a fronteira escolhida (pasta, namespace, comunidade detectada na aula 7): declare qual usou. I alto ou baixo levanta uma pergunta, não dá veredito; um utilitário estável e concreto, como uma biblioteca de datas, está certo onde está. Pela lei de Goodhart, métrica cobrada como meta é gamificada: use-a para acompanhar tendência (I subindo em seis meses vale mais que um valor isolado) e para priorizar ciclos. Comunidades densas por dentro e fracas por fora são candidatas a extração de serviço.</p>' +
           '<p>Sintoma: métricas que mudam completamente entre execuções. Causa: fronteira instável (comunidades recalculadas com aleatoriedade) ou grafo parcial. Conserto: fixar a semente da detecção de comunidade ou usar fronteira determinística (namespace) para a métrica oficial.</p>' },
         { tipo: 'python', id: 'b5-python-metricas', titulo: 'Instabilidade e ciclos', obrigatorio: false,
           enunciado: 'Implemente <code>instabilidade(arestas, componente_de)</code> (Ca e Ce por componente, ignorando arestas internas) e <code>tem_ciclo(arestas, componente_de)</code> (ciclo de dependência entre componentes).',

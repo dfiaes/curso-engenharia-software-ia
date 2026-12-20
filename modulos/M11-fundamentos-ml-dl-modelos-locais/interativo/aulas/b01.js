@@ -1,4 +1,4 @@
-/* M11 · Bloco 1: o fundamento até a camada que muda uma decisão. Fonte: M11.html#b01. A taxa de aprendizado e os logprobs são ilustrativos (exemplo variável); o contrato de metrics.py é o do módulo. */
+/* M11 · Aula 1: o fundamento até a camada que muda uma decisão. Fonte: M11.html#b01. A taxa de aprendizado e os logprobs são ilustrativos (exemplo variável); o contrato de metrics.py é o do módulo. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -83,7 +83,7 @@
         opcoes: [
           opc('a', 'Kernels CUDA/Triton: você consome o efeito (FlashAttention economiza memória) sem escrever kernel; volta ao trabalhar em infra de inferência', true, 'cada tema do mapa tem motivo para ficar de fora e critério objetivo para voltar.'),
           opc('b', 'Tokenização por BPE', false, 'tokenização explica o erro de contagem; entra no módulo.'),
-          opc('c', 'Cache de KV', false, 'o KV decide hardware e entra no Bloco 6.')] }
+          opc('c', 'Cache de KV', false, 'o KV decide hardware e entra no Aula 6.')] }
     ],
     abas: [
       { rotulo: 'Entender', blocos: [
@@ -92,10 +92,10 @@
           '<p>Nos módulos anteriores, quatro perguntas receberam resposta correta que não muda nenhuma decisão. O padrão se repete: a frase de superfície resume o sintoma, o bloco indicado troca o resumo pelo <strong>mecanismo</strong>, e o mecanismo sugere a próxima ação.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Pergunta aberta</th><th>Onde nasceu</th><th>Resposta de superfície</th><th>Onde este módulo fecha</th></tr></thead><tbody>' +
-          '<tr><td>Por que dobrar o contexto custa <em>mais</em> que o dobro em latência?</td><td>M08, Bloco 4 (orçamento de atenção)</td><td>"atenção é quadrática"</td><td>Bloco 3: a matriz n×n implementada e medida</td></tr>' +
-          '<tr><td>Por que o extrator erra ao <em>contar</em> e acerta ao <em>descrever</em>?</td><td>M05, Bloco 2 (structured output)</td><td>"LLM não é bom em contas"</td><td>Blocos 4 e 5: tokenização de números e amostragem</td></tr>' +
-          '<tr><td>Por que temperatura 0 não elimina alucinação?</td><td>M06, Bloco 3 (graders)</td><td>"reduz, não elimina"</td><td>Bloco 5: o efeito real da temperatura sobre a distribuição</td></tr>' +
-          '<tr><td>Por que um modelo bom em código trava em modo agente?</td><td>M09, Bloco 5</td><td>"suporte a tool calling varia"</td><td>Bloco 8: formato, BFCL, modelo ≠ agente ≠ harness</td></tr>' +
+          '<tr><td>Por que dobrar o contexto custa <em>mais</em> que o dobro em latência?</td><td>M08, Aula 4 (orçamento de atenção)</td><td>"atenção é quadrática"</td><td>Aula 3: a matriz n×n implementada e medida</td></tr>' +
+          '<tr><td>Por que o extrator erra ao <em>contar</em> e acerta ao <em>descrever</em>?</td><td>M05, Aula 2 (structured output)</td><td>"LLM não é bom em contas"</td><td>Aulas 4 e 5: tokenização de números e amostragem</td></tr>' +
+          '<tr><td>Por que temperatura 0 não elimina alucinação?</td><td>M06, Aula 3 (graders)</td><td>"reduz, não elimina"</td><td>Aula 5: o efeito real da temperatura sobre a distribuição</td></tr>' +
+          '<tr><td>Por que um modelo bom em código trava em modo agente?</td><td>M09, Aula 5</td><td>"suporte a tool calling varia"</td><td>Aula 8: formato, BFCL, modelo ≠ agente ≠ harness</td></tr>' +
           '</tbody></table>' },
         { tipo: 'texto', html:
           '<h3>Por que furar a abstração</h3>' +
@@ -112,21 +112,21 @@
           '<p>Nos módulos anteriores estes termos tiveram sentido operacional ("token é o que você paga"). Aqui ganham sentido estrutural. Os blocos seguintes manipulam cada um como objeto concreto.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Termo</th><th>Definição e mecanismo</th><th>Limite</th></tr></thead><tbody>' +
-          '<tr><td><strong>Parâmetro / peso</strong></td><td>Número real guardado no modelo e ajustado no treino. "8B" são 8 bilhões desses números. Na inferência, a saída sai de multiplicações e somas entre entradas e pesos.</td><td>Contar parâmetros não mede acerto por tarefa. Precisão menor (quantização, Bloco 6) troca fidelidade por memória.</td></tr>' +
-          '<tr><td><strong>Token</strong></td><td>Símbolo do vocabulário; o texto vira lista de inteiros antes de entrar no modelo. O tokenizador corta em pedaços frequentes (BPE, codificação por pares de bytes; detalhe no Bloco 4).</td><td>O corte ignora palavra, número e sintaxe: dígitos vizinhos podem cair em pedaços distintos.</td></tr>' +
+          '<tr><td><strong>Parâmetro / peso</strong></td><td>Número real guardado no modelo e ajustado no treino. "8B" são 8 bilhões desses números. Na inferência, a saída sai de multiplicações e somas entre entradas e pesos.</td><td>Contar parâmetros não mede acerto por tarefa. Precisão menor (quantização, Aula 6) troca fidelidade por memória.</td></tr>' +
+          '<tr><td><strong>Token</strong></td><td>Símbolo do vocabulário; o texto vira lista de inteiros antes de entrar no modelo. O tokenizador corta em pedaços frequentes (BPE, codificação por pares de bytes; detalhe no Aula 4).</td><td>O corte ignora palavra, número e sintaxe: dígitos vizinhos podem cair em pedaços distintos.</td></tr>' +
           '<tr><td><strong>Embedding</strong></td><td>Vetor numérico associado a cada token; tabela de vocabulário × dimensão. O modelo lê vetores, não texto; vetores de contextos parecidos tendem a ficar próximos.</td><td>Proximidade é estatística de coocorrência, não equivalência garantida. Busca por similaridade herda esse ruído.</td></tr>' +
           '<tr><td><strong>Logit</strong></td><td>Escore bruto que o modelo atribui a cada token do vocabulário como próximo token. A última camada projeta o estado interno nesse vetor.</td><td>Escore não é probabilidade. Comparar logits entre modelos ou posições distintas engana.</td></tr>' +
           '<tr><td><strong>Softmax</strong></td><td>Converte logits em probabilidades que somam 1, preservando a ordem e ampliando diferenças: exponencial de cada logit dividida pela soma.</td><td>O favorito continua favorito. Intuição não calibra; medição calibra (M06).</td></tr>' +
-          '<tr><td><strong>Temperatura</strong></td><td>Divisor T aplicado aos logits antes do softmax. T pequeno concentra a massa no topo; T grande achata.</td><td>T = 0 não cria determinismo bit a bit e não remove erro: o erro se repete com mais constância (Bloco 5).</td></tr>' +
-          '<tr><td><strong>Camada</strong></td><td>Transformação parametrizada sobre tensores; o modelo empilha dezenas. Resíduo e normalização (Bloco 4) mantêm o empilhamento treinável.</td><td>Sem ativação, empilhar não adiciona poder: duas camadas lineares colapsam em uma.</td></tr>' +
+          '<tr><td><strong>Temperatura</strong></td><td>Divisor T aplicado aos logits antes do softmax. T pequeno concentra a massa no topo; T grande achata.</td><td>T = 0 não cria determinismo bit a bit e não remove erro: o erro se repete com mais constância (Aula 5).</td></tr>' +
+          '<tr><td><strong>Camada</strong></td><td>Transformação parametrizada sobre tensores; o modelo empilha dezenas. Resíduo e normalização (Aula 4) mantêm o empilhamento treinável.</td><td>Sem ativação, empilhar não adiciona poder: duas camadas lineares colapsam em uma.</td></tr>' +
           '<tr><td><strong>Tensor</strong></td><td>Array multidimensional com forma, tipo e dispositivo. Toda operação do modelo é álgebra sobre tensores.</td><td>Forma certa não garante conta certa: broadcast silencioso muda o resultado sem falhar.</td></tr>' +
-          '<tr><td><strong>Inferência × treino</strong></td><td>Inferência usa pesos fixos para gerar saída. Treino ajusta pesos pelo erro: passagem direta, gradiente, atualização, repetição (Bloco 2).</td><td>Custos diferem em ordens de grandeza. Ajustar prompt não é treinar; treinar não conserta dado ruim.</td></tr>' +
+          '<tr><td><strong>Inferência × treino</strong></td><td>Inferência usa pesos fixos para gerar saída. Treino ajusta pesos pelo erro: passagem direta, gradiente, atualização, repetição (Aula 2).</td><td>Custos diferem em ordens de grandeza. Ajustar prompt não é treinar; treinar não conserta dado ruim.</td></tr>' +
           '</tbody></table>' },
         { tipo: 'abas', rotulo: 'Duas ferramentas do módulo', itens: [
           { rotulo: 'PyTorch', blocos: [{ tipo: 'texto', html:
             '<p>Biblioteca Python de computação tensorial com diferenciação automática. Três peças: <code>torch.Tensor</code>, array N-dimensional que roda em CPU ou GPU; <strong>autograd</strong>, que registra as operações e calcula os gradientes; <code>torch.nn</code>, camadas prontas e a base <code>nn.Module</code> para compor as suas. A versão exata é fixada pela folha B01-L do laboratório (fonte SRC-M11-01).</p>' }] },
           { rotulo: 'Hugging Face', blocos: [{ tipo: 'texto', html:
-            '<p>Três peças com o mesmo nome. O <strong>Hub</strong> é o repositório público de pesos, datasets e demos, com cartão de modelo declarando licença e limites: a origem dos pesos abertos do Bloco 6. A biblioteca <code>transformers</code> carrega e executa esses modelos sob API uniforme. O entorno traz <code>tokenizers</code>, <code>datasets</code> e <code>peft</code> (Bloco 8). Baixar pesos é trilha externa opcional; o núcleo do módulo roda offline (fontes SRC-M11-13 e SRC-M11-14).</p>' }] }
+            '<p>Três peças com o mesmo nome. O <strong>Hub</strong> é o repositório público de pesos, datasets e demos, com cartão de modelo declarando licença e limites: a origem dos pesos abertos do Aula 6. A biblioteca <code>transformers</code> carrega e executa esses modelos sob API uniforme. O entorno traz <code>tokenizers</code>, <code>datasets</code> e <code>peft</code> (Aula 8). Baixar pesos é trilha externa opcional; o núcleo do módulo roda offline (fontes SRC-M11-13 e SRC-M11-14).</p>' }] }
         ] },
         { tipo: 'texto', html:
           '<h3>O mapa honesto: o que não estudar agora</h3>' +
@@ -139,7 +139,7 @@
           '<tr><td>Visão computacional, áudio, difusão</td><td>Outro domínio; nada do produto aqui depende disso.</td><td>Se o produto virar multimodal.</td></tr>' +
           '<tr><td>Arquiteturas alternativas (Mamba, SSM, MoE por dentro)</td><td>Você escolhe modelo, não arquitetura.</td><td>Leitura avulsa, sem bloquear nada.</td></tr>' +
           '<tr><td>Teoria de aprendizado estatístico (dimensão VC, PAC)</td><td>Não decide engenharia de produto.</td><td>Ao fazer pesquisa.</td></tr>' +
-          '<tr><td>RL do zero (PPO, GRPO)</td><td>O produto exige saber o efeito do RLHF no comportamento (Bloco 5), não implementá-lo.</td><td>Ao fazer pós-treino.</td></tr>' +
+          '<tr><td>RL do zero (PPO, GRPO)</td><td>O produto exige saber o efeito do RLHF no comportamento (Aula 5), não implementá-lo.</td><td>Ao fazer pós-treino.</td></tr>' +
           '</tbody></table>' },
         { tipo: 'callout', tom: 'neutral', titulo: 'Treinar é repetir peso -= lr · gradiente', html:
           '<p>O simulador do módulo usa a perda <code>(w - 3)²</code>, ótimo em <code>w = 3</code>, com o peso começando em -3. Cada passo multiplica o erro por <code>1 - 2·lr</code>: com lr abaixo de 0,5 converge suave; entre 0,5 e 1 oscila e converge; em 1 oscila para sempre; acima de 1 diverge. Passo grande oscila e diverge, passo pequeno demora: <strong>lr é decisão de engenharia, não propriedade do algoritmo</strong>.</p>' },
@@ -212,7 +212,7 @@
           opcoes: [
             { id: 'a', texto: 'Nenhum: logprob alto equivale a resposta correta.', correta: false, porque: 'confiança não é correção.' },
             { id: 'b', texto: 'Confiança mede coerência com o aprendido, não correspondência com a realidade: existe modelo confiante e errado. Logprob prioriza a fila de revisão, não assina veredito.', correta: true, porque: 'modelo fluente, com logprobs limpos, pode descrever com segurança um fato inexistente. O grader de correção é o do M06.' },
-            { id: 'c', texto: 'Logprobs só existem em modelos locais, então o gateway nunca os recebe.', correta: false, porque: 'o adapter pede os logprobs na chamada e resume a lista; o Bloco 7 os propaga atrás da porta do M05.' },
+            { id: 'c', texto: 'Logprobs só existem em modelos locais, então o gateway nunca os recebe.', correta: false, porque: 'o adapter pede os logprobs na chamada e resume a lista; o Aula 7 os propaga atrás da porta do M05.' },
             { id: 'd', texto: 'O erro é usar a média; a perplexidade deveria ser a soma dos logprobs.', correta: false, porque: 'a perplexidade é exp(-média); a média normaliza pelo tamanho do texto.' }
           ], tutorDepois: 'Priorizar revisão sim; assinar veredito não.' },
         { tipo: 'texto', html: '<p class="ta-nota">Fontes do bloco: Attention Is All You Need (SRC-M11-02), BPE de Sennrich et al. (SRC-M11-09), PyTorch docs (SRC-M11-01, versão a fixar na folha L), FlashAttention (SRC-M11-08), tokenizers e PEFT (SRC-M11-13 e SRC-M11-14); consulta de 14/09/2026. Logprobs, perplexidade e o limiar -1.0 são referência de API a confirmar na folha L. Spolsky (2002) e Cooper são referência canônica geral, com obra e edição a confirmar.</p>' },
