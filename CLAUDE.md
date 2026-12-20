@@ -19,7 +19,7 @@ O aluno principal é um dev sênior que usa o curso também para **revisar funda
 
 ## Estrutura de um módulo
 
-Arquivo único `modulos/<CÓDIGO>-<slug>/<CÓDIGO>.html`, com o mesmo CSS e componentes do M04 (`.box`, `.box.warn`, `.box.ok`, `.box.fund`, `.box.net`, `.toc`, `.step`, `.check`). Ordem:
+Arquivo `modulos/<CÓDIGO>-<slug>/<CÓDIGO>.html`, com o mesmo CSS e componentes do M04 (`.box`, `.box.warn`, `.box.ok`, `.box.fund`, `.box.net`, `.toc`, `.step`, `.check`). Ordem:
 
 O modo **interativo é o padrão**: quando existe, `modulos/<pasta>/<CÓDIGO>-interativo.html` (aulas em `interativo/`) é o link principal do portal. O texto `<CÓDIGO>.html` é a referência completa e traz o alternador Interativo/Texto, ligado por `data-interativo` em `<html>`. Ordem:
 
@@ -32,6 +32,15 @@ O modo **interativo é o padrão**: quando existe, `modulos/<pasta>/<CÓDIGO>-in
 7. `<h2>Checkpoint <CÓDIGO></h2>`: perguntas por cenário com rubrica "Basta / Reprova".
 8. `<h2>Fontes e versões</h2>` e caixa de conclusão curta.
 9. `<script src="../../portal/course-bridge.js" data-unit="<CÓDIGO>"></script>` antes de `</body>`.
+
+### Módulo dividido em aulas (formato novo; S01 é o piloto)
+
+Quando o módulo foi reescrito, o texto vive em arquivos por aula e o `<CÓDIGO>.html` é **gerado**:
+
+- `<CÓDIGO>.src.html`: a página, com marcadores `<!--@aula bNN-->`.
+- `aulas/bNN.html`: o corpo da aula, a partir do seu `<h2 id="bNN">`. É aqui que se edita.
+- `aulas/bNN.json`: metadados lidos pelos jobs: `versao`, `reescrita`, `escrito_em`, `risco` (`estavel`, `ferramenta`, `nuvem`, `regulacao`) e `fontes` (título, tipo, url, `verificado_em`, `usos`). Aula sem fonte ou com fonte vencida aparece em `python3 tools/check_fontes.py`.
+- `python3 tools/build_aulas.py` (chamado por `build_course_portal.py`) monta o `.html` e a caixa "Fontes desta aula" a partir do JSON. Não edite o `.html` gerado.
 
 ## Estilo de escrita das aulas (reescrita em andamento)
 

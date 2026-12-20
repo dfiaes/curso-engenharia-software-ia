@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 from typing import Any
 
+import build_aulas
 import build_docs
 import gate
 
@@ -181,13 +182,14 @@ def main() -> int:
         help="list units whose file does not exist yet as 'em escrita' with no blocks",
     )
     args = parser.parse_args()
+    aulas_errors = build_aulas.build(check=args.check)
     manifest = build_manifest(allow_missing=args.allow_missing)
     manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
     output_text = gate.inject(render(manifest), OUTPUT)
     manifest_js = "window.COURSE_MANIFEST = " + json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + ";\n"
 
     if args.check:
-        errors: list[str] = build_docs.build(check=True)
+        errors: list[str] = aulas_errors + build_docs.build(check=True)
         if not MANIFEST.is_file() or MANIFEST.read_text(encoding="utf-8") != manifest_text:
             errors.append("portal/course-manifest.json is stale; run tools/build_course_portal.py")
         if not MANIFEST_JS.is_file() or MANIFEST_JS.read_text(encoding="utf-8") != manifest_js:

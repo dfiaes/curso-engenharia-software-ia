@@ -1,0 +1,178 @@
+<h2 id="b05">Aula 5 · Padrões que valem em Python</h2>
+
+<h3>Por que isso importa</h3>
+<p>Padrões de projeto são <em>vocabulário</em>: nomes para soluções recorrentes que permitem dizer "isto é um adapter" em vez de explicar dez linhas. O catálogo GoF (1994) foi escrito para linguagens onde funções não são valores e não há tipagem estrutural; muitos padrões ali compensam limites de C++ e Smalltalk-80. Em Python, boa parte vira uma função, um dicionário ou um decorador. O que fica é a <em>intenção</em>. Esta aula cobre os sete que aparecem todo dia (strategy, factory, adapter, decorator, observer, repository e injeção por construtor), cada um na forma que o Python favorece, e fecha com o que a linguagem dispensa. Código em <code>exemplos/b05_padroes.py</code> e no pacote <code>pedidos/</code>.</p>
+
+<h3>Strategy: variar o algoritmo atrás de uma interface</h3>
+<p><strong>Problema:</strong> um passo do algoritmo muda conforme o contexto (ordenação, tabela de frete, cálculo de taxa) e você não quer um <code>if</code> espalhado. <strong>Forma em Python:</strong> se a estratégia não tem estado, é uma função; o "contexto" recebe um <code>Callable</code>.</p>
+<pre><code>type Ordenacao = Callable[[str], Any]
+ESTRATEGIAS: dict[str, Ordenacao] = {"alfabetica": str.lower, "tamanho": len}
+
+def ordenar(nomes: Sequence[str], estrategia: str) -&gt; list[str]:
+    return sorted(nomes, key=ESTRATEGIAS[estrategia])</code></pre>
+<p>Quando a estratégia tem <em>configuração</em>, a classe pequena e imutável volta a valer. É o que o frete do lab faz: a política é um <code>Protocol</code> de um método e a tabela regional é uma dataclass com base e preço por quilo extra:</p>
+<pre><code>class PoliticaFrete(Protocol):
+    def calcular(self, peso_g: int) -&gt; Centavos: ...
+
+@dataclass(frozen=True, slots=True)
+class TabelaRegional:
+    base: Centavos
+    por_kg_extra: Centavos
+    def calcular(self, peso_g: int) -&gt; Centavos:
+        kgs = (peso_g + 999) // 1000
+        extra = (kgs - 1) * self.por_kg_extra if kgs &gt; 1 else 0
+        return self.base + extra
+
+TABELAS: Mapping[Regiao, PoliticaFrete] = MappingProxyType({
+    Regiao.SUDESTE: TabelaRegional(base=1500, por_kg_extra=500),
+    Regiao.SUL:     TabelaRegional(base=2000, por_kg_extra=700),
+    Regiao.OUTRAS:  TabelaRegional(base=3000, por_kg_extra=1200),
+})</code></pre>
+<p>O ganho aparece no teste: <code>calcular_frete(..., tabelas=...)</code> aceita outra tabela, e o lab troca uma região por um stub de uma linha para provar a regra de isenção sem depender de números de tarifa. <strong>Evite</strong> a hierarquia <code>EstrategiaBase</code> + três subclasses para três funções de uma linha.</p>
+
+<h3>Factory: criar sem o chamador conhecer a classe</h3>
+<p>Em Python há três formas, em ordem crescente de cerimônia: um <strong>construtor alternativo</strong> (<code>@classmethod</code>), um <strong>registro</strong> (dicionário nome para criador) e, raramente, uma classe fábrica. O construtor alternativo é o mais comum e o mais subestimado:</p>
+<pre><code>@dataclass(frozen=True, slots=True)
+class Periodo:
+    inicio: int
+    fim: int
+    @classmethod
+    def de_texto(cls, texto: str) -&gt; Periodo:
+        a, _, b = texto.partition("-")
+        return cls(int(a), int(b))        # Periodo.de_texto("2024-2026")</code></pre>
+<p>O registro com decorador permite plugar formatadores sem editar o módulo central, com mensagem de erro útil (lista os disponíveis):</p>
+<pre><code>@formatador("csv")
+def _csv(dados): return "\n".join(f"{k},{v}" for k, v in dados.items())
+
+def criar_formatador(nome: str) -&gt; Formatador:
+    try:
+        return _FORMATADORES[nome]
+    except KeyError:
+        raise ValueError(f"formato desconhecido: {nome} (disponíveis: {sorted(_FORMATADORES)})") from None</code></pre>
+<p>As classes são objetos: <code>tipo = Notificador; tipo()</code> já é uma fábrica. Uma <em>Abstract Factory</em> (família de objetos que combinam) quase nunca se justifica em Python.</p>
+
+<h3>Adapter: traduzir uma interface que você não controla</h3>
+<p><strong>Problema:</strong> uma biblioteca ou serviço externo fala um vocabulário que você não quer espalhar no seu domínio (<code>cobrar_centavos(cartao, cents)</code> devolvendo <code>{"status": "OK"}</code>). <strong>Solução:</strong> uma classe pequena que implementa a porta <em>do seu domínio</em> e traduz:</p>
+<pre><code>class Pagamentos(Protocol):
+    def pagar(self, cartao: str, valor: int) -&gt; bool: ...
+
+class AdaptadorGateway:
+    def __init__(self, gateway: GatewayLegado) -&gt; None:
+        self._gateway = gateway
+    def pagar(self, cartao: str, valor: int) -&gt; bool:
+        return self._gateway.cobrar_centavos(cartao, valor)["status"] == "OK"</code></pre>
+<p>O adapter é onde moram as traduções feias (strings mágicas, códigos de erro, unidades) e onde você converte falhas externas em exceções do domínio. O lab usa a mesma ideia em duas direções: <code>pedidos/compat.py</code> aceita o formato antigo (dicionários) e chama o núcleo tipado, e <code>RepositorioSqlite</code> adapta o <code>sqlite3</code> à porta <code>RepositorioPedidos</code>, convertendo <code>sqlite3.IntegrityError</code> em <code>PedidoJaExiste</code>. Em escala de sistema, portas e adapters são tema do <a href="../M02A-engenharia-software-senior/M02A.html">M02A</a>.</p>
+
+<h3>Decorator: dois sentidos, não os confunda</h3>
+<p>O <strong>padrão</strong> Decorator envolve um objeto com outro da mesma interface para acrescentar comportamento (cache, log, retry, métricas). A <strong>sintaxe</strong> <code>@decorador</code> do Python aplica uma função a outra função na definição. Os dois se encontram, mas são diferentes.</p>
+<pre><code>class ComCache:                          # padrão: mesma interface, envolve outro objeto
+    def __init__(self, interna: Leitura) -&gt; None:
+        self._interna = interna
+        self._cache: dict[str, int] = {}
+    def obter(self, chave: str) -&gt; int:
+        if chave not in self._cache:
+            self._cache[chave] = self._interna.obter(chave)
+        return self._cache[chave]</code></pre>
+<pre><code>def repetir(tentativas, excecoes):          # sintaxe: decorador com parâmetros
+    def decorador[**P, R](f: Callable[P, R]) -&gt; Callable[P, R]:
+        @wraps(f)
+        def interna(*args: P.args, **kwargs: P.kwargs) -&gt; R:
+            for tentativa in range(1, tentativas + 1):
+                try:
+                    return f(*args, **kwargs)
+                except excecoes:
+                    if tentativa == tentativas:
+                        raise
+            raise AssertionError("inalcançável")
+        return interna
+    return decorador</code></pre>
+<p>Dois pontos de detalhe. <code>ParamSpec</code> (<code>**P</code>) preserva a assinatura para o verificador de tipos, e <code>wraps</code> preserva <code>__name__</code> e <code>__doc__</code>. E a <strong>ordem de aplicação</strong>: decoradores empilhados são aplicados de baixo para cima e executam de fora para dentro. O lab mostra:</p>
+<pre><code>@a
+@b
+def base(): return "base"
+
+['b aplicado', 'a aplicado', 'a(b(base))']</code></pre>
+<p>Para retry e cache, a ordem decide o comportamento: com <code>@cache</code> por fora, uma falha após as tentativas não é guardada e o sucesso é; com <code>@repetir</code> por fora, cada tentativa passa pelo cache. Decorar com retry um efeito não idempotente (cobrar cartão) é um bug de design: retry exige idempotência (M02A, blocos de falha parcial).</p>
+
+<h3>Observer: notificar sem acoplar</h3>
+<p>Um assunto avisa interessados quando algo acontece, sem conhecê-los. Em Python o assinante é um <code>Callable</code> e o "assunto" é uma lista de funções. O ponto delicado é a falha de um assinante: se uma exceção interrompe o laço, os seguintes nunca são avisados, e o publicador herda um erro que não é dele.</p>
+<pre><code>@dataclass
+class Barramento:
+    _assinantes: dict[str, list[Assinante]] = field(default_factory=dict)
+    falhas: list[str] = field(default_factory=list)
+
+    def assinar(self, evento: str, assinante: Assinante) -&gt; None:
+        self._assinantes.setdefault(evento, []).append(assinante)
+
+    def publicar(self, evento: str, carga: object) -&gt; None:
+        for assinante in self._assinantes.get(evento, []):
+            try:
+                assinante(evento, carga)
+            except Exception as erro:
+                self.falhas.append(f"{evento}: {erro!r}")
+                logging.getLogger(__name__).exception("assinante falhou")</code></pre>
+<p>Decisões embutidas (e para documentar): isolamento de falha por assinante, ordem de notificação = ordem de assinatura, execução síncrona. Se o assinante precisa sobreviver a quedas ou rodar depois, deixa de ser observer e vira mensageria (fila, outbox), assunto do módulo de sistemas distribuídos. No serviço do lab, os ouvintes recebem o registro <em>depois</em> de gravar; há um teste que prova que a falha de um ouvinte deixa o pedido gravado, e outro que prova que a falha do repositório impede qualquer notificação.</p>
+
+<h3>Repository: a coleção de agregados atrás de uma porta</h3>
+<p>Repository apresenta o armazenamento como uma coleção de objetos de domínio (<code>salvar</code>, <code>obter</code>, <code>listar_do_dia</code>), escondendo SQL, tabelas e drivers. Duas implementações no lab, ambas verificadas pelo <strong>mesmo teste de contrato</strong> parametrizado: um <em>fake</em> em memória e um adapter SQLite.</p>
+<pre><code>class RepositorioPedidos(Protocol):
+    def salvar(self, registro: PedidoCalculado) -&gt; None: ...
+    def obter(self, pedido_id: str) -&gt; PedidoCalculado | None: ...
+    def listar_do_dia(self, dia: date) -&gt; list[PedidoCalculado]: ...</code></pre>
+<p>O contrato inclui o que não está na assinatura: <code>salvar</code> com id repetido lança <code>PedidoJaExiste</code>; <code>obter</code> de id inexistente devolve <code>None</code>; <code>listar_do_dia</code> ordena por id. Se o fake e o adapter real passam nos mesmos quatro testes de contrato, o fake é confiável em todos os outros testes. É isso que torna o repository útil: o serviço é testado em milissegundos, e a lacuna entre fake e banco real é coberta por testes de contrato (aula 7).</p>
+
+<h3>Injeção de dependência por construtor e composition root</h3>
+<p>A técnica: um objeto recebe suas dependências no <code>__init__</code> em vez de criá-las ou buscá-las em global. Isso é DIP posto em prática. O lugar onde as classes concretas são escolhidas e montadas é o <strong>composition root</strong>, perto do ponto de entrada:</p>
+<pre><code>class Cobranca:
+    def __init__(self, pagamentos: Pagamentos) -&gt; None:
+        self._pagamentos = pagamentos
+
+def montar_cobranca() -&gt; Cobranca:
+    """The only place that knows the concrete classes."""
+    return Cobranca(AdaptadorGateway(GatewayLegado()))</code></pre>
+<p>O serviço de pedidos tem três dependências injetadas (repositório, relógio, ouvintes); nos testes o relógio é uma classe de uma linha que devolve uma data fixa. Python quase nunca precisa de um <em>container</em> de DI: uma função <code>montar_*</code> explícita é mais legível, é verificada pelo mypy, e os erros aparecem na importação. Containers (e <code>FastAPI.Depends</code>, que é uma forma de DI por parâmetro) valem quando o grafo é grande e o ciclo de vida das instâncias (por requisição, singleton) precisa ser gerenciado; o <a href="../M03-fastapi-postgres-docker-ci/M03.html">M03</a> retoma isso.</p>
+
+<h3>O que o Python dispensa</h3>
+<table>
+<thead><tr><th>Padrão clássico</th><th>Em Python</th></tr></thead>
+<tbody>
+<tr><td>Singleton</td><td>Um módulo é um singleton (importado uma vez). Singleton com classe é estado global com cerimônia; prefira injeção.</td></tr>
+<tr><td>Iterator</td><td><code>__iter__</code>/<code>__next__</code>, geradores com <code>yield</code>.</td></tr>
+<tr><td>Command</td><td>Uma função (ou <code>partial</code>); classe só se precisa de <em>undo</em> ou serialização.</td></tr>
+<tr><td>Template Method</td><td>Passe a função como argumento; herança só em hierarquias projetadas para isso.</td></tr>
+<tr><td>Visitor</td><td><code>match</code> estrutural ou <code>singledispatch</code>.</td></tr>
+<tr><td>Builder</td><td>Argumentos nomeados, valores padrão e <code>dataclasses.replace</code>.</td></tr>
+<tr><td>Abstract Factory</td><td>Raramente; um módulo ou dicionário de criadores serve.</td></tr>
+<tr><td>Prototype</td><td><code>copy.copy</code>/<code>deepcopy</code>, <code>replace</code>.</td></tr>
+</tbody>
+</table>
+
+<div class="box warn">
+<span class="lbl">Armadilha que pega sênior</span>
+<p><strong>Padrão como meta, não como remédio.</strong> O código com <code>NotificadorFactory</code>, <code>NotificadorStrategy</code>, <code>NotificadorObserver</code> e um <code>NotificadorBuilder</code> para enviar um e-mail é a falha típica de quem decorou o catálogo. Um padrão entra quando há <em>duas variantes reais ou um teste que o exige</em>. Segunda armadilha: <strong>observer com estado compartilhado</strong>, onde a ordem dos assinantes passa a ser parte do comportamento e ninguém documentou; e <strong>registro global preenchido por import</strong>, que funciona na sua máquina e falha no processo em que o módulo não foi importado.</p>
+</div>
+
+<div class="box">
+<span class="lbl">Trade-offs</span>
+<p>Cada indireção custa um salto na leitura e um nome a mais; paga-se com variação real ou testabilidade real. Fake mais teste de contrato é mais trabalho inicial do que um <code>Mock</code>, e compensa porque o contrato fica escrito e executável. DI manual cresce linearmente com o grafo; passada a casa das dezenas de dependências, avalie um container, não antes.</p>
+</div>
+
+<div class="box ok">
+<span class="lbl">Em resumo</span>
+<p>Strategy é uma função (sem estado) ou uma dataclass pequena (com configuração). Factory é <code>classmethod</code> ou dicionário de criadores.<br>
+Adapter traduz o mundo externo para a porta do seu domínio, e é onde moram as strings mágicas e a conversão de erros.<br>
+Decorator-padrão envolve um objeto; <code>@decorador</code> envolve uma função: empilhados, aplicam-se de baixo para cima.<br>
+Observer precisa de política explícita para falha de assinante; repository precisa de teste de contrato compartilhado entre fake e real.<br>
+DI por construtor com composition root explícito; o Python raramente pede container.</p>
+</div>
+
+<div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
+<p class="q">Com <code>@a</code> acima de <code>@b</code> acima de <code>def f()</code>, em que ordem os decoradores são <em>aplicados</em>?</p>
+<ol><li data-opt="a">De cima para baixo: primeiro <code>a</code>, depois <code>b</code>.</li><li data-opt="b">De baixo para cima: <code>f = a(b(f))</code>. Primeiro <code>b</code> envolve <code>f</code>, depois <code>a</code> envolve o resultado; na chamada, o wrapper de <code>a</code> roda primeiro.</li><li data-opt="c">Em ordem alfabética dos nomes.</li><li data-opt="d">Em paralelo, sem ordem definida.</li></ol>
+<div class="explain">Confundir isso gera bugs sutis (por exemplo, cache fora de autenticação ou o contrário). Lembre: aplicação sobe de baixo para cima; a execução do wrapper desce de fora para dentro.</div>
+</div>
+<div class="quiz" data-answer="d"><span class="ix-title">Teste rápido</span>
+<p class="q">Você precisa trocar o algoritmo de desconto em tempo de execução, sem estado interno. Qual é a implementação mais idiomática em Python?</p>
+<ol><li data-opt="a">Uma hierarquia com classe abstrata, uma subclasse por algoritmo e uma fábrica.</li><li data-opt="b">Um Singleton para guardar o algoritmo atual.</li><li data-opt="c">Herança múltipla combinando todos os descontos.</li><li data-opt="d">Uma função (ou um dict de funções): o Strategy sem estado é só um callable.</li></ol>
+<div class="explain">Python tem funções como valores, então muito padrão de livro vira uma função ou um dicionário. Use classe quando houver configuração/estado (uma <code>dataclass</code> pequena). Cerimônia sem ganho é custo.</div>
+</div>

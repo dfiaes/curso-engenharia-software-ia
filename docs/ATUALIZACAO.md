@@ -18,7 +18,7 @@ Exemplos com preço hipotético (E01, E02, M05 quando dizem "hipotético") não 
 
 ## Processo mensal
 
-1. Rodar a revisão. Pode ser uma tarefa agendada com um agente de pesquisa que lê as fontes da lista abaixo e compara com a tabela.
+1. Rodar a revisão. Nos módulos divididos em aulas, `python3 tools/check_fontes.py` lista as aulas sem fonte, com fonte nunca verificada ou vencida (janelas por `risco` em `aulas/bNN.json`). Pode ser uma tarefa agendada com um agente de pesquisa que lê as fontes da lista abaixo e compara com a tabela.
 2. Listar as mudanças: linha, o que mudou, fonte e data.
 3. O autor decide o que muda no texto. O agente não edita o módulo sozinho.
 4. Atualizar o módulo e a data de verificação no próprio HTML.

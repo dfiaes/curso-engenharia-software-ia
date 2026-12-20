@@ -1,0 +1,123 @@
+<h2 id="b03">Aula 3 · Estilo funcional</h2>
+
+<h3>Por que isso importa</h3>
+<p>O ganho do estilo funcional em Python não é ideológico: é <strong>testabilidade e raciocínio local</strong>. Uma função pura (mesma entrada, mesma saída, nenhum efeito observável) pode ser testada com uma chamada, executada em qualquer ordem, em paralelo, memoizada e depurada sem reproduzir o ambiente. A maior parte dos bugs "difíceis" em serviços vem de estado compartilhado mutável e de dependências escondidas (relógio, rede, variável global). Python não é uma linguagem funcional (sem otimização de cauda, sem estruturas persistentes na biblioteca padrão, laços são idiomáticos), então o objetivo é mais modesto e mais útil: <em>empurrar a lógica de decisão para funções puras e deixar os efeitos numa camada fina</em>.</p>
+
+<h3>Pureza: o que é e o que quebra</h3>
+<p>Uma função é <strong>pura</strong> quando (1) o resultado depende só dos argumentos e (2) não deixa efeito observável (não escreve em global, em disco, em tela; não muta o argumento). As dependências escondidas que mais quebram a pureza são três: estado global, o relógio/aleatoriedade e I/O. O remédio é sempre o mesmo: <strong>passar a dependência como argumento</strong>.</p>
+<pre><code>_total_global = 0
+def somar_impuro(valor):             # resultado depende de chamadas anteriores
+    global _total_global
+    _total_global += valor
+    return _total_global
+somar_impuro(1), somar_impuro(1)     # (1, 2): mesma entrada, saídas diferentes
+
+def somar_puro(total, valor):        # a dependência virou argumento
+    return total + valor
+
+def idade_impura(nascimento):        # lê o relógio: o teste de hoje quebra amanhã
+    hoje = date.today()
+    ...
+def idade(nascimento, hoje):         # hoje é argumento: determinística
+    ...</code></pre>
+<p>Esse é o mesmo movimento que o laboratório faz com o legado de preços: a função original chamava <code>_hoje()</code> no meio do cálculo (Black Friday é um desconto por data); a versão refatorada recebe <code>hoje: date</code> como parâmetro e o relógio é lido uma vez, na borda.</p>
+
+<h3>Imutabilidade</h3>
+<p>Dados imutáveis eliminam uma classe inteira de bugs: o objeto que você recebeu não muda debaixo de você, pode ser compartilhado entre threads sem lock e serve de chave de dicionário. Ferramentas em Python: <code>@dataclass(frozen=True, slots=True)</code> (tentativa de atribuição lança <code>FrozenInstanceError</code>), <code>tuple</code> em vez de <code>list</code>, <code>frozenset</code>, <code>MappingProxyType</code> para uma visão somente leitura de um dict, e <code>dataclasses.replace</code> para criar uma cópia alterada:</p>
+<pre><code>@dataclass(frozen=True, slots=True)
+class Ponto:
+    x: int
+    y: int
+
+Ponto(1, 2).x = 3        # FrozenInstanceError: cannot assign to field 'x'
+deslocar(Ponto(1, 2), 5) # Ponto(x=6, y=2): novo objeto; o original fica intacto</code></pre>
+<p>A armadilha é a imutabilidade <em>rasa</em>: <code>frozen</code> proíbe reatribuir o campo, não muda o conteúdo do que o campo aponta. O lab prova:</p>
+<pre><code>@dataclass(frozen=True)
+class Raso:
+    itens: list[int]
+r = Raso([1]); r.itens.append(2); print(r)    # Raso(itens=[1, 2])  &lt;- "congelado" e mutado</code></pre>
+<p>Por isso os modelos do lab usam <code>tuple[Item, ...]</code> para a coleção. Imutabilidade tem custo: cada "alteração" aloca um objeto novo, o que é irrelevante para modelos de domínio e relevante em laços quentes sobre estruturas grandes (aí, meça antes de decidir).</p>
+
+<h3>Funções de ordem superior e <code>functools</code></h3>
+<p>Funções são valores: podem ser passadas, devolvidas e guardadas. Isso dá <code>map</code>/<code>filter</code> (em Python, prefira compreensões e geradores, mais legíveis), <code>sorted(key=...)</code>, e as ferramentas de <code>functools</code> e <code>itertools</code> que valem conhecer a fundo:</p>
+<ul>
+<li><code>partial</code> fixa argumentos: <code>dez_por_cento = partial(percentual, 10)</code>, uma função de um argumento sem escrever <code>lambda</code>.</li>
+<li><code>reduce</code> dobra uma sequência; bom para <em>combinar</em> valores de um monoide (soma de efeitos de desconto no lab: <code>reduce(Efeito.somar, efeitos, Efeito())</code>), ruim quando um laço <code>for</code> seria mais claro.</li>
+<li><code>itertools.accumulate</code> devolve os parciais: <code>saldo_acumulado([100, -30, 50])</code> = <code>[100, 70, 120]</code>.</li>
+<li><code>singledispatch</code> despacha pelo tipo do primeiro argumento (polimorfismo ad hoc sem herança): <code>descrever(3)</code> dá <code>'inteiro 3'</code>, <code>descrever([1,2])</code> dá <code>'lista de 2'</code>, <code>descrever("x")</code> cai no genérico.</li>
+<li><code>cache</code>/<code>lru_cache</code> memoizam: <code>fib(80)</code> = 23416728348467685 instantaneamente, porque cada subproblema é calculado uma vez.</li>
+<li><code>wraps</code> preserva nome e docstring em decoradores (aula 5).</li>
+</ul>
+<p>Composição de funções é um <code>reduce</code> de aplicações. O lab traz um <code>compor</code> genérico (<code>compor(f, g, h)(x)</code> é <code>h(g(f(x)))</code>) e a versão com tipos usa a sintaxe de parâmetros de tipo do Python 3.12+ (<code>def compor[T](...)</code>).</p>
+
+<h3>Memoização: onde o <code>@cache</code> morde</h3>
+<p>Memoizar só é correto para função pura. Duas falhas reais, ambas reproduzidas no lab:</p>
+<pre><code>@cache
+def cotacao_cacheada(moeda):          # impura: depende de um "mercado" que muda
+    ...
+cotacao_cacheada("USD")  # 501
+cotacao_cacheada("USD")  # 501  (sem nova consulta: a função foi chamada 1 vez)
+
+class Calculadora:
+    @cache                            # a chave inclui self
+    def dobro(self, x): return 2 * x
+
+c = Calculadora(); c.dobro(21); r = weakref.ref(c); del c; gc.collect()
+r() is not None          # True: o cache segura a instância viva</code></pre>
+<p>No primeiro, o cache congela um valor que deveria expirar (se precisa de validade, é um cache com TTL e política de invalidação, não <code>@cache</code>). No segundo, <code>self</code> faz parte da chave e o cache global mantém a instância alcançável: <em>vazamento de memória</em> que o linter (<code>B019</code>) tenta pegar. Soluções: cachear uma função de módulo que recebe só os valores, guardar o cache na instância, ou usar <code>functools.cached_property</code> para um valor calculado uma vez por objeto.</p>
+
+<h3>Functional core, imperative shell</h3>
+<p>O padrão que une tudo: divida o sistema em um <strong>núcleo</strong> de funções puras que decidem e uma <strong>casca</strong> fina que faz I/O, lê o relógio e orquestra. O núcleo recebe dados e devolve dados; a casca traz os dados e executa as consequências. No lab, o núcleo é <code>calcular(pedido, hoje) -&gt; Resultado</code> e a casca é o serviço:</p>
+<pre><code># núcleo (precificacao.py): puro, sem relógio, sem banco
+def calcular(pedido: Pedido, hoje: date) -&gt; Resultado: ...
+
+# casca (servico.py): lê o relógio, chama o núcleo, persiste, notifica
+def fechar(self, pedido_id: str, pedido: Pedido) -&gt; Resultado:
+    hoje = self._relogio.hoje()
+    resultado = calcular(pedido, hoje)
+    registro = PedidoCalculado(pedido_id, resultado, hoje)
+    self._repositorio.salvar(registro)
+    for ouvinte in self._ouvintes:
+        ouvinte(registro)
+    return resultado</code></pre>
+<p>Todas as regras de negócio (34 casos de caracterização, dezenas de bordas) são testadas sem banco, sem relógio e sem mock. A casca tem poucos testes, que verificam a orquestração: calcula, grava, notifica, na ordem certa e sem notificar em caso de falha. Quando os testes ficam difíceis de escrever, a lógica provavelmente escorregou para a casca (aula 7).</p>
+
+<h3>Pipelines com geradores</h3>
+<p>Para dados em sequência, geradores dão o estilo de pipeline com memória constante: cada etapa é uma expressão lazy, e a função consome uma vez.</p>
+<pre><code>def faturamento_por_produto(vendas: Iterable[Venda]) -&gt; dict[str, int]:
+    validas = (v for v in vendas if not v.cancelada)
+    totais: dict[str, int] = {}
+    for v in validas:
+        totais[v.produto] = totais.get(v.produto, 0) + v.valor
+    return dict(sorted(totais.items(), key=lambda kv: (-kv[1], kv[0])))</code></pre>
+<p>Note o critério de desempate no <code>sorted</code> (<code>(-valor, nome)</code>): sem ele a ordem de itens empatados depende da ordem de inserção, o que torna a saída instável entre execuções com dados reordenados e o teste frágil. Determinismo faz parte da pureza.</p>
+
+<div class="box warn">
+<span class="lbl">Armadilha que pega sênior</span>
+<p><strong>Gerador consumido duas vezes.</strong> <code>validas = (v for v in vendas if ...)</code> é de uso único; passar <code>validas</code> a duas funções faz a segunda ver uma sequência vazia, sem erro. Materialize (<code>tuple(...)</code>) quando for reusar. Do mesmo grupo: <code>def f(x, acc=[])</code> (default mutável compartilhado entre chamadas) e <code>lambda</code> criada em laço capturando a variável por referência (todas veem o último valor; use <code>partial</code> ou default).</p>
+</div>
+
+<div class="box">
+<span class="lbl">Trade-offs</span>
+<p>Reescrever laços como cadeias de <code>map</code>/<code>reduce</code> costuma <em>reduzir</em> a legibilidade em Python; compreensões e funções nomeadas ganham. Pureza total é impossível (todo programa útil tem efeito): o ganho vem de localizar os efeitos. Cópia constante de estruturas grandes pode custar; estruturas persistentes existem em bibliotecas, mas raramente compensam a dependência. A fronteira núcleo/casca conversa com portas e adapters do <a href="../M02A-engenharia-software-senior/M02A.html">M02A</a>, só que aplicada dentro do módulo.</p>
+</div>
+
+<div class="box ok">
+<span class="lbl">Em resumo</span>
+<p>Pura = resultado só dos argumentos e nenhum efeito; dependência escondida (relógio, global, I/O) vira argumento.<br>
+<code>frozen</code> é raso: use <code>tuple</code>/<code>frozenset</code> dentro; <code>replace</code> cria a cópia alterada.<br>
+<code>functools</code>: <code>partial</code>, <code>reduce</code>, <code>singledispatch</code>, <code>cache</code>; memoize só o que é puro, e nunca métodos com <code>@cache</code>.<br>
+Núcleo funcional decide, casca imperativa executa: regras testadas sem mock, casca testada pela orquestração.<br>
+Preserve determinismo (desempate explícito) e cuidado com geradores de uso único.</p>
+</div>
+
+<div class="quiz" data-answer="d"><span class="ix-title">Teste rápido</span>
+<p class="q">Qual das funções é pura?</p>
+<ol><li data-opt="a"><code>def hoje_formatado(): return datetime.now().strftime("%d/%m")</code></li><li data-opt="b"><code>def proximo_id(): global n; n += 1; return n</code></li><li data-opt="c"><code>def adiciona(xs, x): xs.append(x); return xs</code></li><li data-opt="d"><code>def ordenada(xs): return sorted(xs)</code></li></ol>
+<div class="explain">Pura = resultado só dos argumentos e nenhum efeito observável. <code>sorted</code> devolve uma lista nova; as outras dependem do relógio, de estado global ou mutam o argumento. Dependência escondida vira parâmetro (por exemplo, receba <code>agora</code>).</div>
+</div>
+<div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
+<p class="q">Por que usar <code>@functools.cache</code> diretamente em um <em>método</em> é uma armadilha?</p>
+<ol><li data-opt="a">Porque <code>@cache</code> só funciona em funções com mais de um argumento.</li><li data-opt="b">O cache guarda <code>self</code> como parte da chave: mantém instâncias vivas (vazamento) e exige que <code>self</code> seja hashable e imutável o bastante para fazer sentido.</li><li data-opt="c">Porque o cache é apagado a cada chamada do método.</li><li data-opt="d">Não há armadilha: métodos e funções se comportam igual.</li></ol>
+<div class="explain">Memoize apenas o que é puro. Em métodos, o objeto inteiro entra na chave e fica referenciado pelo cache até o fim do processo. Prefira cache por instância, ou função pura de módulo recebendo os dados.</div>
+</div>

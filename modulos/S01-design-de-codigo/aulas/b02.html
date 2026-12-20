@@ -1,0 +1,152 @@
+<h2 id="b02">Aula 2 · Orientação a objetos em Python</h2>
+
+<h3>Por que isso importa</h3>
+<p>Em Python tudo é objeto, mas isso não obriga a modelar tudo como hierarquia de classes. O erro de design mais caro em código orientado a objetos é a herança usada para reaproveitar código: ela cria o acoplamento mais forte que a linguagem oferece (a subclasse depende dos detalhes internos do pai) e só aparece quando alguém muda o pai. Esta aula dá o critério para escolher entre composição e herança, mostra o mecanismo que o Python usa para resolver métodos (MRO e <code>super()</code>), e compara as duas formas de declarar um contrato: <code>Protocol</code> (estrutural) e <code>ABC</code> (nominal).</p>
+
+<h3>Composição vs herança: a classe base frágil</h3>
+<p>Herança expressa "é um" e dá três coisas ao mesmo tempo: reuso de implementação, polimorfismo de subtipo e acoplamento ao pai. Quase sempre você quer só uma das duas primeiras. O problema da <strong>classe base frágil</strong> (<em>fragile base class</em>) é que mudanças <em>compatíveis na interface pública</em> do pai quebram subclasses, porque elas dependem de qual método chama qual. O lab reproduz o caso clássico (<code>exemplos/b02_poo.py</code>): uma coleção cuja <code>adicionar_varios</code> chama <code>adicionar</code>, e uma subclasse que conta itens sobrescrevendo os dois.</p>
+<pre><code>class ColecaoV1:
+    def adicionar(self, x): self.itens.append(x)
+    def adicionar_varios(self, xs):
+        for x in xs:
+            self.adicionar(x)          # V1 chama adicionar
+
+class ColecaoV2:                        # mesmo comportamento público
+    def adicionar(self, x): self.itens.append(x)
+    def adicionar_varios(self, xs):
+        self.itens.extend(xs)          # V2 otimizou: não chama mais adicionar
+
+class ContadaPorHeranca(ColecaoVn):
+    def adicionar(self, x):
+        self.total += 1
+        super().adicionar(x)
+    def adicionar_varios(self, xs):
+        self.total += len(xs)           # conta aqui...
+        super().adicionar_varios(xs)    # ...e o pai V1 conta de novo via adicionar</code></pre>
+<pre><code>ContadaPorHerancaV1 6 3      # total=6 para 3 itens: contagem dobrada
+ContadaPorHerancaV2 3 3      # certo, mas por acidente
+comp 3 3                     # composição: certo nas duas versões</code></pre>
+<p>A subclasse estava <em>errada desde o início</em> (contava duas vezes), e o código "passava" em um dos pais por sorte. Não há nenhuma regra na interface pública que diga "adicionar_varios chama adicionar": é um detalhe de implementação, e a herança o torna parte do contrato. A versão por composição guarda a coleção como atributo e delega:</p>
+<pre><code>class ContadaPorComposicao:
+    def __init__(self, interna: Armazem) -&gt; None:   # Armazem é um Protocol
+        self._interna = interna
+        self.total = 0
+
+    def adicionar(self, x: str) -&gt; None:
+        self.total += 1
+        self._interna.adicionar(x)
+
+    def adicionar_varios(self, xs: Sequence[str]) -&gt; None:
+        self.total += len(xs)
+        self._interna.adicionar_varios(xs)</code></pre>
+<p>Ela só depende do que a interface promete, e funciona com qualquer implementação (V1, V2, uma que escreva em disco). O custo é o boilerplate de delegação e a perda do polimorfismo de subtipo <em>nominal</em> (a classe não "é uma" Colecao; ela satisfaz o Protocol). Em Python o segundo custo quase não existe, como se vê adiante.</p>
+<p>Quando herdar é bom: (1) a relação é "é um" no sentido de substituibilidade total (aula 4, LSP); (2) o pai foi <em>projetado para extensão</em> e documenta o que as subclasses podem sobrescrever (<code>Exception</code>, <code>unittest.TestCase</code>, <code>ABC</code> com método de gabarito); (3) você controla pai e filhos e eles evoluem juntos. Fora disso, composição. A fórmula do <em>Design Patterns</em> (GoF, 1994) continua sendo a mais útil: "prefira composição de objetos a herança de classe".</p>
+
+<div class="stepper"><span class="ix-title">Passo a passo: a classe base frágil</span>
+<div class="frame" data-caption="1. A subclasse quer contar quantos itens entram: sobrescreve add e add_all."><svg viewBox="0 0 640 190" role="img" aria-label="Classe base frágil"><title>Classe base frágil: add_all chama add</title><rect class="s-box" x="20" y="10" width="260" height="70" rx="8"/><text x="150" y="32" text-anchor="middle" font-size="13" font-weight="700">ListaBase</text><text x="150" y="52" text-anchor="middle" font-size="12">add(x): guarda x</text><text x="150" y="70" text-anchor="middle" font-size="12">add_all(xs): for x in xs: self.add(x)</text><rect class="s-soft" x="360" y="10" width="260" height="70" rx="8"/><text x="490" y="32" text-anchor="middle" font-size="13" font-weight="700">ListaContadora(ListaBase)</text><text x="490" y="52" text-anchor="middle" font-size="12">add(x): n += 1; super().add(x)</text><text x="490" y="70" text-anchor="middle" font-size="12">add_all(xs): n += len(xs); super().add_all(xs)</text><path class="s-line" d="M360 45H280" stroke-width="1.5" fill="none"/><text x="320" y="112" text-anchor="middle" font-size="13">c = ListaContadora()</text><text x="320" y="132" text-anchor="middle" font-size="13">c.add_all([a, b, c])</text><text x="320" y="178" text-anchor="middle" font-size="12" class="s-muted" stroke="none">Parece certo: a subclasse só "acrescenta" a contagem.</text></svg></div>
+<div class="frame" data-caption="2. add_all da subclasse soma len(xs) = 3 e chama super().add_all."><svg viewBox="0 0 640 190" role="img" aria-label="Classe base frágil"><title>Classe base frágil: add_all chama add</title><rect class="s-box" x="20" y="10" width="260" height="70" rx="8"/><text x="150" y="32" text-anchor="middle" font-size="13" font-weight="700">ListaBase</text><text x="150" y="52" text-anchor="middle" font-size="12">add(x): guarda x</text><text x="150" y="70" text-anchor="middle" font-size="12">add_all(xs): for x in xs: self.add(x)</text><rect class="s-soft" x="360" y="10" width="260" height="70" rx="8"/><text x="490" y="32" text-anchor="middle" font-size="13" font-weight="700">ListaContadora(ListaBase)</text><text x="490" y="52" text-anchor="middle" font-size="12">add(x): n += 1; super().add(x)</text><text x="490" y="70" text-anchor="middle" font-size="12">add_all(xs): n += len(xs); super().add_all(xs)</text><path class="s-line" d="M360 45H280" stroke-width="1.5" fill="none"/><text x="320" y="112" text-anchor="middle" font-size="13">n = 3  (contado em add_all)</text><text x="320" y="132" text-anchor="middle" font-size="13">depois: super().add_all(xs)</text><text x="320" y="178" text-anchor="middle" font-size="12" class="s-muted" stroke="none">Até aqui, contagem 3.</text></svg></div>
+<div class="frame" data-caption="3. A base implementa add_all chamando self.add: volta para a subclasse."><svg viewBox="0 0 640 190" role="img" aria-label="Classe base frágil"><title>Classe base frágil: add_all chama add</title><rect class="s-box" x="20" y="10" width="260" height="70" rx="8"/><text x="150" y="32" text-anchor="middle" font-size="13" font-weight="700">ListaBase</text><text x="150" y="52" text-anchor="middle" font-size="12">add(x): guarda x</text><text x="150" y="70" text-anchor="middle" font-size="12">add_all(xs): for x in xs: self.add(x)</text><rect class="s-soft" x="360" y="10" width="260" height="70" rx="8"/><text x="490" y="32" text-anchor="middle" font-size="13" font-weight="700">ListaContadora(ListaBase)</text><text x="490" y="52" text-anchor="middle" font-size="12">add(x): n += 1; super().add(x)</text><text x="490" y="70" text-anchor="middle" font-size="12">add_all(xs): n += len(xs); super().add_all(xs)</text><path class="s-line" d="M360 45H280" stroke-width="1.5" fill="none"/><text x="320" y="112" text-anchor="middle" font-size="13">ListaBase.add_all chama self.add(x)</text><text x="320" y="132" text-anchor="middle" font-size="13">self é ListaContadora: add da subclasse roda 3 vezes</text><text x="320" y="178" text-anchor="middle" font-size="12" class="s-muted" stroke="none">Detalhe interno da base que a interface pública não promete.</text></svg></div>
+<div class="frame" data-caption="4. Resultado: n = 6. A contagem dobrou por causa de um detalhe de implementação."><svg viewBox="0 0 640 190" role="img" aria-label="Classe base frágil"><title>Classe base frágil: add_all chama add</title><rect class="s-box" x="20" y="10" width="260" height="70" rx="8"/><text x="150" y="32" text-anchor="middle" font-size="13" font-weight="700">ListaBase</text><text x="150" y="52" text-anchor="middle" font-size="12">add(x): guarda x</text><text x="150" y="70" text-anchor="middle" font-size="12">add_all(xs): for x in xs: self.add(x)</text><rect class="s-soft" x="360" y="10" width="260" height="70" rx="8"/><text x="490" y="32" text-anchor="middle" font-size="13" font-weight="700">ListaContadora(ListaBase)</text><text x="490" y="52" text-anchor="middle" font-size="12">add(x): n += 1; super().add(x)</text><text x="490" y="70" text-anchor="middle" font-size="12">add_all(xs): n += len(xs); super().add_all(xs)</text><path class="s-line" d="M360 45H280" stroke-width="1.5" fill="none"/><text x="320" y="112" text-anchor="middle" font-size="13">n = 3 + 3 = 6</text><text x="320" y="132" text-anchor="middle" font-size="13">Esperado: 3</text><text x="320" y="178" text-anchor="middle" font-size="12" class="s-muted" stroke="none">Se a base mudar add_all para não chamar add, vira 3: quebra silenciosa.</text></svg></div>
+<div class="frame" data-caption="5. Com composição, a classe guarda uma lista e conta só o que ela mesma delega."><svg viewBox="0 0 640 190" role="img" aria-label="Classe base frágil"><title>Classe base frágil: add_all chama add</title><rect class="s-box" x="20" y="10" width="260" height="70" rx="8"/><text x="150" y="32" text-anchor="middle" font-size="13" font-weight="700">ListaBase</text><text x="150" y="52" text-anchor="middle" font-size="12">add(x): guarda x</text><text x="150" y="70" text-anchor="middle" font-size="12">add_all(xs): for x in xs: self.add(x)</text><rect class="s-box" x="360" y="10" width="260" height="70" rx="8"/><text x="490" y="32" text-anchor="middle" font-size="13" font-weight="700">ListaContadora(ListaBase)</text><text x="490" y="52" text-anchor="middle" font-size="12">add(x): n += 1; super().add(x)</text><text x="490" y="70" text-anchor="middle" font-size="12">add_all(xs): n += len(xs); super().add_all(xs)</text><path class="s-line" d="M360 45H280" stroke-width="1.5" fill="none"/><text x="320" y="112" text-anchor="middle" font-size="13">ListaContadora tem uma lista interna</text><text x="320" y="132" text-anchor="middle" font-size="13">add_all: n += len(xs); self._itens.extend(xs)</text><text x="320" y="178" text-anchor="middle" font-size="12" class="s-muted" stroke="none">Resultado 3, independente de como a lista interna é implementada.</text></svg></div>
+</div>
+
+<h3>Polimorfismo e duck typing</h3>
+<p>Polimorfismo é tratar objetos diferentes pela mesma interface. Python o resolve em tempo de execução por <strong>duck typing</strong>: o chamador usa <code>obj.enviar(...)</code> e funciona com qualquer objeto que tenha <code>enviar</code>, sem herança comum. O custo é que o erro só aparece na chamada. Por isso a prática moderna combina duck typing com <strong>tipagem estrutural verificada em tempo de análise</strong>: o <code>Protocol</code> descreve a forma esperada e o mypy checa. Em tempo de execução nada muda; o ganho é feedback antes do deploy.</p>
+
+<h3><code>Protocol</code> vs <code>ABC</code></h3>
+<p>Ambos declaram um contrato; diferem em <em>onde</em> a conformidade é decidida.</p>
+<table>
+<thead><tr><th></th><th><code>ABC</code> (nominal)</th><th><code>Protocol</code> (estrutural)</th></tr></thead>
+<tbody>
+<tr><td>Quem se conforma</td><td>Quem herda explicitamente (ou é registrado com <code>register</code>)</td><td>Qualquer classe com os membros certos, sem importar o contrato</td></tr>
+<tr><td>Falha de implementação incompleta</td><td>Em <strong>tempo de execução</strong>, ao instanciar</td><td>No <strong>verificador de tipos</strong>; em runtime só com <code>isinstance</code> e <code>@runtime_checkable</code></td></tr>
+<tr><td>Código compartilhado</td><td>Pode ter métodos concretos (template method)</td><td>Só a forma; métodos com corpo viram herança disfarçada</td></tr>
+<tr><td>Quando usar</td><td>Você é dono da hierarquia e quer reuso de gabarito e erro cedo</td><td>O contrato pertence ao <em>consumidor</em>; as implementações vêm de fora (bibliotecas, adapters)</td></tr>
+</tbody>
+</table>
+<p>O lab mostra os dois comportamentos de runtime:</p>
+<pre><code>Can't instantiate abstract class IncompletoABC without an implementation for abstract method 'enviar'</code></pre>
+<p>Com <code>ABC</code> a subclasse incompleta nem instancia. Já <code>@runtime_checkable</code> num <code>Protocol</code> faz o <code>isinstance</code> verificar <em>apenas a presença</em> dos nomes, não a assinatura: a classe <code>AssinaturaErrada</code>, cujo <code>enviar</code> não aceita argumentos, devolve <code>True</code> em <code>isinstance(AssinaturaErrada(), NotificadorProtocol)</code>. O mypy a recusaria na análise estática, mas o <code>isinstance</code> não. Moral: <code>runtime_checkable</code> serve para despacho grosseiro, nunca como validação de contrato. A escolha que o curso adota: <strong>Protocol para portas definidas pelo consumidor</strong> (o serviço declara o que precisa de um repositório; adapters satisfazem sem importar o serviço), <strong>ABC quando há gabarito compartilhado e a hierarquia é sua</strong>.</p>
+
+<h3>MRO e <code>super()</code></h3>
+<p>Em herança múltipla, Python calcula uma única ordem linear de busca por classe, o <strong>MRO</strong> (<em>method resolution order</em>), com o algoritmo C3: cada classe aparece antes de seus pais, e a ordem declarada das bases é preservada. <code>super()</code> não significa "meu pai": significa "o <em>próximo</em> na MRO da <strong>instância</strong>, depois de mim". Esse detalhe permite a herança cooperativa (mixins), e é também a fonte de surpresa.</p>
+<figure>
+<svg viewBox="0 0 520 190" role="img" aria-labelledby="t-mro" style="max-width:520px">
+<title id="t-mro">Losango de herança: Servico herda de Auditoria e Cache, ambos herdam de Base. MRO de Servico: Servico, Auditoria, Cache, Base, object.</title>
+<g fill="none" stroke="currentColor" stroke-width="1.4">
+<rect x="200" y="8" width="110" height="30" rx="5"/><rect x="60" y="80" width="110" height="30" rx="5"/><rect x="340" y="80" width="110" height="30" rx="5"/><rect x="200" y="150" width="110" height="30" rx="5"/>
+<path d="M115 80 L240 40"/><path d="M395 80 L270 40"/><path d="M240 150 L120 112"/><path d="M270 150 L390 112"/>
+</g>
+<g fill="currentColor" font-size="13" font-family="inherit" text-anchor="middle">
+<text x="255" y="28">Base</text><text x="115" y="100">Auditoria</text><text x="395" y="100">Cache</text><text x="255" y="170">Servico</text>
+<text x="255" y="124" font-size="11">MRO: Servico → Auditoria → Cache → Base → object</text>
+</g>
+</svg>
+<figcaption>Cada <code>super().passos()</code> avança uma posição na MRO da instância, não "para o pai": em <code>Auditoria</code>, o próximo é <code>Cache</code>, que não é pai dela.</figcaption>
+</figure>
+<p>Executando o exemplo do lab (cada classe devolve seu nome e delega com <code>super()</code>):</p>
+<pre><code>['Servico', 'Auditoria', 'Cache', 'Base', 'object']          # MRO de Servico
+['Servico', 'Auditoria', 'Cache', 'Base']                    # Servico().passos(): a cadeia inteira
+
+['ServicoComEloQuebrado', 'Auditoria', 'Quebrado', 'Cache', 'Base', 'object']
+['ServicoComEloQuebrado', 'Auditoria', 'Quebrado']           # Quebrado não chamou super(): Cache e Base não rodam</code></pre>
+<p>O segundo caso é o risco prático da herança cooperativa: um único elo que esquece de chamar <code>super()</code> silencia <em>silenciosamente</em> tudo que vem depois dele na MRO, inclusive classes que ele nem conhece. E o C3 rejeita hierarquias que não podem ser linearizadas:</p>
+<pre><code>Cannot create a consistent method resolution order (MRO) for bases Base, Auditoria</code></pre>
+<p>(<code>class X(Base, Auditoria)</code> exige Base antes de Auditoria, mas Auditoria herda de Base.) Regras que mantêm a herança múltipla sob controle: use apenas para <em>mixins</em> pequenos sem estado próprio; todo método cooperativo chama <code>super()</code>; aceite <code>*args, **kwargs</code> no <code>__init__</code> cooperativo; e inspecione <code>Classe.__mro__</code> quando duvidar. Se precisa desenhar o MRO para entender o código, considere composição.</p>
+
+<div class="ix"><span class="ix-title">Simulador: super() e a MRO</span>
+<p>Classes <code>A</code>, <code>B(A)</code>, <code>C(A)</code> e <code>D(B, C)</code>. Cada <code>__init__</code> imprime seu nome. Marque quais chamam <code>super().__init__()</code>.</p>
+<div class="ix-row"><label><input type="checkbox" id="s01-mro-d" checked> D chama super()</label><label><input type="checkbox" id="s01-mro-b" checked> B chama super()</label><label><input type="checkbox" id="s01-mro-c" checked> C chama super()</label></div>
+<div class="ix-out" id="s01-mro-out"></div></div>
+<script>Course.ready(function (C) {
+  var chk = { D: document.getElementById('s01-mro-d'), B: document.getElementById('s01-mro-b'), C: document.getElementById('s01-mro-c') }, out = document.getElementById('s01-mro-out');
+  function render() {
+    var mro = ['D', 'B', 'C', 'A', 'object'], run = [], skipped = [], i;
+    for (i = 0; i < mro.length - 1; i++) {
+      run.push(mro[i]);
+      var calls = mro[i] === 'A' ? false : chk[mro[i]].checked;
+      if (!calls) { skipped = mro.slice(i + 1, mro.length - 1); break; }
+    }
+    out.textContent = 'MRO de D: ' + mro.join(' → ') + '\nOrdem de execução dos __init__: ' + run.join(' → ') +
+      (skipped.length ? '\nNunca executam: ' + skipped.join(', ') + '  (a cadeia foi cortada em ' + run[run.length - 1] + ')' : '\nTodos os elos cooperaram: A roda uma única vez, apesar do losango.');
+  }
+  Object.keys(chk).forEach(function (k) { chk[k].addEventListener('change', render); }); render();
+});</script>
+
+<h3>Encapsulamento por convenção</h3>
+<p>Python não tem <code>private</code>. A convenção <code>_atributo</code> diz "interno, não dependa". Já <code>__atributo</code> (dois sublinhados, sem sublinhado final) dispara <strong>name mangling</strong>: dentro da classe <code>Conta</code>, <code>self.__historico</code> vira <code>self._Conta__historico</code>. Isso evita colisão acidental com subclasses, <em>não</em> é segurança:</p>
+<pre><code>cp = ContaPoupanca(100); cp.depositar(5)
+cp.n_movimentos()              # 2   (conta o _Conta__historico: [100, 105])
+cp.historico_da_subclasse()    # [-1] (outro atributo: _ContaPoupanca__historico)
+sorted(vars(cp))               # ['_ContaPoupanca__historico', '_Conta__historico', '_saldo']</code></pre>
+<p>A subclasse atribuiu <code>self.__historico = [-1]</code> achando que sobrescrevia o do pai; criou um segundo atributo. Use <code>__x</code> só quando a colisão de nomes com subclasses for um risco real (bibliotecas feitas para herdar); no resto, <code>_x</code> e <code>@property</code> para expor leitura sem permitir escrita.</p>
+
+<div class="box warn">
+<span class="lbl">Armadilha que pega sênior</span>
+<p><strong>Mixin que depende da ordem das bases.</strong> <code>class A(MixinCache, MixinAuditoria, Base)</code> e <code>class B(MixinAuditoria, MixinCache, Base)</code> se comportam de forma diferente quando os mixins interceptam o mesmo método; o erro não é de sintaxe nem de tipo. Teste a ordem que você publica e documente-a. Segunda armadilha comum: <code>super().__init__()</code> omitido em um mixin, que deixa o atributo de outro mixin sem inicializar apenas em certas combinações.</p>
+</div>
+
+<div class="box">
+<span class="lbl">Trade-offs</span>
+<p>Composição custa delegação explícita e mais objetos para montar (a aula 5 trata de injeção); herança custa acoplamento. <code>Protocol</code> troca a garantia em runtime por flexibilidade e exige rodar o verificador de tipos em CI. <code>dataclass</code> não altera nada disso: é uma forma de escrever classes de dados, e <code>frozen=True</code> as torna imutáveis (aula 3). Para interfaces de uma só operação, uma função (<code>Callable</code>) é o contrato mais leve de todos.</p>
+</div>
+
+<div class="box ok">
+<span class="lbl">Em resumo</span>
+<p>Herança é o acoplamento mais forte; reuso sozinho pede composição, e subtipo exige substituibilidade total.<br>
+A classe base frágil quebra subclasses por mudanças que a interface pública não proíbe (contagem 6 contra 3 no lab).<br>
+<code>Protocol</code> é contrato do consumidor, verificado no mypy; <code>ABC</code> é gabarito da sua hierarquia, verificado ao instanciar. <code>runtime_checkable</code> só confere nomes.<br>
+<code>super()</code> segue a MRO da instância; um elo sem <code>super()</code> corta o resto da cadeia sem aviso.<br>
+<code>__x</code> é mangling para evitar colisão, não privacidade.</p>
+</div>
+
+<div class="quiz" data-answer="d"><span class="ix-title">Teste rápido</span>
+<p class="q">Reusar o código de uma classe existente é o único motivo para criar a nova classe. Qual relação costuma ser mais segura?</p>
+<ol><li data-opt="a">Herança, porque é o acoplamento mais fraco entre classes.</li><li data-opt="b">Herança múltipla, para reaproveitar o máximo possível.</li><li data-opt="c">Copiar e colar o código para não criar dependência nenhuma.</li><li data-opt="d">Composição: guardar a classe como atributo e delegar. Herança só se o novo tipo puder substituir o antigo em todo lugar.</li></ol>
+<div class="explain">Herança é o acoplamento mais forte: a subclasse depende de detalhes internos da base (a "classe base frágil" do stepper acima). Composição expõe só o que você escolhe delegar e permite trocar a peça depois.</div>
+</div>
+<div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
+<p class="q">Em <code>class D(B, C)</code>, com <code>B</code> e <code>C</code> herdando de <code>A</code>, o <code>B.__init__</code> não chama <code>super().__init__()</code>. O que acontece com <code>C</code> e <code>A</code> ao criar um <code>D</code>?</p>
+<ol><li data-opt="a">Rodam normalmente, porque o Python chama todos os pais automaticamente.</li><li data-opt="b">Seus <code>__init__</code> não rodam: a cadeia da MRO (D, B, C, A) é cortada no elo que não chama <code>super()</code>.</li><li data-opt="c">O Python levanta <code>TypeError</code> ao definir a classe.</li><li data-opt="d">Só o <code>A.__init__</code> roda, porque é a raiz.</li></ol>
+<div class="explain"><code>super()</code> não significa "meu pai", e sim "o próximo na MRO da instância". Um elo que não cooperar interrompe o resto da cadeia sem aviso. Experimente no simulador de MRO.</div>
+</div>

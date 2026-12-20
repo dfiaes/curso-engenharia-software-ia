@@ -1,0 +1,134 @@
+<h2 id="b04">Aula 4 · SOLID com critério</h2>
+
+<h3>Por que isso importa</h3>
+<p>SOLID (Robert C. Martin, nos anos 2000) é um conjunto de cinco heurísticas sobre acoplamento e mudança. Elas são úteis quando lidas como <em>sintomas e remédios</em> ("este código muda por dois motivos; separe") e nocivas quando lidas como mandamentos ("toda classe precisa de uma interface"). Em Python, três delas se tornam muito mais baratas porque a linguagem tem funções de primeira classe e tipagem estrutural. Esta aula mostra, para cada letra, uma violação concreta, a correção, e o ponto em que a correção custa mais do que rende. O código está em <code>exemplos/b04_solid.py</code>.</p>
+
+<h3>S · Responsabilidade única: um motivo para mudar</h3>
+<p>A formulação útil de Martin não é "faz uma coisa", é "tem <strong>um motivo para mudar</strong>", ou seja, serve a um único <em>ator</em> (quem pede a mudança). A classe abaixo calcula, formata e grava; três atores diferentes (financeiro, produto, infraestrutura) podem forçá-la a mudar, e cada mudança arrisca as outras duas:</p>
+<pre><code>class RelatorioTudoJunto:
+    def gerar(self, destino: Path) -&gt; str:
+        total = sum(v.valor for v in self.vendas)                       # regra de negócio
+        texto = "\n".join(f"{v.produto}: {v.valor / 100:.2f}" ...)       # apresentação
+        texto += f"\nTOTAL: {total / 100:.2f}"
+        destino.write_text(texto, encoding="utf-8")                      # I/O
+        return texto</code></pre>
+<p>Para testar o total é preciso um arquivo; para mudar o formato é preciso entender a soma. A correção em Python é quase sempre <em>funções de módulo</em>, não três classes:</p>
+<pre><code>def total_vendas(vendas: Sequence[Venda]) -&gt; int:
+    return sum(v.valor for v in vendas)
+
+def formatar_relatorio(vendas: Sequence[Venda]) -&gt; str:
+    linhas = [f"{v.produto}: {v.valor / 100:.2f}" for v in vendas]
+    return "\n".join([*linhas, f"TOTAL: {total_vendas(vendas) / 100:.2f}"])
+# quem chama decide gravar: Path.write_text(formatar_relatorio(vendas))</code></pre>
+<p><strong>Quando piora:</strong> dividir por "responsabilidades" sem que haja atores distintos produz dezenas de classes de um método, com o fluxo espalhado e o leitor obrigado a abrir sete arquivos. Se o relatório só tem um consumidor e nunca muda de formato, a classe original é aceitável. Medida: <em>o histórico do Git</em>. Se os commits que tocam o arquivo têm motivos diferentes, divida; se não, deixe.</p>
+
+<h3>O · Aberto/fechado: estender sem editar</h3>
+<p>O módulo deve ser aberto para extensão e fechado para modificação: uma nova variante entra sem editar código que já funciona (e já foi testado). O sintoma é a cadeia de <code>if/elif</code> sobre um tipo que cresce a cada requisito:</p>
+<pre><code>def taxa_com_cadeia(tipo: str, valor: int) -&gt; int:
+    if tipo == "pix":     return 0
+    elif tipo == "cartao": return valor * 3 // 100
+    elif tipo == "boleto": return 350
+    raise ValueError(f"tipo desconhecido: {tipo}")</code></pre>
+<p>A correção idiomática é uma tabela de despacho (dicionário de funções), aqui alimentada por um decorador de registro:</p>
+<pre><code>_TAXAS: dict[str, Callable[[int], int]] = {}
+def taxa(tipo): ...                       # registra f em _TAXAS[tipo]
+
+@taxa("pix")    ... valor -&gt; 0
+@taxa("cartao") ... valor -&gt; valor * 3 // 100
+@taxa("boleto") ... valor -&gt; 350
+
+def calcular_taxa(tipo, valor):
+    try:    return _TAXAS[tipo](valor)
+    except KeyError: raise ValueError(f"tipo desconhecido: {tipo}") from None</code></pre>
+<p>Adicionar "débito" é adicionar uma função; nada do que existe é editado. <strong>Quando piora:</strong> com três variantes estáveis, a cadeia é mais fácil de ler que o registro (indireção sem retorno); registro em estado global de módulo cria dependência de ordem de import (se o módulo que registra "débito" não foi importado, o tipo "não existe"); e a ordem das regras às vezes <em>importa</em>, o que um dicionário esconde. No lab, os cupons usam exatamente esta tabela (<code>CUPONS</code>, um <code>MappingProxyType</code> imutável, sem registro dinâmico: a lista fecha onde está, e é testável).</p>
+
+<h3>L · Substituição de Liskov: o subtipo honra o contrato</h3>
+<p>Onde a base promete algo, o subtipo deve aceitar o mesmo conjunto de entradas (ou mais) e garantir as mesmas saídas (ou mais fortes). Em termos de contrato: <strong>pré-condições não podem ser reforçadas, pós-condições não podem ser enfraquecidas, invariantes devem ser preservadas</strong> (Liskov e Wing, 1994). A violação típica é o subtipo que "rejeita o que o pai aceitava":</p>
+<pre><code>class Pagamento:
+    def pagar(self, valor: int) -&gt; str:
+        return f"pago {valor}"
+
+class PagamentoComLimite(Pagamento):
+    def pagar(self, valor: int) -&gt; str:
+        if valor &gt; 1000:
+            raise ValueError("acima do limite")     # pré-condição mais forte
+        return super().pagar(valor)
+
+def fechar_compra(pagamento: Pagamento, valor: int) -&gt; str:
+    return pagamento.pagar(valor)       # escrita contra a base: não espera ValueError
+
+fechar_compra(PagamentoComLimite(), 5000)   # ValueError: acima do limite</code></pre>
+<p>O mypy não acusa: assinaturas iguais. O contrato quebrado é semântico. Duas correções legítimas. (1) <strong>Tornar a recusa parte do contrato da base</strong>: o retorno declara <code>str | Recusado</code> e todo chamador é obrigado (pelo verificador de tipos) a tratar os dois casos; a subclasse devolve <code>Recusado("acima do limite")</code> e ninguém é surpreendido. (2) <strong>Deixar de ser subtipo</strong>: <code>PagamentoComLimite</code> passa a <em>conter</em> um <code>Pagamento</code> e expor a sua própria interface. O caso clássico "quadrado é um retângulo" (mutável) é o mesmo problema: <code>set_largura</code> do quadrado viola a pós-condição "a altura não muda". Sinais de alerta em revisão: <code>raise NotImplementedError</code> em método herdado, <code>isinstance</code> no código cliente para tratar uma subclasse de forma diferente, método que ignora silenciosamente o argumento.</p>
+
+<h3>I · Segregação de interfaces: dependa da fatia que usa</h3>
+<p>Interfaces largas forçam clientes e testes a conhecer métodos que nunca usam. Se uma função só precisa ler, não deve exigir um repositório com seis operações:</p>
+<pre><code>class RepositorioGordo(Protocol):          # obter, salvar, remover, listar, contar, limpar
+    ...
+class Leitor(Protocol):
+    def obter(self, chave: str) -&gt; int | None: ...
+
+def saldo_ou_zero(leitor: Leitor, chave: str) -&gt; int:
+    valor = leitor.obter(chave)
+    return 0 if valor is None else valor</code></pre>
+<p>Com <code>Protocol</code> isso é barato e acontece no <em>consumidor</em>: ele declara o que precisa e qualquer repositório que tenha <code>obter</code> serve, sem herdar nada. O teste ganha um <code>LeitorFalso</code> de 5 linhas em vez de implementar seis métodos. <strong>Quando piora:</strong> um Protocol por função, com nomes como <code>ObtemEOuListaEOuConta</code>, vira ruído; agrupe por papel (leitura, escrita) e pare aí. Em Python, <code>Callable[[str], int | None]</code> também é uma interface de um método.</p>
+
+<h3>D · Inversão de dependência: a política é dona da interface</h3>
+<p>Módulos de alto nível (política, regra de negócio) não devem depender de módulos de baixo nível (SMTP, banco, HTTP); ambos dependem de uma abstração, e <strong>a abstração pertence ao alto nível</strong>. Violação: a classe cria sua própria dependência.</p>
+<pre><code>class AlertaAcoplado:
+    def __init__(self) -&gt; None:
+        self._smtp = SmtpClient()           # impossível testar sem rede
+    def disparar(self, to: str) -&gt; None:
+        self._smtp.send(to, "limite excedido")</code></pre>
+<pre><code>class Enviador(Protocol):                      # definido pelo alto nível, com o vocabulário dele
+    def enviar(self, destino: str, texto: str) -&gt; None: ...
+
+class Alerta:
+    def __init__(self, enviador: Enviador) -&gt; None:    # dependência recebida
+        self._enviador = enviador
+    def disparar(self, destino: str) -&gt; None:
+        self._enviador.enviar(destino, "limite excedido")
+
+class AdaptadorSmtp:                           # baixo nível se adapta à porta (send -&gt; enviar)
+    def __init__(self, cliente: SmtpClient) -&gt; None: self._cliente = cliente
+    def enviar(self, destino: str, texto: str) -&gt; None:
+        self._cliente.send(destino, texto)</code></pre>
+<p>Note a direção: o <code>Protocol</code> fala <code>enviar(destino, texto)</code>, o vocabulário do negócio; o cliente SMTP fala <code>send(to, body)</code>; quem se adapta é o adapter. A inversão está aí: o código de domínio não importa nada da biblioteca de e-mail. DIP é o princípio com maior retorno em testabilidade e o mais mal-entendido: <strong>não é "injeção de dependência"</strong> (que é uma técnica, aula 5), é a decisão sobre <em>quem define a interface</em>. <strong>Quando piora:</strong> para uma dependência que nunca será trocada e é barata de usar em teste (<code>pathlib</code>, <code>json</code>, <code>datetime</code>), a abstração é cerimônia. Abstraia fronteiras que você precisa trocar em teste ou produção (rede, relógio, banco, filesystem em volume), não a biblioteca padrão pura.</p>
+
+<div class="box warn">
+<span class="lbl">Armadilha que pega sênior</span>
+<p><strong>SOLID aplicado "por precaução".</strong> Criar <code>IRepositorio</code>, <code>RepositorioImpl</code>, <code>RepositorioFactory</code> e um container de DI para uma classe que tem uma implementação e nunca terá outra é a violação mais comum, e o preço é pago em cada leitura. A pergunta de revisão: <em>qual mudança concreta, que já aconteceu ou está no roadmap, esta abstração torna barata?</em> Se a resposta é "talvez um dia", escreva o código direto e abstraia quando a segunda variante aparecer (a regra dos três: duplique uma vez, abstraia na terceira). Abstrair cedo fixa a forma errada; o custo de extrair depois, com testes, é baixo.</p>
+</div>
+
+<div class="box">
+<span class="lbl">Trade-offs: mapa de sintomas</span>
+<table>
+<thead><tr><th>Sintoma</th><th>Princípio</th><th>Remédio em Python</th><th>Custo da correção</th></tr></thead>
+<tbody>
+<tr><td>Arquivo muda por motivos de atores distintos</td><td>SRP</td><td>funções/módulos separados</td><td>mais arquivos; fluxo espalhado</td></tr>
+<tr><td><code>if/elif</code> sobre tipo que cresce</td><td>OCP</td><td>dicionário de funções, <code>match</code>, <code>singledispatch</code></td><td>indireção; ordem implícita</td></tr>
+<tr><td>Subclasse lança onde o pai aceitava</td><td>LSP</td><td>recusa no contrato, ou composição</td><td>tipo de retorno mais rico</td></tr>
+<tr><td>Fake precisa implementar 6 métodos</td><td>ISP</td><td>Protocol por papel, no consumidor</td><td>mais nomes de interface</td></tr>
+<tr><td>Teste exige rede/relógio/banco</td><td>DIP</td><td>porta (Protocol) + injeção + adapter</td><td>um nível a mais; composition root</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="box ok">
+<span class="lbl">Em resumo</span>
+<p>SRP: um ator, um motivo de mudança; confirme no histórico do Git.<br>
+OCP: tabela de despacho resolve a cadeia que cresce; três variantes estáveis não precisam.<br>
+LSP: o subtipo não pode rejeitar o que a base aceitava; o mypy não vê, o contrato sim.<br>
+ISP: o consumidor declara a fatia que usa, com <code>Protocol</code>.<br>
+DIP: a política define a interface no vocabulário dela; abstraia fronteiras que você troca, não a biblioteca padrão.</p>
+</div>
+
+<div class="quiz" data-answer="a"><span class="ix-title">Teste rápido</span>
+<p class="q"><code>Rectangle.set_width</code> funciona em qualquer retângulo. Alguém cria <code>Square(Rectangle)</code> cujo <code>set_width</code> também altera a altura. O que está violado?</p>
+<ol><li data-opt="a">Liskov: o subtipo não honra o contrato da base (largura e altura independentes); um código que usava <code>Rectangle</code> quebra com <code>Square</code>.</li><li data-opt="b">Aberto/fechado, porque foi preciso editar a classe base.</li><li data-opt="c">Responsabilidade única, porque <code>Square</code> tem dois métodos.</li><li data-opt="d">Nada: o mypy aceita, então o desenho está correto.</li></ol>
+<div class="explain">Substituibilidade é sobre contrato (pré e pós-condições, invariantes), não sobre assinatura. O checker não vê isso; teste de contrato compartilhado vê. Subtipo não pode rejeitar o que a base aceitava nem prometer menos.</div>
+</div>
+<div class="quiz" data-answer="c"><span class="ix-title">Teste rápido</span>
+<p class="q">Na inversão de dependência, quem deve ser dono da interface <code>EnviaNotificacao</code> que o caso de uso consome?</p>
+<ol><li data-opt="a">A biblioteca de e-mail, para que o domínio importe a interface dela.</li><li data-opt="b">Um módulo <code>utils</code> compartilhado por todos.</li><li data-opt="c">A política (o caso de uso, a camada de alto nível), que a define no vocabulário do domínio; o adapter de e-mail/SMS se adapta a ela.</li><li data-opt="d">Ninguém: interfaces são dispensáveis em Python.</li></ol>
+<div class="explain">DIP inverte a direção do código-fonte: o detalhe depende da política, não o contrário. Abstraia fronteiras que você realmente troca (banco, gateway), não a biblioteca padrão.</div>
+</div>
