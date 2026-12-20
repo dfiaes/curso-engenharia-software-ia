@@ -43,11 +43,12 @@ Cada aula (`h2 id="bNN"`) se divide em tópicos (`h3`). Regras e ordem completas
 4. Evoluir em tentativas: ingênua, o que quebra, próxima, até a certa.
 5. Teoria a fundo por conceito: mecanismo, fórmula, limites. Condensar menos.
 6. Só no fim do tópico: resumo, glossário (tabela) e perguntas com resposta-modelo.
-7. "Leitura recomendada": fonte oficial ou original, com data de verificação.
-8. Sem "além disso", "vale ressaltar" nem travessão; fato concreto no lugar de adjetivo.
-9. Ressalva só quando o limite técnico é real.
+7. "Prática com a IA" (opcional para o aluno, obrigatória no texto): 2 a 4 prompts prontos para consultar um agente de IA, em ordem de profundidade (explicar de outro jeito, gerar um caso para o aluno diagnosticar, criticar a solução do aluno, estender o conceito), cada um com "como conferir a resposta". Serve a quem faz leitura dinâmica de revisão e a quem quer aprofundar. Não exige construir um projeto.
+8. "Leitura recomendada": fonte oficial ou original, com data de verificação.
+9. Sem "além disso", "vale ressaltar" nem travessão; fato concreto no lugar de adjetivo.
+10. Ressalva só quando o limite técnico é real.
 
-Ordem do tópico: história, termos, tentativas, figura, teoria a fundo, quando não usar, resumo, glossário, perguntas, leitura recomendada. Tamanho: de 1,5x a 2,5x do original. Fase 0 e M02 ficam fora desta reescrita por ora.
+Ordem do tópico: história, termos, tentativas, figura, teoria a fundo, quando não usar, prática com a IA, resumo, glossário, perguntas, leitura recomendada. Tamanho: de 1,5x a 3x do original; passar de 3x só com justificativa (teoria aplicada a uma prática). Fase 0 e M02 ficam fora desta reescrita por ora.
 
 ## Laboratórios
 
