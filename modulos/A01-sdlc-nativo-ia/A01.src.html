@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-interativo="A01-interativo.html">
+<head><!--gate--><script src="../../assets/gate.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A01 · SDLC nativo de IA: do intent ao incidente, com qualquer agente</title>
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("curso.theme");if(t)document.documentElement.dataset.theme=t}catch(e){}window.Course=window.Course||{ready:function(f){(window.__courseQ=window.__courseQ||[]).push(f)}};</script>
+<link rel="stylesheet" href="../../assets/course.css">
+</head>
+<body>
+<div class="wrap">
+<h1>A01 · SDLC nativo de IA: do intent ao incidente, com qualquer agente</h1>
+<p class="meta">Estado e fase: <a href="../../STATUS.md">STATUS</a> · <a href="../../CURRICULO.md">Currículo</a></p>
+<p class="meta"><span class="badge">FASE 2</span> &nbsp; 7 aulas · carga estimada ≈ 14 h · pré-requisito: <a href="../M01-workflow-ia-driven/M01.html">M01</a> · aplicação prática: <a href="../../trilha-rapida/TR.html">Trilha rápida</a> · <strong>o processo inteiro, não só o código</strong></p>
+
+<div class="box">
+<span class="lbl">O que muda ao final deste módulo</span>
+<p>O <a href="../M01-workflow-ia-driven/M01.html">M01</a> ensinou a conduzir <em>uma</em> mudança com especificação, guardrails e execução paralela. Este módulo sobe um nível: o que acontece com o <em>ciclo de vida inteiro</em> quando escrever código deixa de ser a etapa lenta. A base é o <em>AI-native SDLC Playbook</em>, publicado pela Anthropic, lido aqui como uma arquitetura de processo e não como manual de um produto: cada prática é reduzida ao seu invariante e mapeada para Cursor, OpenAI Codex, OpenCode, Claude Code e para um agente próprio.</p>
+<p>Ao terminar você consegue: (1) explicar por que acelerar o Build sem tocar as outras etapas só move a fila de lugar, e desenhar o loop em que cada etapa termina num artefato versionado lido pela seguinte; (2) escrever <code>intent.md</code>, <code>spec.md</code> e <code>plan.md</code> rastreáveis, com uma fonte da verdade nomeada, mesmo com Jira ou outro sistema legado no meio; (3) montar o Build com plano aprovado, arquivo de instruções único, políticas como conhecimento versionado e guardrails que não dependem de boa vontade do modelo; (4) dar ao agente um laço de feedback, bloquear a "correção" que enfraquece o teste e manter evals da configuração do agente; (5) desenhar a revisão de PR por IA, os gates de aprovação, a política corporativa e a autonomia por ambiente; (6) fechar o laço com detecção estatística determinística, bandas de 1σ/2σ/3σ e diagnóstico que volta como <code>intent.md</code>; (7) adotar tudo em ondas, com métricas líderes e defasadas, e um roteiro de 90 dias.</p>
+</div>
+
+<div class="box warn">
+<span class="lbl">O que este módulo NÃO é</span>
+<p>Não é tutorial de uma ferramenta, não é comparação de preços e não promete que um fornecedor "resolve" o processo. Nomes de recursos de produto mudam rápido: por isso cada um vem com a data de verificação (12/10/2026) e com o <em>invariante</em> que sobrevive à mudança. Também não repete o <a href="../M01-workflow-ia-driven/M01.html">M01</a> (SDD, drift, worktrees e waves em profundidade) nem o <a href="../M08-agentes-e-context-engineering/M08.html">M08</a> (como o laço do agente funciona por dentro); aqui eles são peças de um processo organizacional.</p>
+</div>
+
+<div class="box fund">
+<span class="lbl">Fonte e como ela é usada</span>
+<p>O conteúdo organiza o <a href="https://claude.com/blog/the-ai-native-sdlc-playbook">AI-native SDLC Playbook</a> (Anthropic, Applied AI), com paráfrase e exemplos próprios. As partes que são <em>leitura do curso</em> (dependências entre plays, anti-padrões, roteiro de 90 dias, tabelas de mapeamento) estão marcadas como tais. O playbook descreve produtos da própria Anthropic; as demais ferramentas foram verificadas nas documentações oficiais em 12/10/2026, e onde um recurso não existe ou não foi confirmado o texto diz isso e mostra o substituto.</p>
+</div>
+
+<h2>Diagnóstico rápido</h2>
+<p>Responda de cabeça. Se acertar todas com segurança (mecanismo, não só o nome), leia apenas o "Em resumo" de cada aula, faça o <a href="#checkpoint">Checkpoint A01</a> e siga. Qualquer hesitação marca a aula que vale ler inteiro.</p>
+<ol>
+<li><strong>(Aula 1)</strong> O Build ficou muito mais rápido e o tempo de entrega de uma feature quase não mudou. Onde foi parar o ganho?
+<details><summary>Resposta</summary><p>Numa fila. A vazão do sistema é a da etapa mais lenta; se revisão, teste e aprovação continuam em ritmo humano, o trabalho a mais só espera lá. O remédio é redesenhar as etapas ao redor, não escrever código ainda mais rápido.</p></details></li>
+<li><strong>(Aula 2)</strong> Por que <code>intent.md</code> e <code>spec.md</code> são dois arquivos, e não um?
+<details><summary>Resposta</summary><p>São decisões diferentes, de pessoas diferentes. O intent diz <em>qual problema e que resultado</em>, e o product owner o aceita. A spec diz <em>como o sistema deve se comportar</em>, com políticas aplicadas, e passa por donos de política. Separar permite medir retrabalho (specs alteradas depois do primeiro plano) e impede que uma solução entre disfarçada de problema.</p></details></li>
+<li><strong>(Aula 3)</strong> Uma skill (ou regra) diz "nunca edite <code>migrations/</code>" e o agente edita. É defeito da skill?
+<details><summary>Resposta</summary><p>Não: instruções são consultivas, o modelo pode ignorá-las ou não carregá-las. O que precisa valer sempre vira verificação determinística (hook do agente, pre-commit e, por fim, check obrigatório no CI). A skill ensina; o hook garante.</p></details></li>
+<li><strong>(Aula 4)</strong> Num <code>fix/</code>, qual a ordem correta e o que se bloqueia?
+<details><summary>Resposta</summary><p>Primeiro um teste que reproduz o bug, commitado e falhando; depois a correção do código, sem editar esse teste. Bloqueia-se a edição ou remoção de testes existentes no branch de correção. Criar testes novos continua permitido.</p></details></li>
+<li><strong>(Aula 5)</strong> Por que os findings do revisor de IA não podem aprovar o PR?
+<details><summary>Resposta</summary><p>Findings são evidência, não autoridade. A aprovação é uma decisão humana nomeada (code owner) imposta pela proteção de branch. Se o mesmo agente, com a mesma configuração, escreve e aprova, os erros dele são correlacionados e ninguém responde pela mudança.</p></details></li>
+<li><strong>(Aula 6)</strong> Por que a detecção de anomalia em produção não usa um LLM?
+<details><summary>Resposta</summary><p>Detecção precisa ser barata, reprodutível, testável e imune a injeção de prompt vinda de logs. Um script com regras estatísticas atende; o modelo entra só depois da violação, para diagnosticar com ferramentas de leitura.</p></details></li>
+<li><strong>(Aula 7)</strong> Qual play não tem pré-requisito, e por que começar por ela?
+<details><summary>Resposta</summary><p>Capturar a ideia como <code>intent.md</code> commitado. Custa quase nada, gera o artefato que todas as outras etapas leem e já produz trilha de auditoria. Sem ela, a spec nasce de uma conversa que ninguém consegue reler.</p></details></li>
+<li><strong>(Transversal)</strong> Qual camada realmente impede um commit que ignora o pre-commit local (<code>--no-verify</code>)?
+<details><summary>Resposta</summary><p>O mesmo código rodando como check obrigatório no CI, com proteção de branch exigindo-o verde. O hook local é conveniência; o CI é a fronteira.</p></details></li>
+</ol>
+
+<div class="toc">
+<strong>Roteiro</strong>
+<ol>
+<li><a href="#b01"><strong>Aula 1</strong> — O gargalo mudou de lugar: o loop com artefatos versionados e os papéis</a></li>
+<li><a href="#b02"><strong>Aula 2</strong> — Plan e Design: do <code>intent.md</code> à <code>spec.md</code>, políticas como skills/regras e a fonte da verdade</a></li>
+<li><a href="#b03"><strong>Aula 3</strong> — Build: plano antes de editar, instruções do projeto, skills, hooks, sessões paralelas e modo autônomo</a></li>
+<li><a href="#b04"><strong>Aula 4</strong> — Test: laço de feedback, correção de bug sem trapaça e evals contínuas da configuração</a></li>
+<li><a href="#b05"><strong>Aula 5</strong> — Deploy: revisão de PR por IA, gates, política corporativa, CI/CD e autonomia por ambiente</a></li>
+<li><a href="#b06"><strong>Aula 6</strong> — Maintain: fechar o laço com detecção determinística, scans recorrentes e agente de plantão</a></li>
+<li><a href="#b07"><strong>Aula 7</strong> — Adotar em etapas: dependências, métricas, anti-padrões e roteiro de 90 dias</a></li>
+<li><a href="#lab-guiado"><strong>Laboratório guiado A01</strong> — <code>sdlc_kit</code>: validadores, hooks agnósticos e detector com bandas</a></li>
+<li><a href="#revisao"><strong>Revisão com cartões</strong></a></li>
+</ol>
+</div>
+
+<!-- ============================================ BLOCO 1 -->
+<!--@aula b01-->
+<!-- ============================================ BLOCO 2 -->
+<!--@aula b02-->
+<!-- ============================================ BLOCO 3 -->
+<!--@aula b03-->
+<!-- ============================================ BLOCO 4 -->
+<!--@aula b04-->
+<!-- ============================================ BLOCO 5 -->
+<!--@aula b05-->
+<!-- ============================================ BLOCO 6 -->
+<!--@aula b06-->
+<!-- ============================================ BLOCO 7 -->
+<!--@aula b07-->
+<!-- ============================================ LAB -->
+<h2 id="lab-guiado">Laboratório guiado A01</h2>
+<p>Quatro peças em Python 3.14, sem rede e sem conta: (1) validadores de <code>intent.md</code>, <code>spec.md</code> e <code>plan.md</code> com rastreio; (2) guardrails agnósticos (caminhos protegidos, bloqueio de edição de teste em <code>fix/</code>, segredos no diff) como função pura, hook de agente, <code>pre-commit</code> e passo de CI; (3) um detector de anomalias com regras de Western Electric e <code>bands.yaml</code>; (4) o gerador do <code>intent.md</code> de diagnóstico. A única dependência de execução é o PyYAML; os testes com Git são ignorados, com mensagem clara, se o <code>git</code> não estiver no <code>PATH</code>.</p>
+
+<h3>Pré-requisitos e cópia de trabalho</h3>
+<p>Exigidos: Python 3.14, <code>uv</code>, Git 2.28 ou mais novo (para <code>git init -b</code>), shell bash ou zsh. Nunca edite a referência em <code>modulos/A01-sdlc-nativo-ia/lab/</code>.</p>
+<pre><code>cd modulos/A01-sdlc-nativo-ia/lab
+python3 create_working_copy.py
+cd /tmp/a01-xxxx          # o caminho impresso
+uv sync --frozen</code></pre>
+<p><strong>PowerShell:</strong> <code>cd modulos\A01-sdlc-nativo-ia\lab; python create_working_copy.py</code>, depois <code>cd</code> para o caminho impresso e <code>uv sync --frozen</code>. Os passos 2 a 4 usam <code>printf</code>, <code>sed</code> e <code>/tmp</code>; no Windows use WSL2. <strong>Resultado esperado:</strong> ambiente sincronizado; a cópia pode ser descartada e refeita.</p>
+
+<h3>Etapas</h3>
+<div class="step"><span class="n">1</span><strong>Validar a cadeia intent → spec → plan (aulas 1 e 2).</strong> O exemplo em <code>examples/docs</code> é válido. Depois quebre o plano de duas maneiras.
+<pre><code>$ uv run python -m sdlc_kit validate --root examples
+ok
+$ cp -r examples /tmp/a01-ex
+$ sed -i '/^- R3: teste de acesso/d' /tmp/a01-ex/docs/plans/PLAN-001-exportar-extrato.md     # macOS: sed -i ''
+$ uv run python -m sdlc_kit validate --root /tmp/a01-ex; echo "exit=$?"
+docs/plans/PLAN-001-exportar-extrato.md: [PLAN_UNPROVEN_REQUIREMENT] R3 não tem teste que prove
+1 problema(s)
+exit=1
+$ sed -i 's/^- S2 (R3):/- S2 (R7):/' /tmp/a01-ex/docs/plans/PLAN-001-exportar-extrato.md
+$ uv run python -m sdlc_kit validate --root /tmp/a01-ex; echo "exit=$?"
+docs/plans/PLAN-001-exportar-extrato.md: [CHAIN_STEP_UNKNOWN_REQ] S2 cita R7, ausente da spec
+docs/plans/PLAN-001-exportar-extrato.md: [CHAIN_REQ_WITHOUT_STEP] R3 não é coberto por nenhum passo
+docs/plans/PLAN-001-exportar-extrato.md: [PLAN_UNPROVEN_REQUIREMENT] R3 não tem teste que prove
+3 problema(s)
+exit=1</code></pre>
+<p><strong>Resultado esperado:</strong> exatamente a saída acima. Um erro de digitação num id vira três achados, cada um com um código estável. <strong>Se falhar:</strong> <code>ok</code> também na cópia quebrada significa que o <code>sed</code> não alterou o arquivo (confira o caminho e a variante do <code>sed</code>).</p></div>
+
+<div class="step"><span class="n">2</span><strong>Guardrails sobre mudanças em staging (aula 3).</strong> Crie um repositório de brinquedo e prepare uma mudança com um caminho protegido e uma credencial no diff (a chave é montada em tempo de execução para o texto desta página não conter nenhuma).
+<pre><code>$ export GIT_AUTHOR_NAME=aluno GIT_AUTHOR_EMAIL=a@e.com GIT_COMMITTER_NAME=aluno GIT_COMMITTER_EMAIL=a@e.com
+$ rm -rf /tmp/a01-demo &amp;&amp; mkdir /tmp/a01-demo &amp;&amp; cd /tmp/a01-demo &amp;&amp; git init -q -b main &amp;&amp; mkdir -p src tests migrations
+$ printf 'def total(xs):\n    return sum(xs)\n' &gt; src/app.py
+$ printf 'from src.app import total\n\n\ndef test_total():\n    assert total([1, 2]) == 3\n' &gt; tests/test_app.py
+$ git add -A &amp;&amp; git commit -q -m init
+$ printf 'select 1;\n' &gt; migrations/0001.sql; printf 'AWS_KEY = "%s%s"\n' AKIA QWERTYUIOPASDFGH &gt; src/cfg.py; git add -A
+$ cd -   # volta à cópia de trabalho do lab
+$ uv run python -m sdlc_kit hook --mode staged --policy examples/policy.json --repo /tmp/a01-demo; echo "exit=$?"
+migrations/0001.sql: [PROTECTED_PATH] caminho protegido: mudança exige o fluxo de aprovação
+src/cfg.py:1: [SECRET_AWS_ACCESS_KEY] segredo no diff (AKIA***)
+2 problema(s)
+exit=1</code></pre>
+<p><strong>Resultado esperado:</strong> dois achados; o valor do segredo aparece redigido (<code>AKIA***</code>), para que o log do CI não o republique. Depois, <code>git reset -q; rm -rf migrations/0001.sql src/cfg.py</code> limpa o cenário. <strong>Se falhar:</strong> <code>erro: git diff --cached ... failed</code> indica que <code>--repo</code> não aponta para um repositório.</p></div>
+
+<div class="step"><span class="n">3</span><strong>Teste existente em <code>fix/</code>: diff líquido × por commit (aula 4).</strong>
+<pre><code>$ cd /tmp/a01-demo &amp;&amp; git checkout -q -b fix/total-vazio
+$ printf 'from src.app import total\n\n\ndef test_total():\n    assert True\n' &gt; tests/test_app.py &amp;&amp; git commit -q -am "fix: afrouxa o teste"
+$ git checkout -q main -- tests/test_app.py &amp;&amp; git commit -q -am "restore test"
+$ printf 'def total(xs):\n    return sum(xs) if xs else 0\n' &gt; src/app.py &amp;&amp; git commit -q -am "fix: total de lista vazia"
+$ cd -
+$ uv run python -m sdlc_kit hook --mode range --base main --policy examples/policy.json --repo /tmp/a01-demo; echo "exit=$?"
+ok
+exit=0
+$ uv run python -m sdlc_kit hook --mode commits --base main --policy examples/policy.json --repo /tmp/a01-demo; echo "exit=$?"
+tests/test_app.py: [TEST_EDIT_ON_FIX] teste existente alterado (M) em branch de correção: corrija o código, não o teste [commit 5fe0c3e]
+tests/test_app.py: [TEST_EDIT_ON_FIX] teste existente alterado (M) em branch de correção: corrija o código, não o teste [commit 07f5552]
+2 problema(s)
+exit=1</code></pre>
+<p><strong>Resultado esperado:</strong> o diff líquido (<code>range</code>) é limpo; o modo <code>commits</code> acusa os dois commits que mexeram no teste. Os hashes dependem de autor e hora, então <em>os seus serão outros</em>; o que deve coincidir é o par "ok" / "2 problema(s)". Um teste <em>novo</em> no <code>fix/</code> (status <code>A</code>) passa em qualquer modo.</p></div>
+
+<div class="step"><span class="n">4</span><strong>O backstop de verdade: pre-commit instalado (aula 3).</strong> Instale o hook do git e tente commitar um token.
+<pre><code>$ uv run python - &lt;&lt;'EOF'
+import sys
+from pathlib import Path
+from sdlc_kit.gitio import install_precommit
+print(install_precommit(Path("/tmp/a01-demo"), str(Path("examples/policy.json").resolve()), sys.executable))
+EOF
+/tmp/a01-demo/.git/hooks/pre-commit
+$ cd /tmp/a01-demo &amp;&amp; git checkout -q main &amp;&amp; git checkout -q -b feat/x
+$ export PYTHONPATH=&lt;cópia-de-trabalho&gt;/src
+$ printf 'TOKEN = "%s%s"\n' ghp_ aB3dE5gH7jK9mN1pQ3sT5vX7zA9cE1gI3kM5 &gt; src/leak.py; git add -A; git commit -m "oops"; echo "exit=$?"
+src/leak.py:1: [SECRET_GITHUB_TOKEN] segredo no diff (ghp_***)
+1 problema(s)
+exit=1
+$ git log --oneline
+95445af init</code></pre>
+<p><strong>Resultado esperado:</strong> o commit é recusado e o histórico continua só com o <code>init</code> (o hash será outro no seu caso). O git envia a saída do hook para o <code>stderr</code>. Teste também a fragilidade do backstop local: <code>git commit --no-verify</code> passa, e é por isso que o mesmo comando roda no CI.</p></div>
+
+<div class="step"><span class="n">5</span><strong>Hook do agente: JSON no stdin, exit 2 bloqueia (aula 5).</strong> Simule o que uma ferramenta enviaria antes de editar. O branch da execução é um <code>fix/</code>.
+<pre><code>$ cd /tmp/a01-demo &amp;&amp; git checkout -q main &amp;&amp; git checkout -q -b fix/total-vazio2 &amp;&amp; cd -
+$ echo '{"tool_name":"Edit","tool_input":{"file_path":"/tmp/a01-demo/migrations/0002.sql"}}' | uv run python -m sdlc_kit agent-hook --policy examples/policy.json --root /tmp/a01-demo; echo "exit=$?"
+migrations/0002.sql: caminho protegido; abra uma solicitação de mudança
+exit=2
+$ echo '{"tool_name":"Edit","tool_input":{"file_path":"tests/test_app.py"}}' | uv run python -m sdlc_kit agent-hook --policy examples/policy.json --root /tmp/a01-demo; echo "exit=$?"
+tests/test_app.py: teste existente em branch de correção; corrija o código, não o teste
+exit=2
+$ echo '{"tool_name":"Write","tool_input":{"file_path":"tests/test_nova.py"}}' | uv run python -m sdlc_kit agent-hook --policy examples/policy.json --root /tmp/a01-demo; echo "exit=$?"
+exit=0
+$ echo '{"tool_name":"apply_patch","tool_input":{"command":"*** Begin Patch\n*** Update File: tests/test_app.py\n*** End Patch"}}' | uv run python -m sdlc_kit agent-hook --policy examples/policy.json --root /tmp/a01-demo; echo "exit=$?"
+tests/test_app.py: teste existente em branch de correção; corrija o código, não o teste
+exit=2</code></pre>
+<p><strong>Resultado esperado:</strong> 2, 2, 0, 2. O caminho absoluto é normalizado para relativo; o arquivo <em>novo</em> passa; o texto de <code>apply_patch</code> é lido. <strong>Registro no seu agente:</strong> aponte o hook <code>preToolUse</code> do Cursor, o <code>PreToolUse</code> do Codex ou o equivalente da sua ferramenta para <code>python -m sdlc_kit agent-hook --policy ...</code> e prove que bloqueia com um caso que deveria ser negado. No OpenCode V2, um plugin chama o mesmo comando e, com <code>ctx.permission.hook("evaluate")</code>, define <code>effect: "deny"</code> se o código de saída for 2 (exemplo não executado: a forma exata do evento <code>evaluate</code> não foi confirmada).</p></div>
+
+<div class="step"><span class="n">6</span><strong>Detector, bandas e o <code>intent.md</code> de diagnóstico (aula 6).</strong>
+<pre><code>$ for k in flat spike step drift; do uv run python -m sdlc_kit demo-series $k &gt; /tmp/a01-$k.csv; done
+$ head -3 /tmp/a01-spike.csv; wc -l &lt; /tmp/a01-spike.csv
+t,value
+0,102.58
+1,106.52
+53
+$ for k in flat spike step drift; do echo "-- $k"; uv run python -m sdlc_kit detect --bands examples/bands.yaml --csv /tmp/a01-$k.csv --out /tmp/a01-out-$k --intent-id INT-900 --when 2026-10-11T12:00:00Z; echo "exit=$?"; done
+-- flat
+sem violações
+exit=0
+-- spike
+WE1 idx=51 high z=8.19 tier=act
+intent de diagnóstico: /tmp/a01-out-spike/INT-900-http_5xx_per_min.md
+exit=1
+-- step
+WE2 idx=39 high z=2.37 tier=diagnose
+WE1 idx=40 high z=3.02 tier=act
+WE3 idx=40 high z=3.02 tier=log
+WE4 idx=45 high z=3.15 tier=log
+intent de diagnóstico: /tmp/a01-out-step/INT-900-http_5xx_per_min.md
+exit=1
+-- drift
+WE4 idx=46 high z=2.13 tier=log
+WE2 idx=48 high z=2.13 tier=diagnose
+WE1 idx=49 high z=3.03 tier=act
+WE3 idx=49 high z=3.03 tier=log
+intent de diagnóstico: /tmp/a01-out-drift/INT-900-http_5xx_per_min.md
+exit=1
+$ mkdir -p /tmp/a01-v/docs &amp;&amp; cp -r /tmp/a01-out-step /tmp/a01-v/docs/intent
+$ uv run python -m sdlc_kit validate --root /tmp/a01-v
+ok</code></pre>
+<p><strong>Resultado esperado:</strong> números (<code>idx</code>, <code>z</code>) idênticos aos acima, porque o gerador é determinístico (Box-Muller sobre <code>random.Random(7)</code>); o CSV tem 52 pontos mais o cabeçalho (53 linhas). Observe: na <code>drift</code> (0,5 unidade a mais a cada ponto, cerca de 0,1σ), a deriva é percebida primeiro por WE4 (apenas registro) e três pontos depois por WE1; no <code>step</code>, WE2 (diagnóstico) antecede o 3σ por um ponto; o <code>intent.md</code> gerado passa no validador do passo 1. O <code>exit=1</code> do <code>detect</code> significa "há um intent a triar" (útil em pipeline); quando só há registro, nada é gerado.</p></div>
+
+<div class="step"><span class="n">7</span><strong>Os gates de qualidade (todas as aulas).</strong>
+<pre><code>$ uv run pytest -q
+...                                                                      [100%]
+111 passed in 0.33s
+$ uv run ruff check . &amp;&amp; uv run ruff format --check . &amp;&amp; uv run mypy --strict src tests
+All checks passed!
+26 files already formatted
+Success: no issues found in 21 source files</code></pre>
+<p><strong>Resultado esperado:</strong> 111 testes verdes. Cada regra tem caminho feliz, borda, falha injetada e controle negativo (WE2 com os dois pontos em lados opostos não dispara; um segredo em linha removida do diff não é acusado; um teste novo em <code>fix/</code> passa). <strong>Desafio de extensão:</strong> faça o <code>detect</code> processar o CSV em fluxo e agir no primeiro tier cruzado; ou acrescente uma regra (seis pontos crescentes) em <code>anomaly.py</code> com seus testes.</p></div>
+
+<h2>Tabela de Diagnóstico</h2>
+<table>
+<thead><tr><th>Sintoma</th><th>Causa provável</th><th>Conserto</th></tr></thead>
+<tbody>
+<tr><td>Mais PRs abertos, mesmo tempo de entrega, fila de revisão crescendo.</td><td>A restrição está depois do Build; o ganho vira fila.</td><td>Medir fila por etapa; adotar a play que alivia a restrição (revisão por IA, gates automáticos).</td></tr>
+<tr><td>O agente edita uma pasta que a skill/instrução proíbe.</td><td>Instrução é consultiva; a skill pode não ter disparado.</td><td>Hook + pre-commit + check obrigatório no CI; teste de disparo da skill.</td></tr>
+<tr><td>O hook não bloqueou uma alteração feita por <code>sed -i</code> ou por script.</td><td>O hook casa a ferramenta de edição; o shell é outro caminho.</td><td>Verificar o <code>git diff</code> (pre-commit/CI) e restringir por permissão de SO.</td></tr>
+<tr><td>Segredo passou e foi para o remoto.</td><td><code>--no-verify</code> ou clone sem o hook; CI olhava o diff líquido.</td><td>Mesmo check no CI em modo por commit; revogar o segredo (apagar não basta).</td></tr>
+<tr><td>Hook do agente "não faz nada".</td><td>Hook não confiado/habilitado, matcher errado, JSON de saída inválido ou falha aberta.</td><td>Testar com uma chamada que deve ser negada; <code>/hooks</code> no Codex; <code>failClosed</code> no Cursor.</td></tr>
+<tr><td><code>CHAIN_REQ_WITHOUT_STEP</code> ou <code>PLAN_UNPROVEN_REQUIREMENT</code>.</td><td>O plano não cobre um requisito ou não nomeia o teste que o prova.</td><td>Atualizar o <code>plan.md</code> (ou a spec, se o requisito mudou).</td></tr>
+<tr><td>Revisor de IA comenta um achado crítico e o PR é mergeado.</td><td>Check "neutro" sem regra de bloqueio; aprovação humana ausente ou do agente.</td><td>Proteção de branch exigindo code owner; falha em pendências; política lida da base.</td></tr>
+<tr><td>O detector alarma toda segunda de manhã.</td><td>Sazonalidade; base única para a semana inteira.</td><td>Base por hora da semana ou taxa normalizada; supressão em janelas conhecidas.</td></tr>
+<tr><td><code>erro: need 38 points</code> ou <code>flat baseline</code>.</td><td>Série curta, ou base sem variação.</td><td>Coletar <code>window + lookback</code> pontos; definir <code>min_std</code> no <code>bands.yaml</code>.</td></tr>
+<tr><td>A taxa de aprovação das evals oscila entre execuções.</td><td>Estocástico e amostra pequena.</td><td>Mais tarefas e repetições; intervalo de confiança; fixar versões do modelo e da ferramenta.</td></tr>
+<tr><td>O Codex parece ignorar parte do <code>AGENTS.md</code>.</td><td>A soma dos arquivos excede o limite (32 KiB por padrão).</td><td>Dividir em arquivos aninhados ou ajustar <code>project_doc_max_bytes</code>.</td></tr>
+<tr><td>O Bugbot não segue as regras <code>.mdc</code>.</td><td>Ele usa <code>.cursor/BUGBOT.md</code>, não as regras de projeto.</td><td>Mover a política de revisão para <code>BUGBOT.md</code> (ou usar um revisor próprio com <code>REVIEW.md</code>).</td></tr>
+</tbody>
+</table>
+
+<h2 id="checkpoint">Checkpoint A01</h2>
+<div class="box ok">
+<span class="lbl">Avaliação sem consulta — diga "Checkpoint A01" no chat</span>
+<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta e o que reprova. Em todas, justifique pelo invariante e diga como ficaria em pelo menos duas ferramentas diferentes.</p>
+<ul class="check">
+<li><strong>P1 · O Build dobrou e nada chegou antes.</strong> A equipe dobrou a velocidade de escrita com agentes e o tempo de entrega de features não mudou. Diagnostique e escolha por onde agir. <em>Basta:</em> vazão = etapa mais lenta (restrição); medir fila por etapa; agir na restrição (revisão, testes, deploy); métrica ponta a ponta e retrabalho. <em>Reprova:</em> "contratar mais gente" ou "pedir ao agente que escreva mais rápido".</li>
+<li><strong>P2 · O loop.</strong> Desenhe o loop de seis etapas: artefato de cada uma, quem o lê e onde o humano decide. <em>Basta:</em> intent.md, spec.md, plan.md, diff+testes, PR com findings, registro de incidente; aceitação como merge; product owner, code owner e gerente de release nomeados; histórico como auditoria. <em>Reprova:</em> "documentação em wiki" ou etapas sem artefato versionado.</li>
+<li><strong>P3 · Uma regra, três ferramentas.</strong> A empresa proíbe alterar <code>migrations/</code> sem aprovação, e o time usa Cursor, Codex e Claude Code. Projete o controle. <em>Basta:</em> <code>AGENTS.md</code> como fonte única + ponteiros; skill ensina; hook de agente por ferramenta (exit 2 ou equivalente); pre-commit e check obrigatório no CI sobre o diff; CODEOWNERS; reconhecer que um hook não vê o <code>sed -i</code>. <em>Reprova:</em> "colocar no prompt" ou depender só do hook.</li>
+<li><strong>P4 · O teste enfraquecido.</strong> O agente corrigiu um bug alterando a asserção. Mostre como o processo impede isso e o que ainda escapa. <em>Basta:</em> teste vermelho commitado primeiro; bloquear M/D de testes existentes em <code>fix/</code>; verificar por commit no CI, não só no diff líquido; limites (teste novo trivial, <code>conftest</code>, skip) tratados por verificador de contexto limpo, plano com teste por requisito e/ou mutation testing. <em>Reprova:</em> "pedir ao agente que não faça isso".</li>
+<li><strong>P5 · Revisão e produção num banco.</strong> Desenhe a revisão de PR por IA e a autonomia por ambiente para uma empresa regulada. <em>Basta:</em> findings não aprovam; code owner exigido por proteção de branch; <code>REVIEW.md</code> lido da base; revisor somente leitura e separado do autor; job que lê o PR separado do que escreve; tokens curtos; dev livre, staging intermediário, produção em que o agente prepara e o gerente de release autoriza por gate imposto; política gerenciada fora do repositório, adaptada (não copiada). <em>Reprova:</em> o agente aprova ou implanta em produção com credencial ampla.</li>
+<li><strong>P6 · Fechar o laço.</strong> A taxa de 5xx de um serviço precisa gerar trabalho no backlog sem alarme excessivo. Projete. <em>Basta:</em> script determinístico com base rolante que precede a janela recente; regras de Western Electric; <code>bands.yaml</code> com 1σ registra, 2σ diagnóstico de leitura, 3σ PR/runbook pré-aprovado; modelo só depois da violação; saída em <code>intent.md</code>; triagem humana; descartes retunam as bandas; correção vira eval; cita taxa de alarme falso, sazonalidade e rebaselining. <em>Reprova:</em> "um LLM lê os logs e decide".</li>
+<li><strong>P7 · Adoção.</strong> Equipe de 12 pessoas, fila de revisão como restrição, nenhum agente em produção. Monte os primeiros 90 dias. <em>Basta:</em> onda 1 (intent, AGENTS.md, comando de verificação no CI) e revisão por IA primeiro; CODEOWNERS; métricas líder e defasada de partida; critério de parada para expansão; ADR das decisões. <em>Reprova:</em> instalar tudo de uma vez ou medir só atividade.</li>
+</ul>
+</div>
+
+<h2 id="revisao">Revisão com cartões</h2>
+<p>Clique para virar. Se errar um cartão, volte à aula indicada.</p>
+<div class="flashcards">
+<div class="fc"><div class="front">Qual é a tese do playbook em uma frase? (B1)</div><div class="back">Escrever código deixou de ser o gargalo; as etapas ao redor, em ritmo humano, é que limitam a entrega.</div></div>
+<div class="fc"><div class="front">Qual regra faz o ciclo ser um loop? (B1)</div><div class="back">Cada etapa termina commitando um artefato versionado que a seguinte lê; o histórico é a auditoria.</div></div>
+<div class="fc"><div class="front">Por que o <code>intent.md</code> aceito não pode ter questões em aberto? (B2)</div><div class="back">Aceitar é declarar o problema claro; dúvida adiada vira retrabalho na spec.</div></div>
+<div class="fc"><div class="front">Quais são as três opções de fonte da verdade com sistema legado? (B2)</div><div class="back">O repositório manda; o legado manda (agente lê/escreve via MCP); ligação com IDs cruzados. Um sistema de registro por artefato.</div></div>
+<div class="fc"><div class="front">Skill ensina ou garante? (B3)</div><div class="back">Ensina (consultiva). O que deve valer sempre precisa de hook + pre-commit + check obrigatório no CI.</div></div>
+<div class="fc"><div class="front">Por que o <code>plan.md</code> é atualizado se a implementação divergir? (B3)</div><div class="back">Para o revisor não comparar o PR com um documento que já não descreve nada.</div></div>
+<div class="fc"><div class="front">O que o hook que casa "Edit" não vê? (B3)</div><div class="back">Alterações por shell (<code>sed -i</code>), scripts e outros caminhos; por isso há verificação sobre o diff.</div></div>
+<div class="fc"><div class="front">Fluxo correto de uma correção de bug (B4)</div><div class="back">Teste vermelho commitado; correção sem editar o teste; bloqueio de M/D em testes existentes; novo teste permitido.</div></div>
+<div class="fc"><div class="front">Diff líquido × por commit (B4)</div><div class="back">O líquido esconde o que houve no meio (teste afrouxado e restaurado, segredo adicionado e removido); o CI examina cada commit.</div></div>
+<div class="fc"><div class="front">O que uma suíte de 20 evals detecta? (B4)</div><div class="back">Só regressões grandes; a amostra pequena dá intervalo largo. "Inconclusivo" não é "ok": aumente tarefas ou repetições.</div></div>
+<div class="fc"><div class="front">Por que o revisor de IA lê o <code>REVIEW.md</code> da branch base? (B5)</div><div class="back">Para o PR não alterar as regras do próprio julgamento; mesma lógica de CODEOWNERS sobre a política.</div></div>
+<div class="fc"><div class="front">Autonomia do agente em produção (B5)</div><div class="back">Prepara o release e para no portão; o gerente de release autoriza, imposto por hook/regra de ambiente; sem credencial de produção.</div></div>
+<div class="fc"><div class="front">O que significa "política gerenciada"? (B5)</div><div class="back">Precedência máxima, local de escrita protegido fora do repositório e falha fechada.</div></div>
+<div class="fc"><div class="front">Mapeie 1σ, 2σ, 3σ do <code>bands.yaml</code> (B6)</div><div class="back">1σ registra; 2σ agente com ferramentas de leitura diagnostica; 3σ pode propor PR ou runbook pré-aprovado.</div></div>
+<div class="fc"><div class="front">Por que a base do detector precede a janela recente? (B6)</div><div class="back">Para uma deriva lenta não arrastar a média e virar o novo normal.</div></div>
+<div class="fc"><div class="front">Qual play começa sem pré-requisito? (B7)</div><div class="back">Capturar a ideia como <code>intent.md</code> commitado.</div></div>
+</div>
+
+<h2>Fontes e versões</h2>
+<p>Verificadas em 12/10/2026. Recursos de produto são de <strong>alto risco</strong> de obsolescência (revalidar em até 60 dias). A tese, as plays, as métricas atribuídas ao playbook, as bandas de σ e o exemplo de política gerenciada vêm do playbook; o que é leitura do curso está assim rotulado nas aulas.</p>
+<table>
+<thead><tr><th>Fonte</th><th>Sustenta (bloco)</th><th>Tipo</th><th>Verificada</th></tr></thead>
+<tbody>
+<tr><td><a href="https://claude.com/blog/the-ai-native-sdlc-playbook">AI-native SDLC Playbook</a> (Anthropic, Applied AI)</td><td>Todos: tese, loop, plays, métricas, papéis, política gerenciada, bandas de σ, produtos citados (Claude Code, Code Review, claude-code-action, Claude Tag, Claude Security)</td><td>fornecedor</td><td>12/10/2026</td></tr>
+<tr><td><a href="https://agents.md/">AGENTS.md</a></td><td>Convenção de arquivo de instruções (aulas 1 e 3)</td><td>convenção aberta</td><td>12/10/2026</td></tr>
+<tr><td>Cursor: <a href="https://cursor.com/docs/context/rules">rules</a>, <a href="https://cursor.com/docs/skills">skills</a>, <a href="https://cursor.com/docs/hooks">hooks</a>, <a href="https://cursor.com/docs/subagents">subagents</a>, <a href="https://cursor.com/docs/agent/planning">planning</a>, <a href="https://cursor.com/docs/cli/headless">CLI headless</a>, <a href="https://cursor.com/docs/bugbot">Bugbot</a>, <a href="https://cursor.com/docs/mcp">MCP</a></td><td>Mapeamentos dos aulas 3 e 5; <code>AGENTS.md</code>, <code>.mdc</code>, hooks (exit 2, <code>failClosed</code>, MDM), <code>BUGBOT.md</code> e <code>bugbot.yaml</code> da base, allowlist de MCP</td><td>fornecedor</td><td>12/10/2026</td></tr>
+<tr><td>OpenAI Codex: <a href="https://learn.chatgpt.com/docs/agent-configuration/agents-md">AGENTS.md</a>, <a href="https://learn.chatgpt.com/docs/hooks">hooks</a>, <a href="https://learn.chatgpt.com/docs/build-skills">skills</a>, <a href="https://learn.chatgpt.com/docs/agent-configuration/subagents">subagents</a>, <a href="https://learn.chatgpt.com/docs/github-action">GitHub Action</a>, <a href="https://learn.chatgpt.com/docs/agent-approvals-security">security</a>; <a href="https://learn.chatgpt.com/docs/enterprise/managed-configuration">managed configuration</a>, <a href="https://learn.chatgpt.com/docs/agent-approvals-security">approvals e sandbox</a></td><td>Aulas 3 e 5: descoberta de <code>AGENTS.md</code> e limite de 32 KiB, hooks e cobertura, <code>/plan</code>, sandbox e aprovações, <code>requirements.toml</code>, <code>codex-action</code> em dois jobs</td><td>fornecedor</td><td>12/10/2026 (as URLs <code>developers.openai.com</code> redirecionam para <code>learn.chatgpt.com</code>)</td></tr>
+<tr><td>OpenCode: <a href="https://opencode.ai/docs/instructions/">instructions</a>, <a href="https://opencode.ai/docs/skills/">skills</a>, <a href="https://opencode.ai/docs/plugins/">plugins</a>, <a href="https://opencode.ai/docs/agents/">agents</a>, <a href="https://opencode.ai/docs/permissions/">permissions</a>, <a href="https://opencode.ai/docs/policies/">policies</a>, <a href="https://opencode.ai/docs/migrate-v1">migração V1 para V2</a>, <a href="https://opencode.ai/docs/cli/commands/">CLI</a>, <a href="https://opencode.ai/docs/mcp-servers/">MCP</a></td><td>Aulas 3, 5 e 6: <code>instructions</code> e ausência de fallback para <code>CLAUDE.md</code>, ganchos de plugin da V2, <code>permissions</code> permissivas por padrão, <code>policies</code> e config gerenciada, job de CI com <code>opencode run</code></td><td>fornecedor</td><td>09/11/2026 (V2; a V1 fica em <code>opencode.ai/v1/docs</code>)</td></tr>
+<tr><td>Goldratt, <em>A Meta</em> (1984); Little, "A Proof for the Queuing Formula: L = λW", <em>Operations Research</em> 9(3), 1961</td><td>Restrição e lei de Little (aula 1)</td><td>canônica</td><td>obra consolidada</td></tr>
+<tr><td>Western Electric, <em>Statistical Quality Control Handbook</em> (1956); Montgomery, <em>Introduction to Statistical Quality Control</em></td><td>Regras WE1 a WE4 e cartas de controle (aula 6)</td><td>canônica</td><td>obra consolidada</td></tr>
+<tr><td>Wilson, E. B. (1927), JASA 22(158): intervalo de confiança para proporções</td><td>Simulador de evals (aula 4)</td><td>científica</td><td>obra consolidada</td></tr>
+<tr><td><a href="https://dora.dev/">DORA</a></td><td>Métricas de entrega (aulas 5 e 7)</td><td>industrial</td><td>12/10/2026</td></tr>
+<tr><td><a href="https://git-scm.com/docs/githooks">githooks</a></td><td>Pre-commit e saída do hook (aula 3, lab)</td><td>oficial</td><td>12/10/2026</td></tr>
+<tr><td><a href="https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/">GitHub Security Lab: preventing pwn requests</a></td><td><code>pull_request_target</code> e execução de código de PR (aula 5)</td><td>industrial</td><td>12/10/2026</td></tr>
+<tr><td><a href="https://pyyaml.org/">PyYAML</a> e <a href="https://docs.astral.sh/uv/">uv</a></td><td>Lab (<code>bands.yaml</code>, ambiente)</td><td>oficial</td><td>12/10/2026</td></tr>
+</tbody>
+</table>
+<p>As saídas do laboratório vêm de execução real em 12/10/2026 com Python 3.14.7, uv 0.12.13 e a versão de Git do ambiente de testes. Não foi confirmado nas documentações consultadas: worktrees nativas no Codex e no OpenCode, sandbox de SO no Cursor e no OpenCode, controles de aprovação do editor do Cursor <code>/init</code>, <code>@nome</code> e a ação GitHub no OpenCode V2 (a allowlist formal de plugins e MCP existe na V2 como <code>policies</code>, verificada em 09/11/2026); nesses casos o texto mostra o substituto. O formato exato do JSON dos hooks varia por ferramenta e versão: valide com uma chamada que deva ser negada.</p>
+
+<div class="box">
+<span class="lbl">Conclusão — o essencial em 9 linhas</span>
+<p>Código deixou de ser o gargalo; a vazão é a da etapa mais lenta, e o ganho do Build só vira entrega se o resto for redesenhado.<br>
+O loop: cada etapa termina num artefato versionado (intent, spec, plan, diff e testes, PR com findings, incidente) lido pela próxima; o histórico é a auditoria.<br>
+Um sistema de registro por artefato; <code>AGENTS.md</code> é a fonte única de instruções, com ponteiros por ferramenta.<br>
+Plano aprovado antes de editar; skills ensinam, hooks garantem; o que não pode falhar mora em camadas (agente, pre-commit, CI) que olham o diff.<br>
+"Pronto" significa verde, com comando único; correção de bug é teste vermelho primeiro, sem editar teste; a configuração do agente tem evals.<br>
+A IA revisa, o humano decide: <code>REVIEW.md</code> da base, revisor separado, gates como hooks, política gerenciada fora do repositório.<br>
+O agente age até o portão de produção e não o atravessa.<br>
+Produção realimenta o backlog: detecção determinística (Western Electric), bandas de 1σ/2σ/3σ, diagnóstico que volta como <code>intent.md</code> e vira eval.<br>
+Adote por ondas, comece pela restrição atual e leia métrica líder com defasada.</p>
+</div>
+
+</div>
+
+<script src="../../assets/course-manifest.js"></script>
+<script src="../../assets/course.js" data-unit="A01" defer></script>
+</body>
+</html>

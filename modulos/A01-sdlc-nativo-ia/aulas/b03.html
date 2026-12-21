@@ -1,0 +1,203 @@
+<h2 id="b03">Aula 3 · Build: plano antes de editar, instruções do projeto, skills, hooks, sessões paralelas e modo autônomo</h2>
+
+<h3>Por que isso importa</h3>
+<p>Build é a etapa em que o agente trabalha mais tempo sem olhar para você, e por isso é onde um erro de direção sai mais caro: 40 arquivos alterados na direção errada em vez de uma pergunta. O playbook organiza Build em cinco práticas que se sustentam mutuamente: plano antes de editar, instruções persistentes do projeto, políticas como skills, guardrails determinísticos e paralelismo controlado. Só depois disso, e só quando os guardrails amadurecem, vem o modo autônomo.</p>
+
+<h3>Plano antes de editar</h3>
+<p>O engenheiro começa a sessão <strong>em modo de plano</strong>, entregando ao agente o <code>intent.md</code> e a <code>spec.md</code>. O agente lê o código e devolve um plano com: arquivos a tocar, ordem, riscos e os testes que provam cada requisito. Enquanto o plano não é aceito, nada é editado. O plano aprovado é commitado como <code>plan.md</code>, e há uma regra que a maioria esquece: <strong>se a implementação divergir do plano, o <code>plan.md</code> é atualizado</strong>, senão o revisor compara o PR com um documento que já não descreve nada.</p>
+<p>O invariante é uma <em>fase somente-leitura que termina em artefato aprovado</em>. Quando a ferramenta não tem um modo de plano que bloqueie edições, você obtém o mesmo efeito com permissão (conceder só leitura na primeira fase) e com um passo humano explícito antes da segunda. O <code>plan.md</code> do exemplo da aula 2 tem este formato, e é o validador que confere a cobertura:</p>
+<pre><code>## Passos
+- S1 (R1, R2): criar o serviço de exportação com validação de período.
+- S2 (R3): aplicar a checagem de titularidade no endpoint.
+
+## Riscos
+Extratos grandes em memória: gerar em streaming.
+
+## Testes que provam
+- R1: teste de contrato do CSV.
+- R2: teste de período de 13 meses.
+- R3: teste de acesso cruzado entre titulares.</code></pre>
+
+<div class="ix"><span class="ix-title">Ordene: o ciclo de uma tarefa de Build</span>
+<p>Arraste com os botões para a ordem correta e confira.</p>
+<ol class="order" data-solution="a,b,c,d,e">
+<li data-id="c">Humano aprova o plano e ele é commitado como <code>plan.md</code></li>
+<li data-id="a">Ler <code>intent.md</code> e <code>spec.md</code> em modo somente leitura</li>
+<li data-id="e">Se a implementação divergiu, atualizar o <code>plan.md</code> e abrir o PR citando intent, spec e plan</li>
+<li data-id="b">Produzir o plano: arquivos, ordem, riscos e testes que provam cada requisito</li>
+<li data-id="d">Implementar em lotes pequenos, rodando o comando único de verificação a cada lote</li>
+</ol>
+</div>
+
+<h3>Instruções do projeto: um arquivo, vários ponteiros</h3>
+<p>Toda ferramenta tem um arquivo de memória do projeto lido no início da sessão. O playbook o chama <code>CLAUDE.md</code>: comandos de build e teste, convenções, arquitetura e <em>erros conhecidos</em>. As recomendações: gerar um rascunho com o comando de inicialização, <strong>cortar para o essencial do primeiro dia</strong>, versionar, manter abaixo de uma página, e <strong>acrescentar uma correção toda vez que o agente errar pela segunda vez</strong>. Métricas: líder, erros repetidos; defasada, tempo até o primeiro PR mergeado de um membro novo.</p>
+<p>O problema prático de equipes que usam mais de uma ferramenta é a duplicação (e a divergência) de arquivos de instruções. A solução do curso: <strong><code>AGENTS.md</code> é a fonte única</strong> e cada ferramenta que prefere outro nome recebe um ponteiro. Verificado em 12/10/2026: Cursor lê <code>AGENTS.md</code> na raiz e em subpastas (o mais específico prevalece); o Codex concatena <code>AGENTS.md</code> da raiz até o diretório atual (limite padrão de 32 KiB combinados); o OpenCode V2 lê só <code>AGENTS.md</code> (a V1 recorria ao <code>CLAUDE.md</code>; verificado em 09/11/2026), então um repositório que só tem <code>CLAUDE.md</code> precisa de um <code>AGENTS.md</code>. O Claude Code lê <code>CLAUDE.md</code>; o ponteiro é um arquivo de uma linha que importa o outro (<code>@AGENTS.md</code>, sintaxe de importação do Claude Code; confira na sua versão).</p>
+<pre><code>AGENTS.md           # fonte única, escrita para qualquer agente
+CLAUDE.md           # ponteiro:  @AGENTS.md
+.cursor/rules/      # só o que for específico do Cursor (globs)
+
+# AGENTS.md (exemplo enxuto)
+## Comandos
+- Verificar tudo: `make verify`   (lint + tipos + testes; "pronto" = verde)
+- Rodar um teste: `uv run pytest tests/test_x.py -q`
+## Convenções
+- Python 3.14, tipos estritos, Pydantic nas fronteiras. Sem `print` em src/.
+## Arquitetura
+- docs/intent, docs/specs, docs/plans, docs/adr são lidos antes de editar.
+## Erros conhecidos
+- Não edite migrations/ nem .github/workflows/ (protegidos; peça aprovação).
+- Em branch fix/, não altere testes existentes: corrija o código.</code></pre>
+<p>Duas ressalvas técnicas. Primeiro, o arquivo entra <em>inteiro</em> no contexto de toda sessão: cada linha custa tokens e atenção; instruções que só valem para uma pasta vão em <code>AGENTS.md</code> aninhado. Segundo, o Cursor <strong>não aplica</strong> suas regras de projeto (<code>.cursor/rules</code>) ao seu revisor de PR, que usa outro arquivo (aula 5); nem toda ferramenta lê todos os arquivos em todos os contextos.</p>
+
+<h3>Skills como conhecimento institucional</h3>
+<p>A aula 2 mostrou o formato. No Build, a questão é o que a skill <em>não</em> garante. O playbook é direto: skills são <strong>consultivas</strong>. Se uma política precisa valer sempre, atrás dela vai um hook ou um check de PR. Em termos de custo: a descrição de cada skill fica sempre no contexto; o corpo só entra quando o agente decide usar. Por isso a descrição precisa dizer <em>quando</em> usar, e a skill deve ser testada com prompts que devem e que não devem dispará-la.</p>
+
+<h3>Hooks: guardrails que não dependem de boa vontade</h3>
+<p>Um hook é um programa que a ferramenta executa em pontos do ciclo (antes de usar uma ferramenta, depois de editar um arquivo, ao terminar o turno) e que pode <em>permitir, perguntar ou bloquear</em>. Usos do playbook para Build: bloquear edição de caminhos protegidos, rodar formatador e linter após cada edição, impedir credenciais no diff. Regra de projeto: hooks rápidos e de escopo estreito; o pesado fica no commit ou no PR.</p>
+<p>A pergunta de engenharia é <em>onde</em> colocar cada verificação. A resposta é uma pilha de camadas com o mesmo código por baixo:</p>
+<figure>
+<svg viewBox="0 0 680 330" role="img" style="width:100%;height:auto;max-width:680px;color:var(--fg)" xmlns="http://www.w3.org/2000/svg"><title>Cinco camadas de controle, da mais rápida e contornável à mais lenta e firme</title><defs><marker id="a01-ly" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="10" y="12" width="230" height="50" rx="8" class="s-box" /><text x="125.0" y="33.2" font-size="12" text-anchor="middle" font-weight="700">1 · Hook do agente</text><text x="125.0" y="49.2" font-size="12" text-anchor="middle">rápido, específico da ferramenta</text><text x="256" y="41" font-size="11" text-anchor="start">Contornável: o agente pode editar por um caminho que o hook não vê</text><rect x="10" y="74" width="230" height="50" rx="8" class="s-box" /><text x="125.0" y="95.2" font-size="12" text-anchor="middle" font-weight="700">2 · Hook do git (pre-commit)</text><text x="125.0" y="111.2" font-size="12" text-anchor="middle">local, universal entre agentes</text><text x="256" y="103" font-size="11" text-anchor="start">Contornável com --no-verify ou clone sem o hook instalado</text><rect x="10" y="136" width="230" height="50" rx="8" class="s-soft" /><text x="125.0" y="157.2" font-size="12" text-anchor="middle" font-weight="700">3 · Verificação obrigatória no CI</text><text x="125.0" y="173.2" font-size="12" text-anchor="middle">mesmo código das camadas 1 e 2</text><text x="256" y="165" font-size="11" text-anchor="start">Não contornável pelo autor: o merge exige o check verde</text><rect x="10" y="198" width="230" height="50" rx="8" class="s-soft" /><text x="125.0" y="219.2" font-size="12" text-anchor="middle" font-weight="700">4 · Proteção de branch e CODEOWNERS</text><text x="125.0" y="235.2" font-size="12" text-anchor="middle">aprovação humana nomeada</text><text x="256" y="227" font-size="11" text-anchor="start">Define quem pode passar o gate; o agente nunca é o aprovador</text><rect x="10" y="260" width="230" height="50" rx="8" class="s-soft" /><text x="125.0" y="281.2" font-size="12" text-anchor="middle" font-weight="700">5 · Política gerenciada e sandbox</text><text x="125.0" y="297.2" font-size="12" text-anchor="middle">imposta pela organização</text><text x="256" y="289" font-size="11" text-anchor="start">O indivíduo não desliga; falha fechada se o sandbox faltar</text></svg>
+<figcaption>Cinco camadas. As três primeiras podem rodar exatamente as mesmas funções; muda onde e quem consegue contornar.</figcaption>
+</figure>
+<p>O <code>sdlc_kit</code> implementa isso com funções puras (<code>policy.py</code>) e três adaptadores: o hook do agente, o <code>pre-commit</code> do git e o passo de CI. Dois resultados reais do laboratório mostram a mesma regra em camadas diferentes:</p>
+<pre><code># camada 1: hook do agente (JSON no stdin; exit 2 = bloquear; motivo no stderr)
+$ echo '{"tool_name":"Edit","tool_input":{"file_path":"tests/test_app.py"}}' | python -m sdlc_kit agent-hook --policy examples/policy.json --root /tmp/a01-demo
+tests/test_app.py: teste existente em branch de correção; corrija o código, não o teste
+exit=2
+
+# camada 2/3: git (staged = pre-commit; range = CI)
+$ python -m sdlc_kit hook --mode range --base main --policy examples/policy.json --repo /tmp/a01-demo
+tests/test_app.py: [TEST_EDIT_ON_FIX] teste existente alterado (M) em branch de correção: corrija o código, não o teste
+1 problema(s)
+exit=1</code></pre>
+<p>O código de saída 2 com a razão em <code>stderr</code> é o contrato de bloqueio documentado pelo Cursor e pelo Codex (em 12/10/2026) e usado pelo Claude Code; o nome dos campos do JSON de entrada varia por ferramenta e versão, e o shim procura o caminho nos lugares usuais e no texto de <code>apply_patch</code>. Teste o seu com um comando que deva ser bloqueado.</p>
+
+<h3>Sessões paralelas e subagentes</h3>
+<p>Um engenheiro pode conduzir várias sessões ao mesmo tempo, <strong>cada uma em seu próprio checkout isolado</strong> (um <code>git worktree</code>), para que nenhuma pise na outra: <code>git worktree add ../app-fix-123 -b fix/123</code>. Tarefas repetidas viram <strong>subagentes</strong>: definições versionadas com contexto limpo e um conjunto restrito de ferramentas (um revisor somente-leitura, um escritor de testes). O playbook recomenda <strong>começar com duas ou três sessões</strong> e só subir enquanto a qualidade da revisão se mantiver. Métricas: líder, sessões simultâneas por engenheiro <em>com a qualidade de revisão mantida</em>; defasada, mudanças mergeadas por engenheiro lidas junto com a taxa de retrabalho. O <a href="../M01-workflow-ia-driven/M01.html">M01</a> trata a decomposição e a integração por waves.</p>
+
+<h3>Modo autônomo: ganha-se, não se liga</h3>
+<p>Quando os guardrails amadureceram (instruções ajustadas, skills de política, hooks e uma suíte de testes confiável), o trabalho rotineiro e de baixo raio de impacto pode rodar sem pedir aprovação a cada edição, e a revisão passa a ser dos <em>artefatos</em> depois de sessões mais longas. É a mesma lógica da autonomia por ambiente (aula 5): o agente age até um limite que o sistema impõe.</p>
+<ul class="checklist" data-key="A01-automode">
+<li>Existe um comando único de verificação e o time confia nele (sem testes instáveis ignorados)</li>
+<li>Caminhos protegidos e segredos são bloqueados por hook <em>e</em> por check obrigatório no CI</li>
+<li>O ambiente de execução é isolado (sandbox, sem credenciais de produção)</li>
+<li>O escopo é de baixo raio de impacto (uma pasta, uma classe de tarefa) e há rollback trivial</li>
+<li>Revisão de PR obrigatória e humana continua valendo para o merge</li>
+<li>Há uma eval que detecta regressão de comportamento do agente quando algo da configuração muda</li>
+</ul>
+
+<h3>Mapeamento por ferramenta</h3>
+<p>Estado verificado em 12/10/2026 nas documentações oficiais (Cursor, OpenAI Codex; OpenCode V2 e a herança de sandbox dos subagentes do Codex revalidados em 09/11/2026) e, para o Claude Code, no próprio playbook. Células "não verificado" significam que a documentação consultada não confirmou o recurso: use o substituto indicado.</p>
+<div class="tabs">
+<section data-tab="Cursor">
+<div class="table-wrap"><table>
+<thead><tr><th>Conceito</th><th>Como fazer</th><th>Observação</th></tr></thead>
+<tbody>
+<tr><td>Instruções do projeto</td><td><code>AGENTS.md</code> na raiz e em subpastas; também <code>.cursor/rules/*.mdc</code> (frontmatter <code>description</code>, <code>globs</code>, <code>alwaysApply</code>) e Team Rules no painel</td><td>Precedência: Team, Project, User. Regras de projeto não valem para o revisor de PR</td></tr>
+<tr><td>Skills / políticas</td><td><code>.cursor/skills/</code> ou <code>.agents/skills/</code> (<code>SKILL.md</code>; <code>paths</code>, <code>disable-model-invocation</code>); lê também <code>.claude/skills</code> e <code>.codex/skills</code></td><td>Invocação automática pela descrição ou por <code>/</code></td></tr>
+<tr><td>Hooks de bloqueio</td><td><code>.cursor/hooks.json</code> (<code>version: 1</code>); eventos como <code>preToolUse</code>, <code>beforeShellExecution</code>, <code>afterFileEdit</code>, <code>stop</code>; exit 2 = negar</td><td><code>failClosed: true</code> bloqueia em falha do próprio hook; sem isso, outros códigos de saída deixam passar</td></tr>
+<tr><td>Modo de plano / leitura</td><td>Plan Mode (<kbd class="kbd">Shift</kbd>+<kbd class="kbd">Tab</kbd>): perguntas, pesquisa, plano em markdown editável</td><td>O plano fica no diretório home; "Save to workspace" para versionar. A página não afirma que bloqueia edições: use também permissão</td></tr>
+<tr><td>Autonomia reduzida</td><td>CLI em modo <code>-p</code> só propõe alterações; <code>--force</code> permite edição direta</td><td>Controles de aprovação do editor: não verificados nesta rodada</td></tr>
+<tr><td>Subagentes</td><td><code>.cursor/agents/*.md</code> (aceita <code>.claude/agents</code> e <code>.codex/agents</code>); <code>readonly: true</code>; foreground ou background</td><td>Aninhamento de um nível; isolamento opcional por worktree</td></tr>
+<tr><td>Sessões isoladas</td><td>Subagentes em modo de isolamento recebem worktree própria; agentes inteiros podem rodar em worktree</td><td>Detalhes na página de worktrees do Cursor</td></tr>
+<tr><td>MCP</td><td><code>.cursor/mcp.json</code> (projeto) ou <code>~/.cursor/mcp.json</code>; stdio, SSE, HTTP</td><td>Admin define allowlist de servidores</td></tr>
+<tr><td>Modo não interativo</td><td><code>agent -p "..."</code>, saídas <code>text</code>, <code>json</code>, <code>stream-json</code>; <code>CURSOR_API_KEY</code></td><td>Sem <code>--force</code> não escreve arquivos</td></tr>
+</tbody></table></div>
+</section>
+<section data-tab="OpenAI Codex">
+<div class="table-wrap"><table>
+<thead><tr><th>Conceito</th><th>Como fazer</th><th>Observação</th></tr></thead>
+<tbody>
+<tr><td>Instruções do projeto</td><td><code>AGENTS.md</code>: global em <code>~/.codex</code> e, no projeto, da raiz até o diretório atual, concatenados; <code>AGENTS.override.md</code> substitui no mesmo diretório; <code>/init</code> gera o esqueleto</td><td>Limite padrão de 32 KiB (<code>project_doc_max_bytes</code>); nomes alternativos via <code>project_doc_fallback_filenames</code></td></tr>
+<tr><td>Skills / políticas</td><td><code>.agents/skills</code> (diretório atual até a raiz), <code>~/.agents/skills</code>, <code>/etc/codex/skills</code>; <code>$nome</code> ou <code>/skills</code></td><td><code>allow_implicit_invocation: false</code> em <code>agents/openai.yaml</code> desliga o disparo automático</td></tr>
+<tr><td>Hooks de bloqueio</td><td><code>hooks.json</code> ou <code>[hooks]</code> em <code>config.toml</code> (usuário ou <code>.codex/</code> do repositório); <code>PreToolUse</code> com <code>permissionDecision: "deny"</code> ou exit 2</td><td>Hooks não gerenciados precisam ser confiados em <code>/hooks</code>; cobrem shell, <code>apply_patch</code> e MCP; a doc diz que é guardrail, não fronteira completa</td></tr>
+<tr><td>Modo de plano / leitura</td><td><code>/plan</code> propõe um plano antes da execução; <code>/permissions</code> alterna para somente leitura</td><td>Em CI: <code>--sandbox read-only --ask-for-approval never</code></td></tr>
+<tr><td>Autonomia reduzida</td><td><code>approval_policy</code> (<code>on-request</code>, <code>never</code>, <code>granular</code>) e <code>sandbox_mode</code> (<code>read-only</code>, <code>workspace-write</code>, <code>danger-full-access</code>)</td><td>Preset "Auto" = <code>workspace-write</code> + <code>on-request</code>; rede desligada por padrão; <code>approvals_reviewer = "auto_review"</code> envia pedidos a um agente revisor</td></tr>
+<tr><td>Subagentes</td><td><code>.codex/agents/*.toml</code> (<code>name</code>, <code>description</code>, <code>developer_instructions</code>, opcionalmente <code>model</code>; <code>sandbox_mode</code> no arquivo do agente é ignorado); built-ins <code>default</code>, <code>worker</code>, <code>explorer</code></td><td>Herdam o sandbox do pai; <code>max_concurrent_threads_per_session</code> limita o paralelismo</td></tr>
+<tr><td>Sessões isoladas</td><td>Não verificado como recurso nativo: use <code>git worktree add</code> e uma sessão por pasta</td><td>Substituto simples e universal</td></tr>
+<tr><td>MCP</td><td>Servidores em <code>config.toml</code>; <code>/mcp</code> lista as ferramentas</td><td>Política corporativa pode restringir por allowlist (aula 5)</td></tr>
+<tr><td>Modo não interativo</td><td><code>codex exec</code>; no GitHub, <code>openai/codex-action@v1</code></td><td><code>--output-schema</code> para saída estruturada</td></tr>
+</tbody></table></div>
+</section>
+<section data-tab="OpenCode">
+<div class="table-wrap"><table>
+<thead><tr><th>Conceito</th><th>Como fazer</th><th>Observação</th></tr></thead>
+<tbody>
+<tr><td>Instruções do projeto</td><td><code>AGENTS.md</code> (global em <code>~/.config/opencode/</code>); escrito à mão (<code>/init</code> não aparece na documentação da V2); campo <code>instructions</code> do <code>opencode.jsonc</code> aceita caminhos, globs e URLs (ex.: <code>.cursor/rules/*.md</code>)</td><td>a V2 reconhece só <code>AGENTS.md</code>, sem fallback para <code>CLAUDE.md</code> (migre o conteúdo); <code>@</code> dentro do arquivo não é expandido automaticamente</td></tr>
+<tr><td>Skills / políticas</td><td><code>.opencode/skills/</code>, <code>.claude/skills/</code> ou <code>.agents/skills/</code>; ferramenta <code>skill</code> carrega sob demanda</td><td>ação <code>skill</code> em <code>permissions</code> (<code>allow</code>/<code>ask</code>/<code>deny</code> por padrão de nome); o ID vem do caminho</td></tr>
+<tr><td>Hooks de bloqueio</td><td>Plugin da API V2 em <code>.opencode/plugins/</code>: <code>ctx.permission.hook("evaluate")</code> pode definir <code>effect: "deny"</code> (um <code>deny</code> explícito da configuração é final e não chama o gancho); <code>ctx.tool.hook("execute.before")</code> inspeciona ou troca a entrada, e bloquear por ele não foi confirmado; além disso, <code>permissions</code> declarativo</td><td>Plugins da V1 (<code>tool.execute.before</code>) não rodam na V2. Mais código que nas outras; em compensação a regra pode ser tão sofisticada quanto um programa</td></tr>
+<tr><td>Modo de plano / leitura</td><td>Agente primário <code>plan</code> (nega edição, exceto arquivos de plano; o shell segue as permissões); alterna com Shift+Tab (<code>agent.cycle</code>)</td><td>Agente <code>build</code> é o padrão e a V2 é permissiva por padrão</td></tr>
+<tr><td>Autonomia reduzida</td><td>Lista ordenada <code>permissions</code> de <code>{ action, resource, effect }</code> (a última regra que casa vence); a base é <code>* * allow</code>, então nada pergunta até você escrever <code>ask</code> (inclusive para <code>external_directory</code>); <code>--auto</code> aprova o que não está negado explicitamente</td><td><code>deny</code> explícito continua valendo; leitura de <code>.env</code> pede confirmação (<code>ask</code>) por padrão</td></tr>
+<tr><td>Subagentes</td><td><code>.opencode/agents/*.md</code> ou chave <code>agents</code>; built-ins <code>general</code> e <code>explore</code> (a V2 não tem <code>scout</code>); invocação por <code>@nome</code> não confirmada na V2</td><td>A ação <code>subagent</code> em <code>permissions</code> controla quais subagentes um agente pode chamar</td></tr>
+<tr><td>Sessões isoladas</td><td>Não verificado como recurso nativo: <code>git worktree add</code> e uma sessão por pasta</td><td>Substituto universal</td></tr>
+<tr><td>MCP</td><td>Chave <code>mcp.servers</code> do <code>opencode.jsonc</code> (<code>disabled</code> no lugar de <code>enabled</code>)</td><td>Organização pode distribuir servidores desabilitados por config remota</td></tr>
+<tr><td>Modo não interativo</td><td><code>opencode run --standalone</code> (a página da V2 traz um job do GitHub Actions de exemplo)</td><td>A ação GitHub da V1 (<code>opencode github install</code>, comentário <code>/opencode</code>) não foi confirmada na V2</td></tr>
+</tbody></table></div>
+</section>
+<section data-tab="Claude Code">
+<div class="table-wrap"><table>
+<thead><tr><th>Conceito</th><th>Como fazer</th><th>Observação (fonte: playbook)</th></tr></thead>
+<tbody>
+<tr><td>Instruções do projeto</td><td><code>CLAUDE.md</code>, gerado por <code>/init</code>; ponteiro <code>@AGENTS.md</code> para a fonte única</td><td>Manter abaixo de uma página; corrigir no segundo erro repetido</td></tr>
+<tr><td>Skills / políticas</td><td><code>.claude/skills/&lt;nome&gt;/SKILL.md</code></td><td>Consultivas; política obrigatória precisa de hook ou check de PR</td></tr>
+<tr><td>Hooks de bloqueio</td><td>Hooks em <code>.claude/settings.json</code>; podem permitir, perguntar ou bloquear</td><td>Hooks inegociáveis ficam nas managed settings</td></tr>
+<tr><td>Modo de plano / leitura</td><td>Plan mode: bloqueia edições até o plano ser aceito</td><td>O plano aprovado é commitado como <code>plan.md</code></td></tr>
+<tr><td>Autonomia reduzida</td><td>Auto mode, quando guardrails maduros</td><td>Revisão passa aos artefatos</td></tr>
+<tr><td>Subagentes</td><td><code>.claude/agents/</code></td><td>Contexto e ferramentas escopados</td></tr>
+<tr><td>Sessões isoladas</td><td>Uma sessão por git worktree</td><td>Comece com 2–3</td></tr>
+<tr><td>MCP</td><td>Servidores MCP; deploy exposto como ferramentas escopadas</td><td>Allowlist em managed settings</td></tr>
+<tr><td>Modo não interativo</td><td><code>claude -p</code> em pipelines</td><td>Comece somente leitura</td></tr>
+</tbody></table></div>
+</section>
+<section data-tab="Agente próprio">
+<div class="table-wrap"><table>
+<thead><tr><th>Conceito</th><th>Como implementar</th><th>Cuidado</th></tr></thead>
+<tbody>
+<tr><td>Instruções do projeto</td><td>Carregador que concatena <code>AGENTS.md</code> da raiz até o cwd e registra quais arquivos entraram</td><td>Limite de tamanho e log do que foi carregado (senão ninguém depura)</td></tr>
+<tr><td>Skills / políticas</td><td>Índice com <code>name</code> e <code>description</code> no prompt; ferramenta <code>load_skill(name)</code> devolve o corpo</td><td>Teste de disparo: casos que devem e não devem carregar</td></tr>
+<tr><td>Hooks de bloqueio</td><td>Função <code>before_tool(nome, args)</code> que devolve <code>allow</code>/<code>ask</code>/<code>deny</code> + motivo; política em arquivo; reutilize <code>sdlc_kit.policy</code></td><td>O motivo volta ao modelo: escreva-o para o modelo agir (qual o caminho de aprovação)</td></tr>
+<tr><td>Modo de plano / leitura</td><td>Fase 1 com só ferramentas de leitura e <code>submit_plan</code>; fase 2 só após aprovação humana</td><td>Persistir o plano em arquivo, não na memória do laço</td></tr>
+<tr><td>Autonomia reduzida</td><td>Política por classe de ferramenta + orçamento de passos, tokens e tempo</td><td>Aborto seguro: nunca meio-aplicado</td></tr>
+<tr><td>Subagentes</td><td>Nova instância do laço com prompt, ferramentas e contexto próprios; devolve só um resumo</td><td>Subagente herda <em>no máximo</em> as permissões do pai</td></tr>
+<tr><td>Sessões isoladas</td><td><code>git worktree add</code> por tarefa; um processo do agente por worktree</td><td>Limpeza de worktrees órfãs</td></tr>
+<tr><td>MCP</td><td>Cliente do protocolo aberto (<a href="../M09-protocolos-mcp-e-a2a/M09.html">M09</a>)</td><td>Allowlist de servidores no seu loader</td></tr>
+<tr><td>Modo não interativo</td><td>CLI com <code>--json</code>, códigos de saída estáveis e sem prompts interativos</td><td>Timeout e custo máximo por execução</td></tr>
+</tbody></table></div>
+</section>
+</div>
+
+<h3>Trade-offs</h3>
+<ul>
+<li><strong>Hook em toda parte × latência.</strong> Cada hook roda a cada chamada de ferramenta; um que leva dois segundos multiplica pelo número de edições. Rápido no agente, pesado no commit ou no PR.</li>
+<li><strong>Plano detalhado × deriva.</strong> Quanto mais detalhado, mais cedo diverge; por isso o <code>plan.md</code> é atualizado, e não "congelado".</li>
+<li><strong>Muitas sessões × revisão.</strong> A capacidade de revisão é o teto. Sobe-se de duas para três sessões quando a revisão está folgada, não quando o agente está ocioso.</li>
+</ul>
+
+<h3>Erros comuns</h3>
+<ul>
+<li>Arquivo de instruções com 600 linhas de tudo que alguém já pensou. O agente passa a obedecer a nada em particular.</li>
+<li>Deixar o <code>AGENTS.md</code> e o <code>CLAUDE.md</code> divergirem. Um é fonte, o outro é ponteiro.</li>
+<li>Ligar o modo autônomo antes de existir um comando de verificação confiável: o agente "termina" quando acha que terminou.</li>
+</ul>
+
+<div class="box warn">
+<span class="lbl">Armadilha que pega sênior · o hook que não vê o caminho que o agente escolheu</span>
+<p>Um hook que casa chamadas de edição de arquivo não vê um <code>sed -i</code> dentro de um comando de shell, nem um script Python que reescreve o arquivo. A documentação do Codex admite que hooks são guardrail e não fronteira completa de imposição, e que há caminhos de ferramenta que não passam por eles. Duas defesas: <strong>(1)</strong> a camada seguinte, que olha o <em>resultado</em> (<code>git diff</code>) e não o <em>caminho</em> que o produziu, ou seja, pre-commit e CI; <strong>(2)</strong> permissões do sistema (sandbox somente-leitura para pastas protegidas). Quem confia só no hook de edição descobre o furo no incidente.</p>
+</div>
+
+<div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
+<p class="q">O agente edita <code>migrations/0007.sql</code> usando um <code>sed -i</code> dentro de um comando de shell, e o hook configurado só casa ferramentas de edição de arquivo. Qual camada ainda pega o problema sem depender do caminho usado?</p>
+<ol><li data-opt="a">Uma skill de política que descreve a regra</li><li data-opt="b">O check de caminhos protegidos sobre o <code>git diff</code> (pre-commit e, de forma não contornável, CI obrigatório)</li><li data-opt="c">O arquivo <code>AGENTS.md</code>, que já proíbe a edição</li><li data-opt="d">Pedir ao agente, no prompt, que confirme se tocou pastas protegidas</li></ol>
+<div class="explain">A verificação sobre o diff olha o efeito, qualquer que tenha sido o caminho. Skills, arquivo de instruções e pedidos no prompt (a, c, d) são consultivos: dependem de o modelo cumprir. A camada que o autor não consegue desligar é o check obrigatório no CI atrás de proteção de branch.</div>
+</div>
+
+<div class="quiz" data-answer="c"><span class="ix-title">Teste rápido</span>
+<p class="q">O time usa Cursor, Codex e Claude Code no mesmo repositório e as instruções estão duplicadas em três arquivos que já divergem. Qual é o arranjo do curso?</p>
+<ol><li data-opt="a">Manter os três arquivos e sincronizá-los manualmente a cada release</li><li data-opt="b">Escolher uma única ferramenta para toda a equipe</li><li data-opt="c"><code>AGENTS.md</code> como fonte única; o arquivo da ferramenta que não o lê nativamente vira um ponteiro (por exemplo, <code>CLAUDE.md</code> importando <code>@AGENTS.md</code>)</li><li data-opt="d">Colocar tudo em <code>.cursor/rules</code>, porque as outras ferramentas leem essa pasta</li></ol>
+<div class="explain">Cursor, Codex e OpenCode leem <code>AGENTS.md</code> nativamente (verificado em 12/10/2026); o ponteiro cobre o Claude Code. Sincronização manual (a) diverge; forçar uma ferramenta (b) é decisão de compra, não de arquitetura; as regras do Cursor são específicas dele (d), embora o OpenCode consiga apontar para elas pelo campo <code>instructions</code>.</div>
+</div>
+
+<div class="box ok">
+<span class="lbl">Em resumo</span>
+<p>Build começa por um plano aprovado e commitado (<code>plan.md</code>), mantido em dia. O arquivo de instruções é um só (<code>AGENTS.md</code>) e curto, com ponteiros para quem usa outro nome; cada erro repetido vira uma linha. Skills ensinam, hooks garantem; o que não pode falhar fica em camadas (hook do agente, pre-commit, check obrigatório no CI) que olham o diff. Sessões paralelas usam worktrees e crescem de 2–3 enquanto a revisão aguenta. O modo autônomo vem depois dos guardrails e é limitado ao que tem baixo raio de impacto.</p>
+</div>
