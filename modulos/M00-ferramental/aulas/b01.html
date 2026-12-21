@@ -1,8 +1,52 @@
 <h2 id="b01">Aula 1 · Sistema de trabalho: modelo, harness, workflow e agente<span id="b1"></span></h2>
 
 
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software com IA. Estamos estudando a Aula 1 do
+módulo M00 ("Sistema de trabalho: modelo, harness, workflow e agente"): as seis
+camadas (modelo, cliente, harness, tool, ambiente, processo de engenharia), o
+modelo como função de uma entrada, workflow contra agente, contrato de tarefa e a
+separação entre invariante, padrão aberto e adapter de produto.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto; (3) depois de cada conceito, me dê um caso
+(um log, um diff ou uma tarefa) para eu diagnosticar ANTES de você mostrar a
+resposta; (4) se eu errar, dê uma pista, não a resposta; (5) peça que eu aponte a
+camada responsável antes de qualquer sugestão de trocar o modelo; (6) ao fim, faça
+5 perguntas de entrevista e corrija com rubrica; (7) nunca invente nome de flag,
+caminho de configuração ou preço de produto: se não souber, diga que precisa
+conferir na documentação atual. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele despejar a aula inteira de uma vez, repita a regra 2. Se ele citar uma flag ou um preço como fato, peça a fonte.</p>
+</div>
+
 <h3 id="sec-1-1-pare-de-chamar-tudo-de-ia">1.1 Pare de chamar tudo de “IA” <a class="section-link" href="#sec-1-1-pare-de-chamar-tudo-de-ia" aria-label="Link para esta seção">#</a></h3>
-<p>Quando um arquivo é alterado, há pelo menos seis camadas envolvidas. Confundi-las produz diagnósticos ruins: você troca o modelo quando a permissão falhou, aumenta o prompt quando faltava uma tool, ou cria um agente para um script determinístico.</p>
+
+<h4>A história</h4>
+<p>Num pull request, o comentário de revisão é curto: "o agente mexeu no validador e o CI continua vermelho. Troco para o modelo maior?" Ninguém reparou na saída que o CI imprimiu logo abaixo:</p>
+<pre><code>$ pytest tests/customer -q
+E   ModuleNotFoundError: No module named 'validators'
+1 error in 0.41s</code></pre>
+<p>Exemplo ilustrativo, não é saída de execução real. A mensagem fala de um pacote ausente no servidor de CI. Não fala do modelo. Um modelo maior produziria o mesmo patch correto, o CI falharia de novo pelo mesmo motivo e o custo da tentativa seria maior.</p>
+<p>O erro de diagnóstico é chamar de "IA" tudo o que acontece quando um arquivo muda. A palavra junta pelo menos seis coisas com donos, falhas e consertos diferentes.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Modelo.</strong> Um programa treinado que recebe um texto e devolve uma continuação dele (por isso "modelo de linguagem", ou LLM). Pense num consultor trancado numa sala que só trabalha com os papéis passados por baixo da porta: ele não abre arquivos nem roda comandos.</p>
+<p><strong>Contexto.</strong> Todo o texto que entra numa execução do modelo: a tarefa, trechos de arquivos, instruções, resultados de comandos. São os papéis sob a porta. O que não está no contexto, o modelo não vê.</p>
+<p><strong>Tool.</strong> Uma função que o sistema oferece ao modelo (uma <em>capability</em>, isto é, algo que o sistema é capaz de fazer), como "rodar um teste" ou "ler um arquivo". O modelo não executa nada: ele emite um pedido estruturado (uma <em>tool call</em>) e outro programa executa e devolve o resultado como mais contexto. É o consultor que escreve "rode o teste" num bilhete e um assistente do lado de fora faz o trabalho.</p>
+<p><strong>Harness.</strong> O programa em volta do modelo: decide o que entra no contexto, quais tools existem, o que pede permissão e quando parar. A palavra inglesa quer dizer arnês, o equipamento que prende e guia. Não é o "test harness" (aparato de testes). Na analogia, é a oficina inteira em volta do mecânico.</p>
+<p><strong>Cliente.</strong> A tela, o terminal ou a IDE pela qual você conversa. Mostra a resposta e guarda a conversa. Pode viver no mesmo programa do harness, mas é um papel diferente.</p>
+<p><strong>Ambiente.</strong> A máquina ou o container onde o código roda: versão de Python, pacotes, variáveis, rede, arquivos. <em>Egress</em> é o tráfego que sai da máquina para a rede, e <em>secrets</em> são as credenciais que o processo carrega. O <a href="../LT01-novo/LT01.html">LT01</a> ensina processo, filesystem, secrets e rede; aqui só importa que o ambiente do CI pode ser diferente do seu notebook.</p>
+<p><strong>Processo de engenharia.</strong> Os acordos do time: especificação, revisão, <strong>CI</strong> (o servidor que roda os testes a cada alteração, visto no M03 e no M04), quem decide o release. Um <strong>patch</strong> é o conjunto de alterações propostas ao código, o mesmo que um diff.</p>
+
+<h4>Tentativa 1: "a IA errou, troque o modelo"</h4>
+<p>A reação mais comum é culpar a peça mais visível. Troca-se por um modelo maior, mais caro, e roda-se de novo. Funciona quando a falha é de fato do modelo. Quando o pacote falta no CI, a falha reaparece idêntica e agora custa mais por execução.</p>
+
+<h4>Tentativa 2: "reescrever o prompt com mais regras"</h4>
+<p>A segunda reação é acrescentar instruções: "instale as dependências", "não falhe o teste". Uma instrução é texto no contexto. Ela não instala pacote no CI, não dá permissão de rede e não faz o modelo ver um teste que nunca entrou no contexto. A instrução só ajuda quando a falha era de entendimento.</p>
+
+<h4>Tentativa 3: separar as camadas e perguntar de qual veio o sintoma</h4>
+<p>O que funciona é dar nome a cada responsabilidade e, diante de uma falha, perguntar qual camada produziu o sintoma antes de mexer em qualquer uma. A tabela abaixo é a lista de trabalho. Em cada linha, a coluna "Falha típica" é o que você procura no log.</p>
 <table>
 <thead><tr><th>Camada</th><th>Responsabilidade</th><th>Falha típica</th></tr></thead>
 <tbody>
@@ -14,11 +58,9 @@
 <tr><td><strong>Processo de engenharia</strong></td><td>especificação, revisão, CI, ownership e decisão de release</td><td>produzir mais código sem melhorar entrega</td></tr>
 </tbody></table>
 <h4>Exemplo trabalhado: a mesma correção atravessa todas as camadas</h4>
-<p>Considere uma falha simples: um teste de validação passa no notebook de quem alterou o código e falha no CI. A tarefa não é “pedir para a IA corrigir”. Primeiro alguém define que a API pública não pode mudar e aponta o teste. O cliente envia essa tarefa ao modelo. O harness decide quais instruções, arquivos e tools entram na execução; também decide se o processo pode instalar dependências ou acessar a rede. O modelo propõe um patch. A tool executa o teste. O ambiente fornece a versão de Python, as dependências e as variáveis que fazem o teste realmente rodar. O processo de engenharia aceita ou rejeita o patch por meio de review e CI.</p>
+<p>Considere uma falha simples: um teste de validação passa no notebook de quem alterou o código e falha no CI. A tarefa não é "pedir para a IA corrigir". Primeiro alguém define que a API pública não pode mudar e aponta o teste. O cliente envia essa tarefa ao modelo. O harness decide quais instruções, arquivos e tools entram na execução; também decide se o processo pode instalar dependências ou acessar a rede. O modelo propõe um patch. A tool executa o teste. O ambiente fornece a versão de Python, as dependências e as variáveis que fazem o teste realmente rodar. O processo de engenharia aceita ou rejeita o patch por meio de review e CI.</p>
 <p>Agora o diagnóstico deixa de ser abstrato. Se o patch muda a assinatura pública, a decisão ou o modelo podem estar errados. Se o teste falha porque um pacote não foi instalado, o problema está no ambiente. Se o modelo nunca recebeu o teste que define o comportamento, a seleção de contexto do harness falhou. Trocar de modelo antes dessa separação costuma aumentar custo sem tocar na causa.</p>
-<p>A pesquisa <a href="https://dora.dev/research/2025/dora-report/">DORA 2025</a> descreve IA como amplificador das forças e fraquezas do sistema organizacional. Portanto, não existe base séria para prometer que uma ferramenta “multiplica produtividade” sozinha. Um harness rápido sobre requisitos ruins e testes frágeis apenas acelera retrabalho.</p>
-
-
+<p>O passo a passo abaixo percorre as sete etapas desse caso, uma camada por vez, com a camada ativa destacada.</p>
 <div class="stepper"><span class="ix-title">Passo a passo: a mesma correção atravessa as seis camadas</span>
 <div class="frame" data-caption="1. Processo define o problema: a API pública não pode mudar e o teste de validação é o critério."><svg viewBox="0 0 640 215" role="img" aria-label="Seis camadas envolvidas quando um arquivo é alterado" style="width:100%;height:auto;max-width:640px"><title>Seis camadas envolvidas quando um arquivo é alterado</title><rect x="15" y="20" width="190" height="70" rx="8" class="s-soft" stroke-width="2.5"/><text x="110.0" y="51.7" font-size="12" text-anchor="middle" font-weight="600">1. Processo de engenharia</text><text x="110.0" y="66.7" font-size="12" text-anchor="middle">falha: mais código, mesma entrega</text><rect x="225" y="20" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="320.0" y="51.7" font-size="12" text-anchor="middle" font-weight="600">2. Cliente</text><text x="320.0" y="66.7" font-size="12" text-anchor="middle">falha: histórico truncado</text><rect x="435" y="20" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="530.0" y="51.7" font-size="12" text-anchor="middle" font-weight="600">3. Harness</text><text x="530.0" y="66.7" font-size="12" text-anchor="middle">falha: contexto/tool errados</text><rect x="15" y="130" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="110.0" y="161.7" font-size="12" text-anchor="middle" font-weight="600">4. Modelo</text><text x="110.0" y="176.7" font-size="12" text-anchor="middle">falha: saída plausível e errada</text><rect x="225" y="130" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="320.0" y="161.7" font-size="12" text-anchor="middle" font-weight="600">5. Tool</text><text x="320.0" y="176.7" font-size="12" text-anchor="middle">falha: schema ambíguo</text><rect x="435" y="130" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="530.0" y="161.7" font-size="12" text-anchor="middle" font-weight="600">6. Ambiente</text><text x="530.0" y="176.7" font-size="12" text-anchor="middle">falha: versão/rede/secrets</text><line x1="205" y1="55" x2="217.0" y2="55.0" class="s-muted" stroke-width="1.8"/><polygon points="225,55 217.0,59.0 217.0,51.0" class="s-muted"/><line x1="415" y1="55" x2="427.0" y2="55.0" class="s-muted" stroke-width="1.8"/><polygon points="435,55 427.0,59.0 427.0,51.0" class="s-muted"/><line x1="205" y1="165" x2="217.0" y2="165.0" class="s-muted" stroke-width="1.8"/><polygon points="225,165 217.0,169.0 217.0,161.0" class="s-muted"/><line x1="415" y1="165" x2="427.0" y2="165.0" class="s-muted" stroke-width="1.8"/><polygon points="435,165 427.0,169.0 427.0,161.0" class="s-muted"/></svg></div>
 <div class="frame" data-caption="2. O cliente envia a tarefa ao modelo (e decide o que do histórico viaja junto)."><svg viewBox="0 0 640 215" role="img" aria-label="Seis camadas envolvidas quando um arquivo é alterado" style="width:100%;height:auto;max-width:640px"><title>Seis camadas envolvidas quando um arquivo é alterado</title><rect x="15" y="20" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="110.0" y="51.7" font-size="12" text-anchor="middle" font-weight="600">1. Processo de engenharia</text><text x="110.0" y="66.7" font-size="12" text-anchor="middle">falha: mais código, mesma entrega</text><rect x="225" y="20" width="190" height="70" rx="8" class="s-soft" stroke-width="2.5"/><text x="320.0" y="51.7" font-size="12" text-anchor="middle" font-weight="600">2. Cliente</text><text x="320.0" y="66.7" font-size="12" text-anchor="middle">falha: histórico truncado</text><rect x="435" y="20" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="530.0" y="51.7" font-size="12" text-anchor="middle" font-weight="600">3. Harness</text><text x="530.0" y="66.7" font-size="12" text-anchor="middle">falha: contexto/tool errados</text><rect x="15" y="130" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="110.0" y="161.7" font-size="12" text-anchor="middle" font-weight="600">4. Modelo</text><text x="110.0" y="176.7" font-size="12" text-anchor="middle">falha: saída plausível e errada</text><rect x="225" y="130" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="320.0" y="161.7" font-size="12" text-anchor="middle" font-weight="600">5. Tool</text><text x="320.0" y="176.7" font-size="12" text-anchor="middle">falha: schema ambíguo</text><rect x="435" y="130" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="530.0" y="161.7" font-size="12" text-anchor="middle" font-weight="600">6. Ambiente</text><text x="530.0" y="176.7" font-size="12" text-anchor="middle">falha: versão/rede/secrets</text><line x1="205" y1="55" x2="217.0" y2="55.0" class="s-muted" stroke-width="1.8"/><polygon points="225,55 217.0,59.0 217.0,51.0" class="s-muted"/><line x1="415" y1="55" x2="427.0" y2="55.0" class="s-muted" stroke-width="1.8"/><polygon points="435,55 427.0,59.0 427.0,51.0" class="s-muted"/><line x1="205" y1="165" x2="217.0" y2="165.0" class="s-muted" stroke-width="1.8"/><polygon points="225,165 217.0,169.0 217.0,161.0" class="s-muted"/><line x1="415" y1="165" x2="427.0" y2="165.0" class="s-muted" stroke-width="1.8"/><polygon points="435,165 427.0,169.0 427.0,161.0" class="s-muted"/></svg></div>
@@ -28,17 +70,203 @@
 <div class="frame" data-caption="6. O ambiente fornece Python, dependências e variáveis. Se faltar um pacote, a falha é daqui."><svg viewBox="0 0 640 215" role="img" aria-label="Seis camadas envolvidas quando um arquivo é alterado" style="width:100%;height:auto;max-width:640px"><title>Seis camadas envolvidas quando um arquivo é alterado</title><rect x="15" y="20" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="110.0" y="51.7" font-size="12" text-anchor="middle" font-weight="600">1. Processo de engenharia</text><text x="110.0" y="66.7" font-size="12" text-anchor="middle">falha: mais código, mesma entrega</text><rect x="225" y="20" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="320.0" y="51.7" font-size="12" text-anchor="middle" font-weight="600">2. Cliente</text><text x="320.0" y="66.7" font-size="12" text-anchor="middle">falha: histórico truncado</text><rect x="435" y="20" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="530.0" y="51.7" font-size="12" text-anchor="middle" font-weight="600">3. Harness</text><text x="530.0" y="66.7" font-size="12" text-anchor="middle">falha: contexto/tool errados</text><rect x="15" y="130" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="110.0" y="161.7" font-size="12" text-anchor="middle" font-weight="600">4. Modelo</text><text x="110.0" y="176.7" font-size="12" text-anchor="middle">falha: saída plausível e errada</text><rect x="225" y="130" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="320.0" y="161.7" font-size="12" text-anchor="middle" font-weight="600">5. Tool</text><text x="320.0" y="176.7" font-size="12" text-anchor="middle">falha: schema ambíguo</text><rect x="435" y="130" width="190" height="70" rx="8" class="s-soft" stroke-width="2.5"/><text x="530.0" y="161.7" font-size="12" text-anchor="middle" font-weight="600">6. Ambiente</text><text x="530.0" y="176.7" font-size="12" text-anchor="middle">falha: versão/rede/secrets</text><line x1="205" y1="55" x2="217.0" y2="55.0" class="s-muted" stroke-width="1.8"/><polygon points="225,55 217.0,59.0 217.0,51.0" class="s-muted"/><line x1="415" y1="55" x2="427.0" y2="55.0" class="s-muted" stroke-width="1.8"/><polygon points="435,55 427.0,59.0 427.0,51.0" class="s-muted"/><line x1="205" y1="165" x2="217.0" y2="165.0" class="s-muted" stroke-width="1.8"/><polygon points="225,165 217.0,169.0 217.0,161.0" class="s-muted"/><line x1="415" y1="165" x2="427.0" y2="165.0" class="s-muted" stroke-width="1.8"/><polygon points="435,165 427.0,169.0 427.0,161.0" class="s-muted"/></svg></div>
 <div class="frame" data-caption="7. De volta ao processo: review e CI aceitam ou rejeitam o patch. Só então há entrega."><svg viewBox="0 0 640 215" role="img" aria-label="Seis camadas envolvidas quando um arquivo é alterado" style="width:100%;height:auto;max-width:640px"><title>Seis camadas envolvidas quando um arquivo é alterado</title><rect x="15" y="20" width="190" height="70" rx="8" class="s-soft" stroke-width="2.5"/><text x="110.0" y="51.7" font-size="12" text-anchor="middle" font-weight="600">1. Processo de engenharia</text><text x="110.0" y="66.7" font-size="12" text-anchor="middle">falha: mais código, mesma entrega</text><rect x="225" y="20" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="320.0" y="51.7" font-size="12" text-anchor="middle" font-weight="600">2. Cliente</text><text x="320.0" y="66.7" font-size="12" text-anchor="middle">falha: histórico truncado</text><rect x="435" y="20" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="530.0" y="51.7" font-size="12" text-anchor="middle" font-weight="600">3. Harness</text><text x="530.0" y="66.7" font-size="12" text-anchor="middle">falha: contexto/tool errados</text><rect x="15" y="130" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="110.0" y="161.7" font-size="12" text-anchor="middle" font-weight="600">4. Modelo</text><text x="110.0" y="176.7" font-size="12" text-anchor="middle">falha: saída plausível e errada</text><rect x="225" y="130" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="320.0" y="161.7" font-size="12" text-anchor="middle" font-weight="600">5. Tool</text><text x="320.0" y="176.7" font-size="12" text-anchor="middle">falha: schema ambíguo</text><rect x="435" y="130" width="190" height="70" rx="8" class="s-box" stroke-width="1.2"/><text x="530.0" y="161.7" font-size="12" text-anchor="middle" font-weight="600">6. Ambiente</text><text x="530.0" y="176.7" font-size="12" text-anchor="middle">falha: versão/rede/secrets</text><line x1="205" y1="55" x2="217.0" y2="55.0" class="s-muted" stroke-width="1.8"/><polygon points="225,55 217.0,59.0 217.0,51.0" class="s-muted"/><line x1="415" y1="55" x2="427.0" y2="55.0" class="s-muted" stroke-width="1.8"/><polygon points="435,55 427.0,59.0 427.0,51.0" class="s-muted"/><line x1="205" y1="165" x2="217.0" y2="165.0" class="s-muted" stroke-width="1.8"/><polygon points="225,165 217.0,169.0 217.0,161.0" class="s-muted"/><line x1="415" y1="165" x2="427.0" y2="165.0" class="s-muted" stroke-width="1.8"/><polygon points="435,165 427.0,169.0 427.0,161.0" class="s-muted"/></svg></div>
 </div>
+
+<h4>Teoria a fundo: uma pergunta de diagnóstico por camada</h4>
+<p>Cada camada falha de um jeito reconhecível e tem uma primeira pergunta barata. A tabela liga o sintoma à camada que merece a primeira olhada. É uma ordem de investigação, não uma sentença: uma falha pode atravessar duas camadas.</p>
+<table><thead><tr><th>Sintoma observado</th><th>Camada a investigar primeiro</th><th>Primeira pergunta</th></tr></thead><tbody>
+<tr><td>Teste falha só no CI, com pacote ou versão ausente</td><td>Ambiente</td><td>A dependência e a versão de Python do CI são as mesmas do notebook? Compare o arquivo de lock.</td></tr>
+<tr><td>O agente ignora uma regra escrita no arquivo de instruções do repositório</td><td>Harness, depois modelo</td><td>O arquivo entrou no contexto desta execução? Só se entrou e foi ignorado a falha é do modelo.</td></tr>
+<tr><td>A tool é chamada com argumento inválido ou o erro devolvido não diz o que corrigir</td><td>Tool</td><td>O schema descreve o argumento sem ambiguidade? A mensagem de erro é acionável?</td></tr>
+<tr><td>O agente "esqueceu" o que foi combinado 40 mensagens atrás</td><td>Cliente ou harness</td><td>O histórico foi truncado ou resumido antes de ser reenviado?</td></tr>
+<tr><td>Patch passa nos testes, mas muda a API pública</td><td>Processo de engenharia</td><td>A restrição estava num contrato e num teste, ou só na cabeça de quem pediu?</td></tr>
+<tr><td>Resposta plausível e errada, com contexto completo e teste que a reprovaria</td><td>Modelo</td><td>Só agora faz sentido testar outro modelo, com a mesma tarefa e o mesmo contexto.</td></tr>
+</tbody></table>
+<p>A ordem das linhas não é acaso. Ambiente, contexto e permissões se inspecionam com um comando ou lendo um arquivo; o modelo só se avalia comparando execuções. Gaste primeiro a evidência barata.</p>
+<p>As camadas são uma divisão de responsabilidade, não de processos do sistema operacional. Num produto, cliente e harness costumam ser o mesmo programa. O que importa é saber qual responsabilidade falhou.</p>
+<p>A pesquisa <a href="https://dora.dev/research/2025/dora-report/">DORA 2025</a> descreve IA como amplificador das forças e fraquezas do sistema organizacional. Portanto, não existe base séria para prometer que uma ferramenta "multiplica produtividade" sozinha. Um harness rápido sobre requisitos ruins e testes frágeis apenas acelera retrabalho.</p>
+
+<h4>Quando não usar</h4>
+<p>Para uma pergunta de uma linha, como o nome de uma opção do pytest, não abra as seis camadas. A divisão paga o seu custo quando a falha é repetida, cara ou ambígua. Também não trate a lista como taxonomia fechada de produtos: ferramentas reais misturam camadas, e a mesma falha pode ter duas causas.</p>
+<div class="quiz" data-answer="c"><span class="ix-title">Teste rápido</span>
+<p class="q">O teste de validação passa na máquina de quem alterou o código e falha no CI porque um pacote não está instalado lá. Qual camada é a causa mais provável?</p>
+<ol><li data-opt="a">O modelo, que gerou um patch incorreto: troque por um modelo maior.</li><li data-opt="b">O cliente, que enviou o prompt de forma errada.</li><li data-opt="c">O ambiente: a versão/dependência que faz o teste rodar não existe no CI.</li><li data-opt="d">O harness, que deveria ter desativado o CI.</li></ol>
+<div class="explain">O sintoma (falha só no CI, por pacote ausente) aponta para o <strong>ambiente</strong>. Quem escolhe a opção A trata tudo como problema de modelo, que é o erro típico do módulo: trocar de modelo antes de separar as camadas aumenta custo sem tocar na causa.</div>
+</div>
+
+<h4>Prática com a IA</h4>
+<p>Para quem quer aprofundar, ou para uma revisão rápida por conversa. Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Explique as seis camadas (modelo, cliente, harness, tool, ambiente, processo de
+engenharia) usando uma analogia diferente de consultor e oficina, por exemplo um
+restaurante. Depois mapeie cada elemento da analogia para uma camada e diga qual
+elemento da analogia falha quando "o pacote não existe no CI".</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta separa cliente e harness (quem mostra a conversa contra quem monta o contexto) e coloca a falha do pacote no ambiente. Armadilha comum: a analogia funde duas camadas e a falha vira "o cozinheiro errou", ou seja, o modelo.</p>
+<pre><code>Escreva 5 falhas de um agente de código, cada uma com um log ou um trecho de diff
+de 3 a 6 linhas. Não diga a camada. Eu respondo qual das seis camadas investigar
+primeiro e por quê; depois você corrige. Inclua pelo menos um caso em que duas
+camadas são plausíveis.</code></pre>
+<p><strong>Como conferir:</strong> os casos precisam trazer pistas concretas (mensagem de erro, arquivo ausente do contexto). Armadilha comum: o agente responder "modelo" em quase todos os casos. Se isso acontecer, peça casos em que o modelo está correto e a causa é outra.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>"IA" junta seis camadas: modelo, cliente, harness, tool, ambiente e processo de engenharia.</li>
+<li>O modelo propõe; tools executam; o ambiente determina se o código roda; o processo decide a entrega.</li>
+<li>Diante de uma falha, ache a camada pelo sintoma antes de trocar o modelo.</li>
+<li>Instrução no prompt não conserta ambiente, permissão ou contexto ausente.</li>
+<li>Gaste primeiro a evidência barata: log, arquivo de lock, o que entrou no contexto.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Modelo (LLM)</td><td>Programa que devolve uma continuação do texto de entrada</td><td>Tabela das seis camadas</td></tr>
+<tr><td>Contexto</td><td>Todo o texto que entra numa execução do modelo</td><td>Aulas 1 e 2</td></tr>
+<tr><td>Tool e tool call</td><td>Função oferecida ao modelo e o pedido estruturado para executá-la</td><td>Aula 3</td></tr>
+<tr><td>Harness</td><td>Programa em volta do modelo: contexto, tools, permissões, parada</td><td>Todo o módulo</td></tr>
+<tr><td>Cliente</td><td>Interface que mostra e guarda a conversa</td><td>Tópico 1.2</td></tr>
+<tr><td>Ambiente</td><td>Máquina ou container onde o código roda</td><td>Diagnóstico de falhas</td></tr>
+<tr><td>CI</td><td>Servidor que roda os testes a cada alteração</td><td>M03, M04, aula 5</td></tr>
+<tr><td>Patch</td><td>Conjunto de alterações propostas ao código</td><td>Exemplo trabalhado</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Um agente de código falhou numa tarefa. Como você decide se vale trocar de modelo?
+<details><summary>Resposta</summary><p>Só depois de descartar as outras camadas. Leio o log, confiro se o ambiente tem o que o teste exige, vejo o que entrou no contexto e se a tool devolveu um erro acionável. Se o contexto estava completo, o ambiente correto e o teste reprova a resposta, comparo outro modelo com a mesma tarefa e o mesmo contexto. Trocar antes disso aumenta custo sem tocar na causa.</p></details></li>
+<li>Por que escrever "instale as dependências" no prompt não resolve um CI vermelho por pacote ausente?
+<details><summary>Resposta</summary><p>Porque o prompt é texto no contexto, não capacidade. Instalar pacote exige uma tool que execute o comando, permissão de rede e um ambiente que aceite a instalação. Se uma dessas peças falta, a instrução fica sem efeito. A correção está no ambiente ou no harness, não na redação.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o relatório original</h4>
+<p>DORA, "State of AI-assisted Software Development" (2025): pesquisa com metodologia pública sobre como a IA interage com práticas e capacidades de entrega. É a fonte do argumento de amplificador usado acima. <em>Fonte industrial; não aberta nesta redação (acesso de rede restrito), data de verificação pendente; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
 <h3 id="sec-1-2-o-modelo-nao-tem-memoria-e-um-modelo-mental-nao-uma-lei-fisica">1.2 “O modelo não tem memória” é um modelo mental, não uma lei física <a class="section-link" href="#sec-1-2-o-modelo-nao-tem-memoria-e-um-modelo-mental-nao-uma-lei-fisica" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Inferência</strong> é uma execução do modelo que recebe uma entrada e produz uma saída. Para trabalhar com segurança, assuma que essa entrada precisa conter — diretamente ou por recuperação controlada — o estado necessário para a tarefa. O histórico que aparece na tela não viaja por magia: o cliente pode reenviá-lo, recuperar uma parte de armazenamento ou representar o estado em outro artefato. Essa hipótese força você a perguntar “o que entrou nesta execução?” antes de atribuir intenção ou memória ao modelo. Porém, chamar o LLM de “método estático puro” é impreciso:</p>
+
+<h4>A história</h4>
+<p>Numa entrevista, a pessoa que entrevista pergunta: "O LLM é stateless, certo?" O candidato confirma. A pergunta seguinte: "Então como o chat lembra o que eu disse há três mensagens?" Ele responde: "O modelo mantém a conversa na memória." A entrevistadora sorri: "Você acabou de dizer que ele não tem estado."</p>
+<p>As duas frases estão incompletas, e a lacuna é a mesma. Quem aceita "o modelo tem memória" acredita no que a tela mostra. Quem aceita "o modelo é uma função pura" ignora o que a aplicação faz em volta dele. Para trabalhar com agentes, é preciso saber o que entrou em cada execução.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Inferência.</strong> Uma execução do modelo: entra um texto, sai um texto. É uma chamada de função, e não uma conversa contínua.</p>
+<p><strong>Stateless.</strong> "Sem estado": cada chamada não guarda nada da anterior por conta própria. A máquina de café que não lembra seu pedido de ontem. Se algo precisa ser lembrado, alguém tem de entregar de novo.</p>
+<p><strong>Amostragem.</strong> O modelo calcula quais continuações são mais prováveis e sorteia entre elas, com um parâmetro que controla o quanto ele arrisca. Por isso a mesma entrada pode gerar saídas diferentes. Pense em lançar um dado viciado: os números mais prováveis saem mais, mas não sempre.</p>
+<p><strong>Janela de contexto.</strong> O limite de tamanho da entrada de uma inferência. Quando o histórico passa desse limite, alguém precisa cortá-lo ou resumi-lo.</p>
+<p><strong>Cache.</strong> Guardar um resultado já calculado para não repeti-lo. Alguns serviços aplicam cache a trechos repetidos da entrada para reduzir custo e latência.</p>
+
+<h4>Tentativa 1: "o modelo lembra a conversa"</h4>
+<p>É a leitura natural da tela: você diz seu nome, três mensagens depois ele o repete. Quebra na primeira conversa nova, que não sabe nada da anterior, e na conversa longa, em que o início passou da janela de contexto e o modelo "esquece" uma regra dada no começo.</p>
+
+<h4>Tentativa 2: "o modelo é uma função pura"</h4>
+<p>Corrige a primeira ideia e cria outra: mesma entrada, mesma saída, como uma função sem efeito colateral. Quebra por quatro motivos, listados na teoria abaixo: amostragem, estado no serviço, instruções que o harness acrescenta sem mostrar e estados diferentes em cada peça.</p>
+
+<h4>Tentativa 3: uma hipótese de trabalho, não uma lei</h4>
+<p>O que funciona é tratar cada inferência como uma chamada em que a entrada precisa conter, direta ou por recuperação controlada, o estado necessário para a tarefa. A pergunta passa a ser "o que entrou nesta execução?" antes de atribuir intenção ou memória ao modelo.</p>
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="Como o estado entra em cada inferência"><title>O estado viaja na entrada de cada inferência</title>
+<rect class="s-box" x="15" y="20" width="150" height="150" rx="8"/><text x="90" y="42" text-anchor="middle" font-size="13" font-weight="600">Estado guardado</text>
+<text x="90" y="68" text-anchor="middle" font-size="12">histórico da conversa</text><text x="90" y="88" text-anchor="middle" font-size="12">instruções do repo</text><text x="90" y="108" text-anchor="middle" font-size="12">arquivos</text><text x="90" y="128" text-anchor="middle" font-size="12">resultados de tools</text>
+<rect class="s-soft" x="215" y="55" width="130" height="80" rx="8"/><text x="280" y="88" text-anchor="middle" font-size="13" font-weight="600">Harness</text><text x="280" y="108" text-anchor="middle" font-size="12">monta a entrada</text>
+<rect class="s-box" x="395" y="55" width="100" height="80" rx="8"/><text x="445" y="100" text-anchor="middle" font-size="13" font-weight="600">Modelo</text>
+<rect class="s-box" x="545" y="55" width="80" height="80" rx="8"/><text x="585" y="100" text-anchor="middle" font-size="13" font-weight="600">Saída</text>
+<line class="s-muted" x1="165" y1="95" x2="207" y2="95" stroke-width="1.8"/><polygon class="s-muted" points="215,95 207,91 207,99"/>
+<line class="s-muted" x1="345" y1="95" x2="387" y2="95" stroke-width="1.8"/><polygon class="s-muted" points="395,95 387,91 387,99"/>
+<line class="s-muted" x1="495" y1="95" x2="537" y2="95" stroke-width="1.8"/><polygon class="s-muted" points="545,95 537,91 537,99"/>
+<path class="s-line" d="M585 135 L585 170 L90 170" fill="none" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="340" y="164" text-anchor="middle" font-size="12">a saída volta ao histórico guardado</text></svg>
+<figcaption>O modelo recebe uma entrada montada pelo harness. A "memória" é o que foi guardado fora e reenviado.</figcaption></figure>
+
+<h4>Teoria a fundo: por que "função pura" também é impreciso</h4>
+<p><strong>Inferência</strong> é uma execução do modelo que recebe uma entrada e produz uma saída. Para trabalhar com segurança, assuma que essa entrada precisa conter, diretamente ou por recuperação controlada, o estado necessário para a tarefa. O histórico que aparece na tela não viaja por magia: o cliente pode reenviá-lo, recuperar uma parte de armazenamento ou representar o estado em outro artefato. Essa hipótese força você a perguntar "o que entrou nesta execução?" antes de atribuir intenção ou memória ao modelo. Porém, chamar o LLM de "método estático puro" é impreciso:</p>
 <ul>
   <li>amostragem pode produzir saídas diferentes para entradas iguais;</li>
   <li>serviços podem persistir conversa, aplicar cache ou resumir histórico;</li>
   <li>o harness pode adicionar instruções, arquivos e resultados de tools sem exibi-los integralmente;</li>
   <li>modelo, ferramenta e aplicação podem manter estados diferentes.</li>
 </ul>
+<p>O mecanismo, passo a passo: a cada mensagem sua, o cliente ou o harness monta uma entrada nova com instruções, histórico (inteiro, cortado ou resumido) e resultados de tools; o modelo produz a saída; a saída é gravada no histórico para a próxima montagem. Se o histórico passa da janela de contexto, o corte ou o resumo decide o que o modelo ainda "sabe". Algumas APIs de modelos exigem que o cliente reenvie a conversa a cada chamada; outras oferecem guardar a conversa no servidor. É um detalhe de adapter: exemplo, verifique na documentação atual do seu provedor.</p>
 <div class="box"><strong>O modelo dentro da aplicação.</strong> A aplicação recebe a tarefa, seleciona contexto, aplica políticas e executa ferramentas. O modelo propõe respostas e ações; o restante do sistema decide quais efeitos são permitidos e registra o resultado. Uma falha pode ocorrer em qualquer dessas responsabilidades.</div>
 
+<h4>Quando não usar</h4>
+<p>A hipótese serve para depurar e para desenhar o harness. Não serve para prever a saída exata de uma chamada, justamente por causa da amostragem. Se o serviço que você usa guarda estado por conta própria, descreva isso no seu modelo mental em vez de fingir que a chamada é isolada.</p>
+
+<h4>Prática com a IA</h4>
+<p>Para quem quer aprofundar, ou para uma revisão rápida por conversa. Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Explique em 10 linhas, sem metáfora de "memória", como um chat consegue responder
+"qual era mesmo o meu nome?" três mensagens depois, se cada chamada ao modelo é
+uma chamada independente. Diga o que o cliente envia a cada mensagem.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta diz que o histórico (ou um resumo dele) é reenviado dentro da entrada de cada chamada. Armadilha comum: afirmar que o modelo "guarda" a conversa internamente sem dizer onde o estado fica.</p>
+<pre><code>Vou colar uma conversa de 6 mensagens com um agente de código. Liste, para a 5ª
+chamada, tudo o que provavelmente entrou na entrada do modelo (instruções do
+harness, histórico, resultados de tools) e o que pode ter ficado de fora por limite
+de janela. Marque o que é suposição sua. [cole a conversa]</code></pre>
+<p><strong>Como conferir:</strong> a resposta separa o que se vê na conversa do que o harness pode acrescentar e marca suposições como suposições. Armadilha comum: tratar a conversa visível como a entrada completa.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Cada inferência é uma chamada: o estado que importa precisa estar na entrada ou ser recuperado de forma controlada.</li>
+<li>"O modelo tem memória" e "o modelo é função pura" são simplificações; a pergunta útil é o que entrou na execução.</li>
+<li>Amostragem, cache, resumo de histórico e instruções ocultas fazem a mesma entrada visível render saídas diferentes.</li>
+<li>O histórico que passa da janela de contexto é cortado ou resumido por alguém.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Inferência</td><td>Uma execução do modelo: entrada, saída</td><td>Esta aula</td></tr>
+<tr><td>Stateless</td><td>Sem estado guardado entre chamadas</td><td>Hipótese de trabalho</td></tr>
+<tr><td>Amostragem</td><td>Sorteio entre continuações prováveis</td><td>Variação entre execuções</td></tr>
+<tr><td>Janela de contexto</td><td>Limite de tamanho da entrada</td><td>Truncamento de histórico</td></tr>
+<tr><td>Cache</td><td>Resultado guardado para não repetir trabalho</td><td>Serviços de modelo</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O LLM é stateless? Como o chat lembra do que foi dito antes?
+<details><summary>Resposta</summary><p>Como hipótese de trabalho, cada chamada é independente e o estado precisa estar na entrada. O cliente ou o harness reenvia o histórico, ou um resumo dele, a cada mensagem. O serviço pode também guardar conversa ou aplicar cache, então "stateless" descreve a chamada ao modelo e não o sistema inteiro. Mostro que sei perguntar o que entrou em cada execução.</p></details></li>
+<li>Duas execuções com a mesma entrada visível deram respostas diferentes. Cite duas causas possíveis.
+<details><summary>Resposta</summary><p>Amostragem, que sorteia entre continuações prováveis, e instruções ou arquivos que o harness acrescentou à entrada sem exibi-los. Há ainda resumo de histórico, cache e estado mantido pelo serviço. Para depurar, comparo a entrada real enviada, não a que a tela mostra.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: a documentação do provedor</h4>
+<p>Documentação da API de mensagens do seu provedor de modelo (por exemplo, a Messages API da Anthropic): mostra o que o cliente envia em cada chamada e como a conversa é representada. É fonte de adapter, e o detalhe muda. <em>Não aberta nesta redação (acesso de rede restrito), data de verificação pendente; revalidar no ciclo mensal.</em></p>
+
 <h3 id="sec-1-3-workflow-ou-agente">1.3 Workflow ou agente? <a class="section-link" href="#sec-1-3-workflow-ou-agente" aria-label="Link para esta seção">#</a></h3>
+
+<h4>A história</h4>
+<p>Pense em duas maneiras de jantar. Na primeira, você segue uma receita de bolo: as etapas são fixas, o resultado é previsível e qualquer pessoa que ler a receita chega ao mesmo bolo. Na segunda, alguém diz "faça um jantar com o que tiver na geladeira": o cozinheiro abre a porta, olha, decide, muda de ideia ao ver um ingrediente.</p>
+<p>Para o bolo de aniversário de amanhã, para quarenta convidados, você quer a receita. Para a geladeira meio vazia de domingo, quer o cozinheiro. O erro caro é trocar os dois: deixar um cozinheiro livre assar o bolo de quarenta pessoas, ou escrever uma receita com mil "se" para cobrir todas as geladeiras possíveis.</p>
+<p>Com software é o mesmo dilema, com um agravante: o cozinheiro de IA pode gastar dinheiro, apagar dados e escrever em produção, e variar de uma execução para outra.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Workflow.</strong> Um fluxo em que o código define as etapas e as transições. É a receita. Pode conter uma chamada ao modelo numa etapa, e a ordem do fluxo continua sendo decidida pelo programa.</p>
+<p><strong>Agente.</strong> Um sistema em que o modelo escolhe a próxima ação relevante: chamar uma tool, ler o resultado, decidir o que fazer em seguida, num laço. É o cozinheiro. A fonte de referência para essa distinção é o texto da Anthropic "Building effective agents".</p>
+<p><strong>Incerteza.</strong> O quanto da sequência de passos só se descobre durante o trabalho. Somar um CSV tem pouca; investigar um teste que falha num repositório desconhecido tem muita.</p>
+<p><strong>Reversibilidade.</strong> Quanto custa desfazer a ação. Ler um arquivo é totalmente reversível; estornar um pagamento, não.</p>
+<p><strong>Verificador.</strong> Qualquer coisa mecânica que diz se o resultado está certo: um teste, um schema, um lint. Um agente com verificador rápido corrige o próprio erro; sem ele, ninguém percebe.</p>
+<p><strong>Condição de parada.</strong> O critério que diz ao sistema que acabou, ou que deve desistir e pedir ajuda.</p>
+
+<h4>Tentativa 1: "tudo com agente"</h4>
+<p>Parece flexível: o modelo resolve o que aparecer. Quebra em tarefas cujas etapas já são conhecidas. Somar vendas de CSVs com schema publicado vira uma sequência de decisões variáveis, mais cara, mais lenta e mais difícil de testar do que as quatro linhas de código que fariam o mesmo. A autonomia não cobre nenhuma lacuna que existisse.</p>
+
+<h4>Tentativa 2: "tudo com workflow"</h4>
+<p>Parece seguro, e é, enquanto a sequência cabe no código. Uma investigação num repositório desconhecido não cabe: o próximo passo depende do que o passo anterior achou. Tentar prever cada ramo gera uma cadeia de condições que ninguém mantém e que ainda assim falha no primeiro caso novo.</p>
+
+<h4>Tentativa 3: decidir pela incerteza e pelo custo do erro</h4>
+<p>O critério deixa de ser "qual é mais moderno" e passa a ser um conjunto de perguntas: as etapas são conhecidas? o erro é caro ou irreversível? o resultado se valida mecanicamente? há critério claro de conclusão? Workflow e agente não são caixas exclusivas: um workflow pode conter uma chamada de LLM, e um agente pode operar dentro de um workflow com limites.</p>
+<figure><svg viewBox="0 0 640 200" role="img" aria-label="Do workflow ao agente conforme a incerteza"><title>Quanto maior a incerteza, mais autonomia limitada; quanto maior o custo do erro, mais código e aprovação</title>
+<rect class="s-soft" x="15" y="20" width="190" height="60" rx="8"/><text x="110" y="45" text-anchor="middle" font-size="13" font-weight="600">Workflow</text><text x="110" y="64" text-anchor="middle" font-size="12">o código decide cada etapa</text>
+<rect class="s-box" x="225" y="20" width="190" height="60" rx="8"/><text x="320" y="45" text-anchor="middle" font-size="13" font-weight="600">Agente limitado</text><text x="320" y="64" text-anchor="middle" font-size="12">decide dentro de limites</text>
+<rect class="s-box" x="435" y="20" width="190" height="60" rx="8"/><text x="530" y="45" text-anchor="middle" font-size="13" font-weight="600">Agente livre</text><text x="530" y="64" text-anchor="middle" font-size="12">decide a próxima ação</text>
+<line class="s-muted" x1="15" y1="105" x2="617" y2="105" stroke-width="1.8"/><polygon class="s-muted" points="625,105 617,101 617,109"/>
+<text x="320" y="128" text-anchor="middle" font-size="12">mais incerteza sobre o caminho</text>
+<text x="110" y="158" text-anchor="middle" font-size="12">somar CSV com schema</text><text x="110" y="176" text-anchor="middle" font-size="12">decidir reembolso por política</text>
+<text x="320" y="158" text-anchor="middle" font-size="12">investigar teste que falha</text><text x="320" y="176" text-anchor="middle" font-size="12">diagnosticar lentidão (só leitura)</text>
+<text x="530" y="158" text-anchor="middle" font-size="12">exploração sem efeito caro,</text><text x="530" y="176" text-anchor="middle" font-size="12">com verificador e parada</text></svg>
+<figcaption>Posição ilustrativa de tarefas no eixo da incerteza. Custo alto do erro puxa a tarefa para a esquerda e acrescenta aprovação humana.</figcaption></figure>
+
+<h4>Teoria a fundo: as perguntas e as classificações</h4>
 <p><strong>Workflow</strong> define no código quais etapas e transições existem. <strong>Agente</strong> delega ao modelo alguma escolha relevante sobre a próxima ação. Um workflow pode conter uma chamada de LLM; um agente pode operar dentro de um workflow com limites. Não são caixas mutuamente exclusivas.</p>
 <table><thead><tr><th>Pergunta</th><th>Se a resposta é “sim”</th><th>Decisão inicial</th></tr></thead><tbody>
 <tr><td>As etapas são conhecidas e repetíveis?</td><td>o fluxo cabe em código e testes</td><td>workflow</td></tr>
@@ -47,7 +275,7 @@
 <tr><td>O resultado pode ser validado mecanicamente?</td><td>há feedback rápido e confiável</td><td>autonomia limitada pode compensar</td></tr>
 <tr><td>Não há critério claro de conclusão?</td><td>o agente não sabe quando parar</td><td>não automatize ainda</td></tr>
 </tbody></table>
-<p>“Começar por workflow” é uma heurística de gestão de risco, não dogma. O raciocínio sênior explicita incerteza, custo do erro, detectabilidade, reversibilidade e orçamento antes de escolher autonomia.</p>
+<p>"Começar por workflow" é uma heurística de gestão de risco, não dogma. O raciocínio sênior explicita incerteza, custo do erro, detectabilidade, reversibilidade e orçamento antes de escolher autonomia.</p>
 <h4>Oito classificações guiadas: escolha pela incerteza e pelo custo do erro</h4>
 <p>Em cada linha, separe o que precisa ser descoberto do que já pode ser expresso como regra. As recomendações são exemplos de projeto, não resultados medidos; valide custo e risco com os dados e as políticas do seu contexto.</p>
 <table><thead><tr><th>Tarefa</th><th>Incerteza e custo relevante</th><th>Desenho inicial e justificativa</th></tr></thead><tbody>
@@ -61,8 +289,82 @@
 <tr><td>Responder pedido de estorno escrito em linguagem livre</td><td>É preciso interpretar intenção; o estorno tem efeito financeiro e pode ser irreversível.</td><td>Agente pode resumir o pedido e apontar a política; workflow valida elegibilidade e exige aprovação antes de qualquer efeito.</td></tr>
 </tbody></table>
 <div class="practice"><strong>Regra de transferência.</strong> Para classificar outra tarefa, escreva primeiro a fonte da incerteza, o custo do erro, o verificador e a condição de parada. Se as etapas e exceções puderem ser enumeradas, mantenha-as no workflow. Use autonomia só para a parte cuja próxima ação realmente depende do que for descoberto.</div>
+<div class="practice"><strong>Exemplo de aplicação.</strong> Uma classificação completa registra, para cada tarefa, incerteza, impacto do erro, reversibilidade, verificador e limite. O laboratório reconstruirá as fronteiras que sustentam essa classificação; a aplicação a tarefas reais fica para o checkpoint, depois de você ter visto o experimento inteiro.</div>
+<p>A regra de transferência tem um limite honesto: ela não substitui medir. Antes de dar autonomia a uma tarefa, rode o fluxo mais simples que a resolva e compare. Se o workflow já acerta, o agente é custo sem ganho.</p>
+
+<h4>Quando não usar</h4>
+<p>Não dê autonomia quando não há critério de conclusão: o agente não sabe quando parar e passa a inventar trabalho. Também não use agente onde a ação tem efeito caro, irreversível ou regulado e as condições estão escritas: ali a variação do modelo é risco, não vantagem. E não transforme "começar por workflow" em dogma: se a tarefa é investigativa, só leitura e tem verificador, uma autonomia limitada compensa.</p>
+<div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
+<p class="q">Um pedido de estorno chega em linguagem livre e o estorno é financeiro e difícil de reverter. Qual é o desenho inicial mais defensável?</p>
+<ol><li data-opt="a">Agente autônomo decide e executa o estorno, pois a linguagem livre exige interpretação.</li><li data-opt="b">Agente resume o pedido e aponta a política; workflow valida elegibilidade e exige aprovação antes do efeito.</li><li data-opt="c">Workflow puro sem LLM, porque qualquer uso de modelo é proibido em finanças.</li><li data-opt="d">Dar ao agente a ferramenta de estorno e confiar na instrução “não estorne sem motivo”.</li></ol>
+<div class="explain">A parte ambígua (interpretar o texto) pode usar o modelo; a parte de alto custo (efeito financeiro) fica em código com aprovação. A opção D usa instrução como barreira, e instrução não é capability. A opção C é dogma: o curso pede heurística de risco, não proibição.</div>
+</div>
+
+<h4>Prática com a IA</h4>
+<p>Para quem quer aprofundar, ou para uma revisão rápida por conversa. Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Dê 4 tarefas de engenharia de software, sem dizer se devem ser workflow ou agente.
+Para cada uma, eu vou responder com: fonte da incerteza, custo do erro, verificador
+e condição de parada. Só depois você me dá a sua classificação e discute onde
+discordamos. Inclua uma tarefa em que a resposta correta é "ainda não automatize".</code></pre>
+<p><strong>Como conferir:</strong> as tarefas precisam ter detalhes que mudam a resposta (efeito financeiro, reversibilidade). Armadilha comum: o agente classificar tudo como "agente com aprovação" por ser a resposta mais segura de aparência.</p>
+<pre><code>Escolhi workflow para [descreva a tarefa] porque [seu motivo]. Critique: o que no
+meu motivo é suposição, em que caso uma etapa imprevista quebraria o workflow e
+que parte exata eu entregaria a um agente limitado, com qual verificador. Não
+sugira ferramenta, só desenho.</code></pre>
+<p><strong>Como conferir:</strong> a crítica deve apontar um caso concreto em que o workflow falha, não um aviso genérico de "flexibilidade". Armadilha comum: sugerir um framework de agentes em vez de discutir o desenho.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Workflow: o código decide as etapas. Agente: o modelo decide a próxima ação. Os dois se combinam.</li>
+<li>O critério é incerteza, custo do erro, reversibilidade, verificador e condição de parada, não novidade.</li>
+<li>Efeito caro ou irreversível pede workflow com aprovação humana antes do efeito.</li>
+<li>Sem critério de conclusão, não automatize ainda.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Workflow</td><td>Etapas e transições definidas no código</td><td>Tabela de decisão</td></tr>
+<tr><td>Agente</td><td>O modelo escolhe a próxima ação num laço</td><td>Tabela de decisão</td></tr>
+<tr><td>Incerteza</td><td>Quanto do caminho só se descobre trabalhando</td><td>Oito classificações</td></tr>
+<tr><td>Reversibilidade</td><td>Custo de desfazer a ação</td><td>Estorno, renomeação</td></tr>
+<tr><td>Verificador</td><td>Checagem mecânica do resultado</td><td>Testes, schema, lint</td></tr>
+<tr><td>Condição de parada</td><td>Critério de término ou desistência</td><td>Task contract (1.4)</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Quando você escolheria um workflow em vez de um agente?
+<details><summary>Resposta</summary><p>Quando as etapas são conhecidas e repetíveis, ou quando a ação tem custo alto, é irreversível ou regulada. Nesses casos a variabilidade do modelo é risco. Uso o modelo, se preciso, numa etapa limitada (interpretar texto livre), e deixo validação e efeito em código com aprovação. É uma heurística de risco, não dogma.</p></details></li>
+<li>Chega um pedido de estorno em linguagem livre. Como você desenha?
+<details><summary>Resposta</summary><p>O modelo resume o pedido e aponta a política aplicável. Um workflow valida a elegibilidade com as regras versionadas e exige aprovação humana antes do efeito financeiro. Dar ao modelo a tool de estorno e confiar em "não estorne sem motivo" usa instrução como barreira, e instrução não é capability.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto de referência</h4>
+<p>Anthropic, "Building effective agents": separa workflows (LLMs e tools orquestrados por caminhos de código predefinidos) de agentes (LLMs que dirigem o próprio processo e o uso de tools), com padrões de composição. É o texto usado aqui para a distinção. <em>Texto de fornecedor, usado só para a definição; não aberto nesta redação (acesso de rede restrito), data de verificação pendente; revalidar no ciclo mensal.</em></p>
 
 <h3 id="sec-1-4-task-contract-a-unidade-minima-de-trabalho">1.4 Task contract: a unidade mínima de trabalho <a class="section-link" href="#sec-1-4-task-contract-a-unidade-minima-de-trabalho" aria-label="Link para esta seção">#</a></h3>
+
+<h4>A história</h4>
+<p>Num pull request de 600 linhas, o comentário da revisora é uma pergunta: "por que a migration de cadastro aparece no diff? A tarefa era corrigir a validação de CPF." O autor responde que pediu ao agente "corrija a validação de CPF e deixe tudo funcionando". O agente concluiu que, para "deixar tudo funcionando", precisava alterar uma coluna, criar a migration e atualizar três testes.</p>
+<p>Ninguém errou no sentido estrito. O pedido deixava o espaço de decisão aberto, e o agente o preencheu com o que parecia razoável. A diferença entre "corrija a validação" e "corrija a validação sem tocar em migration, nem em dependência" é um contrato.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Escopo.</strong> O conjunto de arquivos e comportamentos que a tarefa pode tocar. Como a planta de uma reforma: o que está dentro das paredes marcadas pode ser mexido, o resto não.</p>
+<p><strong>Capability.</strong> O que o processo do agente consegue fazer de fato: ler o repositório, escrever no workspace, rodar comandos, abrir rede. Capability é uma propriedade do ambiente e do harness, não do texto do pedido.</p>
+<p><strong>Evidência.</strong> Comandos que outra pessoa pode repetir para confirmar o resultado: <code>ruff check .</code>, <code>mypy</code> e <code>pytest</code> (o M04 usa essas ferramentas). Substitui "parece corrigido".</p>
+<p><strong>Task contract.</strong> Um arquivo curto que declara objetivo, escopo, capabilities, evidência, condições de parada e o que entregar. O arquivo <code>AGENTS.md</code> citado no contrato é onde o repositório guarda instruções persistentes para agentes; a aula 2 o detalha.</p>
+
+<h4>Tentativa 1: o pedido solto, numa frase</h4>
+<p>"Corrija a validação." Cabe num chat e deixa tudo em aberto: quais arquivos, que dependências, que critério de pronto. O resultado é o PR de 600 linhas.</p>
+
+<h4>Tentativa 2: o pedido longo, em prosa</h4>
+<p>"Tome cuidado, não mexa em nada importante e deixe o código bonito." Mais palavras, a mesma abertura. "Importante" não é verificável, "bonito" não é critério, e nada diz quando parar nem como provar que terminou.</p>
+
+<h4>Tentativa 3: um contrato com campos</h4>
+<p>Cada campo fecha uma porta específica por onde o agente poderia sair do que você queria. O exemplo abaixo é o contrato da tarefa da história.</p>
 <pre><code># TASK-CONTRACT.md
 Objetivo: corrigir a validação de CPF sem alterar a API pública.
 Em escopo: src/customer/validation.py e testes associados.
@@ -72,30 +374,151 @@ Capacidades: leitura do repo; escrita no workspace; processo sem rede.
 Evidência: ruff check .; mypy; pytest tests/customer -q.
 Parar quando: contrato ambíguo, teste exige serviço ausente ou API precisa mudar.
 Entregar: diff, comandos executados, resultados e riscos residuais.</code></pre>
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Campos do contrato e a fronteira que cada um fecha"><title>Cada campo do contrato fecha uma fronteira</title>
+<rect class="s-soft" x="15" y="15" width="145" height="64" rx="8"/><text x="87" y="42" text-anchor="middle" font-size="13" font-weight="600">Em escopo</text><text x="87" y="62" text-anchor="middle" font-size="12">limita o diff</text>
+<rect class="s-soft" x="175" y="15" width="145" height="64" rx="8"/><text x="247" y="42" text-anchor="middle" font-size="13" font-weight="600">Capacidades</text><text x="247" y="62" text-anchor="middle" font-size="12">limita a ação</text>
+<rect class="s-soft" x="335" y="15" width="145" height="64" rx="8"/><text x="407" y="42" text-anchor="middle" font-size="13" font-weight="600">Evidência</text><text x="407" y="62" text-anchor="middle" font-size="12">prova o resultado</text>
+<rect class="s-soft" x="495" y="15" width="130" height="64" rx="8"/><text x="560" y="42" text-anchor="middle" font-size="13" font-weight="600">Parar quando</text><text x="560" y="62" text-anchor="middle" font-size="12">limita a decisão</text>
+<line class="s-muted" x1="87" y1="79" x2="87" y2="103" stroke-width="1.8"/><line class="s-muted" x1="247" y1="79" x2="247" y2="103" stroke-width="1.8"/><line class="s-muted" x1="407" y1="79" x2="407" y2="103" stroke-width="1.8"/><line class="s-muted" x1="560" y1="79" x2="560" y2="103" stroke-width="1.8"/>
+<rect class="s-box" x="15" y="103" width="610" height="50" rx="8"/><text x="320" y="124" text-anchor="middle" font-size="13" font-weight="600">Entrega: diff, comandos executados, resultados e riscos residuais</text><text x="320" y="142" text-anchor="middle" font-size="12">algo que outra pessoa pode revisar e repetir</text></svg>
+<figcaption>O contrato não ensina o modelo a pensar. Ele fecha as quatro saídas pelas quais o trabalho escaparia do que foi pedido.</figcaption></figure>
+
+<h4>Teoria a fundo: o contrato como fronteira, não como burocracia</h4>
 <p>O contrato não diz ao modelo como pensar. Ele define o espaço de decisão e o que conta como trabalho concluído. Essa disciplina será expandida no M01 com specification-driven development.</p>
-<p>Leia as linhas como fronteiras, não como burocracia. <code>Em escopo</code> limita o diff. <code>Capacidades</code> limita o que o processo consegue fazer, mesmo quando o texto recebido pede outra coisa. <code>Evidência</code> troca a frase “parece corrigido” por comandos que outra pessoa pode repetir. <code>Parar quando</code> evita que o agente invente uma decisão de produto para continuar trabalhando.</p>
+<p>Leia as linhas como fronteiras, não como burocracia. <code>Em escopo</code> limita o diff. <code>Capacidades</code> limita o que o processo consegue fazer, mesmo quando o texto recebido pede outra coisa. <code>Evidência</code> troca a frase "parece corrigido" por comandos que outra pessoa pode repetir. <code>Parar quando</code> evita que o agente invente uma decisão de produto para continuar trabalhando.</p>
+<p>Há uma distinção que o contrato sozinho não resolve. Escrever "processo sem rede" é um desejo; só vira fato se o ambiente ou o harness impuser a ausência de rede. Do mesmo modo, "fora de escopo: migration" só protege de verdade se alguma checagem (revisão do diff, um teste, uma regra de CI) falhar quando o diff tocar a pasta de migrations. Por isso o contrato aponta a evidência: o que vale é o que se repete e se mede, não o que se promete no texto.</p>
+<div class="expected"><strong>Resultado esperado.</strong> O contrato contém objetivo, fora de escopo, capabilities, evidência e condições de parada. Nenhuma classificação usa “porque a IA consegue” como justificativa.</div>
+
+<h4>Quando não usar</h4>
+<p>Uma alteração de uma linha, reversível e visível no diff, como renomear uma variável local, dispensa um contrato de oito campos. Use o contrato na proporção do custo do erro e do número de pessoas que vão depender do resultado. Contratos longos para tarefas triviais viram ritual, e ritual é ignorado.</p>
+
+<h4>Prática com a IA</h4>
+<p>Para quem quer aprofundar, ou para uma revisão rápida por conversa. Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Tarefa: [descreva uma tarefa real sua em 2 linhas]. Antes de escrever o contrato,
+me faça no máximo 5 perguntas que mudariam o escopo, as capacidades ou a evidência.
+Depois escreva um task contract de 8 campos (objetivo, em escopo, fora de escopo,
+contexto inicial, capacidades, evidência, parar quando, entregar).</code></pre>
+<p><strong>Como conferir:</strong> as perguntas precisam atacar ambiguidade real (que arquivo, que dependência, que critério de pronto). Armadilha comum: um contrato cuja "evidência" é "revisar o código", que não é repetível; peça comandos.</p>
+<pre><code>Segue meu task contract. Aja como revisor e liste 3 lacunas por onde um agente
+poderia sair do escopo sem violar nenhuma linha escrita, e diga que campo ou que
+checagem de CI fecharia cada uma. [cole o contrato]</code></pre>
+<p><strong>Como conferir:</strong> cada lacuna deve vir com um exemplo concreto de ação do agente (por exemplo, "editar o lock file" quando só "dependência nova" está proibida). Armadilha comum: sugerir "mais instruções" em vez de uma checagem que falhe quando a fronteira for cruzada.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Um pedido solto deixa o espaço de decisão aberto; o agente o preenche sozinho.</li>
+<li>O task contract fixa objetivo, escopo, capacidades, evidência, parada e entrega.</li>
+<li>Capacidade é propriedade do ambiente e do harness; escrita no contrato só vale se for imposta.</li>
+<li>Evidência é comando repetível, não opinião de que "parece certo".</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Escopo</td><td>Arquivos e comportamentos que a tarefa pode tocar</td><td>Campos "Em escopo" e "Fora de escopo"</td></tr>
+<tr><td>Capability</td><td>O que o processo consegue fazer de fato</td><td>Campo "Capacidades"</td></tr>
+<tr><td>Evidência</td><td>Comandos repetíveis que provam o resultado</td><td>Campo "Evidência"</td></tr>
+<tr><td>Task contract</td><td>Arquivo curto que fecha o espaço de decisão</td><td>Esta seção, laboratório</td></tr>
+<tr><td>AGENTS.md</td><td>Arquivo de instruções persistentes do repositório</td><td>Aula 2</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O agente alterou arquivos que você não esperava. O que você muda no processo?
+<details><summary>Resposta</summary><p>Escrevo escopo e fora de escopo no contrato, limito as capacidades do processo (escrita só no workspace, sem rede) e acrescento uma checagem que falha quando o diff toca o que ficou de fora. Instrução em texto ajuda, mas só a capacidade e a checagem impõem a fronteira.</p></details></li>
+<li>O que significa "evidência" num contrato de tarefa, e por que "revisei e está ok" não conta?
+<details><summary>Resposta</summary><p>Evidência são comandos que outra pessoa repete e cujo resultado confirma o que foi dito (lint, tipos, testes). "Revisei e está ok" é uma opinião não reprodutível. O contrato lista os comandos e a entrega traz o que foi executado e o resultado.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o padrão de arquivo de instruções</h4>
+<p>Site do formato <code>AGENTS.md</code> (agents.md): descreve um arquivo de instruções para agentes de programação mantido no repositório, com suporte de vários produtos. É a base aberta para a parte de contexto do contrato; a aula 2 o aprofunda. <em>Padrão aberto; não aberto nesta redação (acesso de rede restrito), data de verificação pendente; revalidar no ciclo mensal.</em></p>
 
 <h3 id="sec-1-5-panorama-de-pratica-vigente-ferramentas-sao-superficie-o-metodo-precisa-sobreviver-a-elas">1.5 Panorama de prática vigente: ferramentas são superfície; o método precisa sobreviver a elas <a class="section-link" href="#sec-1-5-panorama-de-pratica-vigente-ferramentas-sao-superficie-o-metodo-precisa-sobreviver-a-elas" aria-label="Link para esta seção">#</a></h3>
-<p>O <a href="https://github.blog/news-insights/octoverse/octoverse-a-new-developer-joins-github-every-second-as-ai-leads-typescript-to-1/">Octoverse 2025 do GitHub</a> registrou 4,3 milhões de projetos de IA e forte atividade em repositórios públicos. É um sinal de que fluxos assistidos por IA já fazem parte do trabalho visível em open source. Não é uma pesquisa de vagas, não mede empresas privadas nem prova que um produto específico é adequado para o seu domínio. O curso usa esse sinal para justificar uma habilidade transferível: revisar, limitar e verificar trabalho assistido, em vez de apenas aprender a operar uma tela.</p>
+
+<h4>A história</h4>
+<p>O mesmo número, duas leituras. O <a href="https://github.blog/news-insights/octoverse/octoverse-a-new-developer-joins-github-every-second-as-ai-leads-typescript-to-1/">Octoverse 2025 do GitHub</a> registrou 4,3 milhões de projetos de IA e forte atividade em repositórios públicos.</p>
+<p>Leitura A, num grupo de mensagens: "todo mundo usa IA agora, vamos padronizar na ferramenta X." Leitura B, de quem releu o relatório: "isso mostra que fluxos assistidos por IA fazem parte do trabalho visível em open source; não diz qual ferramenta, nem se serve ao nosso domínio."</p>
+<p>A leitura B é a defensável. Não é uma pesquisa de vagas, não mede empresas privadas nem prova que um produto específico é adequado ao seu contexto. O curso usa o sinal para justificar uma habilidade transferível: revisar, limitar e verificar trabalho assistido, em vez de apenas aprender a operar uma tela.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Invariante.</strong> O problema de engenharia que continua existindo, não importa o produto: delimitar contexto, controlar autoridade, exigir evidência. É a corrente elétrica da tomada, que não muda quando você troca de aparelho.</p>
+<p><strong>Padrão aberto.</strong> Um contrato publicado, que mais de um produto pode implementar, e que reduz o aprisionamento a um fornecedor. É o formato do plugue. Exemplos desta tabela: <code>AGENTS.md</code> (arquivo de instruções do repositório, aula 2), Agent Skills (procedimentos reutilizáveis, aula 4) e MCP, o <em>Model Context Protocol</em>, um protocolo aberto para conectar um programa que hospeda o modelo a capacidades externas (aulas 3 e 4; ensinado a fundo no M09).</p>
+<p><strong>Adapter.</strong> A forma como um produto específico implementa um padrão hoje: o adaptador de tomada. É o que mais muda, porque inclui nomes de flags, caminhos de configuração e preços.</p>
+<p><strong>Host.</strong> O programa que hospeda o modelo e carrega suas capacidades; um cliente com harness, como um terminal ou uma IDE de agente.</p>
+
+<h4>Tentativa 1: aprender o produto da vez</h4>
+<p>É o caminho mais curto até produzir algo: decorar os comandos e a interface do produto popular. Quebra com a mudança seguinte: "subagent", "task", "team", "skill", "rule" e "command" podem ser mecanismos diferentes em produtos diferentes, e os nomes mudam mais rápido que os fundamentos.</p>
+
+<h4>Tentativa 2: ficar só na teoria</h4>
+<p>O oposto: estudar apenas princípios e nunca tocar um produto. Quebra na prática, porque ninguém opera um princípio. Um aluno assim não sabe onde colocar o arquivo de instruções nem como uma ferramenta pede permissão.</p>
+
+<h4>Tentativa 3: três níveis, nessa ordem</h4>
+<p>Cada mecanismo é explicado como invariante primeiro, depois padrão aberto, depois adapter. A tabela a seguir mostra a prática observável, os artefatos que a materializam e o que o M00 ensina antes de qualquer produto.</p>
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="Invariante, padrão aberto e adapter"><title>Três níveis de uma ferramenta, do mais estável ao mais volátil</title>
+<rect class="s-soft" x="15" y="15" width="400" height="48" rx="8"/><text x="215" y="36" text-anchor="middle" font-size="13" font-weight="600">1. Invariante</text><text x="215" y="53" text-anchor="middle" font-size="12">o problema: contexto, autoridade, evidência</text>
+<rect class="s-box" x="15" y="73" width="400" height="48" rx="8"/><text x="215" y="94" text-anchor="middle" font-size="13" font-weight="600">2. Padrão aberto</text><text x="215" y="111" text-anchor="middle" font-size="12">o contrato publicado: AGENTS.md, Agent Skills, MCP</text>
+<rect class="s-box" x="15" y="131" width="400" height="48" rx="8"/><text x="215" y="152" text-anchor="middle" font-size="13" font-weight="600">3. Adapter</text><text x="215" y="169" text-anchor="middle" font-size="12">o produto de hoje: flags, caminhos, preços</text>
+<line class="s-muted" x1="470" y1="25" x2="470" y2="165" stroke-width="1.8"/><polygon class="s-muted" points="470,173 466,165 474,165"/>
+<text x="480" y="60" font-size="12">muda</text><text x="480" y="78" font-size="12">devagar</text>
+<text x="480" y="130" font-size="12">muda</text><text x="480" y="148" font-size="12">em meses</text></svg>
+<figcaption>Aprenda de cima para baixo: o que está no topo sobrevive às ferramentas de baixo.</figcaption></figure>
+
+<h4>Teoria a fundo: a tabela e como classificar uma ferramenta nova</h4>
 <table><thead><tr><th>Prática observável</th><th>Ferramentas ou padrões que a materializam</th><th>O que M00 ensina antes do produto</th></tr></thead><tbody>
 <tr><td>instruções versionadas junto do código</td><td><code>AGENTS.md</code>, <code>CLAUDE.md</code> e arquivos de instrução de IDEs</td><td>contrato operacional, descoberta e precedência</td></tr>
 <tr><td>procedimento reutilizável sob demanda</td><td>Agent Skills e mecanismos equivalentes de cada host</td><td>separar conhecimento, gatilho de invocação e authority</td></tr>
 <tr><td>conectar host a capability externa</td><td>MCP, APIs diretas e adapters próprios</td><td>schema, policy, teste da função e teste de contrato antes da UI</td></tr>
 <tr><td>verificar mudança produzida com ajuda de IA</td><td>Git, testes, lint, type checker e CI</td><td>evidência repetível, revisão de diff e condição de parada</td></tr>
 </tbody></table>
-<p>Codex, Claude Code e GitHub Copilot aparecem neste módulo porque são adapters relevantes para comparar mecanismos, não porque sejam uma lista de compra. A seção será revalidada em até 90 dias; M01 e os módulos técnicos aprofundam as ferramentas de workflow, qualidade, entrega e operação que aparecem nessa tabela.</p>
+<p>Codex, Claude Code e GitHub Copilot aparecem neste módulo porque são adapters relevantes para comparar mecanismos, não porque sejam uma lista de compra. A seção será revalidada a cada 30 dias; M01 e os módulos técnicos aprofundam as ferramentas de workflow, qualidade, entrega e operação que aparecem nessa tabela.</p>
+<p>Diante de um recurso novo de uma ferramenta, faça três perguntas. Que problema do invariante ele resolve (contexto, autoridade, evidência)? Existe um padrão aberto que cobre o mesmo problema, ou ele só existe naquele produto? O que eu escreveria hoje se tivesse de trocar de produto amanhã? A terceira pergunta separa o que se leva (o conteúdo das instruções, o desenho do contrato) do que se refaz (a sintaxe de configuração).</p>
+<p>Nome de flag, caminho de configuração e preço são adapter e de risco alto: sempre com data de verificação e, quando você não puder sustentar, marcados como "exemplo; verifique na documentação atual". Padrões abertos têm versão e também mudam, mas num ritmo mais lento e com especificação pública.</p>
 
-<div class="practice"><strong>Exemplo de aplicação.</strong> Uma classificação completa registra, para cada tarefa, incerteza, impacto do erro, reversibilidade, verificador e limite. O laboratório reconstruirá as fronteiras que sustentam essa classificação; a aplicação a tarefas reais fica para o checkpoint, depois de você ter visto o experimento inteiro.</div>
-<div class="expected"><strong>Resultado esperado.</strong> O contrato contém objetivo, fora de escopo, capabilities, evidência e condições de parada. Nenhuma classificação usa “porque a IA consegue” como justificativa.</div>
+<h4>Quando não usar</h4>
+<p>Não use a tabela para escolher produto: ela não compara qualidade, custo nem adequação ao seu domínio. Também não a use como justificativa de que "o método basta e a ferramenta não importa"; para operar, você ainda precisa conhecer um adapter concreto. A tabela só diz em que ordem estudar.</p>
 
-<div class="quiz" data-answer="c"><span class="ix-title">Teste rápido</span>
-<p class="q">O teste de validação passa na máquina de quem alterou o código e falha no CI porque um pacote não está instalado lá. Qual camada é a causa mais provável?</p>
-<ol><li data-opt="a">O modelo, que gerou um patch incorreto: troque por um modelo maior.</li><li data-opt="b">O cliente, que enviou o prompt de forma errada.</li><li data-opt="c">O ambiente: a versão/dependência que faz o teste rodar não existe no CI.</li><li data-opt="d">O harness, que deveria ter desativado o CI.</li></ol>
-<div class="explain">O sintoma (falha só no CI, por pacote ausente) aponta para o <strong>ambiente</strong>. Quem escolhe a opção A trata tudo como problema de modelo, que é o erro típico do módulo: trocar de modelo antes de separar as camadas aumenta custo sem tocar na causa.</div>
-</div>
+<h4>Prática com a IA</h4>
+<p>Para quem quer aprofundar, ou para uma revisão rápida por conversa. Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Vou listar 6 recursos de uma ferramenta de agente de programação que eu uso:
+[liste]. Para cada um, classifique em invariante (qual problema resolve), padrão
+aberto (qual, se houver) ou adapter (específico do produto). Quando não tiver
+certeza de que existe um padrão aberto, diga "não sei" em vez de afirmar.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta separa o que é conceito do que é nome de produto e admite incerteza. Armadilha comum: tratar um recurso de um produto como padrão aberto só porque outros produtos têm algo parecido; confira numa especificação publicada.</p>
+<pre><code>Segue minha tabela "prática, padrão, adapter" para o meu time: [cole]. Critique:
+quais linhas misturam níveis, quais afirmações de versão, preço ou flag eu não
+poderia sustentar sem consultar a documentação atual e o que eu deveria trocar
+por "exemplo; verifique" ou por uma data de verificação.</code></pre>
+<p><strong>Como conferir:</strong> a crítica deve apontar linhas específicas e propor onde colocar a data de verificação. Armadilha comum: a IA "corrigir" um preço ou uma flag de memória; trate qualquer valor novo como suposição até conferir na fonte.</p>
 
-<div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
-<p class="q">Um pedido de estorno chega em linguagem livre e o estorno é financeiro e difícil de reverter. Qual é o desenho inicial mais defensável?</p>
-<ol><li data-opt="a">Agente autônomo decide e executa o estorno, pois a linguagem livre exige interpretação.</li><li data-opt="b">Agente resume o pedido e aponta a política; workflow valida elegibilidade e exige aprovação antes do efeito.</li><li data-opt="c">Workflow puro sem LLM, porque qualquer uso de modelo é proibido em finanças.</li><li data-opt="d">Dar ao agente a ferramenta de estorno e confiar na instrução “não estorne sem motivo”.</li></ol>
-<div class="explain">A parte ambígua (interpretar o texto) pode usar o modelo; a parte de alto custo (efeito financeiro) fica em código com aprovação. A opção D usa instrução como barreira, e instrução não é capability. A opção C é dogma: o curso pede heurística de risco, não proibição.</div>
-</div>
+<h4>Resumo</h4>
+<ul>
+<li>O sinal público de adoção justifica habilidade transferível, não um produto.</li>
+<li>Aprenda por níveis: invariante, padrão aberto, adapter.</li>
+<li>Flags, caminhos, nomes de recurso e preços são adapter e envelhecem em meses.</li>
+<li>O que não se sustenta em fonte aberta fica marcado como "exemplo; verifique na documentação atual".</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Invariante</td><td>Problema de engenharia que permanece</td><td>Tabela, coluna "O que M00 ensina"</td></tr>
+<tr><td>Padrão aberto</td><td>Contrato publicado que vários produtos implementam</td><td>AGENTS.md, Agent Skills, MCP</td></tr>
+<tr><td>Adapter</td><td>Implementação de um produto específico, hoje</td><td>Codex, Claude Code, Copilot</td></tr>
+<tr><td>Host</td><td>Programa que hospeda o modelo e suas capacidades</td><td>Aulas 3 e 4</td></tr>
+<tr><td>MCP</td><td>Protocolo aberto para conectar um host a capacidades externas</td><td>Aula 4, M09</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Sua empresa vai trocar de ferramenta de agente. O que você leva consigo e o que refaz?
+<details><summary>Resposta</summary><p>Levo o que é invariante e o que está num padrão aberto: o conteúdo do arquivo de instruções, o task contract, as políticas de permissão, os testes e a evidência exigida. Refaço o que é adapter: sintaxe de configuração, caminhos, nomes de recurso e integrações específicas. Por isso mantenho as instruções num formato aberto e registro as dependências do produto separadamente.</p></details></li>
+<li>Um colega cita um relatório de adoção como prova de que a ferramenta X serve para o seu domínio. Como você responde?
+<details><summary>Resposta</summary><p>Peço o que o relatório mede. Adoção em repositórios públicos mostra que o fluxo assistido por IA é comum no open source; não mede empresas privadas nem a adequação de um produto ao nosso domínio. A decisão precisa de teste com nossas tarefas, nossas regras de segurança e um verificador nosso.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: a especificação do protocolo</h4>
+<p>Especificação do Model Context Protocol (modelcontextprotocol.io): é o texto normativo de um dos padrões abertos da tabela, com versões datadas. Use-a para separar o que é protocolo do que é comportamento de um cliente específico. <em>Especificação aberta, versionada; não aberta nesta redação (acesso de rede restrito), data de verificação pendente; revalidar no ciclo mensal.</em></p>
