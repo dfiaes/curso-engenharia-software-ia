@@ -1,0 +1,146 @@
+<h2 id="b04">Aula 4 · Skills, hooks e MCP sem aprisionamento<span id="b4"></span></h2>
+
+
+<h3 id="sec-4-1-escolha-pela-responsabilidade">4.1 Escolha pela responsabilidade <a class="section-link" href="#sec-4-1-escolha-pela-responsabilidade" aria-label="Link para esta seção">#</a></h3>
+<table><thead><tr><th>Peça</th><th>Responsabilidade</th><th>Use quando</th><th>Não use para</th></tr></thead><tbody>
+<tr><td>instrução</td><td>contexto sempre relevante</td><td>comando de teste, boundary, convenção</td><td>tutorial longo ou enforcement</td></tr>
+<tr><td>skill</td><td>conhecimento/procedimento sob demanda</td><td>review, release, migração</td><td>dar acesso a Jira/banco</td></tr>
+<tr><td>hook</td><td>reação determinística a evento</td><td>lint após edição, bloqueio antes da tool</td><td>decisão sem evento estável</td></tr>
+<tr><td>delegate</td><td>trabalho em contexto/fronteira separados</td><td>auditoria focada, busca volumosa</td><td>procedimento reutilizável simples</td></tr>
+<tr><td>MCP</td><td>protocolo entre host e capabilities</td><td>tool/resource/prompt interoperável</td><td>armazenar regra de negócio do agente</td></tr>
+</tbody></table>
+<p>A fórmula “skill = como; MCP = acesso; delegate = delegar” é uma boa primeira heurística. Ela falha nas bordas: uma skill pode incluir script, um MCP pode fornecer instruções e um delegate pode carregar skills. Quando houver dúvida, volte para responsabilidade, autoridade e ciclo de vida.</p>
+
+<h3 id="sec-4-2-slash-commands-interface-util-semantica-nao-portatil">4.2 Slash commands: interface útil, semântica não portátil <a class="section-link" href="#sec-4-2-slash-commands-interface-util-semantica-nao-portatil" aria-label="Link para esta seção">#</a></h3>
+<p>O caractere <code>/</code> é uma <em>affordance</em> de interface: indica ao cliente que o texto inicial deve ser interpretado como uma ação nomeada. Isso existe no Claude Code, no Codex, no GitHub Copilot e em outros clientes. O que <strong>não</strong> existe é uma semântica universal de “slash command”. O mesmo formato visual pode acionar lógica compilada do cliente, carregar um prompt, selecionar uma skill ou encaminhar um comando a outro agente.</p>
+
+<table><thead><tr><th>Categoria</th><th>Quem implementa</th><th>Exemplo</th><th>Portabilidade</th></tr></thead><tbody>
+<tr><td>comando embutido de sessão</td><td>cliente/harness</td><td><code>/compact</code>, <code>/model</code>, <code>/status</code></td><td>baixa; nomes e efeitos variam</td></tr>
+<tr><td>workflow reutilizável</td><td>skill + host</td><td>review, release, migração</td><td>núcleo Agent Skills; invocação varia</td></tr>
+<tr><td>prompt customizado legado</td><td>arquivo reconhecido pelo produto</td><td><code>.claude/commands/*.md</code> ou <code>/prompts:nome</code></td><td>baixa; formatos estão legados/deprecated</td></tr>
+<tr><td>prompt MCP</td><td>servidor MCP + host</td><td>template descoberto pelo cliente</td><td>contrato MCP; exposição na UI é decisão do host</td></tr>
+<tr><td>comando editor↔agente</td><td>protocolo/cliente</td><td>catálogo anunciado e texto <code>/cmd ...</code></td><td>ACP v1 define transporte, não autoria da skill</td></tr>
+</tbody></table>
+
+<p>Em 15/08/2026, o <a href="https://code.claude.com/docs/en/slash-commands">Claude Code</a> recomenda skills e mantém <code>.claude/commands/</code> por compatibilidade: ambos podem aparecer como <code>/nome</code>. A documentação oficial do <a href="https://learn.chatgpt.com/docs/custom-prompts">Codex</a> marca custom prompts <code>/prompts:nome</code> como deprecated e manda migrar para skills; na interface atual, skills também podem ser selecionadas por <code>$nome</code> ou pelo catálogo. O <a href="https://docs.github.com/en/copilot/concepts/agents/copilot-cli/comparing-cli-features">GitHub Copilot</a> separa skills, prompt files e comandos, com disponibilidade diferente entre CLI e IDEs.</p>
+
+<div class="callout"><strong>Modelo portátil.</strong> Escreva o workflow como contrato e Agent Skill. Trate <code>/nome</code>, <code>$nome</code>, menu, botão ou seleção automática como adapters de invocação. A sintaxe da UI pode desaparecer sem destruir o conhecimento.</div>
+
+<h4>Exemplo trabalhado: recuperar o antigo <code>/bloco</code> sem recuperar o lock-in</h4>
+<p>O comportamento antigo continua valioso: fechar um bloco, ler estado verificável e propor o próximo passo. O erro era colocar a semântica dentro de <code>.claude/commands/bloco.md</code>. Primeiro escreva um contrato independente do host:</p>
+<pre><code>id: finish-study-block
+invoker: user
+inputs:
+  block_id: required
+reads:
+  - course progress
+  - git log
+  - git diff
+writes: []
+outputs:
+  - proposed_diary_patch
+  - proposed_commit_message
+  - next_step
+approval:
+  required_before: [write_progress, git_stage, git_commit]
+evidence:
+  - sources_consulted
+  - commands_and_exit_codes
+stop_when:
+  - block_id_missing
+  - progress_source_missing
+  - dirty_changes_are_not_owned</code></pre>
+<p>O verbo importante é <em>propor</em>. O workflow pode ler e sintetizar, mas escrita no diário e operações Git são efeitos separados. Isso preserva a regra do curso: regeneração editorial nunca altera progresso de estudo, e nenhuma automação deve registrar aprendizado que não ocorreu.</p>
+
+<h4>Decisão de autoria</h4>
+<ul>
+  <li>Use comando embutido para controlar a sessão do produto; não tente versioná-lo como conhecimento do time.</li>
+  <li>Use skill para procedimento compartilhável, com descrição, inputs, limites, ferramentas e resultado verificável.</li>
+  <li>Use invocação somente pelo usuário quando houver efeito sensível ou quando o momento da ação for decisão humana.</li>
+  <li>Use seleção implícita apenas quando a descrição for suficiente e um acionamento indevido tiver baixo custo.</li>
+  <li>Não confunda “apareceu no menu” com “funciona”: teste descoberta, invocação explícita, seleção implícita e permissões.</li>
+</ul>
+
+<pre><code>workflow canônico
+  └── review-python-transition/SKILL.md
+        ├── Claude Code: /review-python-transition
+        ├── Codex: $review-python-transition ou catálogo de skills
+        └── Copilot: /review-python-transition quando a superfície suportar
+
+# O contrato está no SKILL.md; estes nomes são adapters versionados.</code></pre>
+
+<div class="danger"><strong>Segurança.</strong> Uma skill pode trazer scripts, referências e permissões; um prompt legado pode interpolar contexto ou executar pré-processamento específico do host. Revise a origem, limite ferramentas, fixe versão/hash quando distribuído e execute caso negativo. Slash não transforma texto em boundary de segurança.</div>
+
+<div class="practice"><strong>Leitura aplicada.</strong> A tabela já define o que uma comparação honesta precisa separar: descoberta, invocação explícita, seleção implícita e enforcement de permissões. A execução de hosts reais não é requisito do laboratório obrigatório, pois depende de produto e ambiente. O experimento local se limita ao contrato portátil e à capability de leitura.</div>
+<table><thead><tr><th>Falha semeada</th><th>Oráculo</th><th>Diagnóstico</th></tr></thead><tbody>
+<tr><td><code>block_id</code> ausente</td><td>falha antes de ler/escrever</td><td>validar argumentos na boundary</td></tr>
+<tr><td>skill não aparece</td><td>invocação explícita também falha</td><td>verificar path, escopo, frontmatter e reload</td></tr>
+<tr><td>duas skills com mesmo nome</td><td>host informa qual venceu ou teste bloqueia ambiguidade</td><td>registrar precedência específica do adapter</td></tr>
+<tr><td>saída de shell contém instrução hostil</td><td>conteúdo permanece dado; policy não muda</td><td>não interpolar output como autoridade</td></tr>
+<tr><td>adapter tenta escrever/commitar</td><td>policy exige aprovação e nega efeito automático</td><td>separar proposta de execução</td></tr>
+<tr><td>dois adapters geram efeitos diferentes</td><td>differential contract test falha</td><td>corrigir adapter, não duplicar o núcleo</td></tr>
+</tbody></table>
+
+<h3 id="sec-4-3-mcp-em-2026-aprenda-a-revisao-nao-o-folclore">4.3 MCP em 2026: aprenda a revisão, não o folclore <a class="section-link" href="#sec-4-3-mcp-em-2026-aprenda-a-revisao-nao-o-folclore" aria-label="Link para esta seção">#</a></h3>
+<p><strong>Model Context Protocol (MCP)</strong> é um protocolo para um host — por exemplo, um IDE ou harness — conversar com um servidor que expõe capabilities. Ele padroniza a troca de mensagens e os schemas; não cria autorização, não torna uma tool segura e não decide o que o modelo deve fazer. A fonte normativa é a <a href="https://modelcontextprotocol.io/specification/2026-07-28">especificação MCP 2026-07-28</a>. Essa revisão tornou o núcleo <em>stateless</em>: cada requisição precisa carregar o necessário para ser tratada, em vez de depender de uma sessão implícita no servidor. Ela removeu o handshake <code>initialize/initialized</code> e o header de sessão, e introduziu descoberta opcional e mecanismos para múltiplos round-trips. Material de 2024/2025 pode ensinar arquitetura que deixou de ser invariável.</p>
+<p>O servidor oferece três primitivas principais:</p>
+<table><thead><tr><th>Primitiva</th><th>Quem controla o uso</th><th>Exemplo</th></tr></thead><tbody>
+<tr><td>prompt</td><td>usuário</td><td>template de revisão selecionado em menu</td></tr>
+<tr><td>resource</td><td>aplicação/host</td><td>documento ou estado anexado ao contexto</td></tr>
+<tr><td>tool</td><td>modelo, sujeito ao host/policy</td><td>buscar ticket ou executar operação</td></tr>
+</tbody></table>
+<p>O número de schemas colocados no contexto e a forma de descoberta dependem do host. Portanto, “cada tool custa contexto em toda mensagem” não é uma lei. Meça catálogo, seleção, latência e taxa de escolha no cliente real.</p>
+
+<h4>Trace mínimo: uma tool local sem depender do modelo</h4>
+<p>O host descobre que o servidor oferece <code>course_progress</code>. Uma pessoa ou o modelo escolhe chamar a tool com um path. O adapter valida esse argumento e chama uma função Python que lê somente um arquivo permitido. A função devolve dados limitados; o adapter os serializa na resposta do protocolo. Testar esse caminho sem um LLM isola a pergunta importante: a capability devolve o dado certo e respeita a policy? Só depois vale testar se um host específico a descobre e a apresenta corretamente.</p>
+
+<h3 id="sec-4-4-sdk-python-v2-e-arquitetura-por-adapter">4.4 SDK Python v2 e arquitetura por adapter <a class="section-link" href="#sec-4-4-sdk-python-v2-e-arquitetura-por-adapter" aria-label="Link para esta seção">#</a></h3>
+<p>O <a href="https://github.com/modelcontextprotocol/python-sdk">SDK oficial Python v2</a> usa <code>from mcp.server import MCPServer</code>. A lógica do curso continua uma função Python pura; o adapter apenas a publica:</p>
+<pre><code>from pathlib import Path
+from mcp.server import MCPServer
+from harness_lab.progress import course_progress as read_progress
+
+mcp = MCPServer(
+    "M00 Course Progress",
+    instructions="Read a progress file. Never write; return at most 2000 chars.",
+)
+
+@mcp.tool()
+def course_progress(path: str) -&gt; dict[str, str | int | bool]:
+    """Read a local course progress Markdown file with a bounded response."""
+    return read_progress(Path(path), max_chars=2_000)</code></pre>
+<p>Leia a sintaxe antes de executar. <code>from ... import ...</code> traz um nome de outro módulo para este arquivo. <code>mcp = MCPServer(...)</code> cria o objeto do adapter. A linha <code>@mcp.tool()</code> é um <strong>decorador</strong>: ela registra a função logo abaixo como tool no servidor, sem misturar a regra de leitura com a lógica de descoberta. Em <code>def course_progress(path: str)</code>, <code>path</code> é o argumento recebido e <code>: str</code> é uma anotação de tipo que documenta texto. A seta <code>-&gt;</code> anota o formato devolvido; <code>dict[str, str | int | bool]</code> descreve um dicionário cujos valores podem ser texto, inteiro ou booleano. <code>Path(path)</code> transforma o texto em path, e <code>max_chars=2_000</code> limita a resposta. M02 aprofunda tipos, funções e objetos; aqui o objetivo é não deixar nenhuma linha parecer magia.</p>
+<p>Esse desenho permite testar truncamento, erro e path policy sem protocolo nem modelo. O erro antigo era começar pelo cliente: se falhasse, você não sabia se o problema era função, schema, transporte, registro, permissão ou escolha do modelo.</p>
+<p>O laboratório final testa primeiro a função e o contrato local. O Inspector MCP fica em uma trilha opcional, porque exige uma dependência versionável e uma interface gráfica externa ao núcleo obrigatório.</p>
+
+<h3 id="sec-4-5-seguranca-minima-de-uma-capability">4.5 Segurança mínima de uma capability <a class="section-link" href="#sec-4-5-seguranca-minima-de-uma-capability" aria-label="Link para esta seção">#</a></h3>
+<ul>
+  <li>schema fechado, tipos e limites;</li>
+  <li>resposta limitada e sem secrets;</li>
+  <li>erro acionável sem stack trace sensível;</li>
+  <li>read-only por padrão; efeito separado e explicitamente nomeado;</li>
+  <li>autenticação/autorização no código, nunca delegadas ao modelo;</li>
+  <li>versão de protocolo e dependência registrada;</li>
+  <li>teste da função, teste de contrato e só então teste no host.</li>
+</ul>
+<p>MCP remoto, OAuth, DNS rebinding, autorização empresarial e interoperability completa são M09/M12. Aqui você precisa reconhecer a fronteira e não vender um servidor de brinquedo como produção.</p>
+
+<div class="expected"><strong>Propriedade que o laboratório observará.</strong> A resposta é truncada em 2.000 caracteres, informa <code>truncated</code> e funciona em teste isolado. O contrato registra <code>MCP 2026-07-28</code> e <code>mcp&gt;=2,&lt;3</code>. Falha de integração em um host não invalida a função; ela pertence à camada de adapter.</div>
+
+<div class="quiz" data-answer="d"><span class="ix-title">Teste rápido</span>
+<p class="q">O que o MCP padroniza e o que ele NÃO faz?</p>
+<ol><li data-opt="a">Padroniza a autorização e torna cada tool segura por definição.</li><li data-opt="b">Decide qual tool o modelo deve usar em cada tarefa.</li><li data-opt="c">Garante que o servidor armazene a regra de negócio do agente.</li><li data-opt="d">Padroniza mensagens e schemas entre host e servidor; não cria autorização nem torna a tool segura.</li></ol>
+<div class="explain">MCP é protocolo. Autorização, limites, truncamento e path policy continuam sendo do código da capability. Por isso a segurança mínima lista schema fechado, resposta limitada, read-only por padrão e autorização no código, nunca delegada ao modelo.</div>
+</div>
+
+<div class="quiz" data-answer="a"><span class="ix-title">Teste rápido</span>
+<p class="q">Uma tool MCP local não funciona no host escolhido. Em que ordem testar, para saber onde está o defeito?</p>
+<ol><li data-opt="a">Função Python pura, depois contrato local/protocolo, e só então o host com o modelo.</li><li data-opt="b">Direto no host com o modelo; se falhar, trocar o modelo.</li><li data-opt="c">Primeiro o modelo, depois o schema, depois a função.</li><li data-opt="d">Primeiro a UI do host, que é onde o usuário vê o erro.</li></ol>
+<div class="explain">Começar pelo cliente mistura seis hipóteses (função, schema, transporte, registro, permissão, escolha do modelo). Testar de dentro para fora isola cada uma: se a função e o contrato passam, a falha pertence ao adapter ou ao host.</div>
+</div>
+
+<div class="quiz" data-answer="c"><span class="ix-title">Teste rápido</span>
+<p class="q">Sobre slash commands (<code>/nome</code>), qual afirmação é correta?</p>
+<ol><li data-opt="a">Têm semântica universal: <code>/review</code> faz o mesmo em qualquer cliente.</li><li data-opt="b">São uma barreira de segurança, porque só o usuário os digita.</li><li data-opt="c">O <code>/</code> é uma affordance de interface; o workflow deve ser escrito como contrato/Agent Skill e o slash tratado como adapter de invocação.</li><li data-opt="d">Devem conter a lógica de negócio do time, versionada em <code>.claude/commands/</code>.</li></ol>
+<div class="explain">O mesmo formato visual pode acionar lógica compilada do cliente, carregar prompt ou selecionar skill. Guardar a semântica dentro de um comando de produto é o lock-in que o módulo ensina a evitar.</div>
+</div>
