@@ -2120,5 +2120,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O estudo não achou diferença significativa entre o quanto as pessoas achavam que entendiam e o quanto acertavam (p = 0,59), e alerta que objeção baixa pode ser só desconhecimento. A precisão sobe com tempo de casa só nas perguntas de infraestrutura.",
   "url": "diario/edicoes/2026/2026-12-20.html"
+ },
+ {
+  "id": "2026-12-21#1",
+  "data": "2026-12-21",
+  "pergunta": "Um workflow disparado por `pull_request` salva o SHA do fork num artefato, e um segundo workflow, disparado por `workflow_run`, faz checkout desse SHA e roda os testes com um segredo no ambiente. Qual é o problema?",
+  "opcoes": [
+   {
+    "texto": "O segundo workflow roda no contexto do repositório base, com segredos, executando código que o autor do fork escreveu.",
+    "correta": true
+   },
+   {
+    "texto": "Nenhum: como o primeiro workflow roda sem segredos, a cadeia inteira herda essa restrição.",
+    "correta": false
+   },
+   {
+    "texto": "Só há risco se o PR for aprovado e mesclado na main.",
+    "correta": false
+   }
+  ],
+  "porque": "Foi o caminho usado contra o Gemini CLI em 18/12: o `workflow_run` tem acesso aos segredos do repositório base, e o script do fork cifrou a GEMINI_API_KEY e a publicou como artefato. O PR ficou aberto por segundos; não precisou de merge.",
+  "url": "diario/edicoes/2026/2026-12-21.html"
+ },
+ {
+  "id": "2026-12-21#2",
+  "data": "2026-12-21",
+  "pergunta": "No incidente da 1Password, o que transformou um exercício de entrevista rodado numa máquina pessoal em acesso ao código privado?",
+  "opcoes": [
+   {
+    "texto": "Uma conexão SSH já aberta para a máquina Linux corporativa, que não tinha todas as ferramentas de segurança obrigatórias, de onde saiu o token do GitHub.",
+    "correta": true
+   },
+   {
+    "texto": "Uma falha no cofre de senhas que expôs as credenciais do desenvolvedor.",
+    "correta": false
+   },
+   {
+    "texto": "O recrutador pediu a senha do GitHub durante a entrevista.",
+    "correta": false
+   }
+  ],
+  "porque": "Segundo a análise publicada em 17/12, o atacante usou a sessão SSH existente para pular para a máquina corporativa e roubar o token. Os cofres criptografados não foram acessados. Daí as mudanças: bloquear tecnicamente conexões remotas de entrada e exigir o pacote completo de segurança em toda máquina.",
+  "url": "diario/edicoes/2026/2026-12-21.html"
+ },
+ {
+  "id": "2026-12-21#3",
+  "data": "2026-12-21",
+  "pergunta": "O Cascade-3 tem 31,58B de parâmetros totais e 3B ativos. Em bf16, a fonte fala em cerca de 63 GB de pesos. O que isso significa num Mac de 48 GB?",
+  "opcoes": [
+   {
+    "texto": "Em bf16 não cabe; só com quantização (por exemplo 4 bits, cerca de 16 GB pela conta simples) e ainda sem build oficial quantizada documentada.",
+    "correta": true
+   },
+   {
+    "texto": "Cabe, porque só os 3B ativos precisam estar na memória.",
+    "correta": false
+   },
+   {
+    "texto": "Cabe em bf16, porque o MoE comprime os especialistas inativos automaticamente.",
+    "correta": false
+   }
+  ],
+  "porque": "Num MoE todos os especialistas precisam estar disponíveis; os parâmetros ativos reduzem computação, não memória. 31,58B × 2 bytes dá cerca de 63 GB; em 4 bits, cerca de 16 GB antes do KV cache e do runtime.",
+  "url": "diario/edicoes/2026/2026-12-21.html"
  }
 ];

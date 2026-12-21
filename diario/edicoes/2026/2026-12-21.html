@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><!--gate--><script src="../../../assets/gate.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uma conta abriu 20 PRs e rodou código no CI de 9 projetos, incluindo o Gemini CLI; 1Password conta como um teste de entrevista falso chegou à produção; NVIDIA abre o Cascade-3, MoE de código com 3B ativos · Diário 2026-12-21</title>
+<meta name="description" content="Entre 18 e 19/12, PRs de fork abertos e fechados em segundos exploraram workflow_run e preview builds para levar a chave da API do Gemini e tentar segredos de Supabase, tRPC, MUI e outros. A 1Password publicou a análise do incidente de novembro: exercício de código numa máquina pessoal, SSH para o Linux corporativo, token do GitHub e 24 minutos de código malicioso em produção. A NVIDIA lançou o Nemotron-Labs Cascade-3 (30B, 3B ativos) com 1M de contexto.">
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("curso.theme");if(t==="light"||t==="dark"||t==="paper")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../../../assets/trilha/tokens.css">
+<link rel="stylesheet" href="../../../assets/trilha/bundle.css">
+<link rel="stylesheet" href="../../../diario/diario.css">
+</head>
+<body class="tr-root">
+<header class="dr-top"><div class="dr-wrap dr-top-in">
+<a class="dr-link" href="../../../index.html">← Portal do curso</a>
+<span class="dr-top-title">Diário de IA e engenharia</span>
+<a class="dr-link" href="../../index.html">Voltar ao calendário</a>
+</div></header>
+<main class="dr-wrap dr-article">
+<p class="dr-date">segunda-feira, 21 de dezembro de 2026</p>
+<h1 class="dr-title">Uma conta abriu 20 PRs e rodou código no CI de 9 projetos, incluindo o Gemini CLI; 1Password conta como um teste de entrevista falso chegou à produção; NVIDIA abre o Cascade-3, MoE de código com 3B ativos</h1>
+<p class="dr-lead">Entre 18 e 19/12, PRs de fork abertos e fechados em segundos exploraram workflow_run e preview builds para levar a chave da API do Gemini e tentar segredos de Supabase, tRPC, MUI e outros. A 1Password publicou a análise do incidente de novembro: exercício de código numa máquina pessoal, SSH para o Linux corporativo, token do GitHub e 24 minutos de código malicioso em produção. A NVIDIA lançou o Nemotron-Labs Cascade-3 (30B, 3B ativos) com 1M de contexto.</p>
+<div class="dr-tags"><span class="tr-badge dr-tag dr-tag-seguranca"><span class="dr-dot" aria-hidden="true"></span>Segurança</span><span class="tr-badge dr-tag dr-tag-engenharia"><span class="dr-dot" aria-hidden="true"></span>Engenharia</span><span class="tr-badge dr-tag dr-tag-ferramentas-dev"><span class="dr-dot" aria-hidden="true"></span>Ferramentas dev</span><span class="tr-badge dr-tag dr-tag-llm-local"><span class="dr-dot" aria-hidden="true"></span>LLM local</span><span class="tr-badge dr-tag dr-tag-open-source"><span class="dr-dot" aria-hidden="true"></span>Open source</span><span class="tr-badge dr-tag dr-tag-modelos"><span class="dr-dot" aria-hidden="true"></span>Modelos</span><span class="tr-badge tr-badge-neutral">13 fontes</span></div>
+<nav class="dr-nav" aria-label="Navegar entre edições"><a class="dr-link" href="../2026/2026-12-20.html" title="Correções falsas em issues do Codex e do Claude Code mandam colar malware no PowerShell; Muse Glimmer 1.5 cabe no Mac com 1M de contexto; OpenAI mede o quanto pesquisadores sabem do que o agente decidiu">← dia anterior</a><a class="dr-link" href="../../index.html">Voltar ao calendário</a><span class="dr-nav-off">próximo →</span></nav>
+<article class="dr-body">
+<h2>Destaques</h2>
+<h3>1. Uma conta, 20 PRs, código rodando no CI de 9 projetos (Gemini CLI incluído)</h3>
+<p><strong>O que aconteceu.</strong> A SafeDep publicou em 19/12 a reconstrução de um ataque feito por uma única conta do GitHub (<code>massimotest2028</code>, criada em 04/10). Entre 18 e 19/12 ela abriu 20 pull requests contra 11 projetos, com títulos inofensivos como "draft build verification", e fechou a maioria entre 8 segundos e 2 minutos depois. O código rodou em 9 projetos. Três caminhos diferentes:</p>
+<ul>
+<li><strong>Gemini CLI ("pwn request").</strong> O workflow <code>Trigger E2E</code>, disparado por <code>pull_request</code>, não tem segredos e só salva nome do fork e SHA num artefato. O <code>Testing: E2E (Chained)</code>, disparado por <code>workflow_run</code>, roda no contexto do repositório base, faz checkout do commit do fork e executa o script dele com <code>GEMINI_API_KEY</code> no ambiente. O script cifrou a chave com a chave pública RSA do atacante e a publicou como artefato do próprio projeto, às 19:31 UTC de 18/12. Outro PR tentou envenenar o cache de Actions da <code>main</code>; a SafeDep não conseguiu confirmar se funcionou.</li>
+<li><strong>Genesis.</strong> O PR trocou o <code>build-backend</code> do <code>pyproject.toml</code> por um módulo do atacante; um <code>pip install .</code> num workflow com token de repositório privado bastou.</li>
+<li><strong>Preview builds.</strong> Em Supabase, tRPC, Chakra UI, Excalidraw, nodejs.org, Strapi (Vercel) e MUI (Netlify), o PR mudou o comando de build. Os scripts mais novos leram a memória do agente de build (<code>/proc/1/mem</code>), <code>.npmrc</code>, <code>.git-credentials</code> e, no MUI, o serviço de metadados da nuvem. Se algo vazou não está confirmado, exceto o nodejs.org, que disse não ter segredos nesses builds.</li>
+<li>Num 11º projeto, o PR adicionou <code>CLAUDE.md</code> e <code>.claude/settings.json</code> para tentar fazer um revisor de IA rodar um script; o workflow não chegou a iniciar.</li>
+</ul>
+<p>A SafeDep cita um acompanhamento de 20/12 dizendo que o ataque continuou a partir de outra conta (não aberto).</p>
+<p><strong>Por que importa para você.</strong> Nenhum desses PRs precisou de revisão ou merge. Bastou um gatilho de CI que confia no conteúdo do fork. É a terceira semana seguida com o CI como porta de entrada (Redis, HCP Terraform), e agora com arquivos de configuração de agente no PR como tentativa explícita.</p>
+<p><strong>Como aplicar.</strong></p>
+<ol>
+<li>Procure no seu repositório: <code>grep -rnE "workflow_run|pull_request_target" .github/workflows</code>. Em cada resultado, confira se há checkout de <code>github.event.workflow_run.head_sha</code> ou da ref do PR seguido de execução com <code>secrets.*</code>. Se houver, separe: o job que roda código do fork não recebe segredo.</li>
+<li>Exija aprovação para workflows de forks (Settings › Actions › "Require approval for all outside collaborators") e para preview builds de forks (no Vercel, Git Fork Protection).</li>
+<li>Dê a preview builds só as variáveis que eles usam e assuma que o código do PR enxerga memória e arquivos do agente de build.</li>
+<li>Não deixe builds de PR escreverem em cache compartilhado que alimenta o build de produção.</li>
+<li>Trate <code>CLAUDE.md</code>, <code>.claude/</code>, <code>AGENTS.md</code> e afins num PR como código executável na revisão.</li>
+<li>Alerte sobre requisições de build para <code>ntfy.sh</code> e serviços parecidos.</li>
+</ol>
+<p>Fonte: <a href="https://safedep.io/blog/gemini-cli-ci-api-key-theft" rel="noopener noreferrer">SafeDep, 19/12</a></p>
+<h3>2. 1Password: um teste de entrevista falso numa máquina pessoal virou 24 minutos de código malicioso em produção</h3>
+<p><strong>O que aconteceu.</strong> A 1Password publicou em 17/12 a análise de causa raiz do incidente divulgado no fim de novembro, segundo o The Register:</p>
+<ul>
+<li><strong>14/11:</strong> um desenvolvedor, abordado no LinkedIn por um falso recrutador de uma fintech europeia, rodou um exercício de código malicioso no computador pessoal.</li>
+<li>O atacante usou uma conexão SSH já aberta para chegar à máquina Linux corporativa do desenvolvedor, que não tinha todo o pacote obrigatório de segurança, e roubou o token do GitHub.</li>
+<li><strong>17/11:</strong> começou a baixar repositórios privados.</li>
+<li><strong>19/11:</strong> pôs código próprio em produção. O processo de release permitia marcar código para deploy sem a revisão aplicada a merges, e workflows em branches não revisados expunham segredos do repositório.</li>
+<li>O código rodou 24 minutos antes do rollback e levou código-fonte, nomes, e-mails e metadados de conta de clientes do ambiente dos EUA, mais tokens usados em e-mails de recuperação e convite. Cofres criptografados não foram acessados, segundo a empresa. O número de clientes afetados não foi divulgado.</li>
+</ul>
+<p>Mudanças: códigos de confirmação passaram de 6 dígitos para 10 caracteres alfanuméricos; conexões remotas de entrada, que já eram proibidas por política, agora são bloqueadas tecnicamente; máquinas Linux corporativas estão sendo aposentadas; controles de release e acesso a credenciais de publicação foram apertados. A CrowdStrike verifica a remediação. Não houve atribuição pública; o The Register lembra que entrevistas falsas são tática conhecida de grupos norte-coreanos (campanha Contagious Interview).</p>
+<p><strong>Por que importa para você.</strong> Engenheiros sênior recebem esse tipo de abordagem toda semana. O elo fraco não foi o produto, foi o caminho máquina pessoal → sessão aberta → token → pipeline de release sem revisão. Cada passo é um controle que times comuns também não têm.</p>
+<p><strong>Como aplicar.</strong></p>
+<ol>
+<li>Exercício técnico de terceiros roda em VM ou container descartável, nunca na máquina que tem SSH, token ou VPN para o trabalho.</li>
+<li>Não deixe sessões SSH ou túneis abertos da máquina pessoal para a corporativa; prefira bloquear entrada no firewall da máquina de trabalho.</li>
+<li>Use tokens do GitHub de curta duração e com escopo fino (a semana passada trouxe tokens que expiram no <code>gh</code> 2.108).</li>
+<li>Revise se existe algum caminho de deploy (tag, release manual, workflow em branch) que pule a revisão exigida no merge, e feche-o.</li>
+</ol>
+<p>Fonte: <a href="https://www.theregister.com/security/2026/12/18/1password-to-ditch-corporate-linux-devices-after-bogus-job-interview-led-to-breach/5317662" rel="noopener noreferrer">The Register, 18/12</a></p>
+<h3>3. NVIDIA abre o Nemotron-Labs Cascade-3: MoE de código com 30B totais e 3B ativos</h3>
+<p><strong>O que aconteceu.</strong> A NVIDIA publicou em 18/12 o Cascade-3-30B-A3B, treinado com Cascade RL e destilação on-policy multidomínio, com pesos no Hugging Face (<code>nvidia/Nemotron-Labs-Cascade-3-30B-A3B</code>). Pelo model card, segundo um resumo no DEV Community:</p>
+<ul>
+<li>31,58B de parâmetros, cerca de 63 GB de pesos em bf16; contexto configurado de 1.048.576 tokens.</li>
+<li>Licença OpenMDW 1.1, que não é Apache nem MIT.</li>
+<li>Benchmarks da NVIDIA, em harness escolhido por ela e sem verificação independente: 85,3 no Terminal-Bench 2.1, 75,7 no SWE Verified, 73,1 no SWE Multilingual, 55,4 no DeepSWE v1.1.</li>
+<li>Testado só em H100, H200 e GB200; nenhuma build quantizada oficial documentada. O relatório técnico ainda não saiu.</li>
+</ul>
+<p><strong>Por que importa para você.</strong> Com 3B ativos, um MoE desse porte tende a ser rápido por token. A memória segue os 31,58B totais. É um candidato a agente de código local, com a mesma ressalva da semana: o número do fabricante não é o seu eval.</p>
+<p><strong>Como aplicar.</strong></p>
+<ol>
+<li>Conta minha, não da fonte: em 4 bits ficam cerca de 16 GB de pesos, o que cabe no M3 Max 48 GB com folga para contexto. Espere uma quantização da comunidade (GGUF ou mlx-community) e confira se o llama.cpp ou o MLX já suportam a arquitetura.</li>
+<li>Leia a OpenMDW 1.1 antes de usar em produto.</li>
+<li>Compare com o Muse Glimmer 1.5 (denso, 30B, Apache 2.0, ver <a href="2026-12-20.html">edição de 20/12</a>) no mesmo conjunto de tarefas.</li>
+</ol>
+<p>Fonte: <a href="https://research.nvidia.com/labs/nemotron/nemotron-cascade-3" rel="noopener noreferrer">NVIDIA Research, Cascade-3</a>; <a href="https://dev.to/paullovelace/nvidia-nemotron-labs-cascade-3-is-live-30b-open-coding-model-3b-active-and-the-63gb-hardware-math-eme" rel="noopener noreferrer">DEV Community, Paul Lovelace</a> (blog de terceiro, cita o model card)</p>
+<h2>LLM local no Mac</h2>
+<ul>
+<li><strong>Cascade-3:</strong> ver destaque 3. Sem build quantizada oficial até agora.</li>
+<li><strong>Ollama:</strong> nada depois da 0.40.25 de 20/12, que trouxe <code>muse-glimmer-1.5</code> e o Mistral 5 Nano (NemoChonk) com tronco quantizado no runner MLX (<a href="https://www.softpedia.com/progChangelog/Ollama-Changelog-271275.html" rel="noopener noreferrer">Softpedia, changelog do Ollama</a>, agregador).</li>
+<li><strong>llama.cpp <code>--moe-cache-fit</code>:</strong> relato de comunidade com RTX 3070 8 GB: 93 tokens/s em código contra 102 com ajuste manual, e queda para 60 tokens/s ao copiar um <code>--moe-cache-cpu-share 0.90</code> de outra máquina. Não testado em Mac; o PR não foi aberto (via <a href="https://www.bitdoze.com/news/2026-12-20/" rel="noopener noreferrer">Bitdoze, 20/12</a>, agregador; <a href="https://github.com/ggml-org/llama.cpp/pull/34318" rel="noopener noreferrer">llama.cpp PR #34318</a>).</li>
+<li><strong>LocalAI 5.3.0 (19/12):</strong> backend llama.cpp com 71 patches próprios, auto-drafting por n-grama ligado por padrão e remoção de 238 entradas antigas de Llama 2/3.x da galeria (via Bitdoze, agregador).</li>
+</ul>
+<h2>Digest</h2>
+<p><strong>Segurança</strong>
+- ServiceNow corrigiu o CVE-2026-138442 (CVSS 9,3), escape de sandbox na AI Platform, com exploração limitada antes do patch, segundo o resumo do <a href="https://aiweekly.co/ai-news-today/edition/2026-12-20" rel="noopener noreferrer">AI Weekly, 20/12</a> (via The Hacker News; matéria original não aberta).
+- Pesquisadores de segurança da Anthropic dizem que agentes simples com Claude superaram sanitizers, fuzzers e analisadores estáticos em bugs de lógica, com achados no macOS, no kernel Linux, no compilador Rust e no Caliptra. A matéria não traz números além do paywall (<a href="https://the-decoder.com/even-simple-ai-agents-outperform-complex-analysis-tools-at-detecting-software-logic-bugs/" rel="noopener noreferrer">The Decoder, 20/12</a>).
+- Mantenedores relatam enxurrada de relatórios de vulnerabilidade gerados por IA sem valor, e a Palo Alto Networks comprou a Clutch Security, que rastreia identidades e credenciais de agentes (via <a href="https://aienews.org/digest/2026-12-20/" rel="noopener noreferrer">aienews.org, 20/12</a>, agregador; detalhes não lidos além do resumo).</p>
+<p><strong>Modelos e pesquisa</strong>
+- Repercussão do bloqueio de pesquisa de pré-treino no próximo Opus (ver edição de 20/12): NVIDIA e Elon Musk criticaram. Na comunidade, "Anthropic is becoming one of the greatest threats to scientific freedom" passou de 2.200 pontos no HN, e um texto de licença "MIT + NO CLAUDE" passou de 1.700 (<a href="https://news.ycombinator.com/item?id=50965083" rel="noopener noreferrer">HN, 50965083</a> e <a href="https://news.ycombinator.com/item?id=50966598" rel="noopener noreferrer">HN, 50966598</a>, comunidade).
+- OpenAI divulga manuscritos de cerca de 2.570 páginas com prova gerada por modelo do caso de posto da conjectura de Birch e Swinnerton-Dyer, com formalização em Lean, ainda sem verificação de matemáticos (via Bitdoze, agregador).
+- Prime Intellect lançou o INTELLECT-4, MoE de 284B com 13B ativos, 1M de contexto, licença MIT (via Bitdoze; post da Prime Intellect não aberto). Não cabe num Mac de 48 GB.
+- Estudo citado pelo The Decoder: agentes únicos otimizados empataram ou superaram times multiagente, muitas vezes a uma fração do custo (via aienews.org; detalhes não lidos além do resumo).</p>
+<p><strong>Ferramentas</strong>
+- Claude Code: nenhuma versão nova depois da 2.1.353, de 18/12 (<a href="https://code.claude.com/docs/en/changelog" rel="noopener noreferrer">changelog oficial</a>).
+- Anthropic publicou o Rattle, linguagem em research preview para provar correção de código até o nível de bytes, sem auditoria de segurança e sem promessa de manutenção (via aienews.org; repositório <code>anthropics/rattle</code> não aberto).
+- Google abriu o SpannerCG, que indexa repositórios como grafos de código para agentes; o Google fala em até 50% menos tokens e 65% menos chamadas de ferramenta (via AI Weekly; números do Google).
+- "Don't pay Claude API rates", sobre olhar custo por tarefa e não preço por token, chegou a 602 pontos no HN (via Bitdoze, comunidade; texto não lido).</p>
+<h2>Radar de ferramentas</h2>
+<ul>
+<li><strong>SpannerCG (Google):</strong> grafo de código para dar contexto a agentes. Não avaliado (via AI Weekly).</li>
+<li><strong>Rattle (Anthropic):</strong> verificação formal de código, em research preview. Não avaliado.</li>
+<li><strong>SSHush:</strong> agente SSH para macOS na barra de menu, com aprovação por Touch ID e allowlist de servidores por chave; sem binários prontos e sem auditoria (via Bitdoze, comunidade). Relevante depois do caso 1Password.</li>
+</ul>
+<h2>Fontes</h2>
+<ol>
+<li><a href="https://safedep.io/blog/gemini-cli-ci-api-key-theft" rel="noopener noreferrer">SafeDep, ataque de fork PRs ao Gemini CLI e outros, 19/12</a></li>
+<li><a href="https://www.theregister.com/security/2026/12/18/1password-to-ditch-corporate-linux-devices-after-bogus-job-interview-led-to-breach/5317662" rel="noopener noreferrer">The Register, 1Password, 18/12</a></li>
+<li><a href="https://research.nvidia.com/labs/nemotron/nemotron-cascade-3" rel="noopener noreferrer">NVIDIA Research, Nemotron-Labs Cascade-3</a></li>
+<li><a href="https://dev.to/paullovelace/nvidia-nemotron-labs-cascade-3-is-live-30b-open-coding-model-3b-active-and-the-63gb-hardware-math-eme" rel="noopener noreferrer">DEV Community, Paul Lovelace, Cascade-3</a> (blog de terceiro)</li>
+<li><a href="https://www.softpedia.com/progChangelog/Ollama-Changelog-271275.html" rel="noopener noreferrer">Softpedia, changelog do Ollama</a> (agregador)</li>
+<li><a href="https://www.bitdoze.com/news/2026-12-20/" rel="noopener noreferrer">Bitdoze, AI &amp; Tech News Digest, 20/12</a> (agregador)</li>
+<li><a href="https://github.com/ggml-org/llama.cpp/pull/34318" rel="noopener noreferrer">llama.cpp, PR #34318</a> (não aberto)</li>
+<li><a href="https://aiweekly.co/ai-news-today/edition/2026-12-20" rel="noopener noreferrer">AI Weekly, edição de 20/12</a> (resumo de terceiro)</li>
+<li><a href="https://the-decoder.com/even-simple-ai-agents-outperform-complex-analysis-tools-at-detecting-software-logic-bugs/" rel="noopener noreferrer">The Decoder, agentes simples e bugs de lógica, 20/12</a></li>
+<li><a href="https://aienews.org/digest/2026-12-20/" rel="noopener noreferrer">aienews.org, 20/12</a> (agregador)</li>
+<li><a href="https://news.ycombinator.com/item?id=50965083" rel="noopener noreferrer">Hacker News, 50965083</a> (comunidade)</li>
+<li><a href="https://news.ycombinator.com/item?id=50966598" rel="noopener noreferrer">Hacker News, 50966598</a> (comunidade)</li>
+<li><a href="https://code.claude.com/docs/en/changelog" rel="noopener noreferrer">Claude Code, changelog oficial</a></li>
+</ol>
+<hr>
+<p><em>Compilação gerada por IA em 21/12/2026 07:20 (America/Bahia), a partir das fontes listadas. Confira antes de agir.</em></p>
+</article>
+<section class="tr-card tr-card-raised dr-box"><h2 class="dr-h">Módulos do curso sinalizados</h2><ul class="dr-ul"><li><a class="dr-link" href="../../../modulos/LT03-novo/LT03.html">LT03</a>: Ataque de 18–19/12 (SafeDep): workflow_run que roda o commit do fork com GEMINI_API_KEY, build-backend do pyproject.toml executado por pip install e buildCommand de preview no Vercel/Netlify. Exemplo completo de pwn request e de preview build como superfície de ataque para a parte de CI/CD e plataforma.</li><li><a class="dr-link" href="../../../modulos/LT04-novo/LT04.html">LT04</a>: 1Password (RCA de 17/12): o processo de release deixava marcar código para deploy sem a revisão aplicada a merges, e workflows em branches não revisados expunham segredos do repositório; 24 minutos em produção bastaram para exfiltrar dados. Caso para gates de release e pós-mortem.</li><li><a class="dr-link" href="../../../modulos/M11-fundamentos-ml-dl-modelos-locais/M11.html">M11</a>: Nemotron-Labs Cascade-3-30B-A3B (18/12): MoE com 31,58B totais e 3B ativos, cerca de 63 GB em bf16, licença OpenMDW 1.1. Mais um exemplo para a conta de memória de MoE e para separar benchmark autodeclarado de medição independente.</li></ul><p class="dr-muted">O diário só sinaliza. A decisão de editar o módulo é da revisão mensal.</p></section><section class="tr-card tr-card-raised dr-box"><h2 class="dr-h">Revisão rápida</h2><details class="dr-q"><summary>1. Um workflow disparado por `pull_request` salva o SHA do fork num artefato, e um segundo workflow, disparado por `workflow_run`, faz checkout desse SHA e roda os testes com um segredo no ambiente. Qual é o problema?</summary><ol class="dr-ul" type="a"><li class="dr-right">O segundo workflow roda no contexto do repositório base, com segredos, executando código que o autor do fork escreveu. (correta)</li><li class="">Nenhum: como o primeiro workflow roda sem segredos, a cadeia inteira herda essa restrição.</li><li class="">Só há risco se o PR for aprovado e mesclado na main.</li></ol><p>Foi o caminho usado contra o Gemini CLI em 18/12: o `workflow_run` tem acesso aos segredos do repositório base, e o script do fork cifrou a GEMINI_API_KEY e a publicou como artefato. O PR ficou aberto por segundos; não precisou de merge.</p></details><details class="dr-q"><summary>2. No incidente da 1Password, o que transformou um exercício de entrevista rodado numa máquina pessoal em acesso ao código privado?</summary><ol class="dr-ul" type="a"><li class="dr-right">Uma conexão SSH já aberta para a máquina Linux corporativa, que não tinha todas as ferramentas de segurança obrigatórias, de onde saiu o token do GitHub. (correta)</li><li class="">Uma falha no cofre de senhas que expôs as credenciais do desenvolvedor.</li><li class="">O recrutador pediu a senha do GitHub durante a entrevista.</li></ol><p>Segundo a análise publicada em 17/12, o atacante usou a sessão SSH existente para pular para a máquina corporativa e roubar o token. Os cofres criptografados não foram acessados. Daí as mudanças: bloquear tecnicamente conexões remotas de entrada e exigir o pacote completo de segurança em toda máquina.</p></details><details class="dr-q"><summary>3. O Cascade-3 tem 31,58B de parâmetros totais e 3B ativos. Em bf16, a fonte fala em cerca de 63 GB de pesos. O que isso significa num Mac de 48 GB?</summary><ol class="dr-ul" type="a"><li class="dr-right">Em bf16 não cabe; só com quantização (por exemplo 4 bits, cerca de 16 GB pela conta simples) e ainda sem build oficial quantizada documentada. (correta)</li><li class="">Cabe, porque só os 3B ativos precisam estar na memória.</li><li class="">Cabe em bf16, porque o MoE comprime os especialistas inativos automaticamente.</li></ol><p>Num MoE todos os especialistas precisam estar disponíveis; os parâmetros ativos reduzem computação, não memória. 31,58B × 2 bytes dá cerca de 63 GB; em 4 bits, cerca de 16 GB antes do KV cache e do runtime.</p></details></section>
+<nav class="dr-nav" aria-label="Navegar entre edições"><a class="dr-link" href="../2026/2026-12-20.html" title="Correções falsas em issues do Codex e do Claude Code mandam colar malware no PowerShell; Muse Glimmer 1.5 cabe no Mac com 1M de contexto; OpenAI mede o quanto pesquisadores sabem do que o agente decidiu">← dia anterior</a><a class="dr-link" href="../../index.html">Voltar ao calendário</a><span class="dr-nav-off">próximo →</span></nav>
+</main>
+<script src="../../../assets/glass-bar.js" defer></script>
+</body>
+</html>

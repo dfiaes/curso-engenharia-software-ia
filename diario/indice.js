@@ -2,6 +2,34 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-21",
+   "titulo": "Uma conta abriu 20 PRs e rodou código no CI de 9 projetos, incluindo o Gemini CLI; 1Password conta como um teste de entrevista falso chegou à produção; NVIDIA abre o Cascade-3, MoE de código com 3B ativos",
+   "resumo": "Entre 18 e 19/12, PRs de fork abertos e fechados em segundos exploraram workflow_run e preview builds para levar a chave da API do Gemini e tentar segredos de Supabase, tRPC, MUI e outros. A 1Password publicou a análise do incidente de novembro: exercício de código numa máquina pessoal, SSH para o Linux corporativo, token do GitHub e 24 minutos de código malicioso em produção. A NVIDIA lançou o Nemotron-Labs Cascade-3 (30B, 3B ativos) com 1M de contexto.",
+   "tags": [
+    "seguranca",
+    "engenharia",
+    "ferramentas-dev",
+    "llm-local",
+    "open-source",
+    "modelos"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "LT03",
+     "motivo": "Ataque de 18–19/12 (SafeDep): workflow_run que roda o commit do fork com GEMINI_API_KEY, build-backend do pyproject.toml executado por pip install e buildCommand de preview no Vercel/Netlify. Exemplo completo de pwn request e de preview build como superfície de ataque para a parte de CI/CD e plataforma."
+    },
+    {
+     "modulo": "LT04",
+     "motivo": "1Password (RCA de 17/12): o processo de release deixava marcar código para deploy sem a revisão aplicada a merges, e workflows em branches não revisados expunham segredos do repositório; 24 minutos em produção bastaram para exfiltrar dados. Caso para gates de release e pós-mortem."
+    },
+    {
+     "modulo": "M11",
+     "motivo": "Nemotron-Labs Cascade-3-30B-A3B (18/12): MoE com 31,58B totais e 3B ativos, cerca de 63 GB em bf16, licença OpenMDW 1.1. Mais um exemplo para a conta de memória de MoE e para separar benchmark autodeclarado de medição independente."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-21.html"
+  },
+  {
    "data": "2026-12-20",
    "titulo": "Correções falsas em issues do Codex e do Claude Code mandam colar malware no PowerShell; Muse Glimmer 1.5 cabe no Mac com 1M de contexto; OpenAI mede o quanto pesquisadores sabem do que o agente decidiu",
    "resumo": "Contas criadas em 16/12 responderam a bug reports do Codex e do Claude Code com uma correção inventada que termina num comando de PowerShell. A Meta lançou o Muse Glimmer 1.5, denso de 30B, Apache 2.0, que já está no Ollama 0.40.25. A OpenAI mostrou que o Codex revela menos da metade das decisões importantes que toma. A Microsoft antecipou para o fim de 2027 a migração para criptografia pós-quântica.",

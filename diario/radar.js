@@ -1,6 +1,21 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-21",
+  "texto_html": "<strong>SpannerCG (Google):</strong> grafo de código para dar contexto a agentes. Não avaliado (via AI Weekly).",
+  "url_edicao": "diario/edicoes/2026/2026-12-21.html"
+ },
+ {
+  "data": "2026-12-21",
+  "texto_html": "<strong>Rattle (Anthropic):</strong> verificação formal de código, em research preview. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-21.html"
+ },
+ {
+  "data": "2026-12-21",
+  "texto_html": "<strong>SSHush:</strong> agente SSH para macOS na barra de menu, com aprovação por Touch ID e allowlist de servidores por chave; sem binários prontos e sem auditoria (via Bitdoze, comunidade). Relevante depois do caso 1Password.",
+  "url_edicao": "diario/edicoes/2026/2026-12-21.html"
+ },
+ {
   "data": "2026-12-20",
   "texto_html": "<strong>muse-inference (Meta):</strong> motor de inferência local para Apple silicon, NVIDIA e AMD que sobe um servidor HTTP. Não avaliado (<a href=\"https://thenewstack.io/meta-muse-glimmer-1-5-local\" rel=\"noopener noreferrer\">The New Stack</a>).",
   "url_edicao": "diario/edicoes/2026/2026-12-20.html"
