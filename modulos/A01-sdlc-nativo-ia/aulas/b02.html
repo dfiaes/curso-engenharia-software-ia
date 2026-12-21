@@ -1,0 +1,164 @@
+<h2 id="b02">Aula 2 · Plan e Design: do <code>intent.md</code> à <code>spec.md</code>, políticas como skills/regras e a fonte da verdade</h2>
+
+<h3>Por que isso importa</h3>
+<p>Dois defeitos de processo custam mais que qualquer bug. O primeiro: a ideia nasce numa reunião, vira um ticket com três linhas e o agente (ou o desenvolvedor) preenche as lacunas com suposições. O segundo: a equipe de segurança tem uma política de 40 páginas que ninguém consulta enquanto escreve o código, e a violação só aparece na revisão, quando consertar custa dez vezes mais. As duas primeiras etapas do loop atacam isso com dois arquivos pequenos e um mecanismo de aplicar políticas <em>durante</em> a escrita da spec.</p>
+
+<h3>Plan: capturar a ideia como <code>intent.md</code></h3>
+<p>A play de Plan do playbook tem passos curtos, e o ponto é que quase nada exige engenharia:</p>
+<ol>
+<li>O originador conversa com o agente sobre a ideia (brainstorm). A conversa é descartável.</li>
+<li>O agente redige o <code>intent.md</code> a partir de um <strong>modelo da organização</strong>. O modelo existe para que todo intent responda às mesmas perguntas.</li>
+<li>O originador corrige o rascunho. A pessoa que tem o problema é quem valida a descrição dele.</li>
+<li>O arquivo é commitado na <strong>casa do intent</strong>: uma pasta no repositório do produto ou, quando uma ideia atravessa vários repositórios, um repositório dedicado a intents.</li>
+<li>Quem não é engenheiro commita por um conector (por exemplo, a interface web do GitHub), sem usar git na linha de comando.</li>
+<li>O product owner aceita (merge) ou rejeita (PR fechado). A decisão fica no histórico.</li>
+</ol>
+<p>Pré-requisitos: nenhum além de uma configuração única (o modelo e a pasta) feita pela plataforma. Governança: o git já registra autor, hora e revisões. Métricas: <strong>líder</strong>, tempo entre a primeira conversa e o intent commitado; <strong>defasada</strong>, parcela dos intents aceitos que seguem para Design e quantas edições ocorrem depois do primeiro commit da spec.</p>
+
+<p>O modelo de intent usado neste módulo (e validado pelo <code>sdlc_kit</code>) tem cinco seções obrigatórias. O exemplo é o do laboratório:</p>
+<pre><code>---
+id: INT-001
+status: accepted
+author: ana.po
+---
+
+# Exportar extrato em CSV
+
+## Problema
+Clientes pedem o extrato por e-mail ao suporte porque a tela só mostra os últimos 30 dias.
+
+## Resultado esperado
+O cliente baixa o extrato de até 12 meses em CSV, sem acionar o suporte.
+
+## Usuários e sistemas
+Clientes pessoa física; serviço de contas; fila de e-mails.
+
+## Restrições
+Dados pessoais só do próprio titular; arquivo gerado em até 10 s para 12 meses.
+
+## Questões em aberto
+Nenhuma.</code></pre>
+<p>Duas regras mecânicas do validador valem a pena entender: um intent com <code>status: accepted</code> <strong>não pode ter questões em aberto</strong> (aceitar é declarar que o problema está claro), e o <code>id</code> segue um padrão fixo (<code>INT-001</code>) porque os artefatos seguintes vão referenciá-lo.</p>
+
+<h3>Design: do intent aceito à <code>spec.md</code></h3>
+<p>O product owner pede ao agente que transforme o intent aceito em <code>spec.md</code>, <strong>aplicando as políticas</strong> de marca, segurança, conformidade e UX. O agente não resolve as preocupações que encontra: ele as <strong>sinaliza</strong>, e o product owner as encaminha aos donos de política. Para trabalho de interface, um mock pode ser construído numa ferramenta de protótipo e levado ao ambiente de desenvolvimento; no vocabulário do curso, o mock é mais um artefato (arquivo ou link versionado) que a spec cita.</p>
+<p>Há uma automação natural: quando um intent é aceito (merge), um <strong>job não interativo</strong> gera a spec e abre um PR. O humano revisa a spec como revisaria código. Governança: registrar a spec, o prompt usado e as <em>versões das skills</em> aplicadas, de modo que um auditor reconstrua por que a spec diz o que diz. A decisão final é humana; para trabalho de risco alto, entra também o tech lead. Métricas: <strong>líder</strong>, tempo entre o commit do intent e o da spec; <strong>defasada</strong>, número de commits em <code>spec.md</code> <em>depois</em> do primeiro <code>plan.md</code> (retrabalho: a spec estava incompleta).</p>
+
+<pre><code>---
+id: SPEC-001
+status: accepted
+intent: INT-001
+---
+
+## Requisitos
+- R1: o endpoint devolve CSV com data, descrição e valor das transações do período pedido.
+- R2: períodos acima de 12 meses são recusados com erro 422.
+- R3: um cliente nunca baixa o extrato de outro titular.
+
+## Critérios de aceite
+- AC1 (R1): dado um período válido, o CSV tem cabeçalho e uma linha por transação.
+- AC2 (R2): dado um período de 13 meses, a resposta é 422 e nenhum arquivo é gerado.
+- AC3 (R3): dado o token do cliente A e a conta do cliente B, a resposta é 403.
+
+## Políticas aplicadas
+- Segurança: autorização por titular (skill de segurança v3).
+
+## Fora de escopo
+Exportar em PDF.</code></pre>
+<p>O formato com ids (<code>R1</code>, <code>AC1</code>) é o que permite <strong>rastreio mecânico</strong>: o validador confere que todo requisito tem pelo menos um critério de aceite, que nenhum critério cita requisito inexistente e, depois, que o plano cobre todos os requisitos e nomeia um teste que prova cada um. Isso é o <em>spec-driven development</em> do <a href="../M01-workflow-ia-driven/M01.html">M01</a> aplicado como contrato entre etapas.</p>
+
+<h3>Políticas como skills ou regras (e por que isso não basta)</h3>
+<p>Uma skill é uma pasta com um <code>SKILL.md</code> (nome, descrição de quando usar e instruções), carregada pelo agente sob demanda. O formato se tornou comum entre ferramentas. Verificado em 12/10/2026: Cursor lê <code>.cursor/skills/</code> e <code>.agents/skills/</code> (e também <code>.claude/skills/</code> e <code>.codex/skills/</code>); o Codex varre <code>.agents/skills</code> do diretório atual até a raiz do repositório, além de <code>~/.agents/skills</code> e <code>/etc/codex/skills</code>; o OpenCode lê <code>.opencode/skills/</code>, <code>.claude/skills/</code> e <code>.agents/skills/</code>. Na prática, <code>.agents/skills/</code> é o denominador comum e uma política escrita uma vez serve às três.</p>
+<pre><code>.agents/skills/seguranca-api/SKILL.md
+---
+name: seguranca-api
+description: Use ao escrever ou alterar endpoints HTTP, autenticação ou acesso a dados de clientes.
+---
+# Política de segurança de API (v3, dono: AppSec)
+- Todo endpoint que devolve dados de cliente autoriza por titular (nunca só por papel).
+- Entrada externa é validada por schema antes de qualquer uso.
+- Nenhuma credencial em código; leia de variável de ambiente.
+Se a spec pedir algo que viole estas regras, SINALIZE a preocupação em vez de resolvê-la.</code></pre>
+<p>O playbook recomenda uma política por vez, testada quanto ao <em>disparo</em> (a skill carrega quando deveria e só então) e alterada apenas com aprovação do dono da política. A métrica líder é o tempo entre a aprovação da política e o merge da skill; a defasada, os achados de revisão que citam aquela política, que devem tender a zero.</p>
+
+<div class="table-wrap"><table>
+<thead><tr><th>Natureza da regra</th><th>Mecanismo adequado</th><th>Por quê</th></tr></thead>
+<tbody>
+<tr><td>Conhecimento: "como fazemos X aqui"</td><td>Arquivo de instruções ou skill</td><td>O agente precisa <em>saber</em>; pode haver nuance</td></tr>
+<tr><td>Política com contexto condicional</td><td>Skill/regra com descrição de disparo + dono</td><td>Carregada só quando relevante; auditável por versão</td></tr>
+<tr><td>Invariante que nunca pode falhar (caminho protegido, segredo no diff)</td><td>Hook + pre-commit + check obrigatório no CI</td><td>Instrução é consultiva; verificação é determinística</td></tr>
+<tr><td>Formatação e estilo</td><td>Formatter/linter automático</td><td>Não gasta contexto nem atenção do modelo</td></tr>
+</tbody></table></div>
+
+<h3>Fonte da verdade quando há sistemas legados</h3>
+<p>A maioria das empresas já tem Jira, ServiceNow ou uma ferramenta de requisitos, e o agente não vai aposentá-los na segunda-feira. O playbook trata isso como decisão explícita: <strong>nomeie um sistema de registro para cada artefato</strong>. Há três arranjos:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Arranjo</th><th>Como funciona</th><th>Ganha</th><th>Custo / risco</th></tr></thead>
+<tbody>
+<tr><td>O repositório manda</td><td>O markdown é autoritativo; o legado, se existir, é projeção</td><td>Um só lugar; diff, revisão e auditoria nativos</td><td>Quem vive no Jira precisa de um caminho para ler e comentar</td></tr>
+<tr><td>O legado manda</td><td>Jira/ServiceNow guarda o artefato; o agente lê e escreve de volta por um servidor MCP</td><td>Respeita processos e relatórios existentes</td><td>Permissão de escrita do agente no sistema corporativo; limites de API; o repositório perde o histórico das versões</td></tr>
+<tr><td>Ligação</td><td>Cada registro cita o ID ou o SHA do outro; duas fontes convivem</td><td>Adoção sem migração</td><td>Divergência silenciosa; aceita-se como ponto de partida, não como destino</td></tr>
+</tbody></table></div>
+<p>Na prática, o arranjo de ligação se materializa em duas linhas de front matter e um check que as valida, como <code>external: JIRA-1234</code> no intent e o SHA do commit citado de volta no ticket. A regra de ouro é <em>uma fonte por artefato</em>: se o status "aceito" existe no Jira e no <code>intent.md</code>, qual dos dois dispara a spec? Responda isso por escrito antes de automatizar. Para o visual, a mesma lógica vale: o Figma é o registro do desenho; a spec cita o frame e os tokens, e o agente os lê por um servidor MCP quando houver um disponível e aprovado (verifique a disponibilidade e as permissões na sua organização).</p>
+
+<h3>Exemplo trabalhado: o validador rejeitando uma cadeia quebrada</h3>
+<p>O <code>sdlc_kit</code> do laboratório valida a árvore <code>docs/intent</code>, <code>docs/specs</code>, <code>docs/plans</code>. Saída real, com o plano do exemplo sem o teste que prova o R3:</p>
+<pre><code>$ uv run python -m sdlc_kit validate --root /tmp/a01-ex
+docs/plans/PLAN-001-exportar-extrato.md: [PLAN_UNPROVEN_REQUIREMENT] R3 não tem teste que prove
+1 problema(s)
+exit=1</code></pre>
+<p>E o gerador de spec automático, em esboço (agnóstico: <code>$AGENT_HEADLESS</code> é o modo não interativo da sua ferramenta; a tabela da aula 5 lista os comandos):</p>
+<pre><code># .github/workflows/spec-from-intent.yml (esboço)
+on:
+  push:
+    branches: [main]
+    paths: ["docs/intent/**"]
+jobs:
+  draft-spec:
+    runs-on: ubuntu-latest
+    permissions: { contents: write, pull-requests: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for f in $(git diff --name-only HEAD~1 -- docs/intent); do
+            grep -q '^status: accepted' "$f" || continue
+            $AGENT_HEADLESS "Escreva a spec de $f em docs/specs/ no formato do modelo. Aplique as skills de política e sinalize preocupações; não as resolva."
+          done
+      - run: python -m sdlc_kit validate --root .   # o rascunho já nasce validado
+      # abrir o PR com a spec (ação de sua escolha); o humano revisa como código</code></pre>
+
+<h3>Trade-offs</h3>
+<ul>
+<li><strong>Spec rígida × exploração.</strong> Em trabalho exploratório, o intent pode ser rascunho por semanas; o status <code>draft</code> existe para isso. O que não pode é seguir para Build com questões em aberto.</li>
+<li><strong>Muitas skills × contexto.</strong> Cada descrição de skill ocupa contexto; o Codex, por exemplo, limita o orçamento de descrições a uma fração da janela (verificado em 12/10/2026). Políticas demais com descrições vagas competem entre si.</li>
+<li><strong>Geração automática × qualidade.</strong> Uma spec gerada sem revisão cuidadosa vira texto plausível e errado. O automatismo gera o rascunho; o gate é humano.</li>
+</ul>
+
+<h3>Erros comuns</h3>
+<ul>
+<li>Misturar solução no intent ("use Redis para...") e problema na spec. O intent descreve o problema e o resultado; a decisão de arquitetura vai para a spec ou para um ADR em <code>docs/adr/</code>.</li>
+<li>Aceitar intent com questões em aberto "para ganhar tempo". As questões reaparecem como retrabalho na spec.</li>
+<li>Escrever a política em prosa longa dentro do arquivo de instruções, em vez de uma skill com dono e versão.</li>
+</ul>
+
+<div class="box warn">
+<span class="lbl">Armadilha que pega sênior · "aplicamos a política" sem prova</span>
+<p>Uma skill de segurança carregada <em>pode</em> influenciar a spec; não prova que influenciou. Quando o auditor perguntar como você demonstra que a política foi aplicada, "o modelo leu a skill" não é evidência. Registre a versão da skill e o prompt (como o playbook pede) e, principalmente, ponha um check determinístico atrás das regras que precisam valer: a aula 3 mostra a hierarquia. A skill reduz a chance de erro; o check limita o dano.</p>
+</div>
+
+<div class="quiz" data-answer="d"><span class="ix-title">Teste rápido</span>
+<p class="q">O <code>intent.md</code> foi aceito com a seção "Questões em aberto" contendo duas perguntas. O que o processo deve fazer?</p>
+<ol><li data-opt="a">Seguir para a spec; as dúvidas se resolvem durante o Build</li><li data-opt="b">Seguir, mas copiar as dúvidas para o <code>plan.md</code></li><li data-opt="c">Rejeitar o intent definitivamente</li><li data-opt="d">Tratar como inválido: aceitar significa que o problema está claro; resolva as questões ou volte o status para rascunho</li></ol>
+<div class="explain">Questões em aberto empurradas adiante reaparecem como retrabalho (spec alterada depois do primeiro plano, métrica defasada da etapa Design). O validador do laboratório devolve <code>INTENT_OPEN_QUESTIONS</code>. Rejeitar para sempre (c) é exagero: o remédio é responder as questões ou manter o rascunho.</div>
+</div>
+
+<div class="quiz" data-answer="a"><span class="ix-title">Teste rápido</span>
+<p class="q">A equipe mantém requisitos no Jira e <code>spec.md</code> no repositório, cada um com seu campo de status "aprovado". Qual o problema central?</p>
+<ol><li data-opt="a">Duas fontes da verdade para o mesmo artefato: não está definido qual status dispara a automação nem qual vence em caso de divergência</li><li data-opt="b">O Jira não pode coexistir com markdown</li><li data-opt="c">Falta um modelo de intent</li><li data-opt="d">A spec deveria ficar só no Jira, porque ferramentas legadas são mais seguras</li></ol>
+<div class="explain">O playbook pede um sistema de registro por artefato; o arranjo de "ligação" (dois sistemas citando IDs um do outro) é aceito como ponto de partida, mas exige regra explícita de precedência. Coexistir é possível (b é falso). Nenhuma das fontes é intrinsecamente mais segura (d); o que importa é a regra, a permissão e a auditoria.</div>
+</div>
+
+<div class="box ok">
+<span class="lbl">Em resumo</span>
+<p>Plan produz um <code>intent.md</code> curto, de estrutura fixa, corrigido por quem tem o problema e aceito pelo product owner via merge. Design transforma o intent aceito numa <code>spec.md</code> com ids rastreáveis, aplicando políticas como skills/regras e sinalizando (não resolvendo) preocupações; pode ser gerada por job quando o intent é aceito. Políticas em skills são consultivas: as que precisam valer sempre ganham verificação determinística. Com sistemas legados, nomeie um sistema de registro por artefato.</p>
+</div>
