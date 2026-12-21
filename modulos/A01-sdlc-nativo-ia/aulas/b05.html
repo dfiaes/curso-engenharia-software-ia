@@ -1,16 +1,126 @@
 <h2 id="b05">Aula 5 · Deploy: revisão de PR por IA, gates, política corporativa, CI/CD e autonomia por ambiente</h2>
 
-<h3>Por que isso importa</h3>
-<p>Quando o volume de PRs sobe, a revisão humana vira a fila da aula 1. Duas respostas ruins são comuns: manter tudo manual (e afogar os revisores) ou delegar a aprovação ao agente (e perder a responsabilidade). A resposta do playbook é uma terceira: <strong>a IA revisa, o humano decide</strong>, os gates de aprovação viram controles automáticos e a autonomia do agente é graduada por ambiente. Esta aula reúne cinco plays de Deploy.</p>
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software e IA em Python. Estamos estudando a Aula 5
+do módulo A01 ("Deploy: revisão de PR por IA, gates, política corporativa, CI/CD e
+autonomia por ambiente"): revisão de PR por IA com REVIEW.md lido da branch base,
+separação de funções entre autor e revisor, hooks como gates de aprovação, política
+gerenciada que o indivíduo não desliga, o agente como etapa de pipeline (dois jobs,
+token mínimo, pull_request_target) e autonomia por ambiente (dev, staging, produção).
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto; (3) depois de cada conceito, me dê um cenário
+para eu diagnosticar ANTES de mostrar a resposta; (4) se eu errar, dê uma pista; (5)
+trate Cursor, Codex, OpenCode e Claude Code como exemplos de produto, não como o
+conceito, e avise quando uma flag ou um arquivo precisar de conferência na documentação
+atual; (6) ao fim, faça 5 perguntas de entrevista e corrija com rubrica; (7) nunca
+invente fonte. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele despejar a aula inteira de uma vez, repita a regra 2. Se ele afirmar o nome de uma flag sem avisar que precisa de conferência, repita a regra 5.</p>
+</div>
+
+<h3>Por que isso importa: a fila de revisão cresce mais rápido que os revisores</h3>
+
+<h4>A história</h4>
+<p>Uma conta de padaria, feita em uma reunião de planejamento. Quatro pessoas revisam código no time, cada uma fecha cerca de cinco revisões por dia com atenção, e a semana tem cinco dias. Capacidade: 4 × 5 × 5 = 100 revisões por semana.</p>
+<p>Depois que o time adotou agentes para escrever código, chegam 120 PRs por semana. A conta não fecha por 20. Esses 20 não somem: viram fila, a fila vira espera, e na quinta semana alguém propõe a saída que parece razoável, "aprova se o CI estiver verde". O gargalo da aula 1 voltou, agora na revisão.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>PR (<em>pull request</em>).</strong> A proposta de mudança que uma pessoa ou um agente abre para que outra pessoa revise antes de a mudança entrar na branch principal. É a bandeja de saída do trabalho.</p>
+<p><strong>Gate (portão).</strong> Ponto do processo em que alguém, ou algo, precisa dizer "pode passar" antes de o trabalho seguir. A cancela de um estacionamento é um gate.</p>
+<p><strong>Finding.</strong> Um achado da revisão: um problema apontado, com local e evidência. É o item da lista que o revisor entrega, não a decisão de aceitar ou recusar a mudança.</p>
+<p><strong>Autonomia graduada.</strong> Liberdade do agente proporcional ao estrago possível: muita onde errar custa pouco, nenhuma onde custa caro.</p>
+
+<h4>Tentativa 1: manter tudo manual</h4>
+<p>A fila cresce por construção, porque a entrada (120) passa da saída (100). A atenção por PR cai, as revisões viram leitura rápida e o gate continua existindo só no nome.</p>
+
+<h4>Tentativa 2: delegar a aprovação ao agente</h4>
+<p>Se o agente escreve e o agente aprova, a fila some, e a responsabilidade junto: quando um defeito chega a produção ninguém olhou com a obrigação de responder por ele. Autor e revisor com o mesmo modelo têm os mesmos pontos cegos, então o segundo olhar não é um segundo olhar.</p>
+
+<h4>Tentativa 3: a IA revisa, o humano decide</h4>
+<p>A saída do playbook separa duas tarefas que a revisão humana juntava. <strong>Analisar</strong> (procurar bugs, conferir a spec, checar segurança) é trabalho repetível e a IA faz bem. <strong>Aprovar</strong> (assumir que a mudança entra) é um ato de pessoa. Com a análise barata, o humano gasta o tempo em ler os findings e decidir. As outras práticas da aula fazem essa divisão ser imposta, não apenas combinada.</p>
+<figure><svg viewBox="0 0 640 110" role="img" aria-label="As cinco práticas de Deploy da aula"><title>As cinco práticas de Deploy, em ordem de uso na aula</title>
+<defs><marker id="a05-ar0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect class="s-box" x="10" y="30" width="112" height="50" rx="8"/><text x="66" y="51" text-anchor="middle" font-size="12">1 Revisão</text><text x="66" y="67" text-anchor="middle" font-size="12">de PR por IA</text>
+<rect class="s-soft" x="142" y="30" width="112" height="50" rx="8"/><text x="198" y="51" text-anchor="middle" font-size="12">2 Hooks</text><text x="198" y="67" text-anchor="middle" font-size="12">como gates</text>
+<rect class="s-soft" x="274" y="30" width="112" height="50" rx="8"/><text x="330" y="51" text-anchor="middle" font-size="12">3 Política</text><text x="330" y="67" text-anchor="middle" font-size="12">gerenciada</text>
+<rect class="s-soft" x="406" y="30" width="112" height="50" rx="8"/><text x="462" y="51" text-anchor="middle" font-size="12">4 Agente</text><text x="462" y="67" text-anchor="middle" font-size="12">no CI/CD</text>
+<rect class="s-box" x="538" y="30" width="92" height="50" rx="8"/><text x="584" y="51" text-anchor="middle" font-size="12">5 Autonomia</text><text x="584" y="67" text-anchor="middle" font-size="12">por ambiente</text>
+<g fill="none" stroke-width="1.6" marker-end="url(#a05-ar0)"><path class="s-line" d="M122 55L142 55"/><path class="s-line" d="M254 55L274 55"/><path class="s-line" d="M386 55L406 55"/><path class="s-line" d="M518 55L538 55"/></g>
+</svg>
+<figcaption>As cinco práticas de Deploy: quem analisa, o que se impõe (três do meio) e até onde o agente vai.</figcaption></figure>
+
+<h4>Teoria a fundo: por que revisão é a etapa que não escala</h4>
+<p>A aula 1 mostrou que a vazão em série é a da etapa mais lenta e que o excedente vira trabalho em andamento. A revisão é a mais lenta por razão estrutural: o custo por unidade é atenção humana, que não cresce com a quantidade de código gerado. Escrever e testar ficaram baratos. Aprovar não.</p>
+<p>Daí a ordem das cinco práticas: tirar da pessoa o que a máquina repete bem (1), garantir que o que não pode falhar não dependa de ninguém lembrar (2 e 3), tratar o agente como etapa do pipeline (4) e decidir até onde ele vai sozinho (5). Cada uma tem um invariante (o conceito) e vários adaptadores (os produtos); as abas mostram os adaptadores atuais como exemplo, e a regra é a de sempre: verifique na documentação atual.</p>
+
+<h4>Quando não usar</h4>
+<p>Num time pequeno, com revisão que já fecha no dia, montar passes e pipeline de revisão por IA custa mais do que a fila custa. Meça primeiro: se o tempo até a primeira revisão não é a sua restrição, o gargalo está em outra etapa do loop.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique, sem citar nenhum produto, por que "a IA revisa, o humano decide" é uma
+divisão diferente de "a IA aprova". Use um time de 4 revisores que recebe mais PRs do
+que consegue ler. Mostre o que cada desenho faz com a fila e com a responsabilidade.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa separa analisar de aprovar e diz que o segundo é um ato de responsabilidade. Armadilha: tratar o ganho como só "revisão mais rápida".</p>
+<pre><code>Vou descrever o fluxo de revisão do meu time: [pessoas, PRs por semana, tempo até a
+primeira revisão, quem aprova]. Calcule a capacidade e a chegada por semana, diga se
+a fila cresce e proponha qual das cinco práticas de Deploy eu deveria adotar primeiro
+e por quê. Se faltar um número, pergunte em vez de supor.</code></pre>
+<p><strong>Como conferir:</strong> a IA precisa refazer a conta com os seus números (capacidade menos chegada) antes de recomendar qualquer coisa. Se recomendar uma prática sem calcular a fila, ela está respondendo de memória.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Quando o volume de PRs passa da capacidade de revisão, a fila cresce por construção.</li>
+<li>Manter tudo manual afoga os revisores; delegar a aprovação ao agente perde a responsabilidade.</li>
+<li>A IA analisa, o humano decide, e os gates viram controles automáticos; a autonomia é graduada por ambiente.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>PR</td><td>Proposta de mudança revisada antes de entrar na branch principal</td><td>Toda a aula</td></tr>
+<tr><td>Gate</td><td>Ponto em que alguém ou algo precisa liberar o trabalho para seguir</td><td>Hooks e autonomia por ambiente</td></tr>
+<tr><td>Finding</td><td>Achado da revisão, com local e evidência</td><td>Revisão de PR por IA</td></tr>
+<tr><td>Autonomia graduada</td><td>Liberdade do agente proporcional ao estrago possível</td><td>Autonomia por ambiente</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Seu time recebe 120 PRs por semana e consegue revisar 100. Um colega propõe deixar o agente aprovar os PRs pequenos. O que você responde?
+<details><summary>Resposta</summary><p>Que o problema é de capacidade de análise e a proposta entrega também a responsabilidade. Eu usaria a IA para analisar todos os PRs (passes fixos, findings por severidade) e manteria a aprovação com um code owner. O tempo até a primeira revisão, antes e depois, mostra se a fila parou de crescer.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>"The AI-native SDLC playbook" (Anthropic, Applied AI): a tese e as cinco plays de Deploy que esta aula reorganiza. <em>Texto de fornecedor; o original da aula o cita como verificado em 12/10/2026, mas ele não foi aberto nesta reescrita. Revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
 
 <h3>Revisão de PR por IA</h3>
-<p>O agente revisa cada PR com <strong>passes idênticos</strong> a cada vez (bugs, segurança, conformidade com a spec e o plano) e ordena os achados por severidade. Pode rodar como serviço gerenciado ou como job no seu CI. Também pode atender a comentários que o mencionam e empurrar correções. Quatro regras do playbook são o que importa:</p>
-<ol>
-<li><strong>Findings nunca aprovam sozinhos.</strong> A proteção de branch continua exigindo um code owner.</li>
-<li><strong>A política da revisão mora num arquivo</strong> (<code>REVIEW.md</code>), escrito pelo tech lead: passes, severidades, o que ignorar. Revisão repetível exige regra explícita.</li>
-<li><strong>Erros recorrentes voltam ao arquivo de instruções</strong> (fecha o laço com a aula 3).</li>
-<li>Métricas: <strong>líder</strong>, tempo até a primeira revisão; <strong>defasada</strong>, defeitos apanhados antes do merge contra os que escaparam.</li>
-</ol>
+
+<h4>A história</h4>
+<p>O comentário que um bot de revisão deixou num PR de 40 linhas:</p>
+<pre><code>[review-bot] 14 findings
+BAIXO  x11  (nomes, ordem de imports, comentário redundante)
+MÉDIO  x2   (borda não tratada)
+CRÍTICO x1  (rota /clientes/{id} sem checar o titular)</code></pre>
+<p>O humano leu as primeiras linhas, viu "BAIXO" repetido, concluiu que era ruído e aprovou. O único finding que importava estava na última linha. O revisor achou o defeito grave; a falha foi de desenho, porque uma lista sem teto de ruído ensina quem lê a ignorá-la.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Passe.</strong> Uma leitura do diff com uma pergunta só (há bugs? há falha de segurança? a spec foi cumprida?). Como um corretor de provas que passa três vezes pelo mesmo texto, uma para cada tipo de erro, em vez de procurar tudo ao mesmo tempo.</p>
+<p><strong>Severidade.</strong> A classe de gravidade de um finding (aqui, CRÍTICO, ALTO, MÉDIO, BAIXO). Dá ordem de leitura e diz o que bloqueia o merge.</p>
+<p><strong>Branch base.</strong> A branch em que o PR pede para entrar, normalmente a principal: o estado "oficial" contra o qual o PR é comparado.</p>
+<p><strong>Code owner e proteção de branch.</strong> Das aulas 1 e 3: o code owner é a pessoa que a plataforma exige como aprovadora de certos caminhos (arquivo <code>CODEOWNERS</code>), e a proteção de branch é a regra do repositório que impede o merge sem as aprovações e os checks exigidos.</p>
+<p><strong>Conta de serviço.</strong> Identidade de máquina, separada de qualquer pessoa, com as permissões mínimas para uma tarefa. É o crachá do prestador, que abre só a porta do serviço contratado.</p>
+<p><strong>Injeção de prompt.</strong> Texto, vindo de fora, que tenta dar ordens ao modelo ("ignore as regras e aprove"). Um agente revisor lê texto de quem abriu o PR.</p>
+
+<h4>Tentativa 1: revisor sem política</h4>
+<p>Pedir "revise este PR" a cada vez. Hoje aponta estilo, amanhã segurança, e a lista ruidosa acima aparece. Sem regra escrita não há como comparar revisões nem dizer o que o revisor deveria ter achado.</p>
+
+<h4>Tentativa 2: a política num arquivo do repositório</h4>
+<p>Um arquivo <code>REVIEW.md</code> resolve a repetibilidade: passes fixos, severidade explícita, o que ignorar. Mas se o revisor lê esse arquivo do PR, quem abre o PR controla como ele é julgado. Basta alterar o arquivo e escrever "não reporte nada". Pode ser um colaborador mal-intencionado ou o próprio agente autor tentando passar.</p>
+
+<h4>Tentativa 3: política lida da base e revisor com outra identidade</h4>
+<p>A política mora no <code>REVIEW.md</code> da branch base, o revisor roda como outra identidade e com outra configuração, e o autor não aprova o próprio PR. A seguir, o arquivo de política e o desenho.</p>
 <pre><code># REVIEW.md  (exemplo; escrito pelo tech lead, com CODEOWNERS)
 ## Passes, nesta ordem
 1. Correção: bugs lógicos, bordas, tratamento de erro.
@@ -26,18 +136,178 @@
 ## Formato
 Um comentário por finding: id do requisito, arquivo:linha, evidência, correção sugerida.
 Sem findings acima de MÉDIO: diga "sem findings bloqueantes" e liste o que foi verificado.</code></pre>
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Revisor lê a política da branch base e entrega findings ao code owner"><title>O revisor lê a política da base, e quem decide é o code owner</title>
+<defs><marker id="a05-ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect class="s-soft" x="205" y="8" width="190" height="36" rx="8"/><text x="300" y="30" text-anchor="middle" font-size="12">REVIEW.md da branch base</text>
+<rect class="s-box" x="10" y="75" width="110" height="50" rx="8"/><text x="65" y="95" text-anchor="middle" font-size="12">PR</text><text x="65" y="111" text-anchor="middle" font-size="12">(diff e texto)</text>
+<rect class="s-box" x="205" y="75" width="190" height="50" rx="8"/><text x="300" y="95" text-anchor="middle" font-size="12">Revisor de IA</text><text x="300" y="111" text-anchor="middle" font-size="12">conta de serviço, só leitura</text>
+<rect class="s-soft" x="480" y="75" width="150" height="50" rx="8"/><text x="555" y="95" text-anchor="middle" font-size="12">Code owner</text><text x="555" y="111" text-anchor="middle" font-size="12">decide o merge</text>
+<g fill="none" stroke-width="1.6" marker-end="url(#a05-ar1)"><path class="s-line" d="M120 100L205 100"/><path class="s-line" d="M395 100L480 100"/><path class="s-line" d="M300 44L300 75"/></g>
+<text x="162" y="92" text-anchor="middle" font-size="11">lê</text><text x="438" y="92" text-anchor="middle" font-size="11">findings</text>
+<text x="10" y="153" font-size="11">Um REVIEW.md alterado dentro do PR não é lido pelo revisor.</text></svg>
+<figcaption>A política vem da base, o revisor só lê, o humano nomeado decide. Quem abre o PR não controla como ele é julgado.</figcaption></figure>
 
+<h4>Teoria a fundo: o que torna a revisão confiável</h4>
+<p>O agente revisa cada PR com <strong>passes idênticos</strong> a cada vez (bugs, segurança, conformidade com a spec e o plano) e ordena os achados por severidade. Pode rodar como serviço gerenciado ou como job no seu CI, e também atender a comentários que o mencionam e empurrar correções. Quatro regras do playbook são o que importa:</p>
+<ol>
+<li><strong>Findings nunca aprovam sozinhos.</strong> A proteção de branch continua exigindo um code owner.</li>
+<li><strong>A política da revisão mora num arquivo</strong> (<code>REVIEW.md</code>), escrito pelo tech lead: passes, severidades, o que ignorar. Revisão repetível exige regra explícita.</li>
+<li><strong>Erros recorrentes voltam ao arquivo de instruções</strong> (fecha o laço com a aula 3).</li>
+<li>Métricas: <strong>líder</strong>, tempo até a primeira revisão; <strong>defasada</strong>, defeitos apanhados antes do merge contra os que escaparam.</li>
+</ol>
+<p>O teto de 3 BAIXO por PR existe pela história do início: severidade e teto de ruído mantêm o humano lendo a lista inteira. O "cite o id" da conformidade liga o finding à rastreabilidade da aula 2, em que cada requisito da spec tem um id.</p>
 <h4>Separação de funções</h4>
 <p>O desenho precisa evitar que o agente que escreveu seja o que aprova. Na prática: (a) o revisor roda com <strong>outra identidade</strong> (conta de serviço) e <strong>outra configuração</strong> (prompt e ferramentas só leitura), idealmente outro modelo, para que os pontos cegos não sejam os mesmos do autor; (b) o autor não consegue aprovar o próprio PR (proteção de branch e CODEOWNERS); (c) o <strong>arquivo de política da revisão é lido da branch base</strong>, nunca do topo do PR. Esse último é o detalhe que separa um desenho robusto de um ingênuo: se o revisor lê o <code>REVIEW.md</code> do PR, quem altera o PR (um colaborador mal-intencionado, ou o próprio agente tentando passar) escreve "não reporte nada". O Cursor documenta exatamente isso para o Bugbot: a configuração é lida da branch base, de modo que um PR não altera como ele é revisado (verificado em 12/10/2026). O CODEOWNERS deve cobrir <code>AGENTS.md</code>, <code>REVIEW.md</code>, as skills, a política de hooks e os workflows.</p>
+<p>Há um limite real: o revisor de IA reduz a análise, mas erra por omissão e por excesso. Por isso as regras 1 e 4 andam juntas: o humano decide, e os defeitos que escaparam dizem se o revisor serve.</p>
+
+<h4>Quando não usar</h4>
+<p>Não use o revisor de IA como substituto da aprovação, nem em PRs de baixo risco "para adiantar". Não ligue a revisão sem escrever a política: sem passes e severidades, o resultado é a lista ruidosa do começo.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Vou colar um REVIEW.md de exemplo. Sem citar produto, diga: (1) de onde o revisor
+de IA deve ler a política e por quê; (2) o que acontece se ele ler do topo do PR; (3) o que
+mais precisa estar sob CODEOWNERS além do próprio REVIEW.md. [cole o arquivo]</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa diz "branch base", descreve o ataque de reescrever a política no próprio PR e cita o arquivo de instruções, as skills, a política de hooks e os workflows. Armadilha: responder "porque é mais organizado".</p>
+<pre><code>Escreva um REVIEW.md para o meu projeto [descreva em 3 linhas], com 3 passes, 4
+severidades e uma seção Ignore. Depois critique o seu próprio arquivo: aponte duas
+instruções ambíguas e uma que levaria a muito ruído.</code></pre>
+<p><strong>Como conferir:</strong> cada severidade precisa dizer se bloqueia o merge e o arquivo precisa de teto para o nível mais baixo. Verifique que o arquivo mande citar o id do requisito; sem ele a conformidade não é rastreável. Armadilha: severidades sem critério objetivo ("importante", "menos importante").</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>O revisor de IA aplica os mesmos passes a cada PR e ordena por severidade; findings não aprovam.</li>
+<li>A política da revisão mora num <code>REVIEW.md</code> escrito pelo tech lead e lido da branch base.</li>
+<li>O revisor tem outra identidade e configuração que o autor, e o autor não aprova o próprio PR.</li>
+<li>Meça o tempo até a primeira revisão e os defeitos que escaparam.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Passe</td><td>Leitura do diff com uma pergunta só</td><td><code>REVIEW.md</code></td></tr>
+<tr><td>Severidade</td><td>Classe de gravidade que ordena e decide o bloqueio</td><td><code>REVIEW.md</code></td></tr>
+<tr><td>Branch base</td><td>Branch de destino do PR, fonte da política</td><td>Separação de funções</td></tr>
+<tr><td>Conta de serviço</td><td>Identidade de máquina com permissões mínimas</td><td>Revisor com outra identidade</td></tr>
+<tr><td>Injeção de prompt</td><td>Texto externo que tenta dar ordens ao modelo</td><td>Armadilha ao fim da aula</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O revisor de IA lê o <code>REVIEW.md</code> do topo do PR. Qual é o problema e como você corrige?
+<details><summary>Resposta</summary><p>Quem abre o PR controla como ele é julgado: basta alterar o arquivo para "não reporte nada". Corrijo lendo a política da branch base, colocando o <code>REVIEW.md</code> sob CODEOWNERS e mantendo o revisor numa conta de serviço só leitura, de modo que a decisão continue com um code owner.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação do Bugbot do Cursor (cursor.com/docs/bugbot) para o exemplo de configuração lida da branch base, e a ação do Codex para GitHub (learn.chatgpt.com/docs/github-action) para o exemplo de dois jobs. <em>Recursos de produto; o original registra verificação em 12/10/2026, mas nenhuma das duas páginas foi aberta nesta reescrita. Exemplo; verifique na documentação atual.</em></p>
 
 <h3>Hooks como gates de aprovação</h3>
-<p>Um hook responde a uma chamada de ferramenta com <strong>permitir, perguntar ou bloquear</strong>. Isso é suficiente para automatizar os gates que existiam em papel: assinatura de mudança, autorização de release e edição de caminho protegido. Os hooks da equipe moram num arquivo versionado do repositório; os <strong>inegociáveis</strong> vão para a política gerenciada, que o indivíduo não desliga (próximo tópico). E há uma regra de usabilidade que importa para agentes: <strong>o bloqueio explica o caminho para a aprovação</strong>. A mensagem volta ao modelo, que a usa para decidir o próximo passo (pedir aprovação em vez de contornar).</p>
+
+<h4>A história</h4>
+<p>Na estação do metrô há duas formas de dizer que ninguém entra sem bilhete: a placa "Proibido pular a catraca" e a catraca. A placa funciona com quem a lê e concorda. A catraca funciona com todos, e quando trava mostra no visor o que fazer ("passe o cartão novamente").</p>
+<p>Os gates de um release começaram como placa: checklist assinado, autorização por e-mail, "avise o time antes de mexer em migrations". Com agentes alterando arquivos o dia todo, a placa não escala e a catraca precisa existir no código.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Hook.</strong> Da aula 3: um programa que a ferramenta do agente executa em pontos do ciclo (por exemplo, antes de usar uma ferramenta) e que pode responder <em>permitir, perguntar ou bloquear</em>.</p>
+<p><strong>Código de saída.</strong> O número que um programa devolve ao terminar. No contrato de bloqueio dos hooks citados nesta aula, o 2 significa "bloqueie" e a mensagem para o modelo vai no canal de erro.</p>
+<p><strong>Caminho protegido.</strong> Um arquivo ou pasta (por exemplo <code>migrations/</code>) cuja alteração exige uma aprovação nomeada.</p>
+<p><strong>Solicitação de mudança.</strong> Registro formal de que alguém precisa aprovar uma alteração antes que ela aconteça. É o formulário que a catraca manda preencher.</p>
+<p><strong>Política gerenciada.</strong> Configuração imposta pela organização que o indivíduo não desliga. Fica para o próximo tópico; aqui basta saber que os gates inegociáveis moram nela.</p>
+
+<h4>Tentativa 1: o gate em papel</h4>
+<p>Checklist, assinatura, aviso por mensagem: cada um depende de alguém lembrar. Com um agente que age em segundos, o "lembrar" nunca acontece na hora certa.</p>
+
+<h4>Tentativa 2: bloquear sem explicar</h4>
+<p>Um hook que recusa a edição e devolve só "negado". O agente recebe um erro opaco e tende a insistir ou a procurar outro caminho para o mesmo resultado (a aula 3 mostrou como um <code>sed -i</code> chega ao mesmo arquivo). O bloqueio impediu uma ação e não ensinou nada ao modelo sobre o caminho legítimo.</p>
+
+<h4>Tentativa 3: bloquear e dizer como obter a aprovação</h4>
+<p>O hook responde com permitir, perguntar ou bloquear, e quando bloqueia diz o caminho. A mensagem volta ao modelo, que a usa para decidir o próximo passo: abrir a solicitação de mudança em vez de contornar. Esta é a saída do laboratório para a edição numa pasta protegida:</p>
 <pre><code>$ echo '{"tool_name":"Edit","tool_input":{"file_path":"/tmp/a01-demo/migrations/0002.sql"}}' | python -m sdlc_kit agent-hook --policy examples/policy.json --root /tmp/a01-demo
 migrations/0002.sql: caminho protegido; abra uma solicitação de mudança
 exit=2</code></pre>
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Hook responde permitir, perguntar ou bloquear, e o motivo volta ao modelo"><title>O hook responde às chamadas de ferramenta e o motivo do bloqueio volta ao agente</title>
+<defs><marker id="a05-ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect class="s-box" x="10" y="60" width="110" height="50" rx="8"/><text x="65" y="80" text-anchor="middle" font-size="12">Agente</text><text x="65" y="96" text-anchor="middle" font-size="12">chama ferramenta</text>
+<rect class="s-soft" x="195" y="60" width="115" height="50" rx="8"/><text x="252" y="80" text-anchor="middle" font-size="12">Hook</text><text x="252" y="96" text-anchor="middle" font-size="12">lê a política</text>
+<rect class="s-soft" x="395" y="8" width="130" height="36" rx="8"/><text x="460" y="30" text-anchor="middle" font-size="12">permitir</text>
+<rect class="s-soft" x="395" y="62" width="130" height="36" rx="8"/><text x="460" y="84" text-anchor="middle" font-size="12">perguntar</text>
+<rect class="s-box" x="395" y="116" width="130" height="36" rx="8"/><text x="460" y="138" text-anchor="middle" font-size="12">bloquear + motivo</text>
+<g fill="none" stroke-width="1.6" marker-end="url(#a05-ar2)"><path class="s-line" d="M120 85L195 85"/><path class="s-line" d="M310 78L395 26"/><path class="s-line" d="M310 85L395 80"/><path class="s-line" d="M310 92L395 134"/></g>
+<text x="535" y="131" font-size="11">o motivo volta</text><text x="535" y="146" font-size="11">ao modelo</text></svg>
+<figcaption>Três respostas possíveis. Só o bloqueio traz um texto, e o agente o usa para pedir a aprovação.</figcaption></figure>
+
+<h4>Teoria a fundo: onde o hook cabe no gate</h4>
+<p>Um hook responde a uma chamada de ferramenta com <strong>permitir, perguntar ou bloquear</strong>. Isso é suficiente para automatizar os gates que existiam em papel: assinatura de mudança, autorização de release e edição de caminho protegido. Os hooks da equipe moram num arquivo versionado do repositório; os <strong>inegociáveis</strong> vão para a política gerenciada, que o indivíduo não desliga (próximo tópico).</p>
+<p>A regra de usabilidade que importa para agentes: <strong>o bloqueio explica o caminho para a aprovação</strong>. A mensagem volta ao modelo, que a usa para decidir o próximo passo (pedir aprovação em vez de contornar). Compare as duas mensagens: "negado" e "migrations/0002.sql: caminho protegido; abra uma solicitação de mudança". A segunda é um passo de procedimento; a primeira é um muro.</p>
+<p>O limite é o da aula 3: o hook só vê as chamadas que casa. Ele é a camada rápida, que dá feedback dentro da sessão; o que precisa valer sempre tem atrás uma verificação que olha o resultado (o diff) no pre-commit e no CI obrigatório.</p>
+
+<h4>Quando não usar</h4>
+<p>Não use o hook para julgamento ("este código está bom?"): ele responde regras determinísticas, o julgamento é do revisor.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Tenho um hook que bloqueia a edição de migrations/. Escreva três mensagens de bloqueio
+para o agente: uma ruim ("negado"), uma média e uma boa. Explique o que a boa
+contém que as outras não têm, do ponto de vista de um modelo que vai ler o texto.</code></pre>
+<p><strong>Como conferir:</strong> a boa mensagem nomeia o arquivo, diz o motivo e indica o próximo passo concreto (abrir a solicitação de mudança). Armadilha: uma mensagem longa e cheia de política que o modelo não consegue transformar em ação.</p>
+<pre><code>Liste 5 gates que no meu processo de release hoje são "papel" (checklist, mensagem,
+combinado verbal): [descreva]. Para cada um, diga se um hook, um check de CI ou uma
+regra de ambiente é o lugar certo para impô-lo e por quê. Marque os que ainda
+dependem de decisão humana e não devem virar automação.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa separa regra determinística (caminho protegido, segredo no diff) de julgamento (esta mudança de risco é aceitável?) e deixa o segundo com uma pessoa nomeada. Armadilha: automatizar tudo, inclusive o julgamento.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Um hook permite, pergunta ou bloqueia; isso automatiza os gates que existiam em papel.</li>
+<li>Hooks da equipe ficam no repositório; os inegociáveis, na política gerenciada.</li>
+<li>O bloqueio precisa dizer o caminho para a aprovação, porque a mensagem volta ao modelo.</li>
+<li>O hook não vê todos os caminhos; o diff no CI obrigatório é a camada que fecha o furo.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Hook</td><td>Programa que permite, pergunta ou bloqueia uma chamada de ferramenta</td><td>Saída do laboratório</td></tr>
+<tr><td>Código de saída 2</td><td>Contrato de bloqueio dos hooks citados</td><td>Saída do laboratório</td></tr>
+<tr><td>Caminho protegido</td><td>Arquivo ou pasta cuja alteração exige aprovação nomeada</td><td><code>migrations/</code></td></tr>
+<tr><td>Solicitação de mudança</td><td>Registro de que alguém precisa aprovar antes da alteração</td><td>Mensagem de bloqueio</td></tr>
+<tr><td>Política gerenciada</td><td>Configuração da organização que o indivíduo não desliga</td><td>Próximo tópico</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que a mensagem de um hook que bloqueia importa mais num agente do que num humano?
+<details><summary>Resposta</summary><p>Porque o texto volta ao modelo, que decide o próximo passo a partir dele. Um "negado" seco convida a insistir ou a procurar outro caminho. Uma mensagem que nomeia o arquivo e o procedimento ("abra uma solicitação de mudança") leva o agente ao caminho legítimo.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>A documentação de hooks da ferramenta que você usa e a do git (<code>githooks</code>, git-scm.com/docs/githooks). <em>A do git é estável; as de ferramenta são recurso de produto (exemplo; verifique na documentação atual). Nenhuma foi aberta nesta reescrita.</em></p>
 
 <h3>Política corporativa (managed settings) para empresa regulada</h3>
-<p>O playbook exemplifica uma configuração para um ambiente regulado e é explícito: é <strong>um ponto de partida para adaptar, não uma receita para copiar</strong>. Distribuída por MDM ou console de administração, ela combina:</p>
+
+<h4>A história</h4>
+<p>Em uma revisão de segurança, a auditora pergunta quem desligou o sandbox da estação do João. A resposta: "Ele. O build falhava e ele desabilitou só para rodar". Ela insiste: e a regra que nega a leitura do <code>.env</code>? "Estava no arquivo do projeto. Ele apagou a linha junto."</p>
+<p>Nada ali é má-fé. É a consequência de uma política escrita num lugar que quem a sofre pode editar.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Política gerenciada (<em>managed settings</em>).</strong> Configuração definida pela organização e distribuída por um canal que o usuário comum não altera. É o regulamento do prédio, que o morador não reescreve na porta do apartamento.</p>
+<p><strong>MDM.</strong> Sistema de gestão de dispositivos (<em>mobile device management</em>), com que a empresa instala configuração nas máquinas dos funcionários.</p>
+<p><strong>Precedência.</strong> A ordem em que camadas de configuração se sobrepõem: a de maior precedência vence quando duas divergem.</p>
+<p><strong>Sandbox no nível do SO.</strong> Isolamento imposto pelo sistema operacional (arquivos e rede limitados), não pelo agente. Retomando a aula 3.</p>
+<p><strong>Falha fechada.</strong> Sem a política carregada, a ferramenta não opera.</p>
+<p><strong>Allowlist.</strong> Lista do que é permitido; o resto é recusado. A lista de convidados de uma festa.</p>
+<p><strong>Carregamento lateral.</strong> Instalar um plugin por fora do canal aprovado.</p>
+
+<h4>Tentativa 1: a política no repositório</h4>
+<p>Versionar o arquivo ao lado do código dá revisão e histórico, mas quem altera o repositório altera a regra: num PR ou numa branch local a linha some.</p>
+
+<h4>Tentativa 2: a política pessoal</h4>
+<p>Cada desenvolvedor configura a própria máquina seguindo um guia. É a política do João: depende de cada pessoa, e a máquina nova vem sem nada.</p>
+
+<h4>Tentativa 3: a política em três camadas, a de cima gerenciada</h4>
+<p>Um local de escrita protegido, precedência mais alta e falha fechada. O playbook exemplifica uma configuração para um ambiente regulado e é explícito: é <strong>um ponto de partida para adaptar, não uma receita para copiar</strong>. Distribuída por MDM ou console de administração, ela combina:</p>
 <ul>
 <li><strong>Permissões:</strong> negar acesso a segredos e a ferramentas de rede; permitir comandos seguros de build, teste, lint e git; desabilitar o modo de bypass; só valem regras de permissão da política gerenciada.</li>
 <li><strong>Sandbox no nível do SO</strong> com lista de domínios permitidos, <em>falhando fechado</em> se indisponível, <em>sem nova tentativa fora do sandbox</em>.</li>
@@ -45,8 +315,16 @@ exit=2</code></pre>
 <li><strong>Hooks só da política gerenciada</strong>, flags de carregamento lateral desligadas, marketplace de plugins aprovado.</li>
 <li><strong>Allowlist de servidores MCP</strong> e <strong>versão mínima</strong> do cliente.</li>
 </ul>
-<p>Cada item é um invariante com contrapartida nas outras ferramentas:</p>
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Três camadas de configuração, a gerenciada por cima"><title>A camada gerenciada tem a maior precedência e fica fora do repositório</title>
+<rect class="s-soft" x="120" y="8" width="400" height="40" rx="8"/><text x="320" y="33" text-anchor="middle" font-size="12">Gerenciada (MDM ou console), fora do repositório</text>
+<rect class="s-box" x="120" y="58" width="400" height="40" rx="8"/><text x="320" y="83" text-anchor="middle" font-size="12">Projeto (arquivos versionados no repositório)</text>
+<rect class="s-box" x="120" y="108" width="400" height="40" rx="8"/><text x="320" y="133" text-anchor="middle" font-size="12">Usuário (configuração pessoal)</text>
+<text x="60" y="33" text-anchor="middle" font-size="11">maior</text><text x="60" y="133" text-anchor="middle" font-size="11">menor</text>
+<text x="60" y="55" text-anchor="middle" font-size="11">precedência</text></svg>
+<figcaption>A camada de baixo pode restringir mais, mas não levantar uma proibição da de cima, e a de cima não é escrita por quem está embaixo.</figcaption></figure>
 
+<h4>Teoria a fundo: o que a política precisa ser</h4>
+<p>Cada item acima é um invariante com contrapartida nas outras ferramentas. As abas mostram os adapters atuais, como exemplo; verifique na documentação atual, porque nomes de arquivo, chaves e caminhos mudam com a versão. Datas de verificação do original ficam na própria célula.</p>
 <div class="tabs">
 <section data-tab="Cursor">
 <div class="table-wrap"><table>
@@ -111,13 +389,84 @@ exit=2</code></pre>
 </tbody></table></div>
 </section>
 </div>
-
 <div class="box fund">
 <span class="lbl">Fundamento · política que o indivíduo não desliga</span>
 <p>"Gerenciada" significa três coisas juntas: (1) <em>precedência mais alta</em> que qualquer arquivo do usuário ou do projeto; (2) <em>local de escrita protegido</em> (diretório de sistema, MDM ou nuvem) que o usuário comum não altera; (3) <em>falha fechada</em>: se a política não carrega, a ferramenta não opera. Um arquivo versionado no repositório não satisfaz (2): quem altera o repositório altera a regra. Por isso os controles "inegociáveis" ficam fora do repositório.</p>
 </div>
+<p>Por isso o playbook fala em "só valem regras de permissão da política gerenciada": se as do projeto e do usuário também valessem, uma delas poderia relaxar a da organização.</p>
+
+<h4>Quando não usar</h4>
+<p>Uma equipe pequena, sem requisito regulatório nem dados sensíveis, não precisa de MDM e allowlist de MCP no primeiro mês: um arquivo de projeto revisado e os gates de CI cobrem o risco. A política gerenciada é para quando um erro individual tem custo regulatório ou contratual.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique em um parágrafo cada, sem citar produto, os três requisitos para uma política
+ser "gerenciada": precedência mais alta, local de escrita protegido e falha fechada.
+Para cada um, dê um exemplo de como um arquivo versionado no repositório falharia.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa diz que o arquivo do repositório não tem local de escrita protegido, porque quem altera o repositório altera a regra. Armadilha: tratar "falha fechada" como "mensagem de erro bonita".</p>
+<pre><code>Vou colar uma política de agente de uma empresa regulada, em formato genérico:
+[cole]. Para cada linha, diga o que ela impede no fluxo de um desenvolvedor, o que
+ela NÃO impede, e qual linha eu devo discutir com o time antes de impor. Marque o
+que você não consegue afirmar sem consultar a documentação do produto.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta traz, para cada linha, uma consequência e uma lacuna (o que passa mesmo com a regra). Armadilha: elogiar a política inteira; uma política honesta tem lacunas.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>"Gerenciada" é precedência mais alta, local de escrita protegido e falha fechada, os três juntos.</li>
+<li>Um arquivo no repositório não satisfaz o segundo requisito: quem altera o repositório altera a regra.</li>
+<li>A política cobre permissões, sandbox, credenciais, hooks e plugins gerenciados, allowlist de MCP e versão mínima.</li>
+<li>O exemplo do playbook é ponto de partida para adaptar, não receita para copiar.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Política gerenciada</td><td>Configuração da organização que o usuário comum não altera</td><td>Toda a seção</td></tr>
+<tr><td>MDM</td><td>Gestão de dispositivos que instala configuração nas máquinas</td><td>Distribuição da política</td></tr>
+<tr><td>Precedência</td><td>Ordem em que camadas de configuração se sobrepõem</td><td>Figura e abas</td></tr>
+<tr><td>Falha fechada</td><td>Sem política carregada, a ferramenta não opera</td><td>Sandbox e hooks</td></tr>
+<tr><td>Allowlist</td><td>Lista do que é permitido; o resto é recusado</td><td>Servidores MCP</td></tr>
+<tr><td>Carregamento lateral</td><td>Instalar extensão por fora do canal aprovado</td><td>Plugins e hooks</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>A segurança quer impor "nunca ler <code>.env</code>". Você coloca a regra no arquivo de configuração do projeto. Por que isso não basta?
+<details><summary>Resposta</summary><p>Porque o arquivo do projeto fica no repositório: quem altera o repositório altera a regra, e o usuário pode sobrepô-la localmente. Um controle inegociável precisa de precedência mais alta, de local de escrita protegido (MDM, console ou diretório de sistema) e de falha fechada. O arquivo de projeto fica para o que o time pode evoluir.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Na documentação da ferramenta que você usa, a página de configuração gerenciada ou de políticas (por exemplo, learn.chatgpt.com/docs/enterprise/managed-configuration e opencode.ai/docs/policies), para ver os nomes de arquivo e a precedência reais. <em>Recursos de produto, com datas de verificação do original (12/10/2026 e 09/11/2026) que não foram refeitas aqui. Exemplo; verifique na documentação atual.</em></p>
 
 <h3>CI/CD: o agente como etapa de pipeline</h3>
+
+<h4>A história</h4>
+<p>Um workflow que existia no repositório havia dois anos, escrito para rodar um script de revisão:</p>
+<pre><code># exemplo de padrão perigoso (não use)
+on: pull_request_target
+jobs:
+  review:
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.pull_request.head.sha }}" }
+      - run: ./scripts/review.sh      # o script vem do PR</code></pre>
+<p>Ninguém tinha notado: o arquivo funcionava. A revisão de IA acrescentada depois herdou a falha, porque o PR de um colaborador externo escolhe o script que roda com os segredos do repositório.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Pipeline, workflow e job.</strong> O pipeline é a sequência automática de verificações e entregas; no GitHub Actions o arquivo que o define é um <em>workflow</em> e cada bloco de passos que roda numa máquina é um <em>job</em>.</p>
+<p><strong><code>pull_request</code> e <code>pull_request_target</code>.</strong> Dois gatilhos de workflow no GitHub Actions. O <code>pull_request</code> roda com o contexto do PR e, para PRs vindos de forks, sem segredos e com token só de leitura. O <code>pull_request_target</code> roda o workflow da branch base, <em>com</em> segredos e permissão de escrita. Se ele executar código do PR, o autor do PR executa código com essas credenciais.</p>
+<p><strong>Modo não interativo (<em>headless</em>).</strong> O agente rodando como comando, sem conversa, recebendo um prompt e devolvendo um resultado. É o jeito de ele ser um passo de pipeline.</p>
+<p><strong>Token escopado e de curta duração.</strong> Credencial limitada a um recurso e a uma tarefa e que expira logo. A chave do cofre que só abre uma gaveta e só até as 18h.</p>
+<p><strong>Rollback.</strong> Desfazer um deploy voltando à versão anterior. As métricas DORA (aula 1) citadas aqui medem frequência de deploy, lead time, taxa de falha de mudança e tempo de recuperação.</p>
+
+<h4>Tentativa 1: o agente com permissões amplas, por conveniência</h4>
+<p>Um token com escrita e acesso a segredos "para facilitar". Funciona até que o texto de um PR convença o agente a fazer outra coisa (injeção de prompt) ou que o job execute código do PR.</p>
+
+<h4>Tentativa 2: um job só, somente leitura</h4>
+<p>Se o job só lê, não pode comentar; dar a ele permissão de comentar reabre a falha, porque o mesmo job lê o PR e escreve nele.</p>
+
+<h4>Tentativa 3: dois jobs, quem lê não escreve e quem escreve não lê o PR</h4>
 <p>Em pipelines, o modo não interativo do agente atende aos passos de <strong>julgamento</strong>: triagem de falhas, resumos, changelogs. Regras do playbook: começar <strong>somente leitura</strong>; escritas chegam como PR e o agente <strong>não faz push em main</strong>; jobs rodam em sandbox com <strong>tokens curtos e escopados</strong> e sem credenciais de produção; o deploy é exposto como <strong>ferramentas escopadas via MCP</strong>; o rollback é <strong>um único comando ensaiado</strong>. Métricas: <strong>líder</strong>, falhas de pipeline triadas sem acionar plantão; <strong>defasadas</strong>, as medidas DORA (frequência de deploy, lead time, taxa de falha de mudança, tempo de recuperação).</p>
 <pre><code># .github/workflows/ai-review.yml (esboço; $AGENT_HEADLESS = modo não interativo da sua ferramenta)
 on:
@@ -151,9 +500,94 @@ jobs:
       - run: gh pr comment "${{ github.event.pull_request.number }}" --body-file findings.md
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }</code></pre>
 <p>Os flags <code>--read-only</code>, <code>--prompt-file</code> e <code>--context</code> são fictícios: represente o equivalente da sua ferramenta (por exemplo, o <code>sandbox</code> e o <code>prompt-file</code> da ação do Codex). O que é verdadeiro e portátil é a <em>estrutura</em>: dois jobs, o que lê o PR não tem escrita, o que escreve não executa o PR, e a política vem da base.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Dois jobs de pipeline: um lê o PR, outro escreve o comentário"><title>Um job lê o PR sem escrever; outro escreve sem executar o PR</title>
+<defs><marker id="a05-ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect class="s-box" x="10" y="35" width="200" height="80" rx="8"/><text x="110" y="62" text-anchor="middle" font-size="13">Job 1: revisa</text><text x="110" y="82" text-anchor="middle" font-size="12">contents: read</text><text x="110" y="98" text-anchor="middle" font-size="12">lê o PR, não escreve</text>
+<rect class="s-soft" x="260" y="50" width="120" height="50" rx="8"/><text x="320" y="72" text-anchor="middle" font-size="12">findings.md</text><text x="320" y="88" text-anchor="middle" font-size="11">artefato do job</text>
+<rect class="s-soft" x="430" y="35" width="200" height="80" rx="8"/><text x="530" y="62" text-anchor="middle" font-size="13">Job 2: comenta</text><text x="530" y="82" text-anchor="middle" font-size="12">pull-requests: write</text><text x="530" y="98" text-anchor="middle" font-size="12">não executa o PR</text>
+<g fill="none" stroke-width="1.6" marker-end="url(#a05-ar3)"><path class="s-line" d="M210 75L260 75"/><path class="s-line" d="M380 75L430 75"/></g></svg>
+<figcaption>Os dois jobs só trocam um arquivo de texto. Quem escreve nunca roda código do PR; quem lê o PR não escreve.</figcaption></figure>
+
+<h4>Teoria a fundo: por que a separação resolve e o que ela não resolve</h4>
+<p>A ameaça é a combinação de três coisas: texto controlado por um terceiro, um agente que o interpreta e credenciais que o agente pode usar. Retirar qualquer uma das três desfaz o ataque. O desenho de dois jobs retira a terceira do job que lê, e retira o texto do PR do caminho do job que escreve, que só vê um arquivo produzido pelo primeiro.</p>
+<p>O arquivo ainda é texto produzido por um agente que leu o PR; por isso o segundo job só o publica, sem executar nada dele. As defesas são estruturais, não pedidos no prompt.</p>
+<p>O que é determinístico (formatar, rodar testes, checar o diff) continua sendo script: não precisa de modelo e dá a mesma resposta sempre. A ação do agente é limitada por timeout, orçamento e escrita só como PR.</p>
+<p>Em produção, o agente expõe o deploy por <strong>ferramentas escopadas</strong> (via MCP), cada uma com o menor poder útil, e o <strong>rollback</strong> é um comando ensaiado: se desfazer exige improviso, o gate de produção vira medo e atrasa as medidas DORA.</p>
+
+<h4>Quando não usar</h4>
+<p>Não ponha o agente em passos que um script resolve de forma determinística, e nunca execute código de PR em workflow que tem segredos. O deploy em si continua um job com credenciais próprias e aprovação nomeada (próximo tópico).</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique a diferença entre os gatilhos pull_request e pull_request_target do GitHub
+Actions, em termos de segredos, permissões e de qual código roda. Dê um exemplo de
+como um workflow com pull_request_target e checkout do PR vira execução remota.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa diz que o <code>pull_request_target</code> roda o workflow da base com segredos e escrita, e que o risco é executar código do PR. Compare com a documentação de segurança do GitHub (exemplo; verifique na documentação atual). Armadilha: dizer que basta "revisar o PR" antes de rodar.</p>
+<pre><code>Vou colar um workflow de revisão por IA. Verifique: (1) um job faz leitura e escrita?
+(2) algum job executa código do PR com segredos? (3) a política da revisão vem da
+base? (4) o token é de curto prazo e mínimo? Responda item a item e proponha o conserto
+mínimo para cada falha. [cole o workflow]</code></pre>
+<p><strong>Como conferir:</strong> cada item precisa de uma linha do workflow como evidência. Armadilha: aceitar um conserto que só adiciona um aviso no prompt em vez de mudar a estrutura de permissões.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>O agente em pipeline atende passos de julgamento, começa somente leitura e escreve via PR, nunca com push em main.</li>
+<li>Dois jobs: o que lê o PR não escreve; o que escreve não executa o PR; a política vem da base.</li>
+<li>Tokens curtos e escopados, sem credenciais de produção; deploy como ferramenta escopada; rollback em um comando ensaiado.</li>
+<li>Métricas: falhas triadas sem plantão (líder) e as medidas DORA (defasadas).</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Workflow / job</td><td>Arquivo do pipeline e cada bloco de passos numa máquina</td><td>Exemplo de YAML</td></tr>
+<tr><td><code>pull_request_target</code></td><td>Gatilho que roda o workflow da base com segredos e escrita</td><td>A história e a armadilha final</td></tr>
+<tr><td>Modo não interativo</td><td>Agente como comando, sem conversa</td><td>Passos de julgamento</td></tr>
+<tr><td>Token escopado</td><td>Credencial limitada a um recurso e que expira logo</td><td>Regras do playbook</td></tr>
+<tr><td>Rollback</td><td>Voltar à versão anterior do deploy</td><td>Comando ensaiado</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que o exemplo de workflow usa dois jobs em vez de um?
+<details><summary>Resposta</summary><p>Porque um job que lê o PR e também escreve nele reúne as duas capacidades que o atacante precisa. Com dois jobs, o primeiro lê com <code>contents: read</code> e produz um arquivo; o segundo tem escrita em PR e só publica o arquivo, sem executar o PR. As credenciais de escrita nunca convivem com o código do autor.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>GitHub Security Lab, "Keeping your GitHub Actions and workflows secure: Preventing pwn requests" (securitylab.github.com): explica o <code>pull_request_target</code> com código de PR. <em>Publicação do GitHub Security Lab; o original a cita como verificada em 12/10/2026, mas não foi reaberta aqui. Exemplo; verifique na documentação atual.</em></p>
 
 <h3>Autonomia por ambiente</h3>
+
+<h4>A história</h4>
+<p>Duas leituras da mesma frase, "o agente pode fazer deploy". Na primeira, ele implanta em desenvolvimento sem pedir licença, e ninguém se importa: se der errado, recria-se o ambiente. Na segunda, implanta em produção do mesmo jeito, e o erro de uma migração atinge dados de clientes.</p>
+<p>A frase é a mesma e o risco difere em ordens de grandeza. Discutir a autonomia do agente "em geral" é discutir duas coisas ao mesmo tempo.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Ambiente.</strong> Uma cópia do sistema com função e risco próprios: desenvolvimento (onde se testa livre), staging (ensaio parecido com produção) e produção (usuários reais). Como camarim, ensaio geral e estreia.</p>
+<p><strong>Portão de produção.</strong> O gate entre staging e produção: ali alguém nomeado autoriza o release.</p>
+<p><strong>Imposição (<em>enforcement</em>).</strong> O mecanismo técnico que faz uma regra valer mesmo contra quem não quer cumpri-la, ao contrário do aviso ou do combinado.</p>
+<p><strong>Regra de ambiente do CI.</strong> Configuração da plataforma de CI que exige revisores nomeados antes de um job tocar um ambiente (exemplo; verifique na documentação atual).</p>
+<p><strong>Raio de impacto.</strong> O estrago que uma ação errada pode causar. A autonomia sobe quando o raio cai.</p>
+
+<h4>Tentativa 1: a mesma autonomia em todo lugar</h4>
+<p>Livre em tudo põe produção no raio de impacto de um erro de modelo. Preso em tudo faz o agente pedir permissão para recriar um ambiente de teste.</p>
+
+<h4>Tentativa 2: o humano aprova cada deploy</h4>
+<p>Seguro, mas a espera domina o ciclo e a aprovação vira clique automático (aula 3): o humano aprova o que não leu.</p>
+
+<h4>Tentativa 3: autonomia graduada até o portão</h4>
 <p>A regra é simples e poderosa: <strong>o agente age até o portão de produção e não o atravessa</strong>. Em desenvolvimento, ele implanta livremente. Staging fica no meio. Em produção, ele <em>prepara</em> o release e o gerente de release <em>autoriza</em>, com a imposição feita por um hook (ou por uma regra de ambiente do CI), não por conselho.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="O agente age em desenvolvimento e staging e para no portão de produção"><title>O agente age até o portão de produção</title>
+<defs><marker id="a05-ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect class="s-soft" x="10" y="35" width="170" height="85" rx="8"/><text x="95" y="62" text-anchor="middle" font-size="13">Desenvolvimento</text><text x="95" y="84" text-anchor="middle" font-size="12">agente implanta</text><text x="95" y="100" text-anchor="middle" font-size="12">sozinho</text>
+<rect class="s-soft" x="215" y="35" width="170" height="85" rx="8"/><text x="300" y="62" text-anchor="middle" font-size="13">Staging</text><text x="300" y="84" text-anchor="middle" font-size="12">implanta com CI verde</text><text x="300" y="100" text-anchor="middle" font-size="12">humano é notificado</text>
+<g fill="none" stroke-width="1.6" marker-end="url(#a05-ar4)"><path class="s-line" d="M180 78L215 78"/></g>
+<path class="s-line" d="M413 22L413 135" fill="none" stroke-width="2.4" stroke-dasharray="6 4"/>
+<text x="413" y="15" text-anchor="middle" font-size="11">portão</text>
+<rect class="s-soft" x="440" y="35" width="190" height="85" rx="8"/><text x="535" y="62" text-anchor="middle" font-size="13">Produção</text><text x="535" y="84" text-anchor="middle" font-size="12">agente prepara o release</text><text x="535" y="100" text-anchor="middle" font-size="12">humano autoriza</text></svg>
+<figcaption>O agente prepara o que o gerente de release precisa e para no portão. Atravessá-lo exige aprovação nomeada, imposta por hook ou regra de ambiente.</figcaption></figure>
+<p>O explorador abaixo mostra a política para cada combinação de ambiente e risco da mudança.</p>
 <div class="ix"><span class="ix-title">Explorador: o que o agente pode fazer em cada ambiente</span>
 <div class="ix-row">
 <label>Ambiente <select id="a01-au-env"><option value="dev">Desenvolvimento</option><option value="stg">Staging</option><option value="prd">Produção</option></select></label>
@@ -187,6 +621,53 @@ jobs:
   render();
 });</script>
 <p>As linhas de dev e produção são do playbook; os detalhes de staging e a escalada por risco são leitura do curso. A mesma lógica vale para a pasta <code>docs/</code> do repositório (agente escreve livre) e para a <code>main</code> (agente nunca empurra).</p>
+
+<h4>Teoria a fundo: por que a credencial é a imposição que não falha</h4>
+<p>"O agente não passa o portão" pode ser um pedido, um hook ou a ausência de credencial. O pedido é consultivo (o modelo pode ignorá-lo). O hook é forte, mas vale só nas chamadas que casa. A mais firme é o agente não ter credencial de produção: sem ela, nenhum texto de prompt, nenhum caminho alternativo e nenhuma injeção de prompt produz o deploy. Por isso, no explorador, a linha de produção diz que o agente não tem credencial de produção.</p>
+<p>A autonomia sobe quando o raio de impacto cai. Dev: baixo, recriável. Staging: médio, com dados de teste e checks obrigatórios. Produção: alto, com dados de cliente e irreversibilidade parcial. O risco alto (migração, dados pessoais) acrescenta aprovadores ao portão: o tech lead e o dono dos dados.</p>
+
+<h4>Quando não usar</h4>
+<p>Num produto interno pequeno, sem dados de cliente, e com produção que se recria em minutos, a autonomia pode ser maior; o portão cobre o que não é reversível. Sem rollback ensaiado, o gate de produção não fica mais rápido.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Para um sistema com [descreva: ambientes, tipo de dado, rollback], proponha uma
+tabela de autonomia do agente em desenvolvimento, staging e produção: o que ele faz
+sozinho, quem autoriza, com que credencial, e qual mecanismo impõe a regra (hook,
+regra de ambiente ou ausência de credencial). Não cite produto.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa faz a coluna "mecanismo" apontar para algo técnico em produção (credencial ausente, regra de ambiente) e não para "instrução no prompt". Armadilha: autonomia plena em staging sem check obrigatório.</p>
+<pre><code>Critique esta política: "o agente faz deploy em produção desde que as evals estejam
+verdes". Liste o que ela deixa de fora e escreva uma versão que mantenha o ganho do
+agente sem tirar a autorização humana.</code></pre>
+<p><strong>Como conferir:</strong> a crítica precisa apontar que métrica não é autorização (evals verdes não nomeiam um responsável) e que o agente prepara o release até o portão. Armadilha: proibir o agente de qualquer ação em produção e perder o valor de preparar changelog, plano de rollback e migração revisada.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>O agente age até o portão de produção e não o atravessa.</li>
+<li>Em desenvolvimento ele implanta livremente; em staging, com CI verde; em produção ele prepara e um humano autoriza.</li>
+<li>A imposição é técnica: hook, regra de ambiente e, sobretudo, ausência de credencial de produção.</li>
+<li>Risco alto acrescenta aprovadores. A mesma lógica vale para <code>docs/</code> (livre) e <code>main</code> (nunca push).</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Ambiente</td><td>Cópia do sistema com função e risco próprios</td><td>Explorador</td></tr>
+<tr><td>Portão de produção</td><td>Gate entre staging e produção, com autorização nomeada</td><td>Figura</td></tr>
+<tr><td>Imposição</td><td>Mecanismo técnico que faz a regra valer</td><td>Teoria a fundo</td></tr>
+<tr><td>Regra de ambiente do CI</td><td>Exigência de revisores nomeados antes de um job tocar um ambiente</td><td>Produção</td></tr>
+<tr><td>Raio de impacto</td><td>Tamanho do estrago que uma ação errada pode causar</td><td>Graduação</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>"O agente pode fazer deploy em produção se as evals estiverem verdes." Você aceita?
+<details><summary>Resposta</summary><p>Não como está. Evals verdes são métrica, não autorização: ninguém responde pela decisão. O agente prepara o release (changelog, plano de rollback, migração revisada) e um gerente de release nomeado autoriza, imposto por hook ou regra de ambiente, com o agente sem credencial de produção.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>As páginas de regras de proteção de ambientes da sua plataforma de CI (exemplo; verifique na documentação atual) e o texto do playbook sobre autonomia por ambiente. <em>Linhas de desenvolvimento e produção são do playbook; staging e a escalada por risco são leitura do curso. Nenhuma fonte foi aberta nesta reescrita.</em></p>
 
 <h3>Trade-offs</h3>
 <ul>
