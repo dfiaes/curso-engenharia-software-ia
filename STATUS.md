@@ -37,7 +37,7 @@ Atualizado em 19/12/2026. Estados: **pronto** (revisado por uma pessoa, lab exec
 | 4 | E04 Liderança técnica | revisar | novo; lab verde (pytest, ruff, mypy --strict) |
 | 4 | M13 Capstone | revisar | lab com 147 testes; integrações reais (Docker, Postgres/RLS, LLM, piloto) pendentes |
 | 4 | E05 Carreira | revisar | novo; lab verde (pytest, ruff, mypy --strict) |
-| — | PE01 Preparação para entrevistas (.NET + IA) | revisar | novo; trilha paralela de 54 dias; semanas 1 e 2 com leitura completa, semanas 3 a 7 em calendário; lab com 8 testes verdes (pytest, ruff, mypy --strict); falta revisão humana e rodar o eval no Ollama real |
+| — | PE01 Preparação para entrevistas (.NET + IA) | revisar | novo; trilha paralela de 54 dias; semanas 1 a 3 com leitura completa, semanas 4 a 7 planejadas em calendário; lab com 8 testes verdes (pytest, ruff, mypy --strict); falta revisão humana e rodar o eval no Ollama real |
 
 ## Pendências gerais
 
