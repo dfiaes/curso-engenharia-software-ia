@@ -1,47 +1,46 @@
 <h2 id="b05">Aula 5 · Mini-projeto: seu kit SDD e a spec do Capstone<span id="b5"></span></h2>
 
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele. Cada tópico também tem prompts em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 5 do
+módulo M01 ("Mini-projeto: seu kit SDD e a spec do Capstone"): contrato de pronto
+(contract.md), skills portáteis, validador em camadas (schema e parser), adapters e
+fingerprint SHA-256, fatia do Capstone com rastreabilidade e handoff, workflow de
+terceiros como supply chain, baseline de uma execução e a entrega docs/spec/.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto; (3) depois de cada conceito, me dê um caso
+para eu diagnosticar ANTES de mostrar a resposta; (4) se eu errar, dê uma pista; (5) não
+invente flag, caminho de configuração ou comportamento de produto: diga "verifique na
+documentação atual"; (6) ao fim, faça 5 perguntas de entrevista e corrija com rubrica;
+(7) nunca invente fonte. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele afirmar um comando de produto como universal, peça a fonte.</p>
+</div>
 
 <h3 id="sec-5-1-artefatos-que-o-laboratorio-final-integra">5.1 Artefatos que o laboratório final integra <a class="section-link" href="#sec-5-1-artefatos-que-o-laboratorio-final-integra" aria-label="Link para esta seção">#</a></h3>
+
+<h4>A história</h4>
+<p>Saída de um validador de estrutura (exemplo ilustrativo):</p>
+<pre><code>$ uv run python tools/sdd_check.py docs/spec/001-changelog
+SDD CHECK OK: docs/spec/001-changelog está estruturalmente conforme.</code></pre>
+<p>O OK é verdadeiro. A pasta tem <code>prd.md</code>, <code>spec.md</code> e <code>plan.md</code>, e cada arquivo tem os títulos exigidos. Só que, abaixo de <code>## Requisitos funcionais</code>, o texto é "a definir", e abaixo de <code>## Rastreabilidade</code> não há tabela nenhuma. O validador procurou títulos, achou todos e liberou.</p>
+<p>O problema não é o validador ser simples, e sim a confiança que o OK transmite: quem executa a spec (pessoa ou agente) trabalha sobre um documento vazio. Esta aula reúne o kit que fecha essa lacuna; o laboratório final o constrói.</p>
+
+<h4>Termos antes de continuar</h4>
+<p>As aulas 1 a 4 ensinaram SDD (desenvolvimento guiado por especificação), contrato, drift, harness, gate, caso negativo, worktree e wave. Aqui eles são ferramentas; os termos abaixo são os que a aula acrescenta.</p>
+<p><strong>Kit SDD.</strong> O conjunto de artefatos que faz o processo funcionar sem depender de memória: uma definição de pronto, instruções para escrever requisitos e planos, um verificador e uma pasta por feature. É a caixa de ferramentas de um marceneiro: cada peça tem uma função.</p>
+<p><strong>Contrato de pronto (Definition of Done).</strong> A lista de condições que uma etapa precisa cumprir para ser considerada concluída. É o checklist de decolagem do piloto: não importa se o voo "parece" pronto, cada item é conferido.</p>
+<p><strong>Agent Skill.</strong> Uma pasta com um arquivo <code>SKILL.md</code> que ensina um agente a executar uma tarefa específica, como uma receita com ingredientes e modo de preparo. O formato é um padrão aberto (especificação nas leituras); o M00 apresentou o conceito.</p>
+<p><strong>Adapter.</strong> A peça que encaixa um padrão num produto específico, como o adaptador de tomada que muda o formato do plugue sem mudar a eletricidade. O contrato canônico é a eletricidade; cada produto é uma tomada.</p>
+<p><strong>JSON Schema.</strong> Um documento que descreve a forma de outro documento JSON (campos obrigatórios, tipos, valores permitidos). É o gabarito de um formulário: diz onde cada dado vai, mas não sabe se faz sentido. O lab usa a versão 2020-12.</p>
+<p><strong>Parser semântico.</strong> O código Python que lê o contrato depois do schema e confere o que o schema não expressa, como "todo requisito tem um teste". É o conferente que lê o formulário preenchido, além de ver se os campos existem.</p>
+<p><strong>Fingerprint.</strong> Uma impressão digital do conteúdo, calculada com a função de hash SHA-256: o mesmo conteúdo sempre dá o mesmo valor, e mudar um único byte muda o valor por completo. É o lacre numerado de uma embalagem.</p>
+
+<div class="box warn"><span class="lbl">Referência, não prática intermediária</span><p>Os artefatos seguintes mostram a forma dos artefatos e os limites do validador. Eles não são uma lista de tarefas. Quando terminar a aula 5, siga diretamente para <a href="#lab">Laboratório guiado M01</a>.</p></div>
 <p>O mini-projeto reúne três Agent Skills portáteis, contrato canônico versionado, schema 2020-12, parser semântico, dois adapters e uma fatia do Capstone com handoff. Leia os artefatos abaixo como referência de formato e limite. Não execute nem crie arquivos nesta seção: o laboratório final concentra a cópia de trabalho, os comandos e as saídas observáveis.</p>
-<div class="box warn"><span class="lbl">Referência, não prática intermediária</span><p>Os blocos seguintes mostram a forma dos artefatos e os limites do validador. Eles não são uma lista de tarefas. Quando terminar a aula 5, siga diretamente para <a href="#lab">Laboratório guiado M01</a>.</p></div>
 
-<div class="box"><span class="lbl">Artefato de referência · contract.md</span><p>Uma definição mecânica de “pronto” pode declarar:</p>
-<pre><code># Contrato de pronto (Definition of Done)
-
-Uma etapa de plano SÓ está concluída quando:
-1. Ruff format/lint, mypy estrito e unittest saem com código 0.
-2. Nenhum arquivo fora da lista declarada da etapa foi modificado
-   (`git status --porcelain` mostra apenas os arquivos esperados).
-3. O comportamento novo tem pelo menos um teste que FALHA sem a
-   mudança e PASSA com ela.
-4. A spec correspondente continua verdadeira (mudou comportamento
-   => mudou spec no mesmo commit).
-5. O commit segue o padrão do repo: inglês, imperativo, escopo curto.
-
-O que viola qualquer item volta como NÃO CONCLUÍDO, sem negociação.</code></pre>
-<p><strong>Resultado esperado:</strong> note que os itens 1–2 são verificáveis por máquina e os itens 3–5 por revisão rápida. Essa mistura é intencional — é a rubrica do harness (aula 2, guardrail 5).</p></div>
-
-<div class="box"><span class="lbl">Artefato de referência · três skills</span><p>A estrutura das três skills é a mesma; muda o contrato de saída.</p>
-<pre><code>Crie três skills no diretório portátil skills/:
-
-1. prd-writer — dado um problema descrito em linguagem natural,
-   produz prd.md com: Problema, Requisitos funcionais (RFn,
-   verificáveis), Requisitos não-funcionais (RNFn, com número:
-   latência, custo, segurança), Não-objetivos (mínimo 3), e
-   Critérios de aceitação (cada RF com comando/teste que o prova).
-   A skill DEVE recusar requisito não-verificável, respondendo
-   qual pergunta precisa ser respondida para torná-lo verificável.
-
-2. spec-writer — dado um prd.md, produz spec.md com: Decisões
-   técnicas (cada uma com alternativa rejeitada e porquê),
-   Contratos/Schemas, Restrições de camada, Estratégia de erro,
-   e Rastreabilidade (tabela RF -> seção da spec).
-
-3. plan-writer — dado prd.md + spec.md, produz plan.md com etapas
-   atômicas: objetivo, arquivos tocados (lista fechada), comando
-   de verificação, saída esperada. Nenhuma etapa > 30 min de
-   trabalho. A última etapa é sempre "rodar contract.md inteiro".</code></pre>
-<p><strong>Resultado esperado:</strong> três pastas em <code>skills/</code>, cada uma com <code>SKILL.md</code> válido segundo a <a href="https://agentskills.io/specification">Agent Skills Specification</a>. Configuração específica de produto, quando necessária, fica em adapter; não duplique validação de requisito dentro dele.</p></div>
+<h4>Tentativa 1: conferir os títulos</h4>
+<p>A primeira versão é a da história: confirmar que cada arquivo existe e que as seções obrigatórias aparecem no texto. Roda em segundos e não exige parser.</p>
 
 <div class="box"><span class="lbl">Exemplo conceitual · validador mínimo</span><p>O exemplo ensina a ideia mínima; ele não é a implementação aprovada. O núcleo real combina <code>contracts/feature-contract.schema.json</code>, <code>contract.py</code>, rastreabilidade e casos negativos. JSON Schema valida estrutura expressável; invariantes de domínio continuam no parser e nos testes.</p>
 
@@ -51,10 +50,10 @@ O que viola qualquer item volta como NÃO CONCLUÍDO, sem negociação.</code></
 <ul>
 <li><code>from pathlib import Path</code> importa o tipo que representa caminhos. O operador <code>/</code> combina partes do caminho respeitando a plataforma; ele não lê o arquivo.</li>
 <li><code>def nome(param: tipo) -&gt; retorno:</code> declara uma função; as anotações indicam os tipos do parâmetro e do retorno. Dois-pontos e indentação delimitam o corpo.</li>
-<li><code>list[str]</code>, <code>dict[str, list[str]]</code> — <code>List&lt;string&gt;</code> e <code>Dictionary&lt;string, List&lt;string&gt;&gt;</code>.</li>
+<li><code>list[str]</code> e <code>dict[str, list[str]]</code> equivalem, em C#, a <code>List&lt;string&gt;</code> e <code>Dictionary&lt;string, List&lt;string&gt;&gt;</code>.</li>
 <li><code>f"texto {variavel}"</code> cria uma string interpolada: a expressão entre chaves é avaliada e seu resultado entra no texto.</li>
-<li><code>raise SystemExit(1)</code> — encerra o processo com exit code 1; <code>Environment.Exit(1)</code>.</li>
-<li><code>if __name__ == "__main__":</code> — idioma para "só execute isto se o arquivo for rodado diretamente" (não importado); o papel do <code>Main()</code>. O M02 explica o porquê estranho disso.</li>
+<li><code>raise SystemExit(1)</code> encerra o processo com exit code 1, como <code>Environment.Exit(1)</code> em C#.</li>
+<li><code>if __name__ == "__main__":</code> é o idioma para "só execute isto se o arquivo for rodado diretamente" (não importado), o papel do <code>Main()</code> em C#. O M02 explica o porquê estranho disso.</li>
 </ul>
 </div>
 
@@ -134,24 +133,266 @@ if __name__ == "__main__":
 uv run python tools/sdd_check.py docs/spec/001-changelog</code></pre>
 <p><strong>Resultado esperado:</strong> o exemplo evidencia uma limitação: conferir títulos não prova clareza, trace nem segurança de path. Rode a suíte real e compare as violações. Não ajuste uma spec só para satisfazer string matching; altere conscientemente contrato e oráculo quando a regra do processo mudar.</p></div>
 
+<h4>Tentativa 2: contrato mecânico, skills e verificação em camadas</h4>
+<p>O que quebrou foi a distância entre "o texto existe" e "o texto serve". O kit a fecha em três frentes: uma definição de pronto que a máquina aplica, skills que fazem o documento nascer verificável e um verificador que lê o conteúdo, não só os títulos. Primeiro, a definição de pronto:</p>
+
+<div class="box"><span class="lbl">Artefato de referência · contract.md</span><p>Uma definição mecânica de “pronto” pode declarar:</p>
+<pre><code># Contrato de pronto (Definition of Done)
+
+Uma etapa de plano SÓ está concluída quando:
+1. Ruff format/lint, mypy estrito e unittest saem com código 0.
+2. Nenhum arquivo fora da lista declarada da etapa foi modificado
+   (`git status --porcelain` mostra apenas os arquivos esperados).
+3. O comportamento novo tem pelo menos um teste que FALHA sem a
+   mudança e PASSA com ela.
+4. A spec correspondente continua verdadeira (mudou comportamento
+   => mudou spec no mesmo commit).
+5. O commit segue o padrão do repo: inglês, imperativo, escopo curto.
+
+O que viola qualquer item volta como NÃO CONCLUÍDO, sem negociação.</code></pre>
+<p><strong>Resultado esperado:</strong> note que os itens 1 e 2 são verificáveis por máquina e os itens 3 a 5 por revisão rápida. Essa mistura é intencional: é a rubrica do harness (aula 2, guardrail 5).</p></div>
+
+<p>Depois, as skills, que transformam cada etapa do processo em instruções reutilizáveis:</p>
+
+<div class="box"><span class="lbl">Artefato de referência · três skills</span><p>A estrutura das três skills é a mesma; muda o contrato de saída.</p>
+<pre><code>Crie três skills no diretório portátil skills/:
+
+1. prd-writer — dado um problema descrito em linguagem natural,
+   produz prd.md com: Problema, Requisitos funcionais (RFn,
+   verificáveis), Requisitos não-funcionais (RNFn, com número:
+   latência, custo, segurança), Não-objetivos (mínimo 3), e
+   Critérios de aceitação (cada RF com comando/teste que o prova).
+   A skill DEVE recusar requisito não-verificável, respondendo
+   qual pergunta precisa ser respondida para torná-lo verificável.
+
+2. spec-writer — dado um prd.md, produz spec.md com: Decisões
+   técnicas (cada uma com alternativa rejeitada e porquê),
+   Contratos/Schemas, Restrições de camada, Estratégia de erro,
+   e Rastreabilidade (tabela RF -> seção da spec).
+
+3. plan-writer — dado prd.md + spec.md, produz plan.md com etapas
+   atômicas: objetivo, arquivos tocados (lista fechada), comando
+   de verificação, saída esperada. Nenhuma etapa > 30 min de
+   trabalho. A última etapa é sempre "rodar contract.md inteiro".</code></pre>
+<p><strong>Resultado esperado:</strong> três pastas em <code>skills/</code>, cada uma com <code>SKILL.md</code> válido segundo a <a href="https://agentskills.io/specification">Agent Skills Specification</a>. Configuração específica de produto, quando necessária, fica em adapter; não duplique validação de requisito dentro dele.</p></div>
+<p>Os nomes das skills no prompt acima são ilustrativos. As skills versionadas na pasta <code>lab/skills/</code> do módulo se chamam <code>requirements-writer</code>, <code>plan-writer</code> e <code>spec-reviewer</code>; use as do laboratório quando estiver nele.</p>
+
+<figure><svg viewBox="0 0 640 210" role="img" aria-label="Quatro responsabilidades do kit apontando para a pasta da feature"><title>Contrato, skills e runner alimentam a pasta da feature</title>
+<rect class="s-box" x="15" y="15" width="170" height="52" rx="8"/><text x="100" y="38" text-anchor="middle" font-size="13">contract.md</text><text x="100" y="56" text-anchor="middle" font-size="11">declara o aceite</text>
+<rect class="s-box" x="15" y="79" width="170" height="52" rx="8"/><text x="100" y="102" text-anchor="middle" font-size="13">skills</text><text x="100" y="120" text-anchor="middle" font-size="11">orientam a escrita</text>
+<rect class="s-box" x="15" y="143" width="170" height="52" rx="8"/><text x="100" y="166" text-anchor="middle" font-size="13">runner</text><text x="100" y="184" text-anchor="middle" font-size="11">executa as verificações</text>
+<path class="s-line" d="M185 41L400 85M185 105L400 105M185 169L400 125" fill="none" stroke-width="1.6"/>
+<rect class="s-soft" x="400" y="60" width="225" height="90" rx="8"/><text x="512" y="92" text-anchor="middle" font-size="13">docs/spec/&lt;feature&gt;/</text><text x="512" y="112" text-anchor="middle" font-size="11">decisões e evidências</text><text x="512" y="130" text-anchor="middle" font-size="11">revisadas e ligadas ao código</text></svg>
+<figcaption>Cada peça cuida de uma responsabilidade; o que ela produz fica na pasta da feature, onde um revisor pode conferir.</figcaption></figure>
+
+<h4>Teoria a fundo: o que cada camada garante e o que deixa passar</h4>
+<div class="box"><span class="lbl">Referência do conceito</span><p>O kit separa quatro responsabilidades: <code>contract.md</code> declara o aceite; as skills orientam a escrita de requisitos e planos; o runner executa verificações; a pasta da feature reúne decisões e evidências. Um template só ajuda se o conteúdo preenchido for revisado e conectado ao comportamento real.</p></div>
+<p>A verificação do núcleo real tem camadas, e cada uma pega uma classe de defeito. O schema (2020-12) rejeita o contrato com campo ausente, tipo errado ou valor fora da lista. O parser semântico pega o que depende de relação entre itens, como um requisito que não aparece na rastreabilidade. Os casos negativos (aula 2) provam que o verificador reprova de verdade, e não apenas aprova o que já estava certo. Nenhuma camada julga se o requisito é bom: isso é revisão humana.</p>
+<p>O fingerprint entra para que adapters diferentes provem que partiram do mesmo contrato. No lab, o contrato é serializado em JSON canônico (chaves ordenadas, sem espaços) e passa pelo SHA-256 da biblioteca <code>hashlib</code> do Python. Os dois adapters (Agent Skills e harness genérico) só diferem no ponto de entrada, não nas regras. Se um adapter reimplementar regra, o fingerprint continua igual e a divergência fica invisível; por isso a regra vive no contrato.</p>
+
 <div class="box"><span class="lbl">Artefato de referência · fatia do Capstone</span><p>A fatia contém intent, requisitos, design, plano, trace e handoff:</p>
 <pre><code>uv run python -m unittest tests.test_speckit_capstone -v
 uv run python -m sdd_lab adapters-demo examples/feature.valid.json</code></pre>
 <p><strong>Resultado esperado:</strong> a fatia liga intent → RF/RN → decisão → tarefa → teste; o handoff contém última verificação, próxima ação e pendências. Os adapters Agent Skills e harness genérico exibem o mesmo fingerprint SHA-256 do contrato canônico. O M04 ampliará design/ADRs; módulos posteriores implementam segurança, retrieval e operação deliberadamente fora desta fatia.</p></div>
+<p>A <strong>rastreabilidade</strong> é a etiqueta de rastreio de uma encomenda: cada requisito tem uma linha dizendo qual decisão o atende, qual tarefa o implementa e qual teste o prova. O <strong>handoff</strong> é o bilhete de passagem de turno do plantão: o que foi verificado por último, qual é a próxima ação e o que ficou pendente, para que outra pessoa ou agente retome sem reconstruir o contexto. No lab, o gate da fatia exige os seis arquivos, um trace com teste para cada requisito e os três marcadores no handoff.</p>
+
+<p><strong>Supply chain</strong> (cadeia de fornecimento) é tudo que entra no seu fluxo vindo de terceiros: dependências, templates, extensões. Uma <strong>allowlist</strong> é a lista de convidados da festa: só entra o que está nominalmente nela. Um <strong>sandbox</strong> é a caixa de areia que limita o estrago de quem entra. A política do lab combina duas travas, hash do conteúdo revisado e lista de comandos permitidos, e a segunda só vale porque a primeira garante que o conteúdo é o mesmo que alguém leu.</p>
 
 <div class="box warn">
 <span class="lbl">Workflow baixado é supply chain</span>
 <p>Templates, extensões e workflows podem executar processos com os privilégios do usuário. A documentação de <a href="https://github.github.com/spec-kit/reference/workflows.html">workflows do Spec Kit</a> alerta que não há capability sandbox e que <code>requires</code> é precondição declarativa, não contenção. O lab calcula SHA-256 do conteúdo revisado e libera apenas comandos allowlisted; qualquer byte alterado exige nova revisão. Isso ainda não substitui sandbox de SO, identidade ou proveniência de build.</p>
 </div>
 
-<div class="box"><span class="lbl">Referência do conceito</span><p>O kit separa quatro responsabilidades: <code>contract.md</code> declara o aceite; as skills orientam a escrita de requisitos e planos; o runner executa verificações; a pasta da feature reúne decisões e evidências. Um template só ajuda se o conteúdo preenchido for revisado e conectado ao comportamento real.</p></div>
+<h4>Quando não usar</h4>
+<p>O kit completo é excessivo para um experimento descartável: um teste e a leitura do diff bastam. Ele se paga quando a feature será executada por agente, revisada por outra pessoa ou retomada depois de uma pausa. Adapter para produto que você ainda não usa só duplica manutenção.</p>
+
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Explique a diferença entre validar um documento JSON com JSON Schema e validar
+regras entre itens com código Python. Use RF-001 a RF-003, em que um
+requisito não tem teste. Diga qual camada pega esse defeito e por quê, em 15 linhas.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta diz que o schema confere forma (campos, tipos, valores) e que a relação "todo RF tem teste" fica no código. Desconfie se ela afirmar que o schema "valida tudo".</p>
+<pre><code>Crie três specs curtas de 10 linhas cada, todas com os títulos obrigatórios
+(Problema, Requisitos funcionais, Rastreabilidade). Cada uma deve ter um defeito
+diferente que um validador de títulos NÃO pega. Não diga qual é o defeito: eu
+vou apontar, e só depois você mostra o gabarito.</code></pre>
+<p><strong>Como conferir:</strong> os três defeitos precisam ser diferentes entre si (por exemplo, corpo vazio, requisito sem teste, requisito sem número). Armadilha comum: a IA entregar o gabarito junto; se acontecer, peça outros três.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Um validador de títulos diz que o documento existe, não que ele serve.</li>
+<li>O kit separa aceite (contract.md), escrita (skills), verificação (runner) e evidência (pasta da feature).</li>
+<li>Schema confere forma; parser e testes conferem regra entre itens; revisão humana julga qualidade.</li>
+<li>Workflow de terceiro é supply chain: hash do conteúdo revisado e allowlist, sem esquecer que ainda faltam sandbox e proveniência.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Kit SDD</td><td>Contrato, skills, verificador e pasta por feature, usados juntos</td><td>Toda a aula</td></tr>
+<tr><td>Contrato de pronto</td><td>Lista de condições para uma etapa contar como concluída</td><td><code>contract.md</code></td></tr>
+<tr><td>Agent Skill</td><td>Pasta com <code>SKILL.md</code> que ensina o agente uma tarefa</td><td><code>skills/</code></td></tr>
+<tr><td>Adapter</td><td>Peça que traduz o contrato canônico para um produto</td><td>Fatia do Capstone</td></tr>
+<tr><td>Fingerprint</td><td>SHA-256 do conteúdo canônico; muda se um byte mudar</td><td>Adapters e política de workflow</td></tr>
+<tr><td>Rastreabilidade</td><td>Ligação de cada requisito a decisão, tarefa e teste</td><td><code>trace.csv</code></td></tr>
+<tr><td>Handoff</td><td>Passagem de turno: última verificação, próxima ação, pendências</td><td><code>handoff.md</code></td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Seu validador de spec passa, mas a spec está vazia. Como você corrige o processo, e não só a spec?
+<details><summary>Resposta</summary><p>Acrescentando camadas: schema para a forma, parser para regras entre itens (requisito sem teste, requisito sem rastreabilidade) e casos negativos que provem que o verificador reprova. O que o código não consegue julgar, como a clareza de um requisito, fica declarado como revisão humana no contrato de pronto.</p></details></li>
+<li>Por que um adapter não deve reimplementar a validação do contrato?
+<details><summary>Resposta</summary><p>Porque as regras passariam a existir em dois lugares e divergiriam. O adapter só traduz transporte (como o contrato chega ao produto). O fingerprint do contrato canônico, igual em todos os adapters, mostra que partiram da mesma fonte.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Agent Skills, especificação aberta: o formato de <code>SKILL.md</code>. A documentação de workflows do Spec Kit traz o alerta de segurança citado acima. <em>Fontes oficiais; URLs não abertas nesta revisão, verificar na documentação atual (registro em ATUALIZACAO.md).</em></p>
 
 <h3 id="sec-5-2-extensao-apos-o-checkpoint">5.2 Extensão após o checkpoint <a class="section-link" href="#sec-5-2-extensao-apos-o-checkpoint" aria-label="Link para esta seção">#</a></h3>
-<p>Depois do checkpoint, você pode aplicar o kit a uma capability pequena e não confidencial em uma fixture descartável. Produza intent, requisitos, design, plano, trace e casos negativos. Compare com <code>ProcessStartInfo.ArgumentList</code>, Roslyn Analyzers, build e xUnit sem trocar a linguagem canônica. Uma execução cria baseline; não mede produtividade organizacional.</p>
+
+<h4>A história</h4>
+<p>Alguém aplica o kit pela primeira vez: 50 minutos, contra 35 que imagina gastar "só codando". Conclusão no chat do time: "o kit é mais lento". Meses depois descobrem que os 35 minutos geraram um retrabalho de uma tarde, que ninguém somou. Os números são ilustrativos; o erro é real: uma execução comparada com uma estimativa não mede nada.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Capability.</strong> Uma capacidade pequena e delimitada do sistema, como "gerar o changelog de uma lista de commits".</p>
+<p><strong>Fixture descartável.</strong> Um cenário de teste criado para ser jogado fora: uma pasta ou repositório de ensaio, sem dados reais e sem importância se quebrar. É a cozinha de testes.</p>
+<p><strong>Baseline.</strong> A primeira medida de referência, contra a qual as próximas serão comparadas. É a marca de altura da criança no batente da porta: sozinha não diz se ela cresceu, mas permite saber na próxima marca.</p>
+
+<h4>Tentativa 1: aplicar numa feature real e grande</h4>
+<p>O instinto é testar o kit no trabalho de verdade. Se a feature for confidencial, artefatos e prompts passam por ferramentas que talvez não possam vê-la; se for grande, o problema do kit se mistura com o da feature.</p>
+
+<h4>Tentativa 2: comparar o tempo com e sem o kit</h4>
+<p>A segunda ideia é cronometrar uma execução e comparar com outra sem o kit. Cansaço, familiaridade com o assunto e o acaso do agente entram na conta; duas amostras de tamanho um não mostram nem a direção do efeito.</p>
+
+<figure><svg viewBox="0 0 640 130" role="img" aria-label="Ciclo de uma execução de baseline"><title>Uma capability pequena produz artefatos, casos negativos e um registro; repetir refina o baseline</title>
+<rect class="s-box" x="10" y="35" width="120" height="50" rx="8"/><text x="70" y="58" text-anchor="middle" font-size="12">capability</text><text x="70" y="74" text-anchor="middle" font-size="11">pequena</text>
+<rect class="s-box" x="170" y="35" width="130" height="50" rx="8"/><text x="235" y="58" text-anchor="middle" font-size="12">6 artefatos</text><text x="235" y="74" text-anchor="middle" font-size="11">intent a handoff</text>
+<rect class="s-box" x="340" y="35" width="120" height="50" rx="8"/><text x="400" y="58" text-anchor="middle" font-size="12">casos</text><text x="400" y="74" text-anchor="middle" font-size="11">negativos</text>
+<rect class="s-soft" x="500" y="35" width="130" height="50" rx="8"/><text x="565" y="58" text-anchor="middle" font-size="12">registro</text><text x="565" y="74" text-anchor="middle" font-size="11">do baseline</text>
+<path class="s-line" d="M130 60L170 60M300 60L340 60M460 60L500 60" fill="none" stroke-width="1.6"/>
+<path class="s-line" d="M565 85L565 112L70 112L70 85" fill="none" stroke-width="1.6"/>
+<text x="318" y="106" text-anchor="middle" font-size="11">repetir com outra capability</text></svg>
+<figcaption>O produto da primeira execução é um registro. A segunda e a terceira dizem o que é variação e o que é efeito.</figcaption></figure>
+
+<h4>Teoria a fundo: o que uma execução registra e o que ela não prova</h4>
+<p>Depois do checkpoint, aplique o kit a uma capability pequena e não confidencial em uma fixture descartável. Produza intent, requisitos, design, plano, trace e casos negativos. Registre o tempo de cada artefato, as violações que o verificador acusou e o defeito que só a revisão achou.</p>
+<p>Uma execução cria baseline; não mede produtividade organizacional. O mesmo processo na mesma tarefa varia, e só repetições mostram quanto. Vale o princípio de avaliar com várias amostras e margem de erro (leitura de Miller, citada no M00).</p>
+<div class="box net"><span class="lbl">Comparação opcional · papéis equivalentes em C#</span><p>Para transferir o raciocínio, compare com <code>ProcessStartInfo.ArgumentList</code> (passar argumentos como lista, e não como uma string única para o shell), Roslyn Analyzers (verificação estática, como ruff e mypy), o build e o xUnit (o papel do <code>unittest</code>/<code>pytest</code>). Confira o comportamento exato na documentação de cada stack.</p></div>
+
+<h4>Quando não usar</h4>
+<p>A extensão é opcional. Pule-a se não tiver uma capability que possa ser exposta, e nunca ponha dados reais na fixture.</p>
+
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Liste 8 capabilities pequenas e não confidenciais que eu poderia usar para
+praticar um fluxo de especificação em Python (cada uma implementável em menos
+de 100 linhas, sem rede e sem credencial). Para cada uma, diga em uma linha o
+que seria o requisito mais difícil de verificar.</code></pre>
+<p><strong>Como conferir:</strong> cada item precisa caber numa fixture sem dados reais. Uma armadilha comum é a IA sugerir capabilities que dependem de API externa ou banco; descarte essas.</p>
+<pre><code>Vou descrever uma execução minha de um fluxo de especificação: [tempo por etapa,
+violações que o verificador acusou, o que passou despercebido]. Critique
+quais conclusões esta única execução permite tirar e quais não permite, e
+diga o que eu precisaria repetir para sustentar cada conclusão.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa separa observação ("o verificador acusou X") de inferência ("o kit é mais lento") e cita repetição como condição. Desconfie de percentuais de ganho sem base nos seus dados.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Use capability pequena e não confidencial, em fixture descartável.</li>
+<li>Produza os seis artefatos e os casos negativos, e registre tempo, violações acusadas e defeitos que escaparam.</li>
+<li>Uma execução é baseline, não medida de produtividade.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Capability</td><td>Capacidade pequena e delimitada do sistema</td><td>Escolha do exercício</td></tr>
+<tr><td>Fixture descartável</td><td>Cenário de ensaio sem dados reais, feito para ser jogado fora</td><td>Ambiente da extensão</td></tr>
+<tr><td>Baseline</td><td>Medida de referência para comparações futuras</td><td>Registro da execução</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Você testou um processo novo uma vez e ele levou mais tempo. O que diz ao time?
+<details><summary>Resposta</summary><p>Que tenho um baseline, não uma conclusão. Descrevo o que observei (tempo por etapa, defeitos pegos e não pegos) e proponho repetir com outras capabilities antes de comparar. Uma amostra não separa o efeito do processo da variação de tarefa e de pessoa.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Evan Miller, "Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations" (2024): por que uma única medida de avaliação precisa de margem de erro. <em>Paper; URL listada em M00 e não aberta nesta revisão.</em></p>
 
 <h3 id="sec-5-3-peca-do-produto">5.3 Peça do produto <a class="section-link" href="#sec-5-3-peca-do-produto" aria-label="Link para esta seção">#</a></h3>
-<p><strong>Entrega para o Capstone:</strong> <code>docs/spec/</code> completo (contract, kit funcionando, PRD do produto, spec+plan da fatia 1) — é a fundação de tudo que os módulos M03+ constroem. Sem esta peça, o Capstone vira exatamente o chat-driven development que este módulo aposentou.</p>
 
+<h4>A história</h4>
+<p>No planejamento do M03, a conversa vai assim:</p>
+<pre><code>- Posso começar pelo endpoint?
+- Cadê o docs/spec?
+- Eu descrevo no chat e o agente faz.
+- Foi assim que a gente perdeu o requisito da aula 1.</code></pre>
+<p>O diálogo é inventado; a regra não: sem documentos que digam o que o produto faz, quem implementa (pessoa ou agente) decide sozinho, e as decisões se perdem no histórico do chat.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Capstone.</strong> O projeto integrador do curso: um produto único que os módulos seguintes constroem peça por peça. <strong>Fatia.</strong> Um pedaço do produto que atravessa todas as camadas e pode ser entregue sozinho, como uma fatia de bolo que mostra todas as camadas ao mesmo tempo. <strong>Chat-driven development.</strong> Desenvolver descrevendo o que se quer no chat, sem artefato versionado; a aula 1 mostrou por que esse modo falha de forma previsível.</p>
+
+<h4>Tentativa 1: começar o M03 direto pelo código</h4>
+<p>Seguir para o código e "documentar depois". O requisito vive só na cabeça de quem o pediu, e cada módulo seguinte (banco, segurança, retrieval, operação) precisa de uma referência para ler e só encontra conversa.</p>
+
+<h4>Tentativa 2: documentos soltos</h4>
+<p>Escrever PRD, spec e plano sem contrato nem verificador. Os arquivos existem, mas nenhum gate acusa quando um deriva do outro.</p>
+
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Pasta docs/spec alimentando os módulos seguintes"><title>docs/spec reúne quatro peças e sustenta os módulos M03 em diante</title>
+<rect class="s-soft" x="15" y="15" width="285" height="140" rx="8"/><text x="157" y="38" text-anchor="middle" font-size="13">docs/spec/</text>
+<text x="157" y="62" text-anchor="middle" font-size="12">contract</text><text x="157" y="82" text-anchor="middle" font-size="12">kit funcionando</text><text x="157" y="102" text-anchor="middle" font-size="12">PRD do produto</text><text x="157" y="122" text-anchor="middle" font-size="12">spec e plan da fatia 1</text>
+<path class="s-line" d="M300 85L400 85" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="400" y="55" width="225" height="60" rx="8"/><text x="512" y="82" text-anchor="middle" font-size="13">Módulos M03 em diante</text><text x="512" y="100" text-anchor="middle" font-size="11">implementam a partir da spec</text></svg>
+<figcaption>Os módulos seguintes leem esta pasta; não partem do chat.</figcaption></figure>
+
+<h4>Teoria a fundo: o que entra na entrega e por que</h4>
+<p><strong>Entrega para o Capstone:</strong> <code>docs/spec/</code> completo (contract, kit funcionando, PRD do produto, spec+plan da fatia 1): é a fundação de tudo que os módulos M03+ constroem. Sem esta peça, o Capstone vira exatamente o chat-driven development que este módulo aposentou.</p>
+<p>O contract define quando uma etapa está pronta. O kit funcionando prova que contract e skills são executáveis, e não só texto. O PRD fixa o problema, os requisitos verificáveis e os não-objetivos. A spec e o plano da fatia 1 transformam parte do PRD em decisões e etapas atômicas, rastreadas até o teste. A fatia é pequena de propósito: precisa estar correta, não completa.</p>
+
+<h4>Quando não usar</h4>
+<p>Se você não vai seguir o Capstone, a entrega não é obrigatória. Se for seguir, não pule partes: o custo volta multiplicado quando uma peça do M03+ não tem spec para ler.</p>
+
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Vou colar o PRD do meu produto. Liste cada requisito funcional e diga, para cada um,
+se é verificável (existe um comando ou teste que o prova) e, se não for, que
+pergunta eu preciso responder para torná-lo verificável. [cole o PRD]</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa aponta requisitos vagos ("rápido", "fácil de usar") e propõe a pergunta que os torna mensuráveis. Armadilha comum: a IA reescrever o requisito por você; peça só as perguntas.</p>
+<pre><code>Aqui estão meu spec.md e meu plan.md da fatia 1. Aponte cada requisito do PRD que não
+tem etapa no plano e cada etapa do plano que não tem requisito. Não corrija: só liste.
+[cole os dois arquivos]</code></pre>
+<p><strong>Como conferir:</strong> a lista precisa vir nos dois sentidos (requisito sem etapa, etapa sem requisito). Se vier em um só, repita pedindo o outro.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>A entrega é <code>docs/spec/</code> completo: contract, kit funcionando, PRD e spec+plan da fatia 1.</li>
+<li>Sem ela, o Capstone cai em chat-driven development.</li>
+<li>A fatia 1 é pequena de propósito: correta e rastreável, não completa.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Capstone</td><td>Projeto integrador construído ao longo dos módulos</td><td>M03 em diante</td></tr>
+<tr><td>Fatia</td><td>Pedaço do produto que atravessa as camadas e entrega valor sozinho</td><td>Spec e plan da fatia 1</td></tr>
+<tr><td>Chat-driven development</td><td>Desenvolver só por conversa, sem artefato versionado</td><td>Aula 1</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que exigir <code>docs/spec/</code> antes de implementar o resto do Capstone?
+<details><summary>Resposta</summary><p>Porque os módulos seguintes precisam de uma fonte versionada e verificável do que construir. Sem ela, o requisito mora no chat, degrada a cada turno e ninguém consegue revisar se o código cumpre o que foi pedido.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação do GitHub Spec Kit: um exemplo de kit de SDD de terceiros, útil para comparar com o que você construiu. <em>Fonte de implementação, não padrão; URL não aberta nesta revisão, verificar na documentação atual.</em></p>
 
 <div class="quiz" data-answer="d"><span class="ix-title">Teste rápido</span>
 <p class="q">Um workflow de terceiro (template/extensão) será executado no seu fluxo. Qual postura está de acordo com o módulo?</p>
@@ -162,5 +403,5 @@ uv run python -m sdd_lab adapters-demo examples/feature.valid.json</code></pre>
 <div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
 <p class="q">O <code>contract.md</code> do kit mistura itens verificáveis por máquina e por revisão rápida. Por quê?</p>
 <ol><li data-opt="a">Por descuido: tudo deveria ser automático.</li><li data-opt="b">É a rubrica de “pronto” do harness: o que for mecanizável é gate; o resto exige revisão humana orientada por risco, e ambos ficam declarados fora da opinião do executor.</li><li data-opt="c">Porque revisão humana substitui testes.</li><li data-opt="d">Porque a máquina não consegue ler Markdown.</li></ol>
-<div class="explain">A definição de pronto não pode ficar na opinião de quem executa. Mecanize o possível, mas deixe explícito o que depende de revisão. O validador mínimo conferir títulos também não prova clareza, trace nem segurança de path.</div>
+<div class="explain">A definição de pronto não pode ficar na opinião de quem executa. Mecanize o possível, mas deixe explícito o que depende de revisão. O validador mínimo que confere títulos também não prova clareza, trace nem segurança de path.</div>
 </div>
