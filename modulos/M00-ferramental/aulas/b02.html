@@ -1,27 +1,124 @@
 <h2 id="b02">Aula 2 · Instruções e contexto portáveis<span id="b2"></span></h2>
 
 
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software e IA em Python. Estamos estudando a Aula 2
+do módulo M00 ("Instruções e contexto portáveis"): arquivo de instruções do
+repositório (AGENTS.md), um núcleo portátil com adapters pequenos por ferramenta,
+Agent Skills e progressive disclosure, e orçamento de contexto como decisão auditável.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto; (3) depois de cada conceito, me dê um caso
+para eu diagnosticar ANTES de você mostrar a resposta; (4) se eu errar, dê uma pista,
+não a resposta; (5) quando eu perguntar sobre nome de arquivo, flag ou comportamento
+de um produto específico, avise que isso muda com frequência e peça que eu confira na
+documentação oficial; (6) ao fim, faça 5 perguntas de entrevista e corrija com
+rubrica; (7) nunca invente fonte: se não souber, diga. Comece pelas duas perguntas
+de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele afirmar com certeza o nome de um arquivo ou de uma flag de produto, desconfie e confira na documentação do produto.</p>
+</div>
+
 <h3 id="sec-2-1-instrucao-de-repositorio-e-contrato-operacional">2.1 Instrução de repositório é contrato operacional <a class="section-link" href="#sec-2-1-instrucao-de-repositorio-e-contrato-operacional" aria-label="Link para esta seção">#</a></h3>
-<p>Uma boa instrução reduz busca repetida e previne erros específicos do repositório. Ela não é autobiografia, tutorial genérico de Python nem lugar para esconder decisões arquiteturais. Inclua somente fatos que quase toda tarefa precisa:</p>
+
+<h4>A história</h4>
+<p>Registro ilustrativo de um agente hipotético que recebeu "corrija o parser CSV" num repositório sem arquivo de instruções (números inventados):</p>
+<pre><code>[1] busca "parser" em todo o repositório         212 arquivos
+[2] lê src/legado/parser_v1.py                   (não é o parser em uso)
+[3] roda a suíte completa de testes              9 min, 1.840 testes
+[4] tenta instalar uma biblioteca de detecção    recusado: dependência vetada
+[5] edita src/legado/parser_v1.py                sem efeito no produto</code></pre>
+<p>Nenhum passo é absurdo: é o que uma pessoa recém-chegada faria sem ninguém para perguntar. O agente chega assim a toda tarefa, em geral sem lembrar da anterior, e paga cada erro em tempo, custo e risco.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Arquivo de instruções do repositório.</strong> Texto versionado com o código, que o harness (o envoltório operacional da Aula 1) carrega no <strong>contexto</strong> do agente, o texto que o modelo recebe a cada chamada (Seção 2.4), no início da tarefa. É o bilhete que o gerente deixa para quem começa o turno. <strong>AGENTS.md</strong> é o nome adotado como convenção aberta.</p>
+<p><strong>Contrato operacional.</strong> O que o agente pode assumir sem descobrir por tentativa: onde as coisas estão, como rodar, o que não tocar, quando acabou. <strong>Bootstrap</strong> é preparar o ambiente do zero até o projeto rodar; <strong>precondição</strong> é o que precisa valer antes de um comando funcionar.</p>
+<p><strong>Migration, design doc, ADR.</strong> Migration é o script versionado que altera o esquema do banco (M03). Design doc explica uma mudança antes de codá-la e ADR registra uma decisão com seu motivo (M04).</p>
+
+<h4>Tentativas</h4>
+<p>Sem arquivo, vem o registro acima: explorar custa e erra onde a documentação não passou. A segunda ideia é despejar README, história do projeto e ADRs inteiros no arquivo. Tudo entra no contexto em toda tarefa, o arquivo envelhece sem ninguém notar e as três linhas que importam somem no meio de trinta páginas. A terceira é um contrato curto, com comandos que alguém executou antes de escrevê-los (caminhos ilustrativos):</p>
+<pre><code># AGENTS.md
+Parser em src/csv/parser.py (src/legado/ está congelado).
+Teste focal: uv run pytest tests/test_csv.py
+Qualidade: uv run ruff check . &amp;&amp; uv run mypy --strict src
+Não editar migration já publicada. Pronto: testes passam e o PR cita o comando.
+Mais detalhe: docs/design/ e docs/adr/</code></pre>
+<figure><svg viewBox="0 0 640 140" role="img" aria-label="Sem arquivo de instruções contra com arquivo de instruções"><title>Cinco tentativas sem arquivo contra três fatos lidos com arquivo</title>
+<rect class="s-box" x="20" y="10" width="285" height="120" rx="8"/><text x="162" y="35" text-anchor="middle" font-size="14">Sem arquivo</text>
+<text x="162" y="62" text-anchor="middle" font-size="12">busca ampla, parser errado</text><text x="162" y="84" text-anchor="middle" font-size="12">suíte inteira, 9 min</text><text x="162" y="106" text-anchor="middle" font-size="12">dependência recusada</text>
+<rect class="s-soft" x="335" y="10" width="285" height="120" rx="8"/><text x="477" y="35" text-anchor="middle" font-size="14">Com AGENTS.md</text>
+<text x="477" y="62" text-anchor="middle" font-size="12">parser certo, teste focal</text><text x="477" y="84" text-anchor="middle" font-size="12">migration: não tocar</text><text x="477" y="106" text-anchor="middle" font-size="12">critério de pronto</text></svg>
+<figcaption>O arquivo troca tentativas previsíveis por fatos lidos de graça.</figcaption></figure>
+
+<h4>Teoria a fundo: o que entra e como se mantém</h4>
+<p>O critério é "quase toda tarefa precisa". Cabem cinco tipos de conteúdo:</p>
 <ul>
   <li>o que o sistema faz e onde estão as fronteiras;</li>
-  <li>comandos <em>executados e confirmados</em> de bootstrap, teste, lint e type checking;</li>
+  <li>comandos <em>executados e confirmados</em> de bootstrap, teste, lint e type checking (checagem estática de tipos, como o mypy da Fase 1);</li>
   <li>restrições não óbvias, como “não editar migration publicada”;</li>
   <li>critérios mínimos de conclusão e como relatar evidência;</li>
   <li>onde encontrar design docs, ADRs e instruções específicas.</li>
 </ul>
-<p>A documentação do <a href="https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions">GitHub Copilot</a> recomenda testar comandos e documentar precondições, ordem e problemas observados. A documentação do <a href="https://learn.chatgpt.com/docs/agent-configuration/agents-md">Codex</a> descreve descoberta hierárquica de <code>AGENTS.md</code>. Isso sustenta um princípio maior: <strong>instrução sem verificação vira boato automatizado</strong>.</p>
-
-<h4>Exemplo trabalhado: por que o arquivo de instruções existe</h4>
-<p>Uma tarefa pede “corrija o parser CSV”. Sem instrução de repositório, o agente pode procurar o projeto inteiro, escolher o parser errado, instalar uma dependência já proibida ou executar uma suíte lenta que não cobre a mudança. Um <code>AGENTS.md</code> útil elimina essas tentativas previsíveis: informa onde vive o parser, qual teste focal deve ser executado, qual migration não pode ser tocada e qual documento define o formato público.</p>
-<p>O arquivo não substitui o design doc nem repete o manual de Python. Ele é carregado porque diversas tarefas precisam do mesmo contrato operacional. Uma instrução de revisão de concorrência, por outro lado, só faz sentido quando há código concorrente. Ela deve ficar numa skill e ser recuperada sob demanda. Essa separação reduz ruído e torna a origem de cada regra rastreável.</p>
+<p>Autobiografia, tutorial de Python e decisões arquiteturais completas têm outro lugar; o arquivo só aponta para eles. Procedimento de certas tarefas, como revisar concorrência, vira skill (Seção 2.3).</p>
+<p>A documentação do <a href="https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions">GitHub Copilot</a> recomenda testar comandos e documentar precondições, ordem e problemas observados. A do <a href="https://learn.chatgpt.com/docs/agent-configuration/agents-md">Codex</a> descreve descoberta hierárquica de <code>AGENTS.md</code>: vale o arquivo mais próximo da tarefa e os de cima, até a raiz. Daí o princípio: <strong>instrução sem verificação vira boato automatizado</strong>. O comando que ninguém executou falha em máquina limpa e o agente improvisa um caminho que o time nunca aprovou.</p>
+<p>Limite real: o arquivo é texto no contexto e o modelo pode ignorá-lo. O que não pode falhar vira teste, CI ou permissão (Aula 1). Para depurar o arquivo, parta do sintoma:</p>
 <table><thead><tr><th>Sintoma</th><th>Hipótese a testar</th><th>Evidência</th><th>Correção</th></tr></thead><tbody>
 <tr><td>o agente altera arquivo fora da área da tarefa</td><td>o escopo não foi declarado ou a instrução não foi descoberta</td><td>log de contexto e diff</td><td>registrar o path correto no contrato; não “pedir mais atenção” ao modelo</td></tr>
 <tr><td>um comando documentado falha em máquina limpa</td><td>há precondição implícita</td><td>saída do terminal e versão do runtime</td><td>documentar a precondição ou oferecer caminho local verificável</td></tr>
 <tr><td>duas ferramentas recebem regras diferentes</td><td>o adapter duplicou o núcleo</td><td>comparação entre arquivos e comportamento</td><td>mover a regra comum para o artefato portátil</td></tr>
 </tbody></table>
 
+<h4>Quando não usar</h4>
+<p>Script descartável não precisa de contrato. Segredo, credencial e caminho absoluto da sua máquina não entram: o arquivo é versionado. Segredos ficam em <code>.env</code>.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Escreva um AGENTS.md de 15 linhas para um repositório Python com FastAPI, uv,
+pytest, ruff e mypy. Marque cada linha como "toda tarefa precisa" ou "só algumas"
+e diga onde as segundas deveriam morar.</code></pre>
+<p><strong>Como conferir:</strong> o universal (comandos, restrições) fica separado do pontual, que vai para outro lugar. Armadilha: comandos plausíveis e inventados; rode cada um num clone limpo.</p>
+<pre><code>Segue meu AGENTS.md. Aponte linha a linha: (a) comando que você não confirma que
+existe, (b) tutorial genérico, (c) regra que deveria ser garantida por teste ou
+CI. [cole]</code></pre>
+<p><strong>Como conferir:</strong> a categoria (c) é a mais valiosa: regra que o modelo pode ignorar sem consequência. Se vier vazia, peça a justificativa de cada restrição.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>O arquivo é um contrato operacional: o que quase toda tarefa precisa, verificado.</li>
+<li>Pontual vira skill, longo vira link.</li>
+<li>Texto não garante obediência: o que não pode falhar precisa de gate.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Contrato operacional</td><td>O que o agente assume sem descobrir por tentativa</td><td><code>AGENTS.md</code></td></tr>
+<tr><td>Bootstrap</td><td>Preparar o ambiente do zero até o projeto rodar</td><td>Seção de comandos</td></tr>
+<tr><td>Precondição</td><td>O que vale antes de um comando funcionar</td><td>Versão do Python, serviço no ar</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O agente instala uma dependência que o time havia vetado. O que você muda?
+<details><summary>Resposta</summary><p>Antes de trocar de modelo, vê se o veto estava escrito onde o agente lê; se não, uma linha de restrição resolve. Se estava e foi ignorado, é falta de garantia: bloquear por permissão ou checar o manifesto no CI.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Documentação do GitHub Copilot sobre instruções de repositório e do Codex sobre <code>AGENTS.md</code> (links acima). <em>Fonte de fornecedor; não aberta nesta revisão (hosts fora da lista de acesso); revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
+
 <h3 id="sec-2-2-um-nucleo-adapters-pequenos">2.2 Um núcleo, adapters pequenos <a class="section-link" href="#sec-2-2-um-nucleo-adapters-pequenos" aria-label="Link para esta seção">#</a></h3>
+
+<h4>A história</h4>
+<p>Duas pessoas abrem a mesma tarefa no mesmo repositório. No Codex, o agente roda o teste focal no primeiro passo. No Claude Code, ele começa pela suíte inteira de 9 minutos. O <code>AGENTS.md</code> é o mesmo e as leituras divergem: uma ferramenta lê <code>AGENTS.md</code>, a outra lê <code>CLAUDE.md</code>, que ninguém criou. Para a segunda pessoa, o repositório não tem instruções.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Núcleo portátil</strong> é o conteúdo válido para qualquer ferramenta, como a receita que não depende da marca do fogão. <strong>Adapter</strong> é a peça fina que o traduz para a convenção de uma ferramenta, como o adaptador de tomada; se cresce, deixou de adaptar e passou a duplicar.</p>
+<p>A política do curso separa três camadas: o <em>invariante</em> é o conceito (instruções por repositório); o <em>padrão aberto</em> é o formato publicado que várias ferramentas aceitam (<code>AGENTS.md</code>, Agent Skills); o <em>adapter atual</em> é o comportamento de um produto numa data, a camada que mais muda.</p>
+<p>Para ler a tabela: <strong>MCP</strong> (Model Context Protocol) é o protocolo aberto para o agente chamar ferramentas externas, com transporte stdio (a entrada e saída padrão de um processo local) ou HTTP (M09). <strong>Skill</strong> é um procedimento reutilizável em pasta (Seção 2.3). <strong>Worktree</strong> é uma segunda cópia de trabalho do mesmo repositório git (F01); <strong>subagent</strong> é um agente auxiliar com contexto próprio; <strong>capability set</strong> é o conjunto de ações que o agente pode executar.</p>
+
+<h4>Tentativas</h4>
+<p>Primeiro, um arquivo por ferramenta com o mesmo texto copiado: na primeira atualização alguém edita um e esquece dois, e cada ferramenta recebe regras diferentes. Depois, declarar o arquivo de uma ferramenta como oficial: acaba a divergência, mas quem usa outra fica sem contrato e trocar de produto vira reescrever o conhecimento. A saída é o núcleo em artefato portátil e um adapter mínimo por ferramenta. As colunas dos produtos são exemplos de um momento; verifique na documentação atual.</p>
 <table><thead><tr><th>Necessidade</th><th>Núcleo portátil</th><th>Codex</th><th>Claude Code</th><th>GitHub Copilot</th></tr></thead><tbody>
 <tr><td>instrução do repo</td><td><code>AGENTS.md</code> + docs</td><td>lê <code>AGENTS.md</code> hierárquico</td><td>lê <code>CLAUDE.md</code>; pode importar <code>@AGENTS.md</code></td><td>aceita <code>AGENTS.md</code> e também arquivos <code>.github/*instructions.md</code></td></tr>
 <tr><td>procedimento reutilizável</td><td>Agent Skills</td><td><code>SKILL.md</code></td><td><code>SKILL.md</code>, com extensões próprias</td><td>capacidade varia por superfície; não presuma equivalência</td></tr>
@@ -35,10 +132,67 @@
 - Para regras por path, consulte .claude/rules/.
 - Não habilite permissões adicionais sem registrar o motivo.</code></pre>
 <p>Em 14/08/2026, a documentação do Claude Code afirma explicitamente que ele lê <code>CLAUDE.md</code>, não <code>AGENTS.md</code>, e sugere a importação acima. Essa é uma convenção versionável do adapter, não motivo para duplicar todo o contrato.</p>
-
-
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Um núcleo AGENTS.md e três ferramentas que o leem"><title>AGENTS.md como núcleo e uma leitura por ferramenta</title>
+<rect class="s-soft" x="20" y="50" width="170" height="50" rx="8"/><text x="105" y="72" text-anchor="middle" font-size="14">AGENTS.md</text><text x="105" y="90" text-anchor="middle" font-size="12">núcleo portátil</text>
+<rect class="s-box" x="290" y="6" width="330" height="40" rx="8"/><text x="455" y="31" text-anchor="middle" font-size="12">Codex: lê AGENTS.md direto</text>
+<rect class="s-box" x="290" y="55" width="330" height="40" rx="8"/><text x="455" y="80" text-anchor="middle" font-size="12">Claude Code: CLAUDE.md curto com @AGENTS.md</text>
+<rect class="s-box" x="290" y="104" width="330" height="40" rx="8"/><text x="455" y="129" text-anchor="middle" font-size="12">Copilot: AGENTS.md e .github/*instructions.md</text>
+<path class="s-line" d="M190 68L290 26M190 75L290 75M190 82L290 124" fill="none" stroke-width="1.6"/></svg>
+<figcaption>Uma fonte de verdade e um ponto de adaptação por ferramenta (produtos conforme a documentação de 14/08/2026).</figcaption></figure>
 <div class="tabs"><section data-tab="Codex"><p>Lê <code>AGENTS.md</code> de forma hierárquica (do diretório da tarefa até a raiz). Nada a duplicar: o núcleo portátil já é o arquivo que ele lê.</p></section><section data-tab="Claude Code"><p>Lê <code>CLAUDE.md</code>, não <code>AGENTS.md</code>. O adapter fica pequeno: um <code>CLAUDE.md</code> que importa o núcleo com <code>@AGENTS.md</code> e acrescenta só o que for específico do produto.</p></section><section data-tab="GitHub Copilot"><p>Aceita <code>AGENTS.md</code> e também arquivos <code>.github/*instructions.md</code>. Use os arquivos do produto apenas para o que for realmente específico dele.</p></section></div>
+
+
+<h4>Teoria a fundo: três camadas, uma regra de manutenção</h4>
+<p>A coluna "Núcleo portátil" da tabela é invariante e padrão aberto; as colunas dos produtos são adapter atual, e nome de arquivo, caminho de configuração e recurso mudam entre versões. A regra comum mora no núcleo, e o adapter só guarda o que é do produto, como um caminho de regras por pasta ou uma política de permissão. Se duas ferramentas recebem regras diferentes, o adapter duplicou o núcleo: mova a regra para o artefato portátil.</p>
+<p>Onde a tabela diz "varia por superfície" (terminal, editor, nuvem), a mesma ferramenta pode ler um arquivo numa e ignorá-lo noutra, e o curso não afirma equivalência que a documentação não afirma. Esta aula tem risco "ferramenta": revalide a cada 30 dias.</p>
+
+<h4>Quando não usar</h4>
+<p>Com uma única ferramenta que lê <code>AGENTS.md</code>, o arquivo sozinho basta; adapter só existe onde o núcleo não é lido.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique invariante, padrão aberto e adapter com um exemplo fora de agentes
+(e-mail ou impressoras) e aplique as três camadas à frase "meu agente lê AGENTS.md".</code></pre>
+<p><strong>Como conferir:</strong> "instrução por repositório" é invariante, o formato <code>AGENTS.md</code> é padrão aberto e "qual produto o lê hoje" é adapter. Tratar o nome do arquivo como invariante é confundir camadas.</p>
+<pre><code>Gere um AGENTS.md e dois adapters com UMA regra duplicada de propósito. Não diga
+qual. Eu aponto a regra e o conserto.</code></pre>
+<p><strong>Como conferir:</strong> o conserto move a regra para o núcleo. Rejeite "sincronizar copiando de novo": reinstala a primeira tentativa.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>O núcleo guarda o conhecimento; cada ferramenta recebe um adapter mínimo.</li>
+<li>Invariante é o conceito, padrão aberto é o formato, adapter é o produto numa data.</li>
+<li>Nome de arquivo e recurso de produto são voláteis: registre a data e revalide.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Núcleo portátil</td><td>Conteúdo válido para qualquer ferramenta</td><td><code>AGENTS.md</code></td></tr>
+<tr><td>Adapter</td><td>Arquivo fino que traduz o núcleo para uma ferramenta</td><td><code>CLAUDE.md</code></td></tr>
+<tr><td>MCP</td><td>Protocolo aberto para chamar ferramentas externas</td><td>Linha "acesso externo"</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O time usa três ferramentas de agente. Como organiza as instruções?
+<details><summary>Resposta</summary><p>Um <code>AGENTS.md</code> como núcleo e um adapter curto só onde a ferramenta não o lê (no Claude Code, um <code>CLAUDE.md</code> com <code>@AGENTS.md</code>). Regra específica de produto fica no adapter e a comum nunca é duplicada. O comportamento de cada produto é conferido na documentação e datado.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Página aberta do formato <code>AGENTS.md</code> e documentação do Claude Code sobre <code>CLAUDE.md</code>. <em>Padrão aberto e fornecedor; não abertos nesta revisão (hosts fora da lista de acesso). Revalidar mensalmente.</em></p>
+
 <h3 id="sec-2-3-progressive-disclosure">2.3 Progressive disclosure <a class="section-link" href="#sec-2-3-progressive-disclosure" aria-label="Link para esta seção">#</a></h3>
+
+<h4>A história</h4>
+<p>Quem se muda para um apartamento recebe, às vezes, um fichário de 400 páginas. Ninguém lê tudo no primeiro dia: abre o índice, acha "portão" e lê duas páginas. Um agente relê o fichário inteiro em toda tarefa, e o espaço que ele ocupa é espaço que a tarefa não tem. Falta um índice sempre à mão e capítulos só quando o assunto aparece.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Progressive disclosure</strong> é carregar a informação em camadas, só quando necessária: o índice do fichário. <strong>Skill</strong> é uma pasta com <code>SKILL.md</code> que descreve um procedimento reutilizável; <strong>Agent Skills</strong> é o padrão aberto desse formato. <strong>Catálogo</strong> é a lista de skills com só nome e descrição, a parte sempre carregada. <strong>Host</strong> é o programa que roda o agente e monta o contexto (o harness da Aula 1).</p>
+
+<h4>Tentativas</h4>
+<p>Primeiro, tudo no <code>AGENTS.md</code>: cada tarefa carrega o procedimento de concorrência, o de migração e o de lançamento, e o universal se perde no pontual. Depois, os procedimentos em <code>docs/</code>: o contexto fica leve, mas o agente não sabe que eles existem nem quando consultá-los. A saída é um catálogo curto e conteúdo em camadas.</p>
 <p>O padrão aberto <a href="https://agentskills.io/specification">Agent Skills</a> define uma pasta com <code>SKILL.md</code> e recursos opcionais. O catálogo inicial carrega metadados; instruções entram quando a skill é ativada; referências e scripts são lidos conforme necessário. Assim você separa conteúdo sempre necessário de conhecimento sob demanda.</p>
 <pre><code>review-python-transition/
 ├── SKILL.md
@@ -58,9 +212,74 @@ description: Revisa código Python. Use em code review de arquivos .py para veri
 3. Para cada achado, cite arquivo/linha, risco, evidência e menor correção.
 4. Não altere arquivos; retorne um relatório revisável.
 5. Leia references/async.md apenas quando houver async.</code></pre>
-<p>As linhas entre os dois marcadores <code>---</code> formam o <strong>frontmatter</strong>: metadados em YAML, não código Python. O host usa <code>name</code> para identificar a skill e <code>description</code> para decidir se ela é candidata à tarefa. O texto abaixo dos metadados é o procedimento. A descrição precisa dizer <em>o que</em> a skill faz e <em>quando</em> usá-la. Porém, disparo automático nunca é garantia sem teste: produtos podem truncar catálogos, usar regras diferentes ou exigir invocação explícita.</p>
+<p>As linhas entre os dois marcadores <code>---</code> formam o <strong>frontmatter</strong>: metadados em YAML (pares chave: valor em texto), não código Python. O host usa <code>name</code> para identificar a skill e <code>description</code> para decidir se ela é candidata à tarefa. O texto abaixo dos metadados é o procedimento. A descrição precisa dizer <em>o que</em> a skill faz e <em>quando</em> usá-la. Porém, disparo automático nunca é garantia sem teste: produtos podem truncar catálogos, usar regras diferentes ou exigir invocação explícita.</p>
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Três camadas de carregamento de uma skill"><title>Catálogo, instruções e referências carregados em camadas</title>
+<rect class="s-soft" x="20" y="8" width="340" height="42" rx="8"/><text x="190" y="26" text-anchor="middle" font-size="13">1. Catálogo</text><text x="190" y="42" text-anchor="middle" font-size="12">name + description</text>
+<rect class="s-box" x="20" y="64" width="340" height="42" rx="8"/><text x="190" y="82" text-anchor="middle" font-size="13">2. SKILL.md</text><text x="190" y="98" text-anchor="middle" font-size="12">o procedimento</text>
+<rect class="s-box" x="20" y="120" width="340" height="42" rx="8"/><text x="190" y="138" text-anchor="middle" font-size="13">3. references/ e scripts/</text><text x="190" y="154" text-anchor="middle" font-size="12">apoio, quando preciso</text>
+<path class="s-line" d="M190 50L190 64M190 106L190 120" fill="none" stroke-width="1.6"/>
+<text x="400" y="34" font-size="12">sempre no contexto</text><text x="400" y="90" font-size="12">quando a skill é ativada</text><text x="400" y="146" font-size="12">sob demanda</text></svg>
+<figcaption>Cada camada só entra quando a anterior indicou que vale o custo.</figcaption></figure>
+
+<h4>Teoria a fundo: o catálogo decide</h4>
+<p>O custo permanente de uma skill é o par nome e descrição; o corpo só entra na ativação e o apoio só quando o procedimento manda (no exemplo, "leia references/async.md apenas quando houver async"). Assim se tem dezenas de procedimentos sem pagar por eles em toda tarefa. A <code>description</code> faz o roteamento: vaga não dispara, ampla demais dispara fora de hora, e duas parecidas competem. Teste com uma tarefa que deveria ativar a skill e outra que não. Limite: <code>scripts/</code> roda com as permissões do agente; trate skill de terceiros como dependência e leia o que ela executa.</p>
+
+<h4>Quando não usar</h4>
+<p>O que toda tarefa precisa pertence ao <code>AGENTS.md</code>. Procedimento de uma frase não merece pasta, e muitas descrições sobrepostas pioram o roteamento.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Escreva três descriptions de skill para "revisar migrations": vaga, ampla demais
+e boa. Para cada uma, dê uma tarefa em que dispararia errado ou não dispararia.</code></pre>
+<p><strong>Como conferir:</strong> a boa diz o que faz, quando usar e cita o artefato. Armadilha: tratar "dispararia" como certeza; o disparo depende do produto e se testa.</p>
+<pre><code>Segue minha SKILL.md. Diga o que deveria ir para o AGENTS.md, para references/ e
+para scripts/, e por quê. [cole]</code></pre>
+<p><strong>Como conferir:</strong> o que toda tarefa precisa sobe; o que poucos casos usam desce. Texto em <code>scripts/</code> é confusão entre apoio e execução.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Camadas: catálogo, instruções, referências.</li>
+<li>Só nome e descrição ficam sempre no contexto; a descrição roteia.</li>
+<li>Disparo automático precisa de teste; script de terceiros é código a revisar.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Catálogo</td><td>Nomes e descrições das skills disponíveis</td><td>Contexto inicial</td></tr>
+<tr><td>Frontmatter</td><td>Metadados YAML entre dois <code>---</code></td><td>Topo do <code>SKILL.md</code></td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Uma skill existe e nunca é usada. Por onde investiga?
+<details><summary>Resposta</summary><p>Pela descrição (diz o que faz e quando usar?) e depois pelo produto, que pode truncar o catálogo ou exigir invocação explícita. Testa com uma tarefa que deveria ativá-la e outra que não, e registra com a versão da ferramenta.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Especificação aberta <a href="https://agentskills.io/specification">Agent Skills</a>. <em>Padrão aberto; não aberto nesta revisão (host fora da lista de acesso). Revalidar mensalmente.</em></p>
 
 <h3 id="sec-2-4-orcamento-de-contexto-e-decisao-auditavel">2.4 Orçamento de contexto é decisão auditável <a class="section-link" href="#sec-2-4-orcamento-de-contexto-e-decisao-auditavel" aria-label="Link para esta seção">#</a></h3>
+
+<h4>A história</h4>
+<p>Quatro itens querem entrar no contexto de uma tarefa: o <code>AGENTS.md</code> (180), o arquivo a alterar (420), o teste desse arquivo (350) e o histórico completo da conversa (2.500). Somados, são 3.450. O orçamento é de 1.000.</p>
+<p>A conta não fecha, então alguém precisa cortar. A pergunta que importa não é "o que cortar", e sim "quem decide e onde fica registrado". Se o corte for silencioso, ninguém saberá, quando o agente errar, que ele trabalhou sem o teste.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Contexto.</strong> O texto que o modelo recebe em uma chamada: instruções, arquivos, histórico. O modelo só considera o que está nele.</p>
+<p><strong>Token.</strong> A unidade em que o modelo lê e é cobrado, em geral um pedaço de palavra. A quantidade de tokens de um texto é estimada, e não exata. A janela de contexto é o máximo de tokens que cabe em uma chamada.</p>
+<p><strong>Orçamento.</strong> Quanto do contexto você reserva para esta tarefa, em tokens. Pense na mala de avião: o peso máximo é fixo e cada item disputa espaço.</p>
+<p><strong>Relevância, confiança e score.</strong> Relevância é o quanto o item ajuda na tarefa. Confiança é o quanto se pode acreditar na origem. Score é um número que combina os dois com o custo para ordenar candidatos. É uma <strong>heurística</strong>: uma regra prática que costuma funcionar, sem garantia de ótimo.</p>
+<p><strong>Auditável e falhar alto.</strong> Auditável é uma decisão cujo registro permite reconstruir o que foi incluído, o que foi omitido e por quê. Falhar alto é interromper com erro explícito quando uma condição essencial não se cumpre, em vez de seguir em silêncio.</p>
+
+<h4>Tentativa 1: mandar tudo</h4>
+<p>Incluir os quatro itens. Estoura o orçamento, e a janela de contexto tem um limite duro. Mesmo quando cabe, o histórico de 2.500 tokens dilui o que importa e custa a cada chamada.</p>
+
+<h4>Tentativa 2: cortar do fim ou manter só o mais recente</h4>
+<p>Uma regra simples de truncamento resolve o tamanho e esconde o corte. Se a ordem do texto colocar o <code>AGENTS.md</code> no topo e o corte for pelo começo, ele sai primeiro. O agente segue sem o contrato e nada no registro diz isso.</p>
+
+<h4>Tentativa 3: obrigatório primeiro, depois o melhor custo-benefício, com registro</h4>
 <p>Não existe uma função universal que selecione o “melhor” contexto. Existe um conjunto de compromissos: relevância para a tarefa, confiança da origem, atualidade, custo e obrigatoriedade. O laboratório torna a decisão visível:</p>
 <pre><code>selection = select_context(
     [
@@ -72,10 +291,21 @@ description: Revisa código Python. Use em code review de arquivos .py para veri
     budget=1000,
 )</code></pre>
 <p>Leitura da chamada: <code>selection =</code> guarda o retorno em uma variável. <code>select_context(...)</code> chama uma função; os colchetes formam uma lista de itens candidatos. Cada <code>ContextItem(...)</code> cria um item com nome e números de custo, confiança e relevância. Já <code>required=True</code> e <code>budget=1000</code> são argumentos nomeados: deixam explícito qual regra está sendo configurada. O laboratório implementa esses tipos; aqui o trecho mostra a decisão que será observada.</p>
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Seleção de contexto com orçamento de 1000 tokens"><title>Candidatos entram na seleção; o resultado registra incluídos e omitidos</title>
+<rect class="s-box" x="15" y="45" width="150" height="80" rx="8"/><text x="90" y="72" text-anchor="middle" font-size="13">4 candidatos</text><text x="90" y="92" text-anchor="middle" font-size="12">3.450 tokens</text><text x="90" y="110" text-anchor="middle" font-size="12">orçamento 1.000</text>
+<rect class="s-soft" x="230" y="35" width="170" height="100" rx="8"/><text x="315" y="62" text-anchor="middle" font-size="13">selecionar</text><text x="315" y="84" text-anchor="middle" font-size="12">1. obrigatórios</text><text x="315" y="102" text-anchor="middle" font-size="12">2. maior score que cabe</text><text x="315" y="120" text-anchor="middle" font-size="12">3. registrar tudo</text>
+<rect class="s-box" x="470" y="12" width="155" height="62" rx="8"/><text x="547" y="38" text-anchor="middle" font-size="12">incluídos: 950/1000</text><text x="547" y="56" text-anchor="middle" font-size="12">AGENTS, arquivo, teste</text>
+<rect class="s-box" x="470" y="96" width="155" height="62" rx="8"/><text x="547" y="122" text-anchor="middle" font-size="12">omitido, registrado:</text><text x="547" y="140" text-anchor="middle" font-size="12">histórico completo</text>
+<path class="s-line" d="M165 85L230 85M400 70L470 43M400 100L470 127" fill="none" stroke-width="1.6"/></svg>
+<figcaption>O que sai é tão visível quanto o que entra.</figcaption></figure>
+
+<h4>Teoria a fundo: score, algoritmo guloso e falha explícita</h4>
+<p>No laboratório, o score é <code>relevância × confiança ÷ token_estimate</code> (o simulador usa a mesma razão, com o custo em milhares de tokens para o número ficar legível, o que não muda a ordem). Itens obrigatórios entram primeiro; se a soma deles já passa do orçamento, a função levanta <code>ValueError</code> e a seleção termina. Os demais são ordenados do maior score para o menor, e cada um entra se ainda couber no que resta.</p>
+<p>Esse método é guloso: decide item a item, sem reconsiderar. É simples, rápido e fácil de explicar, mas não é ótimo. Com orçamento 1.000 e itens de 600, 500 e 500 tokens, se o de 600 tiver o maior score, ele entra e nenhum dos outros cabe nos 400 restantes, embora os dois de 500 juntos coubessem. É o problema da mochila, para o qual a escolha exata custa mais do que a heurística vale na maioria dos casos de contexto.</p>
+<p>Texto colado de terceiros (uma issue, uma página web) pode conter instruções que tentam desviar o agente; confiança baixa é um primeiro filtro, e o M12 aprofunda.</p>
 <p>A estimativa de tokens é aproximada e o score é uma heurística didática, não uma verdade científica. O valor profissional está em registrar inclusões e omissões, falhar quando item obrigatório não cabe e medir o efeito na tarefa.</p>
-
 <div class="practice"><strong>Preparação para o laboratório.</strong> O exemplo será executado somente ao final do módulo. Guarde três propriedades: contexto obrigatório não pode ser omitido; histórico grande pode ficar de fora; a decisão precisa registrar o que entrou e o que foi excluído. O comando <code>python -m</code>, usado no roteiro final, pede ao interpretador que execute um módulo disponível no ambiente, não um arquivo escolhido por caminho.</div>
-
+<p>O simulador a seguir reproduz esse comportamento com sete itens. Marque o teste como obrigatório e reduza o orçamento até a seleção falhar.</p>
 <div class="ix"><span class="ix-title">Simulador: orçamento de contexto como decisão auditável</span>
 <p>Escolha um orçamento e veja o que entra. Itens obrigatórios entram primeiro; os demais competem por <em>relevância × confiança ÷ custo</em>. Se um item obrigatório não cabe, a seleção <strong>falha</strong> em vez de omitir em silêncio.</p>
 <div class="ix-row"><label for="m00-cb-b">Orçamento: <strong id="m00-cb-bv">2.000</strong> tokens</label><input type="range" id="m00-cb-b" min="200" max="6000" step="100" value="2000" aria-label="Orçamento de contexto em tokens"></div>
@@ -112,6 +342,50 @@ b.addEventListener("input",upd);rq.addEventListener("change",upd);upd();
 
 });
 </script>
+
+
+<h4>Quando não usar</h4>
+<p>Em tarefa pequena, num repositório pequeno, o contexto inteiro cabe e a seleção é cerimônia. O que o agente nunca pode ficar sem é marcado como obrigatório, não deixado a uma nota de score.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Use este orçamento de 1.200 tokens e estes itens, cada um com custo, relevância e
+confiança. Faça a seleção passo a passo, mostrando o score de cada item e a ordem em
+que entram. Diga o que ficou de fora e por quê. [cole 6 itens]</code></pre>
+<p><strong>Como conferir:</strong> refaça as contas à mão com <code>relevância × confiança ÷ custo</code>. A armadilha é a IA reordenar por "importância" em vez de pelo score, ou incluir um item que não cabe.</p>
+<pre><code>Dê um exemplo numérico em que o algoritmo guloso por score escolhe pior do que a
+combinação ótima, com orçamento de 1.000 tokens. Depois diga o que eu faria na
+prática para reduzir esse risco.</code></pre>
+<p><strong>Como conferir:</strong> a combinação ótima precisa caber no orçamento e superar o total do guloso; refaça a soma.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Orçamento de contexto é uma decisão com critérios: relevância, confiança, custo e obrigatoriedade.</li>
+<li>Obrigatório entra primeiro; se não cabe, a seleção falha em vez de omitir em silêncio.</li>
+<li>O guloso por score é simples e explicável, mas não é ótimo.</li>
+<li>O registro de incluídos e omitidos torna a decisão auditável.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Token</td><td>Unidade de texto em que o modelo lê e é cobrado</td><td><code>token_estimate</code></td></tr>
+<tr><td>Orçamento</td><td>Tokens reservados para a tarefa</td><td><code>budget=1000</code></td></tr>
+<tr><td>Score</td><td>Relevância × confiança ÷ custo, para ordenar candidatos</td><td>Simulador e laboratório</td></tr>
+<tr><td>Falhar alto</td><td>Erro explícito quando uma condição essencial falha</td><td><code>ValueError</code> no laboratório</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O <code>AGENTS.md</code> é obrigatório, mas o orçamento não comporta. O que a seleção deve fazer?
+<details><summary>Resposta</summary><p>Falhar com erro que diga o custo exigido e o orçamento. Omitir ou cortar o arquivo esconde que o agente trabalhou sem o contrato. A saída é aumentar o orçamento ou encurtar o arquivo, uma decisão consciente de quem lê o erro.</p></details></li>
+<li>Por que o histórico completo ficou de fora, e como você sabe disso depois?
+<details><summary>Resposta</summary><p>Porque tinha relevância e confiança baixas e custo alto, então o score ficou no fim da fila e não coube no que restou. Sabe-se pelo registro da seleção, que lista incluídos e omitidos com o motivo. Sem o registro, a omissão seria invisível.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>PEP 557, "Data Classes" (python.org): descreve o <code>@dataclass</code> usado para declarar o <code>ContextItem</code> e o resultado da seleção. <em>Fonte oficial; lida em peps.python.org em 21/12/2026.</em></p>
 
 <div class="quiz" data-answer="a"><span class="ix-title">Teste rápido</span>
 <p class="q">Qual conteúdo pertence a um <code>AGENTS.md</code> de repositório?</p>
