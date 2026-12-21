@@ -1,0 +1,201 @@
+<h2 id="b01">Aula 1 · Da intenção ao contrato: SDD e drift bidirecional<span id="b1"></span></h2>
+
+
+<h3 id="sec-1-1-por-que-isso-importa">1.1 Por que isso importa <a class="section-link" href="#sec-1-1-por-que-isso-importa" aria-label="Link para esta seção">#</a></h3>
+<p>Você já viveu a cena no M00: pediu uma coisa ao agente, ele fez outra, você corrigiu no chat, ele corrigiu — e de quebra desfez uma parte boa que ele mesmo tinha escrito dois turnos antes. Esse ciclo tem nome: <strong>desenvolvimento chat-driven</strong>. Ele falha de forma previsível, e entender <em>por que</em> falha é o que justifica todo este módulo.</p>
+
+<h4>Exemplo trabalhado: a mesma mudança vista por seis artefatos</h4>
+<p>Uma equipe quer gerar um changelog semanal a partir do histórico Git. A <strong>intenção</strong> é reduzir trabalho manual na retomada de estudo. O <strong>requisito</strong> diz que cada linha deve conter data, hash curto e mensagem, sem publicar nada. A <strong>spec</strong> escolhe leitura local do Git, UTF-8 e uma mensagem clara quando não houver repositório. O <strong>plano</strong> separa parser, formatação e teste, declarando arquivos e comandos. O <strong>código</strong> implementa essas decisões. A <strong>evidência</strong> registra que o teste passou e qual versão do runtime o executou.</p>
+<p>Agora mude uma regra: a semana passa a começar no domingo. Se o requisito muda e o código ainda agrupa de segunda a domingo, há <code>spec_stale</code> ou implementação atrasada a classificar. Se o contrato continua exigindo segunda a domingo, mas o teste de comportamento falha, há indício de <code>code_incorrect</code>. Se tickets, telemetria e intenção divergem, a resposta correta é <code>decision_required</code>, não uma “correção” inventada pelo agente. SDD existe para expor esse caminho de decisão.</p>
+
+<p>O desenvolvimento chat-driven falha por três mecanismos que você já conhece do M00:</p>
+
+<ul>
+<li><strong>O requisito vive no lugar errado.</strong> No chat, o requisito existe espalhado por dezenas de mensagens. A janela de contexto é finita; quando ela enche, o harness resume ou trunca o histórico — e o requisito que você negociou na mensagem 12 evapora. Você não perde o requisito de uma vez: ele <em>degrada</em>, silenciosamente, até o agente fazer algo que contradiz o combinado.</li>
+<li><strong>Persistência não é implícita.</strong> O modelo-base não mantém estado de execução entre chamadas. Alguns harnesses persistem histórico, resumo ou checkpoint, mas isso é uma capacidade externa e precisa de contrato. Se “o que construir” vive só numa conversa, a retomada depende de um mecanismo frágil e pouco auditável.</li>
+<li><strong>Descoberta de requisito por tentativa e erro custa caro.</strong> Cada rodada de "não era isso" consome tokens, tempo e — pior — polui o contexto com versões erradas do código, que o modelo continua enxergando e das quais se "inspira".</li>
+</ul>
+
+<p><strong>Specification-Driven Development (SDD)</strong> externaliza intenção, requisitos, decisões, tarefas e evidências em artefatos versionados. Isso não torna a especificação infalível. Código legado, testes, migrações, telemetria e comportamento observado podem conter conhecimento que a documentação perdeu. O trabalho profissional é confrontar essas fontes, localizar a divergência e reconciliar contrato, implementação e evidência no mesmo change set.</p>
+
+<div class="box"><span class="lbl">Referência do conceito</span><p>Uma especificação declara comportamento e limites. JSON Schema descreve a forma dos dados; o parser valida a entrada; testes verificam resultados e falhas. Um documento pode ser ignorado ou interpretado incorretamente. Por isso, cada requisito precisa de exemplo, contraexemplo, oráculo e ligação com a evidência produzida.</p></div>
+
+<div class="box fund">
+<span class="lbl">Fundamento de engenharia · Requisitos — a reciclagem que a IA tornou urgente</span>
+<p>Engenharia de requisitos é conteúdo de primeiro semestre que a maioria dos sêniores atrofiou, porque "o negócio manda o card no Jira". Com IA, ela volta a ser a habilidade que separa quem entrega do que pediu de quem entrega o que a IA achou que era. Recicle quatro conceitos:</p>
+<ul>
+<li><strong>Requisito funcional vs. qualidade/restrição.</strong> Funcional: o que o sistema faz ("encurta URLs"). Qualidade: condições mensuráveis, como p95 sob carga definida, disponibilidade e privacidade. O agente não pode inferir com segurança limiares, ameaça aceita ou obrigação regulatória ausente; explicite e teste o que importa.</li>
+<li><strong>Critério de aceitação verificável.</strong> "Deve ser rápido" não é critério; "p95 &lt; 100 ms medido com k6 em 100 VUs" é. Regra prática: se não dá para transformar em teste automatizado ou em comando com saída esperada, não é critério — é desejo.</li>
+<li><strong>Escopo negativo.</strong> Dizer o que <strong>não</strong> construir limita scope creep humano e interpretações expansivas do agente. Combine não-objetivos com write set e capabilities; texto sozinho não impede efeitos.</li>
+<li><strong>Rastreabilidade.</strong> Cada item do plano aponta para requisito, decisão ou obrigação técnica que o justifica. Passo sem origem declarada pede revisão: pode ser gold plating, trabalho habilitador legítimo ou requisito ainda não registrado.</li>
+</ul>
+</div>
+
+
+<div class="tabs"><section data-tab="Chat-driven"><p><strong>Onde mora o requisito:</strong> espalhado em dezenas de mensagens. <strong>Retomada:</strong> depende de histórico, resumo ou checkpoint do harness. <strong>Erro:</strong> descoberto por tentativa; cada “não era isso” polui o contexto com versões erradas. <strong>Revisão:</strong> um diff enorme no fim.</p></section><section data-tab="SDD"><p><strong>Onde mora o requisito:</strong> em PRD, spec e plan versionados, com critérios verificáveis. <strong>Retomada:</strong> nova sessão lê os artefatos e o último estado confirmado. <strong>Erro:</strong> aparece na revisão de duas páginas ou em um gate, antes do código. <strong>Revisão:</strong> por documento e por etapa.</p></section></div>
+<h3 id="sec-1-2-os-tres-niveis-de-artefato">1.2 Os três níveis de artefato <a class="section-link" href="#sec-1-2-os-tres-niveis-de-artefato" aria-label="Link para esta seção">#</a></h3>
+<p>SDD maduro separa a especificação em três documentos encadeados, cada um respondendo uma pergunta diferente. A separação não é estética: cada documento muda por um motivo diferente, num ritmo diferente, e mistura-los é o que faz "a spec" virar um monólito que ninguém atualiza.</p>
+
+<ol>
+<li><strong>PRD — Product Requirements Document (<code>prd.md</code>)</strong> — responde <em>o quê e por quê</em>. O problema, quem sofre com ele, os requisitos funcionais e não-funcionais, as regras de negócio invioláveis e — a seção mais importante — <strong>não-objetivos</strong>: o que este produto deliberadamente não faz. Não contém nome de tecnologia. Muda quando o <em>produto</em> muda.</li>
+<li><strong>Especificação técnica (<code>spec.md</code>)</strong> — responde <em>como, arquiteturalmente</em>. Schemas de dados, contratos de API, decisões de arquitetura com justificativa, restrições de camada ("router não acessa banco diretamente"), estratégia de erro, dependências externas. Muda quando a <em>arquitetura</em> muda.</li>
+<li><strong>Plano de implementação (<code>plan.md</code>)</strong> — responde <em>em que ordem</em>. Etapas pequenas com objetivo, dependências, read/write sets, capabilities, gate e evidência esperada. Seu ritmo tende a ser mais curto que o de intent/requisitos, mas cada mudança continua versionada e revisável.</li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 760 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pipeline de SDD">
+<defs>
+<marker id="arrow1" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+<path d="M0,0 L9,4.5 L0,9 z" fill="#b8532a"/></marker>
+</defs>
+<g font-family="system-ui,sans-serif" font-size="12">
+<rect x="16" y="30" width="160" height="160" rx="8" fill="#fdf2ed" stroke="#b8532a" stroke-width="1.5"/>
+<text x="30" y="55" font-size="14" font-weight="700" fill="#b8532a">1. PRD</text>
+<text x="30" y="80" fill="#1c1b19">• Problema e usuário</text>
+<text x="30" y="100" fill="#1c1b19">• Req. funcionais</text>
+<text x="30" y="120" fill="#1c1b19">• Req. NÃO-funcionais</text>
+<text x="30" y="140" fill="#1c1b19">• Não-objetivos</text>
+<text x="30" y="165" fill="#6b6862" font-size="11">muda com o produto</text>
+
+<line x1="176" y1="110" x2="216" y2="110" stroke="#b8532a" stroke-width="2" marker-end="url(#arrow1)"/>
+
+<rect x="220" y="30" width="170" height="160" rx="8" fill="#eef1f8" stroke="#5b6ea8" stroke-width="1.5"/>
+<text x="234" y="55" font-size="14" font-weight="700" fill="#5b6ea8">2. TECH SPEC</text>
+<text x="234" y="80" fill="#1c1b19">• Schemas e contratos</text>
+<text x="234" y="100" fill="#1c1b19">• Restrições de camada</text>
+<text x="234" y="120" fill="#1c1b19">• Estratégia de erro</text>
+<text x="234" y="140" fill="#1c1b19">• Decisões + porquês</text>
+<text x="234" y="165" fill="#6b6862" font-size="11">muda com a arquitetura</text>
+
+<line x1="390" y1="110" x2="430" y2="110" stroke="#b8532a" stroke-width="2" marker-end="url(#arrow1)"/>
+
+<rect x="434" y="30" width="160" height="160" rx="8" fill="#fdf8e8" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="448" y="55" font-size="14" font-weight="700" fill="#8a6d1f">3. PLAN</text>
+<text x="448" y="80" fill="#1c1b19">• Etapas atômicas</text>
+<text x="448" y="100" fill="#1c1b19">• Arquivos tocados</text>
+<text x="448" y="120" fill="#1c1b19">• Comando de verificação</text>
+<text x="448" y="140" fill="#1c1b19">• Saída esperada</text>
+<text x="448" y="165" fill="#6b6862" font-size="11">muda a cada sessão</text>
+
+<line x1="594" y1="110" x2="634" y2="110" stroke="#b8532a" stroke-width="2" marker-end="url(#arrow1)"/>
+
+<rect x="638" y="30" width="106" height="160" rx="8" fill="#eef5f0" stroke="#3d6b4a" stroke-width="1.5"/>
+<text x="646" y="55" font-size="13" font-weight="700" fill="#3d6b4a">4. CÓDIGO</text>
+<text x="646" y="85" fill="#1c1b19" font-size="11">artefato confrontado</text>
+<text x="646" y="105" fill="#1c1b19" font-size="11">verificada por</text>
+<text x="646" y="125" fill="#1c1b19" font-size="11">teste + type check</text>
+<text x="646" y="150" fill="#6b6862" font-size="11">nem sempre derivável</text>
+</g>
+</svg>
+<figcaption>Os três níveis do SDD. Cada documento muda num ritmo diferente — por isso são três, não um.</figcaption>
+</figure>
+
+<div class="box warn">
+<span class="lbl">Regra de reconciliação — sem soberania automática</span>
+<p>Quando comportamento e documentação divergem, não escolha a spec nem o código por reflexo. Classifique: <code>consistent</code>, <code>spec_stale</code>, <code>code_incorrect</code> ou <code>decision_required</code>. Mitigue primeiro um incidente urgente; depois atualize contrato, implementação, testes e registro de decisão juntos. Se evidência operacional e intenção não bastarem, pare sem mutar e peça a decisão de produto.</p>
+</div>
+
+
+<div class="ix"><span class="ix-title">Simulador: classifique o drift</span>
+<p>Leia o cenário e escolha a classificação. Nenhuma fonte vence por reflexo: spec, código, testes e telemetria podem estar errados.</p>
+<div id="m01-dr-s" class="ix-out" style="white-space:normal"></div>
+<div class="ix-row" id="m01-dr-b">
+<button class="ix-btn" data-c="consistent">consistent</button><button class="ix-btn" data-c="spec_stale">spec_stale</button><button class="ix-btn" data-c="code_incorrect">code_incorrect</button><button class="ix-btn" data-c="decision_required">decision_required</button></div>
+<div id="m01-dr-f" class="ix-out" style="white-space:normal"></div>
+<div class="ix-row"><button class="ix-btn primary" id="m01-dr-n">Próximo cenário</button><span id="m01-dr-p"></span></div>
+</div>
+<script>
+Course.ready(function (C) {
+
+var S=[
+ {t:"O contrato exige que a semana vá de segunda a domingo. O teste de comportamento do agrupamento falha e ninguém pediu mudança de regra.",a:"code_incorrect",e:"O contrato vigente é claro e o teste de comportamento o contradiz. Corrija a implementação (e confira se o teste tem oráculo válido)."},
+ {t:"O produto decidiu e registrou que a semana começa no domingo. O código já agrupa a partir do domingo, mas a spec ainda diz segunda a domingo.",a:"spec_stale",e:"A decisão está registrada e o código a segue; o documento ficou para trás. Atualize contrato e registro de decisão no mesmo change set."},
+ {t:"Spec, requisitos, código e testes concordam, e a evidência da última execução está registrada.",a:"consistent",e:"Sem divergência entre as fontes. Isto também é um resultado válido: não invente correção."},
+ {t:"A spec diz segunda a domingo, o código usa domingo, e a telemetria mostra clientes dependendo do domingo. Não há decisão registrada.",a:"decision_required",e:"Intenção e comportamento aceitável não podem ser inferidos com segurança. Mitigue o que for urgente, pare sem mutar e peça decisão de produto."}];
+var si=0,sc=0,done=false,el=document.getElementById("m01-dr-s"),fb=document.getElementById("m01-dr-f"),bt=document.querySelectorAll("#m01-dr-b button"),pg=document.getElementById("m01-dr-p");
+function show(){el.textContent="Cenário "+(si+1)+" de "+S.length+": "+S[si].t;fb.textContent="";done=false;pg.textContent=" Acertos: "+sc;}
+Array.prototype.forEach.call(bt,function(b){b.addEventListener("click",function(){
+  if(done)return;done=true;var s=S[si],ok=b.dataset.c===s.a;if(ok)sc++;
+  fb.innerHTML=(ok?"Correto. ":"Não é essa; a resposta esperada é <strong>"+s.a+"</strong>. ")+s.e;pg.textContent=" Acertos: "+sc;});});
+document.getElementById("m01-dr-n").addEventListener("click",function(){si=(si+1)%S.length;if(si===0)sc=0;show();});
+show();
+
+});
+</script>
+<h3 id="sec-1-3-o-ciclo-pesquisar-planejar-implementar-verificar">1.3 O ciclo: pesquisar → planejar → implementar → verificar <a class="section-link" href="#sec-1-3-o-ciclo-pesquisar-planejar-implementar-verificar" aria-label="Link para esta seção">#</a></h3>
+<p>SDD não é só "escrever documentos antes". É um ciclo com quatro fases, e a primeira é a que quase todo mundo pula:</p>
+
+<ol>
+<li><strong>Pesquisar.</strong> Antes de especificar, o agente (ou você) investiga o terreno: que código já existe? que padrões o repositório usa? que restrições reais existem? Saída: um resumo de contexto. Pular esta fase produz specs que contradizem o código existente — e aí o agente obedece a spec e quebra o sistema.</li>
+<li><strong>Planejar.</strong> Escrever/atualizar PRD → spec → plan, nessa ordem, cada nível derivando do anterior. <strong>Você revisa cada documento antes de avançar.</strong> Revisar 2 páginas de spec custa 10 minutos; revisar 40 arquivos de diff gerado custa uma tarde — e você não revisa de verdade, só passa o olho.</li>
+<li><strong>Implementar.</strong> O agente executa o <code>plan.md</code> etapa por etapa. Uma etapa por vez, com o gate de verificação rodando entre elas.</li>
+<li><strong>Verificar.</strong> Mecanicamente (testes, type check, lint — o harness da aula 2) e semanticamente (o diff faz o que a spec pede? — revisão sua). Divergência encontrada volta para o passo 2, não para um remendo no chat.</li>
+</ol>
+
+
+<div class="ix"><span class="ix-title">Ordene o ciclo do SDD (use as setas)</span>
+<ol class="order" data-solution="a,b,c,d,e,f"><li data-id="d">Planejar o plan.md: etapas pequenas, read/write sets, gate e evidência esperada</li><li data-id="a">Pesquisar o terreno: código existente, padrões e restrições reais</li><li data-id="f">Verificar mecânica e semanticamente; divergência volta ao planejamento</li><li data-id="c">Planejar a spec técnica: schemas, contratos, restrições de camada, decisões</li><li data-id="b">Planejar o PRD: problema, requisitos, não-objetivos</li><li data-id="e">Implementar uma etapa por vez, com o gate rodando entre elas</li></ol></div>
+<h3 id="sec-1-4-ferramental-github-spec-kit-e-por-que-voce-vai-construir-o-seu">1.4 Ferramental: GitHub Spec Kit — e por que você vai construir o seu <a class="section-link" href="#sec-1-4-ferramental-github-spec-kit-e-por-que-voce-vai-construir-o-seu" aria-label="Link para esta seção">#</a></h3>
+
+<div class="box">
+<span class="lbl">Contexto · O que é o GitHub Spec Kit</span>
+<p><strong>Spec Kit</strong> é uma implementação open source do GitHub, não a norma de SDD. A documentação consultada em julho/agosto de 2026 apresenta <code>Spec → Plan → Tasks → Implement</code>, dezenas de integrações e fallback genérico. A forma de chamar recursos varia por adapter — por exemplo, <code>/speckit.*</code> ou <code>$speckit-*</code>. O lab inspeciona snapshots e descobre essas formas sem executá-los. Confirme sempre a <a href="https://github.github.com/spec-kit/reference/agentic-sdd.html">documentação Agentic SDD</a> da versão usada.</p>
+</div>
+
+<p>Vale conhecer o Spec Kit para comparar decisões concretas. Neste curso você constrói um kit pequeno porque isso expõe contratos, políticas e gates que ferramentas prontas ocultam. O kit usa <a href="https://agentskills.io/specification">Agent Skills</a>, contrato canônico e adapters mínimos. Regras de domínio vivem uma vez no núcleo; cada produto apenas traduz entrada e apresentação.</p>
+
+<h4>Panorama de prática vigente</h4>
+<p>O <a href="https://github.blog/news-insights/octoverse/octoverse-a-new-developer-joins-github-every-second-as-ai-leads-typescript-to-1/">Octoverse 2025 do GitHub</a> identificou mais de 1,1 milhão de repositórios públicos que importam SDKs de LLM, com crescimento anual de 178% na sua medição. Esse número não mede vagas, empresas privadas, qualidade de código ou adoção no Brasil. Ele mostra por que contratos revisáveis, gates e handoffs não podem ficar restritos a projetos experimentais: fluxos assistidos já produzem mudanças que precisam passar pelo mesmo processo de engenharia.</p>
+<table><thead><tr><th>Prática atual</th><th>Exemplos de ferramentas ou formatos</th><th>Invariante ensinado no M01</th></tr></thead><tbody>
+<tr><td>intenção e tarefas persistidas fora do chat</td><td>Markdown versionado, Spec Kit, ADRs e Agent Skills</td><td>requisito → decisão → tarefa → teste</td></tr>
+<tr><td>feedback mecânico antes da integração</td><td>Ruff, mypy, unittest/pytest, CI e code review</td><td>gate com oráculo, caso negativo e evidência</td></tr>
+<tr><td>execução paralela de mudanças isoladas</td><td>Git worktree, branches, runners e workers por wave</td><td>read/write sets, contratos e gate global</td></tr>
+<tr><td>automação de terceiro dentro do fluxo</td><td>templates, workflows, actions e extensões</td><td>inspeção, hash/allowlist e menor privilégio</td></tr>
+</tbody></table>
+<p>Spec Kit é o adapter didático deste módulo. O aluno aprende o contrato primeiro para poder adotar, substituir ou remover a ferramenta sem reaprender a raciocinar sobre mudança.</p>
+
+
+<div class="tabs"><section data-tab="Spec Kit com /speckit.*"><p>Em alguns adapters os recursos do Spec Kit aparecem como comandos de barra <code>/speckit.*</code>. O fluxo apresentado é Spec → Plan → Tasks → Implement.</p></section><section data-tab="Spec Kit com $speckit-*"><p>Em outros adapters a invocação é por menção de skill, <code>$speckit-*</code>. Mesmas fases, outra superfície: por isso o curso não decora a sintaxe, descobre-a na versão instalada.</p></section><section data-tab="Kit do curso"><p>Contrato canônico, Agent Skills e adapters mínimos. A regra de domínio vive uma vez no núcleo; cada produto só traduz entrada e apresentação.</p></section></div>
+<h3 id="sec-1-5-anti-padroes-de-spec-os-quatro-jeitos-de-fazer-sdd-errado">1.5 Anti-padrões de spec — os quatro jeitos de fazer SDD errado <a class="section-link" href="#sec-1-5-anti-padroes-de-spec-os-quatro-jeitos-de-fazer-sdd-errado" aria-label="Link para esta seção">#</a></h3>
+<table>
+<thead><tr><th>Anti-padrão</th><th>Como se parece</th><th>Por que falha</th><th>Conserto</th></tr></thead>
+<tbody>
+<tr><td><strong>Spec-romance</strong></td><td>40 páginas antes da primeira linha de código</td><td>Ninguém revisa 40 páginas — nem você. Ambiguidade se esconde no volume. E specs longas estouram o contexto do agente, que passa a resumir (= perder) partes dela.</td><td>Spec proporcional ao risco. Feature de 2 dias = 1–2 páginas. O que não couber, vira link para doc separada que o agente busca sob demanda.</td></tr>
+<tr><td><strong>Spec-fóssil</strong></td><td>A spec descreve o sistema como ele era há 3 sprints</td><td>O agente confia na spec mais do que no código. Spec mentirosa gera código que "conserta" o que estava certo.</td><td>Regra de ouro: mudou o comportamento, muda a spec no mesmo PR. No M04 você automatiza essa cobrança.</td></tr>
+<tr><td><strong>Spec-telepatia</strong></td><td>"O sistema deve tratar erros adequadamente"</td><td>"Adequadamente" não compila. O agente escolhe uma interpretação — estatisticamente, não a sua.</td><td>Todo requisito com advérbio vago vira critério verificável: qual erro, qual resposta, qual log, qual teste prova.</td></tr>
+<tr><td><strong>Spec-cascata</strong></td><td>Especificar o produto inteiro antes de implementar qualquer parte</td><td>É waterfall com passos extras. Você aprende implementando, e o aprendizado invalida a spec das partes futuras.</td><td>Especificar em fatias verticais: uma feature ponta a ponta por vez. O PRD é estável; spec e plan são por fatia.</td></tr>
+</tbody>
+</table>
+
+<h3 id="sec-1-6-o-que-o-laboratorio-tornara-observavel">1.6 O que o laboratório tornará observável <a class="section-link" href="#sec-1-6-o-que-o-laboratorio-tornara-observavel" aria-label="Link para esta seção">#</a></h3>
+<p>O experimento final usa uma feature pequena de changelog para atravessar intenção, requisitos, não-objetivos, tarefas, gates e evidência. A fixture válida mostra um contrato completo. A inválida contém requisito vago, não-objetivo ausente, path inseguro, string de shell e rastreabilidade quebrada. O ponto não é decorar diagnósticos: é entender por que o parser recusa ambiguidade sem reescrever a entrada em silêncio.</p>
+<div class="practice"><strong>Mapa para a prática final.</strong> Você criará e validará a cópia do contrato; observará os quatro estados de drift; executará um runner por argv; e verá a integração Git falhar semanticamente apesar do merge limpo. Todo comando e arquivo aparecem apenas no laboratório ao fim do módulo.</div>
+
+<div class="box ok">
+<span class="lbl">Síntese da aula 1</span>
+<ul>
+<li>Chat-driven falha porque o requisito mora num lugar volátil (contexto) e a descoberta por tentativa e erro polui o que resta dele.</li>
+<li>SDD externaliza intenção e decisões; spec, código, testes e produção são evidências reconciliadas, não autoridades automáticas.</li>
+<li>Três níveis: PRD (o quê/por quê), spec (como), plan (em que ordem, com verificação por etapa). Ritmos de mudança diferentes.</li>
+<li>Ciclo: pesquisar → planejar → implementar → verificar. Antecipar decisões reduz o custo cognitivo da revisão, mas o diff e os testes continuam indispensáveis.</li>
+<li>Spec Kit é implementação de referência; o contrato portátil do lab preserva o conceito fora de qualquer produto.</li>
+</ul>
+</div>
+ 
+<div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
+<p class="q">Por que o desenvolvimento chat-driven falha de forma previsível em tarefas de várias horas?</p>
+<ol><li data-opt="a">Porque o modelo se recusa a seguir instruções longas.</li><li data-opt="b">O requisito mora em um lugar volátil (a janela de contexto) e degrada quando o harness resume ou trunca o histórico; a descoberta por tentativa e erro ainda polui o que resta.</li><li data-opt="c">Porque chats não permitem arquivos.</li><li data-opt="d">Porque o modelo guarda estado entre chamadas e acaba confundindo versões.</li></ol>
+<div class="explain">O mecanismo é estrutural: janela finita, persistência não implícita e rodadas de “não era isso” que poluem o contexto. A opção D inverte o fato: o modelo-base não mantém estado entre chamadas; qualquer persistência é capacidade externa do harness e precisa de contrato.</div>
+</div>
+
+<div class="quiz" data-answer="c"><span class="ix-title">Teste rápido</span>
+<p class="q">A semana passou a começar no domingo por decisão de produto registrada. O código já agrupa assim, mas a spec diz segunda a domingo. Qual a classificação e a ação?</p>
+<ol><li data-opt="a"><code>code_incorrect</code>: reverter o código para segunda.</li><li data-opt="b"><code>consistent</code>: a spec é só documentação.</li><li data-opt="c"><code>spec_stale</code>: atualizar contrato e registro de decisão no mesmo change set.</li><li data-opt="d"><code>decision_required</code>: apagar a spec e recomeçar.</li></ol>
+<div class="explain">Há decisão registrada e o código a segue; quem ficou velho foi o documento. Escolher A é dar soberania automática à spec; B ignora que spec mentirosa gera código que “conserta” o que estava certo (spec-fóssil).</div>
+</div>
+
+<div class="quiz" data-answer="d"><span class="ix-title">Teste rápido</span>
+<p class="q">Qual requisito é um critério de aceitação verificável?</p>
+<ol><li data-opt="a">“O sistema deve tratar erros adequadamente.”</li><li data-opt="b">“Deve ser rápido.”</li><li data-opt="c">“A interface deve ser agradável.”</li><li data-opt="d">“p95 &lt; 100 ms medido com k6 em 100 VUs.”</li></ol>
+<div class="explain">Regra prática: se não dá para virar teste automatizado ou comando com saída esperada, é desejo. Os outros são spec-telepatia: o agente escolherá uma interpretação, estatisticamente, e não a sua.</div>
+</div>

@@ -1,0 +1,166 @@
+<h2 id="b05">Aula 5 · Mini-projeto: seu kit SDD e a spec do Capstone<span id="b5"></span></h2>
+
+
+<h3 id="sec-5-1-artefatos-que-o-laboratorio-final-integra">5.1 Artefatos que o laboratório final integra <a class="section-link" href="#sec-5-1-artefatos-que-o-laboratorio-final-integra" aria-label="Link para esta seção">#</a></h3>
+<p>O mini-projeto reúne três Agent Skills portáteis, contrato canônico versionado, schema 2020-12, parser semântico, dois adapters e uma fatia do Capstone com handoff. Leia os artefatos abaixo como referência de formato e limite. Não execute nem crie arquivos nesta seção: o laboratório final concentra a cópia de trabalho, os comandos e as saídas observáveis.</p>
+<div class="box warn"><span class="lbl">Referência, não prática intermediária</span><p>Os blocos seguintes mostram a forma dos artefatos e os limites do validador. Eles não são uma lista de tarefas. Quando terminar a aula 5, siga diretamente para <a href="#lab">Laboratório guiado M01</a>.</p></div>
+
+<div class="box"><span class="lbl">Artefato de referência · contract.md</span><p>Uma definição mecânica de “pronto” pode declarar:</p>
+<pre><code># Contrato de pronto (Definition of Done)
+
+Uma etapa de plano SÓ está concluída quando:
+1. Ruff format/lint, mypy estrito e unittest saem com código 0.
+2. Nenhum arquivo fora da lista declarada da etapa foi modificado
+   (`git status --porcelain` mostra apenas os arquivos esperados).
+3. O comportamento novo tem pelo menos um teste que FALHA sem a
+   mudança e PASSA com ela.
+4. A spec correspondente continua verdadeira (mudou comportamento
+   => mudou spec no mesmo commit).
+5. O commit segue o padrão do repo: inglês, imperativo, escopo curto.
+
+O que viola qualquer item volta como NÃO CONCLUÍDO, sem negociação.</code></pre>
+<p><strong>Resultado esperado:</strong> note que os itens 1–2 são verificáveis por máquina e os itens 3–5 por revisão rápida. Essa mistura é intencional — é a rubrica do harness (aula 2, guardrail 5).</p></div>
+
+<div class="box"><span class="lbl">Artefato de referência · três skills</span><p>A estrutura das três skills é a mesma; muda o contrato de saída.</p>
+<pre><code>Crie três skills no diretório portátil skills/:
+
+1. prd-writer — dado um problema descrito em linguagem natural,
+   produz prd.md com: Problema, Requisitos funcionais (RFn,
+   verificáveis), Requisitos não-funcionais (RNFn, com número:
+   latência, custo, segurança), Não-objetivos (mínimo 3), e
+   Critérios de aceitação (cada RF com comando/teste que o prova).
+   A skill DEVE recusar requisito não-verificável, respondendo
+   qual pergunta precisa ser respondida para torná-lo verificável.
+
+2. spec-writer — dado um prd.md, produz spec.md com: Decisões
+   técnicas (cada uma com alternativa rejeitada e porquê),
+   Contratos/Schemas, Restrições de camada, Estratégia de erro,
+   e Rastreabilidade (tabela RF -> seção da spec).
+
+3. plan-writer — dado prd.md + spec.md, produz plan.md com etapas
+   atômicas: objetivo, arquivos tocados (lista fechada), comando
+   de verificação, saída esperada. Nenhuma etapa > 30 min de
+   trabalho. A última etapa é sempre "rodar contract.md inteiro".</code></pre>
+<p><strong>Resultado esperado:</strong> três pastas em <code>skills/</code>, cada uma com <code>SKILL.md</code> válido segundo a <a href="https://agentskills.io/specification">Agent Skills Specification</a>. Configuração específica de produto, quando necessária, fica em adapter; não duplique validação de requisito dentro dele.</p></div>
+
+<div class="box"><span class="lbl">Exemplo conceitual · validador mínimo</span><p>O exemplo ensina a ideia mínima; ele não é a implementação aprovada. O núcleo real combina <code>contracts/feature-contract.schema.json</code>, <code>contract.py</code>, rastreabilidade e casos negativos. JSON Schema valida estrutura expressável; invariantes de domínio continuam no parser e nos testes.</p>
+
+<div class="box">
+<span class="lbl">Contexto · Python que aparece neste exemplo</span>
+<p>Esta explicação local acompanha o exemplo; a linguagem é ensinada em F02 e M02. Para consulta de sintaxe (argumentos, funções, dicionários, caminhos, JSON, terminal, ambiente e Git), há a <a href="../apoio/entrada.html">ponte de entrada</a>.</p>
+<ul>
+<li><code>from pathlib import Path</code> importa o tipo que representa caminhos. O operador <code>/</code> combina partes do caminho respeitando a plataforma; ele não lê o arquivo.</li>
+<li><code>def nome(param: tipo) -&gt; retorno:</code> declara uma função; as anotações indicam os tipos do parâmetro e do retorno. Dois-pontos e indentação delimitam o corpo.</li>
+<li><code>list[str]</code>, <code>dict[str, list[str]]</code> — <code>List&lt;string&gt;</code> e <code>Dictionary&lt;string, List&lt;string&gt;&gt;</code>.</li>
+<li><code>f"texto {variavel}"</code> cria uma string interpolada: a expressão entre chaves é avaliada e seu resultado entra no texto.</li>
+<li><code>raise SystemExit(1)</code> — encerra o processo com exit code 1; <code>Environment.Exit(1)</code>.</li>
+<li><code>if __name__ == "__main__":</code> — idioma para "só execute isto se o arquivo for rodado diretamente" (não importado); o papel do <code>Main()</code>. O M02 explica o porquê estranho disso.</li>
+</ul>
+</div>
+
+<pre><code># tools/sdd_check.py
+"""Valida a estrutura mecânica dos artefatos SDD de uma feature.
+
+Uso:  uv run python tools/sdd_check.py docs/spec/001-changelog
+Exit: 0 = estrutura conforme; 1 = violação (mensagem indica qual).
+"""
+
+import sys
+from pathlib import Path
+
+# Seções obrigatórias por artefato. Alterar isto É alterar o processo:
+# faça via PR, nunca no meio de uma tarefa.
+REQUIRED: dict[str, list[str]] = {
+    "prd.md": [
+        "## Problema",
+        "## Requisitos funcionais",
+        "## Requisitos não-funcionais",
+        "## Não-objetivos",
+    ],
+    "spec.md": [
+        "## Decisões técnicas",
+        "## Contratos",
+        "## Restrições de camada",
+        "## Estratégia de erro",
+        "## Rastreabilidade",
+    ],
+    "plan.md": [
+        "## Etapas",
+        "verificação:",   # cada etapa declara seu comando de verificação
+        "esperado:",      # ... e a saída esperada
+    ],
+}
+
+
+def check_feature_dir(feature_dir: Path) -> list[str]:
+    """Devolve a lista de violações encontradas (vazia = conforme)."""
+    problems: list[str] = []
+    for file_name, sections in REQUIRED.items():
+        artifact = feature_dir / file_name
+        if not artifact.is_file():
+            problems.append(f"{file_name}: arquivo ausente em {feature_dir}")
+            continue
+        content = artifact.read_text(encoding="utf-8")
+        for section in sections:
+            if section not in content:
+                problems.append(f"{file_name}: seção obrigatória ausente: '{section}'")
+    return problems
+
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        print("uso: uv run python tools/sdd_check.py <pasta-da-feature>")
+        raise SystemExit(2)
+
+    feature_dir = Path(sys.argv[1])
+    if not feature_dir.is_dir():
+        print(f"pasta não encontrada: {feature_dir}")
+        raise SystemExit(2)
+
+    problems = check_feature_dir(feature_dir)
+    if problems:
+        print(f"SDD CHECK FALHOU — {len(problems)} violação(ões):")
+        for p in problems:
+            print(f"  - {p}")
+        raise SystemExit(1)
+
+    print(f"SDD CHECK OK: {feature_dir} está estruturalmente conforme.")
+
+
+if __name__ == "__main__":
+    main()</code></pre>
+<p>O laboratório final executa o núcleo real em vez deste exemplo:</p>
+<pre><code>uv run mypy --strict tools/sdd_check.py
+uv run python tools/sdd_check.py docs/spec/001-changelog</code></pre>
+<p><strong>Resultado esperado:</strong> o exemplo evidencia uma limitação: conferir títulos não prova clareza, trace nem segurança de path. Rode a suíte real e compare as violações. Não ajuste uma spec só para satisfazer string matching; altere conscientemente contrato e oráculo quando a regra do processo mudar.</p></div>
+
+<div class="box"><span class="lbl">Artefato de referência · fatia do Capstone</span><p>A fatia contém intent, requisitos, design, plano, trace e handoff:</p>
+<pre><code>uv run python -m unittest tests.test_speckit_capstone -v
+uv run python -m sdd_lab adapters-demo examples/feature.valid.json</code></pre>
+<p><strong>Resultado esperado:</strong> a fatia liga intent → RF/RN → decisão → tarefa → teste; o handoff contém última verificação, próxima ação e pendências. Os adapters Agent Skills e harness genérico exibem o mesmo fingerprint SHA-256 do contrato canônico. O M04 ampliará design/ADRs; módulos posteriores implementam segurança, retrieval e operação deliberadamente fora desta fatia.</p></div>
+
+<div class="box warn">
+<span class="lbl">Workflow baixado é supply chain</span>
+<p>Templates, extensões e workflows podem executar processos com os privilégios do usuário. A documentação de <a href="https://github.github.com/spec-kit/reference/workflows.html">workflows do Spec Kit</a> alerta que não há capability sandbox e que <code>requires</code> é precondição declarativa, não contenção. O lab calcula SHA-256 do conteúdo revisado e libera apenas comandos allowlisted; qualquer byte alterado exige nova revisão. Isso ainda não substitui sandbox de SO, identidade ou proveniência de build.</p>
+</div>
+
+<div class="box"><span class="lbl">Referência do conceito</span><p>O kit separa quatro responsabilidades: <code>contract.md</code> declara o aceite; as skills orientam a escrita de requisitos e planos; o runner executa verificações; a pasta da feature reúne decisões e evidências. Um template só ajuda se o conteúdo preenchido for revisado e conectado ao comportamento real.</p></div>
+
+<h3 id="sec-5-2-extensao-apos-o-checkpoint">5.2 Extensão após o checkpoint <a class="section-link" href="#sec-5-2-extensao-apos-o-checkpoint" aria-label="Link para esta seção">#</a></h3>
+<p>Depois do checkpoint, você pode aplicar o kit a uma capability pequena e não confidencial em uma fixture descartável. Produza intent, requisitos, design, plano, trace e casos negativos. Compare com <code>ProcessStartInfo.ArgumentList</code>, Roslyn Analyzers, build e xUnit sem trocar a linguagem canônica. Uma execução cria baseline; não mede produtividade organizacional.</p>
+
+<h3 id="sec-5-3-peca-do-produto">5.3 Peça do produto <a class="section-link" href="#sec-5-3-peca-do-produto" aria-label="Link para esta seção">#</a></h3>
+<p><strong>Entrega para o Capstone:</strong> <code>docs/spec/</code> completo (contract, kit funcionando, PRD do produto, spec+plan da fatia 1) — é a fundação de tudo que os módulos M03+ constroem. Sem esta peça, o Capstone vira exatamente o chat-driven development que este módulo aposentou.</p>
+
+
+<div class="quiz" data-answer="d"><span class="ix-title">Teste rápido</span>
+<p class="q">Um workflow de terceiro (template/extensão) será executado no seu fluxo. Qual postura está de acordo com o módulo?</p>
+<ol><li data-opt="a">Confiar, pois vem de um repositório popular.</li><li data-opt="b">Confiar se o campo <code>requires</code> declarar as precondições.</li><li data-opt="c">Executar primeiro e revisar depois.</li><li data-opt="d">Tratar como supply chain: revisar o conteúdo, calcular o SHA-256, liberar só comandos em allowlist e exigir nova revisão a cada byte alterado.</li></ol>
+<div class="explain"><code>requires</code> é precondição declarativa, não contenção; não há capability sandbox no workflow. Hash e allowlist ajudam, mas ainda não substituem sandbox de SO, identidade ou proveniência de build.</div>
+</div>
+
+<div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
+<p class="q">O <code>contract.md</code> do kit mistura itens verificáveis por máquina e por revisão rápida. Por quê?</p>
+<ol><li data-opt="a">Por descuido: tudo deveria ser automático.</li><li data-opt="b">É a rubrica de “pronto” do harness: o que for mecanizável é gate; o resto exige revisão humana orientada por risco, e ambos ficam declarados fora da opinião do executor.</li><li data-opt="c">Porque revisão humana substitui testes.</li><li data-opt="d">Porque a máquina não consegue ler Markdown.</li></ol>
+<div class="explain">A definição de pronto não pode ficar na opinião de quem executa. Mecanize o possível, mas deixe explícito o que depende de revisão. O validador mínimo conferir títulos também não prova clareza, trace nem segurança de path.</div>
+</div>
