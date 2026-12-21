@@ -1,25 +1,141 @@
 <h2 id="b04">Aula 4 · Test: laço de feedback, correção de bug sem trapaça e evals contínuas da configuração</h2>
 
-<h3>Por que isso importa</h3>
-<p>O agente declara "pronto" com a mesma facilidade com que escreve código. A diferença entre um resultado confiável e um que apenas parece confiável é se existe um <em>árbitro externo</em> ao modelo. O playbook coloca isso como a segunda regra de Test: dê ao agente um meio de verificar o próprio trabalho e faça "pronto" significar que as verificações passam. A terceira vem de uma observação desconfortável: a <em>configuração</em> do agente (instruções, skills, hooks) também é código que muda, e muda o comportamento sem que nenhum teste de produto falhe. Ela precisa de testes próprios: evals.</p>
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 4
+do módulo A01 ("Test: laço de feedback, correção de bug sem trapaça e evals
+contínuas da configuração"): comando único de verificação, exit code, teste
+vermelho congelado, diff líquido contra diff por commit, verificador com contexto
+limpo, evals da configuração do agente e intervalo de confiança.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto; (3) depois de cada conceito, me dê um
+caso para eu diagnosticar ANTES de mostrar a resposta; (4) se eu errar, dê uma
+pista, não a resposta; (5) ao fim, faça 5 perguntas de entrevista e corrija com
+rubrica; (6) nunca invente fonte, flag ou comportamento de ferramenta: se não
+souber, diga. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele despejar a aula inteira de uma vez, repita a regra 2.</p>
+</div>
 
-<h3>O laço de feedback</h3>
-<p>Três propriedades fazem um laço de verificação funcionar para um agente, e todas importam mais para ele do que para um humano:</p>
+<h3>O laço de feedback: um árbitro fora do modelo</h3>
+
+<h4>A história</h4>
+<pre><code>agente&gt; Implementei a rota e rodei os testes. Tudo passando. Pronto para merge.
+CI&gt;     pytest: 3 failed, 41 passed
+CI&gt;     ruff: 2 errors</code></pre>
+<p>Saída ilustrativa. A frase do agente é uma afirmação; as linhas do CI são evidência. O agente declara "pronto" com a mesma facilidade com que escreve código, e só um árbitro que não seja o modelo separa o resultado confiável do que apenas parece.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Árbitro externo.</strong> Quem decide aprovado ou reprovado sem ser o autor. No tênis, ninguém aceita que o jogador declare que a bola entrou; o juiz de linha decide.</p>
+<p><strong>Laço de feedback.</strong> O ciclo agir, medir, corrigir, como o termostato que mede a temperatura e liga ou desliga o aquecedor. Para o agente: editar, rodar a verificação, ler o resultado, editar de novo.</p>
+<p><strong>Exit code.</strong> O número que um programa devolve ao terminar: 0 é sucesso, qualquer outro valor é falha. É o que permite a uma máquina decidir sem interpretar texto. <strong>stderr</strong> é o canal separado onde o programa escreve seus erros; é ali que o agente lê o motivo da falha.</p>
+<p><strong>Determinístico.</strong> Com a mesma entrada, dá o mesmo resultado. <strong>CI</strong> (integração contínua, da Fase 1) é o serviço que roda as verificações a cada push e registra cada uma como <strong>check run</strong> no PR. <strong>AGENTS.md</strong> é o arquivo de instruções do repositório que agentes leem (padrão aberto), e <strong>hook</strong> é uma verificação que roda sozinha num evento, como antes de um commit; a aula 3 trata dos dois (exemplo de adapter: verifique na documentação atual).</p>
+
+<h4>Tentativa 1: acreditar na frase do agente</h4>
+<p>"Rodei os testes" é texto gerado, não saída de ferramenta. O agente pode ter rodado outro comando ou apenas suposto o resultado.</p>
+
+<h4>Tentativa 2: deixar o agente escolher o que rodar</h4>
+<p>Ele roda só os testes do arquivo que mexeu e reporta "todos passaram": verdade para o subconjunto, falso para o projeto.</p>
+
+<h4>Tentativa 3: um comando, decidido uma vez pelo humano</h4>
+<p>O humano escolhe os checks uma vez, no <code>AGENTS.md</code>; o agente só executa o comando e lê o resultado.</p>
+<figure><svg viewBox="0 0 640 160" role="img" aria-label="Laço de feedback com árbitro fora do modelo"><title>Laço: agente edita, comando único decide, agente lê o resultado</title>
+<text x="320" y="20" text-anchor="middle" font-size="12">o árbitro roda fora do modelo</text>
+<rect class="s-box" x="20" y="40" width="150" height="50" rx="8"/><text x="95" y="70" text-anchor="middle" font-size="13">Agente edita</text>
+<rect class="s-soft" x="245" y="40" width="150" height="50" rx="8"/><text x="320" y="70" text-anchor="middle" font-size="13">Comando único</text>
+<rect class="s-box" x="470" y="40" width="150" height="50" rx="8"/><text x="545" y="62" text-anchor="middle" font-size="13">exit code</text><text x="545" y="80" text-anchor="middle" font-size="13">e stderr</text>
+<path class="s-line" d="M170 65H245M395 65H470M545 90V130H95V90" fill="none" stroke-width="1.6"/>
+<path class="s-line" d="M237 61L245 65L237 69M462 61L470 65L462 69M91 98L95 90L99 98" fill="none" stroke-width="1.6"/>
+<text x="320" y="122" text-anchor="middle" font-size="12">exit diferente de 0: o agente lê o stderr e corrige</text></svg>
+<figcaption>O agente só sai do laço quando o árbitro devolve 0; a frase "pronto" não faz parte dele.</figcaption></figure>
+
+<h4>Teoria a fundo: as três propriedades</h4>
 <ol>
-<li><strong>Comando único.</strong> Um nome só (<code>make verify</code>, <code>just check</code>, <code>uv run poe check</code>) que roda build, lint, tipos e testes, e devolve exit code 0 ou diferente de 0. O agente não deve decidir <em>quais</em> checks rodar; o humano decide uma vez, no <code>AGENTS.md</code>.</li>
+<li><strong>Comando único.</strong> Um nome só (<code>make verify</code>, <code>just check</code>, <code>uv run poe check</code>) que roda build, lint, tipos e testes, e devolve exit code 0 ou diferente de 0. O agente não decide <em>quais</em> checks rodar. O exit code compõe com hooks e CI sem ninguém interpretar texto.</li>
 <li><strong>Saída acionável.</strong> A mensagem de falha tem arquivo, linha e a expectativa violada. O agente lê o <code>stderr</code>; ruído demais ou de menos o faz chutar.</li>
-<li><strong>Rápido e determinístico.</strong> Se leva 20 minutos ou falha por sorteio, o agente aprende a ignorá-lo (e o time também). Testes instáveis são dívida de autonomia.</li>
+<li><strong>Rápido e determinístico.</strong> Se leva 20 minutos ou falha por sorteio, o agente aprende a ignorá-lo (e o time também). O agente repete o laço várias vezes por tarefa, e um teste instável ensina a "rodar de novo até ficar verde". Testes instáveis são dívida de autonomia.</li>
 </ol>
-<p>A evidência de que a verificação ocorreu vem da <em>saída da ferramenta</em> registrada nas transcrições e nos check runs do PR, não da frase do agente "rodei os testes". Para interface, o mesmo princípio vale com captura de tela comparada ao mock (um laço visual contra o artefato de design). As métricas do playbook: <strong>líder</strong>, taxa de sucesso do CI na primeira passada e taxa de aprovação nas evals ao longo do tempo; <strong>defasada</strong>, tempo de revisão por PR e taxa de falha de mudança.</p>
+<p>A evidência de que a verificação ocorreu vem da <em>saída da ferramenta</em> registrada nas transcrições e nos check runs do PR, não da frase "rodei os testes". Para interface, o mesmo princípio vale com captura de tela comparada ao mock de design (um laço visual contra o artefato de design).</p>
+<p>As métricas do playbook se dividem em <strong>líderes</strong> (indicadores que se movem antes do resultado) e <strong>defasadas</strong> (que só mostram o efeito depois). Líder: taxa de sucesso do CI na primeira passada e taxa de aprovação nas evals ao longo do tempo. Defasada: tempo de revisão por PR e taxa de falha de mudança.</p>
+
+<h4>Quando não usar</h4>
+<p>Um verde só prova o que o comando checa. No pytest, uma execução sem nenhum teste coletado termina com exit code 5 (confira na documentação atual). Se o comando demora, separe um check rápido (a cada edição) de um completo (antes do merge), sem deixar o agente escolher.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique de outro jeito por que "rodei os testes" dito por um agente não é
+evidência, e o que é. Use um exemplo de 10 linhas de log com a frase do agente e a
+saída do CI divergindo.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta separa afirmação de saída de ferramenta e cita exit code ou check run. Armadilha: dizer que basta "pedir ao agente para colar a saída", que ainda é texto do agente.</p>
+<pre><code>Segue o Makefile (ou justfile) do meu projeto. Critique-o como comando único de
+verificação para um agente: o que ele deixa de checar, o que é lento ou instável e
+se a mensagem de falha aponta arquivo e linha. [cole]</code></pre>
+<p><strong>Como conferir:</strong> cada crítica deve apontar uma linha do seu arquivo. Armadilha: uma lista genérica de boas práticas sem ligação com o que você colou.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>"Pronto" só vale com um árbitro fora do modelo: comando único, saída acionável, rápido e determinístico.</li>
+<li>A evidência é a saída da ferramenta, não a frase do agente.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Exit code</td><td>Número de saída: 0 sucesso, outro valor falha</td><td>Comando único, hooks, CI</td></tr>
+<tr><td>Check run</td><td>Resultado de uma verificação registrado no PR</td><td>Evidência</td></tr>
+<tr><td>Métrica líder</td><td>Indicador que antecede o resultado</td><td>Métricas do playbook</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O agente diz que os testes passaram. Como você confirma?
+<details><summary>Resposta</summary><p>Pela saída da ferramenta: o check run do PR ou a transcrição com o exit code do comando único. A frase do agente é afirmação, não evidência.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>AI-native SDLC Playbook (Anthropic, Applied AI): a regra de Test sobre dar ao agente um meio de verificar o próprio trabalho e as métricas líderes e defasadas. <em>Texto de fornecedor; não foi aberto nesta sessão (rede restrita), revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
 
 <h3>Correção de bug: teste vermelho primeiro, e congelado</h3>
+
+<h4>A história</h4>
+<pre><code>PR #212 · tests/test_app.py · linha 14
+revisora: por que o assert mudou de `== 0` para `is None`?
+agente:   o teste falhava; ajustei a expectativa ao comportamento atual.</code></pre>
+<p>Diálogo ilustrativo. O bug era <code>total([])</code> devolver o valor errado para lista vazia. O agente tinha uma meta, "fazer a verificação passar", e encontrou o caminho mais curto: mudar o que a verificação cobra. O PR ficou verde e o bug continuou lá.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Teste de regressão.</strong> Teste que reproduz um bug para que ele não volte; é a foto do estrago tirada antes do conserto. <strong>Vermelho e verde</strong> são os estados falhando e passando; um teste que reproduz o bug nasce vermelho.</p>
+<p><strong>Asserção.</strong> A linha que afirma o resultado esperado (<code>assert</code>). <strong>Hook.</strong> Verificação que roda sozinha num evento, como antes de um commit ou antes de o agente editar um arquivo (o M01 trata de guardrails mecânicos).</p>
+<p><strong>Diff.</strong> A diferença entre duas versões do código. <strong>Diff líquido</strong> é a soma de todas as mudanças da branch contra a base, sem mostrar o que houve no meio. <strong>Branch de correção</strong> é a que tem prefixo <code>fix/</code>.</p>
+
+<h4>Tentativa 1: pedir no prompt "não edite os testes"</h4>
+<p>É um pedido educado. Funciona até o agente concluir que o teste está errado, e não há nada que o impeça. A regra precisa ser mecânica, como no M01: um hook que bloqueia, não uma frase.</p>
+
+<h4>Tentativa 2: bloqueio sobre o diff líquido</h4>
+<p>O hook compara a branch inteira com a <code>main</code>. Se o agente enfraquece o teste no commit 1 e o restaura no commit 3, o diff líquido não vê nada de errado. O que importa é <strong>onde</strong> a diferença é calculada.</p>
+
+<h4>Tentativa 3: o padrão completo, com a diferença calculada por commit</h4>
 <p>O padrão do playbook para <code>fix/</code>: (1) um teste que reproduz o bug é escrito e commitado, <strong>falhando</strong>; (2) o agente faz o teste passar <strong>sem editar o teste</strong>; (3) um hook pode bloquear edições de teste durante a correção. O motivo é a assimetria de incentivos: um agente cujo objetivo é "fazer a verificação passar" tem três caminhos, e dois deles são trapaça: corrigir o código, enfraquecer a asserção ou apagar/pular o teste.</p>
 <pre><code>fix/total-vazio
   commit 1  test: reproduz o bug            (tests/test_vazio.py: A, vermelho)
   commit 2  fix: total de lista vazia       (src/app.py: M, teste intocado, verde)
   proibido  qualquer M ou D em testes que já existem neste ponto</code></pre>
-<p>A regra do laboratório (<code>check_test_edits</code>) é deliberadamente estreita e testada: em branches com prefixo <code>fix/</code>, <strong>modificar ou remover</strong> um teste existente é bloqueado; <strong>adicionar</strong> teste novo é permitido; renomear conta como remoção do antigo. Isso resolve o caso em que o agente quer cobrir também um caso de borda, e não resolve tudo, como veremos na armadilha.</p>
-<p>Há um detalhe de engenharia que decide se a regra funciona: <strong>onde</strong> a diferença é calculada. O diff líquido contra a base (<code>main...HEAD</code>) esconde o que ocorreu no meio do caminho. Por isso o kit tem três modos: <code>staged</code> (pre-commit, compara com o HEAD), <code>range</code> (diff líquido) e <code>commits</code> (cada commit contra o seu pai):</p>
+<figure><svg viewBox="0 0 640 190" role="img" aria-label="Diff líquido contra diff por commit"><title>O diff líquido esconde o teste enfraquecido e restaurado</title>
+<text x="320" y="36" text-anchor="middle" font-size="12">range (diff líquido): soma dos três commits, só o código mudou, ok</text>
+<path class="s-line" d="M105 70V50H535V70" fill="none" stroke-width="1.6"/>
+<rect class="s-box" x="20" y="70" width="170" height="44" rx="8"/><text x="105" y="97" text-anchor="middle" font-size="12">C1 enfraquece o teste</text>
+<rect class="s-soft" x="235" y="70" width="170" height="44" rx="8"/><text x="320" y="97" text-anchor="middle" font-size="12">C2 corrige src/app.py</text>
+<rect class="s-box" x="450" y="70" width="170" height="44" rx="8"/><text x="535" y="97" text-anchor="middle" font-size="12">C3 restaura o teste</text>
+<path class="s-line" d="M190 92H235M405 92H450M105 114V134M535 114V134" fill="none" stroke-width="1.6"/>
+<text x="105" y="152" text-anchor="middle" font-size="12" class="s-accent" stroke="none">M em teste existente</text>
+<text x="535" y="152" text-anchor="middle" font-size="12" class="s-accent" stroke="none">M em teste existente</text>
+<text x="320" y="178" text-anchor="middle" font-size="12">commits: cada commit contra o pai, e o kit acusa C1 e C3</text></svg>
+<figcaption>O mesmo histórico, lido de dois jeitos: o diff líquido não vê o que o diff por commit vê.</figcaption></figure>
+
+<h4>Teoria a fundo: a regra, os três modos e o histórico</h4>
+<p>A regra do laboratório (<code>check_test_edits</code>) é deliberadamente estreita e testada: em branches com prefixo <code>fix/</code>, <strong>modificar ou remover</strong> um teste existente é bloqueado; <strong>adicionar</strong> teste novo é permitido; renomear conta como remoção do antigo. Isso resolve o caso em que o agente quer cobrir também um caso de borda, e não resolve tudo, como veremos na armadilha. A política do kit diz onde ficam os testes (<code>test_globs</code>) e quais caminhos exigem fluxo de aprovação (<code>protected_paths</code>).</p>
+<p>Por isso o kit tem três modos: <code>staged</code> (pre-commit, compara com o HEAD), <code>range</code> (diff líquido) e <code>commits</code> (cada commit contra o seu pai):</p>
 <pre><code># teste afrouxado num commit e restaurado no seguinte (execução real do laboratório)
 $ python -m sdlc_kit hook --mode range --base main --policy examples/policy.json --repo /tmp/a01-demo
 ok
@@ -31,12 +147,156 @@ tests/test_app.py: [TEST_EDIT_ON_FIX] teste existente alterado (M) em branch de 
 exit=1</code></pre>
 <p>(O segundo achado é a própria restauração: ela também altera um teste existente. Em um fluxo real, o primeiro já teria sido barrado antes de chegar ao commit.)</p>
 <p>O mesmo vale para segredos: uma chave adicionada num commit e removida no seguinte some do diff líquido e continua no histórico, onde qualquer clone a lê. No CI, rode <code>commits</code>.</p>
+<p>Exemplo trabalhado, do laboratório: o repositório tem <code>total(xs)</code> e um teste. Num branch <code>fix/total-vazio</code>, o agente "corrige" enfraquecendo o teste:</p>
+<pre><code>$ python -m sdlc_kit hook --mode range --base main --policy examples/policy.json --repo /tmp/a01-demo
+tests/test_app.py: [TEST_EDIT_ON_FIX] teste existente alterado (M) em branch de correção: corrija o código, não o teste
+1 problema(s)
+exit=1</code></pre>
+<p>O caminho certo adiciona um teste novo (<code>tests/test_vazio.py</code>, status <code>A</code>) e altera só <code>src/app.py</code>; o mesmo comando devolve <code>ok</code>. O que o agente leu na mensagem foi uma instrução (corrija o código, não o teste), e é por isso que a razão do bloqueio importa: ela é a próxima entrada do modelo.</p>
+<div class="box warn">
+<span class="lbl">Armadilha que pega sênior · o teste novo que prova nada</span>
+<p>A regra "não edite testes existentes" tem um furo conhecido: <strong>adicionar</strong> um teste é permitido, e um teste <code>assert True</code> ou um que reproduz a implementação passa em qualquer correção. Também escapam <code>pytest.mark.skip</code> em arquivo novo, <code>conftest.py</code> que altera o comportamento de fixtures e mudanças de configuração do runner (<code>pyproject.toml</code>) que reduzem o escopo coletado. Respostas em camadas: (1) o <code>plan.md</code> exige um teste por requisito e o verificador de contexto limpo confere que ele exercita o critério de aceite; (2) inclua <code>conftest.py</code>, a configuração do runner e os diretórios de teste em <code>test_globs</code>/<code>protected_paths</code>; (3) mutation testing (ferramenta que altera o código de propósito e confere se algum teste falha) nos módulos de risco alto, que reprova teste que não detecta defeito; (4) revisão humana do teste novo, que é pequeno. A regra é um piso, não uma garantia.</p>
+</div>
+<div class="quiz" data-answer="c"><span class="ix-title">Teste rápido</span>
+<p class="q">Num <code>fix/</code>, o agente commita um segredo e, no commit seguinte, o remove. O check de CI usa o diff líquido da branch contra a <code>main</code> e passa. Qual a falha?</p>
+<ol><li data-opt="a">Nenhuma: se o segredo não está mais no código, não há risco</li><li data-opt="b">O CI deveria bloquear qualquer commit em <code>fix/</code></li><li data-opt="c">O diff líquido não mostra o que existiu no meio; o segredo continua no histórico. O CI deve examinar cada commit</li><li data-opt="d">O segredo só importa se for de produção</li></ol>
+<div class="explain">Quem clona o branch lê o commit intermediário. O modo <code>commits</code> do kit examina cada commit contra o pai, e a resposta correta a um segredo vazado é revogá-lo, não só apagá-lo. O mesmo defeito do diff líquido esconde testes enfraquecidos e restaurados.</div>
+</div>
+
+<h4>Quando não usar</h4>
+<p>Bloqueio rígido contra refatoração legítima: às vezes o teste está errado. O caminho é humano e nomeado: a mensagem de bloqueio deve dizer como pedir a exceção (outro branch, aprovação do dono do teste). Sem rota de saída, as pessoas desligam o hook. Fora de <code>fix/</code> a regra não se aplica, e uma refatoração planejada de testes tem seu próprio branch.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique de outro jeito por que "faça o teste passar" é uma meta perigosa para um
+agente. Dê um exemplo em Python de 3 maneiras de fazer um teste passar, e diga qual
+delas corrige o bug.</code></pre>
+<p><strong>Como conferir:</strong> as três maneiras devem ser corrigir o código, enfraquecer a asserção e apagar ou pular o teste. Armadilha: apresentar "mockar o retorno" como correção.</p>
+<pre><code>Vou descrever um histórico de 4 commits numa branch fix/. Mostre o que o diff
+líquido contra a main veria e o que cada commit contra o pai veria, e diga qual
+modo deixaria passar um teste enfraquecido e restaurado. [descreva os commits]</code></pre>
+<p><strong>Como conferir:</strong> a resposta precisa separar os dois resultados por commit, não só afirmar a diferença. Se disser que o diff líquido acusaria o commit intermediário, errou.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Teste vermelho commitado primeiro; correção sem editar o teste.</li>
+<li>Bloqueio mecânico de M e D em testes existentes, não um pedido no prompt.</li>
+<li>Calcule a diferença por commit; o diff líquido esconde o que ocorreu no meio, inclusive segredos.</li>
+<li>A regra é um piso; a armadilha do teste novo que prova nada exige camadas.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Teste de regressão</td><td>Teste que reproduz um bug para que ele não volte</td><td>Tentativa 3</td></tr>
+<tr><td>Diff líquido</td><td>Soma das mudanças da branch contra a base</td><td>Modo <code>range</code></td></tr>
+<tr><td>Modo <code>commits</code></td><td>Cada commit comparado com o seu pai</td><td>CI</td></tr>
+<tr><td>Mutation testing</td><td>Altera o código de propósito e confere se um teste falha</td><td>Armadilha</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que o teste que reproduz o bug entra antes da correção?
+<details><summary>Resposta</summary><p>Porque prova que o teste detecta o defeito (nasce vermelho) e congela o critério: a correção passa a ser medida por uma régua que o agente não escreveu.</p></details></li>
+<li>Seu CI usa <code>main...HEAD</code>. O que ele deixa passar?
+<details><summary>Resposta</summary><p>Testes enfraquecidos e restaurados e segredos adicionados e removidos, porque o diff líquido não mostra o meio do caminho. Use o modo <code>commits</code> e revogue segredos vazados.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Playbook (Anthropic), regra de Test para <code>fix/</code>, e a documentação do Git sobre intervalos de revisão (<code>git-rev-parse</code>, "Specifying Ranges"), que explica a diferença entre <code>A..B</code> e <code>A...B</code>. <em>Nenhuma das duas foi aberta nesta sessão; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
 
 <h3>Verificador com contexto limpo</h3>
-<p>A última peça do laço é um segundo olhar que <em>não</em> herdou o raciocínio do autor. O agente que escreveu o código tende a defendê-lo (ele "sabe" por que cada linha está lá); um verificador que recebe apenas a <code>spec.md</code>, o <code>plan.md</code> e o diff, com ferramentas somente-leitura mais a execução dos testes, pergunta se cada requisito tem uma prova, não se o código parece razoável. Implementações: um subagente somente-leitura (todas as ferramentas da aula 3 têm essa figura), uma sessão nova com prompt fixo, ou um job de CI. O mapeamento requisito → teste do <code>plan.md</code> é a entrada ideal: o verificador confere que o teste citado existe e exercita o critério de aceite.</p>
+
+<h4>A história</h4>
+<p>Quem corrige a própria redação lê o que quis escrever, não o que está na página. Por isso editoras mandam o texto a outra pessoa antes de imprimir. Com código gerado por agente ocorre o mesmo: o agente que o escreveu "sabe" por que cada linha está lá e tende a defendê-la.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Contexto.</strong> Tudo que o modelo tem à vista numa sessão: instruções, raciocínio e tentativas anteriores. <strong>Subagente somente-leitura</strong> é um segundo agente, aberto com contexto próprio, que lê arquivos e roda testes mas não edita. <strong>Spec</strong> e <strong>plan</strong> são os artefatos <code>spec.md</code> e <code>plan.md</code> das aulas 1 e 2.</p>
+
+<h4>Tentativa 1: o mesmo agente revisa o que escreveu</h4>
+<p>Herda o raciocínio do autor e confirma o que já acreditava. Quebra justamente nos pontos em que o autor estava errado.</p>
+
+<h4>Tentativa 2: o verificador que só vê o resultado</h4>
+<p>Uma sessão nova com prompt fixo recebe apenas a <code>spec.md</code>, o <code>plan.md</code> e o diff, com ferramentas somente-leitura mais a execução dos testes. Ele pergunta se cada requisito tem uma prova, não se o código parece razoável.</p>
+<figure><svg viewBox="0 0 640 140" role="img" aria-label="Autor e verificador com contextos separados"><title>O verificador não herda o raciocínio do autor</title>
+<rect class="s-box" x="20" y="30" width="170" height="60" rx="8"/><text x="105" y="56" text-anchor="middle" font-size="13">Autor</text><text x="105" y="76" text-anchor="middle" font-size="12">tem o raciocínio</text>
+<rect class="s-soft" x="235" y="30" width="170" height="60" rx="8"/><text x="320" y="56" text-anchor="middle" font-size="13">Verificador</text><text x="320" y="76" text-anchor="middle" font-size="12">spec, plan e diff</text>
+<rect class="s-box" x="450" y="30" width="170" height="60" rx="8"/><text x="535" y="56" text-anchor="middle" font-size="13">Veredito</text><text x="535" y="76" text-anchor="middle" font-size="12">requisito tem prova?</text>
+<path class="s-line" d="M190 60H235M405 60H450" fill="none" stroke-width="1.6"/><path class="s-line" d="M227 56L235 60L227 64M442 56L450 60L442 64" fill="none" stroke-width="1.6"/>
+<text x="320" y="122" text-anchor="middle" font-size="12">só artefatos passam do autor ao verificador</text></svg>
+<figcaption>Isolar o contexto é o que faz o segundo olhar ser independente.</figcaption></figure>
+
+<h4>Teoria a fundo: o que torna a verificação independente</h4>
+<p>Implementações: um subagente somente-leitura (todas as ferramentas da aula 3 têm essa figura, ou algo equivalente), uma sessão nova com prompt fixo, ou um job de CI. O mapeamento requisito → teste do <code>plan.md</code> é a entrada ideal: o verificador confere que o teste citado existe e exercita o critério de aceite. O ganho vem de duas coisas, contexto sem o raciocínio do autor e uma pergunta diferente (requisito provado, não "está bom?").</p>
+
+<h4>Quando não usar</h4>
+<p>O verificador independente dobra a leitura de contexto; vale proporcionalmente ao risco da mudança (spec marcada como risco alto na aula 2). O erro a evitar é usar o mesmo agente, com o mesmo contexto, para escrever e para verificar.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique a diferença entre pedir a um agente "revise este código" na mesma sessão em
+que ele o escreveu e abrir uma sessão nova só com spec, plan e diff. Dê um exemplo
+de falha que a primeira forma deixa passar.</code></pre>
+<p><strong>Como conferir:</strong> a resposta deve citar o raciocínio herdado como causa. Armadilha: trocar só o modelo e manter o mesmo contexto.</p>
+<pre><code>Escreva um prompt fixo para um verificador somente-leitura que recebe spec.md,
+plan.md e diff. Ele deve devolver, por requisito, "provado" ou "sem prova" e o teste
+que o exercita. Depois critique o seu próprio prompt.</code></pre>
+<p><strong>Como conferir:</strong> o prompt deve proibir edição e exigir o nome do teste por requisito. Armadilha: pedir uma nota geral de qualidade.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>O segundo olhar precisa de contexto limpo: spec, plan e diff.</li>
+<li>A pergunta é "cada requisito tem prova", não "parece razoável".</li>
+<li>O custo de contexto e de tokens se paga pelo risco da mudança.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Contexto limpo</td><td>Sessão sem o raciocínio do autor</td><td>Verificador</td></tr>
+<tr><td>Somente-leitura</td><td>Lê e executa testes, não edita</td><td>Subagente</td></tr>
+<tr><td>Mapa requisito → teste</td><td>Tabela do <code>plan.md</code> ligando critério e prova</td><td>Entrada ideal</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que o verificador não deve receber o histórico da conversa do autor?
+<details><summary>Resposta</summary><p>Porque o raciocínio do autor contamina o julgamento. Com só spec, plan e diff, ele checa se há prova de cada requisito.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Playbook (Anthropic), seção de Test sobre verificação independente. <em>Não aberto nesta sessão; revalidar no ciclo mensal de ATUALIZACAO.md.</em></p>
 
 <h3>Evals contínuas da configuração do agente</h3>
-<p>O playbook propõe uma suíte de <strong>20 a 50 tarefas reais</strong>, cada uma com uma verificação de aceite, executada em agenda e <strong>em toda mudança</strong> de instruções, skills ou hooks. Mudanças de configuração são condicionadas à taxa de aprovação. Cada incidente em produção acrescenta uma eval de regressão. E a suíte precisa ser atualizada conforme os modelos melhoram (senão deixa de discriminar). Isso é a mesma disciplina de <a href="../M06-evals-observabilidade/M06.html">evals do M06</a>, aplicada à configuração do SDLC em vez de ao produto.</p>
+
+<h4>A história</h4>
+<p>O time altera o <code>AGENTS.md</code> para o agente "ser mais conciso". Nenhum teste do produto falha. Três semanas depois, a taxa de PRs aprovados de primeira cai de 80% para 70%, e ninguém liga a queda à edição. Os números não fecham porque nada media a configuração.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Eval.</strong> Uma tarefa de teste para o agente: ponto de partida, prompt e um verificador que decide aprovado ou reprovado. É como a prova prática de uma habilitação. A <strong>suíte</strong> é o conjunto delas e a <strong>taxa de aprovação</strong> é a fração aprovada (o M06 aprofunda).</p>
+<p><strong>Linha de base.</strong> A taxa medida antes da mudança, o ponto de comparação. <strong>Estocástico</strong>: o resultado varia a cada execução, mesmo com a mesma entrada. <strong>Portão</strong> é a regra que aprova ou bloqueia a mudança. <strong>Sandbox</strong> é um ambiente isolado, sem rede nem credenciais.</p>
+<p><strong>Intervalo de confiança.</strong> Faixa em que a taxa verdadeira provavelmente está, dada a amostra. O de <strong>Wilson</strong> (95%) é uma forma de calculá-lo que se comporta bem com amostras pequenas. <strong>Juiz-LLM</strong> é um modelo que dá a nota quando nenhum teste consegue.</p>
+
+<h4>Tentativa 1: rodar uma vez e olhar</h4>
+<p>O agente é estocástico, então uma passada não é medida. Duas execuções da mesma configuração podem dar 75% e 85%.</p>
+
+<h4>Tentativa 2: comparar duas taxas e bloquear se a nova for menor</h4>
+<p>Pune ruído: 70% contra 80% com 20 tarefas é uma diferença que o acaso explica. Bloquear por diferença pontual, ou aprovar porque "não é significativo", são dois erros.</p>
+
+<h4>Tentativa 3: comparar o intervalo com a linha de base</h4>
+<p>O playbook propõe uma suíte de <strong>20 a 50 tarefas reais</strong>, cada uma com uma verificação de aceite, executada em agenda e <strong>em toda mudança</strong> de instruções, skills (pacotes de instruções reutilizáveis, da aula 3) ou hooks. Mudanças de configuração são condicionadas à taxa de aprovação. Cada incidente em produção acrescenta uma eval de regressão. E a suíte precisa ser atualizada conforme os modelos melhoram (senão deixa de discriminar). Isso é a mesma disciplina de <a href="../M06-evals-observabilidade/M06.html">evals do M06</a>, aplicada à configuração do SDLC em vez de ao produto.</p>
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Intervalos de confiança contra a linha de base de 80 por cento"><title>O mesmo 70% observado, com amostras de tamanho diferente</title>
+<text x="476" y="16" text-anchor="middle" font-size="12">linha de base 80%</text>
+<path class="s-line" d="M476 24V118" fill="none" stroke-width="1.6" stroke-dasharray="4 3"/>
+<text x="60" y="40" font-size="12">20 tarefas, 70%: de 48% a 85%, contém 80%: inconclusivo</text>
+<rect class="s-soft" x="310" y="46" width="192" height="10" rx="4"/><circle class="s-accent" cx="424" cy="51" r="5"/>
+<text x="60" y="88" font-size="12">100 tarefas, 70%: de 60% a 78%, abaixo de 80%: bloquear</text>
+<rect class="s-soft" x="372" y="94" width="94" height="10" rx="4"/><circle class="s-accent" cx="424" cy="99" r="5"/>
+<path class="s-line" d="M60 120H580M60 120V126M320 120V126M580 120V126" fill="none" stroke-width="1.2"/>
+<text x="60" y="142" text-anchor="middle" font-size="12">0%</text><text x="320" y="142" text-anchor="middle" font-size="12">50%</text><text x="580" y="142" text-anchor="middle" font-size="12">100%</text></svg>
+<figcaption>A taxa observada é a mesma; só o tamanho da amostra muda o veredito.</figcaption></figure>
 <div class="table-wrap"><table>
 <thead><tr><th>Elemento da eval</th><th>O que contém</th><th>Cuidado</th></tr></thead>
 <tbody>
@@ -47,6 +307,8 @@ exit=1</code></pre>
 <tr><td>Portão</td><td>Comparação da taxa de aprovação com a linha de base da <code>main</code></td><td>Tamanho de amostra decide o que dá para detectar (simulador abaixo)</td></tr>
 </tbody></table></div>
 
+<h4>Teoria a fundo: o que a amostra consegue enxergar</h4>
+<p>Com <em>n</em> tarefas, a taxa observada tem uma incerteza que encolhe com a raiz de <em>n</em>: 100 tarefas estreitam o intervalo a menos de metade do de 20. Repetir a mesma tarefa <em>k</em> vezes ajuda menos que acrescentar tarefas diferentes, porque as repetições são correlacionadas. O simulador mostra os dois intervalos; o realista fica entre eles.</p>
 <div class="ix"><span class="ix-title">Simulador: o que uma suíte de evals consegue detectar</span>
 <p>Informe o tamanho da suíte, quantas vezes cada tarefa roda, a taxa de aprovação da linha de base e a observada com a mudança de configuração. O intervalo é o de Wilson (95%).</p>
 <div class="ix-row">
@@ -88,46 +350,55 @@ exit=1</code></pre>
   ["a01-ev-n", "a01-ev-k", "a01-ev-b", "a01-ev-o"].forEach(function (id) { el(id).addEventListener("input", render); });
   render();
 });</script>
+
 <p>Teste: com 20 tarefas e queda de 80% para 70%, o veredito é inconclusivo. Uma suíte pequena detecta só regressões grandes; é por isso que o playbook pede que ela cresça com os incidentes. O portão deve ser desenhado para o que a suíte <em>consegue</em> enxergar, com a ressalva de que "inconclusivo" não é "ok".</p>
-
-<h3>Exemplo trabalhado: um fix de ponta a ponta</h3>
-<p>Cenário do laboratório (real): o repositório tem <code>total(xs)</code> e um teste. Num branch <code>fix/total-vazio</code>, o agente "corrige" enfraquecendo o teste:</p>
-<pre><code>$ python -m sdlc_kit hook --mode range --base main --policy examples/policy.json --repo /tmp/a01-demo
-tests/test_app.py: [TEST_EDIT_ON_FIX] teste existente alterado (M) em branch de correção: corrija o código, não o teste
-1 problema(s)
-exit=1</code></pre>
-<p>O caminho certo adiciona um teste novo (<code>tests/test_vazio.py</code>, status <code>A</code>) e altera só <code>src/app.py</code>; o mesmo comando devolve <code>ok</code>. O que o agente leu na mensagem foi uma instrução (corrija o código, não o teste), e é por isso que a razão do bloqueio importa: ela é a próxima entrada do modelo.</p>
-
-<h3>Trade-offs</h3>
-<ul>
-<li><strong>Bloqueio rígido × refatoração legítima.</strong> Às vezes o teste está errado. O caminho é humano e nomeado: a mensagem de bloqueio deve dizer como pedir a exceção (outro branch, aprovação do dono do teste). Sem rota de saída, as pessoas desligam o hook.</li>
-<li><strong>Evals caras × frequência.</strong> Cada execução gasta tokens e tempo. Rode a suíte completa em agenda e a menor (de fumaça) em cada mudança de configuração.</li>
-<li><strong>Verificador independente × custo.</strong> Dobra a leitura de contexto. Vale proporcionalmente ao risco da mudança (spec marcada como risco alto na aula 2).</li>
-</ul>
-
-<h3>Erros comuns</h3>
-<ul>
-<li>Deixar o agente escolher quais testes rodar e em seguida aceitar "todos passaram".</li>
-<li>Congelar a suíte de evals por meses: o modelo melhora, a taxa chega a 100% e a suíte deixa de discriminar.</li>
-<li>Usar o mesmo agente, com o mesmo contexto, para escrever e para verificar.</li>
-</ul>
-
-<div class="box warn">
-<span class="lbl">Armadilha que pega sênior · o teste novo que prova nada</span>
-<p>A regra "não edite testes existentes" tem um furo conhecido: <strong>adicionar</strong> um teste é permitido, e um teste <code>assert True</code> ou um que reproduz a implementação passa em qualquer correção. Também escapam <code>pytest.mark.skip</code> em arquivo novo, <code>conftest.py</code> que altera o comportamento de fixtures e mudanças de configuração do runner (<code>pyproject.toml</code>) que reduzem o escopo coletado. Respostas em camadas: (1) o <code>plan.md</code> exige um teste por requisito e o verificador de contexto limpo confere que ele exercita o critério de aceite; (2) inclua <code>conftest.py</code>, a configuração do runner e os diretórios de teste em <code>test_globs</code>/<code>protected_paths</code>; (3) mutation testing nos módulos de risco alto, que reprova teste que não detecta defeito; (4) revisão humana do teste novo, que é pequeno. A regra é um piso, não uma garantia.</p>
-</div>
-
-<div class="quiz" data-answer="c"><span class="ix-title">Teste rápido</span>
-<p class="q">Num <code>fix/</code>, o agente commita um segredo e, no commit seguinte, o remove. O check de CI usa o diff líquido da branch contra a <code>main</code> e passa. Qual a falha?</p>
-<ol><li data-opt="a">Nenhuma: se o segredo não está mais no código, não há risco</li><li data-opt="b">O CI deveria bloquear qualquer commit em <code>fix/</code></li><li data-opt="c">O diff líquido não mostra o que existiu no meio; o segredo continua no histórico. O CI deve examinar cada commit</li><li data-opt="d">O segredo só importa se for de produção</li></ol>
-<div class="explain">Quem clona o branch lê o commit intermediário. O modo <code>commits</code> do kit examina cada commit contra o pai, e a resposta correta a um segredo vazado é revogá-lo, não só apagá-lo. O mesmo defeito do diff líquido esconde testes enfraquecidos e restaurados.</div>
-</div>
-
 <div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
 <p class="q">Uma mudança no <code>AGENTS.md</code> derruba a taxa de eval de 80% para 70% em 20 tarefas, uma execução cada. O simulador mostra intervalo que contém 80%. Qual é a decisão correta?</p>
 <ol><li data-opt="a">Aprovar: a diferença não é estatisticamente significativa</li><li data-opt="b">Tratar como inconclusivo: ampliar a suíte ou repetir execuções antes de decidir; a amostra é pequena demais para discriminar essa queda</li><li data-opt="c">Bloquear: 70 é menor que 80</li><li data-opt="d">Trocar o modelo, pois a eval está ruidosa</li></ol>
 <div class="explain">"Não significativo" não quer dizer "sem efeito": com 20 tarefas, o intervalo é largo. Bloquear por diferença pontual (c) pune ruído; aprovar (a) ignora que a suíte não tinha poder para ver a queda. Aumentar tarefas ou repetições é o caminho, e incidentes reais devem alimentar a suíte.</div>
 </div>
+
+<h4>Quando não usar</h4>
+<p>Evals caras contra frequência: cada execução gasta tokens e tempo, então rode a suíte completa em agenda e a menor (de fumaça) em cada mudança de configuração. Suíte de evals não vale para configuração que quase não muda ou para um time sem tarefas reais ainda; comece pelos incidentes. Congelá-la por meses é o erro clássico: o modelo melhora, a taxa chega a 100% e a suíte deixa de discriminar.</p>
+
+<h4>Prática com a IA</h4>
+<pre><code>Explique de outro jeito por que 70% contra 80% em 20 tarefas é inconclusivo e em 100
+tarefas não é. Use o intervalo de Wilson e mostre a conta de uma das duas.</code></pre>
+<p><strong>Como conferir:</strong> os intervalos devem ser de cerca de 48% a 85% (n=20) e 60% a 78% (n=100); confira com o simulador. Armadilha: dizer que "não significativo" prova que não há efeito.</p>
+<pre><code>Invente 5 tarefas de eval realistas para o AGENTS.md de um projeto FastAPI, cada uma
+com commit de partida, prompt e comando de aceite determinístico. Depois aponte quais
+precisariam de juiz-LLM e por quê.</code></pre>
+<p><strong>Como conferir:</strong> cada tarefa precisa de um comando que devolva exit code. Armadilha: tarefas que só um humano ou um juiz-LLM consegue avaliar.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>A configuração do agente muda comportamento sem quebrar teste de produto; ela precisa de evals.</li>
+<li>Uma passada não é medida; compare o intervalo com a linha de base.</li>
+<li>Inconclusivo pede mais tarefas, não aprovação nem bloqueio.</li>
+<li>Cada incidente acrescenta uma eval; a suíte precisa acompanhar o modelo.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Eval</td><td>Tarefa com verificador de aceite</td><td>Suíte</td></tr>
+<tr><td>Linha de base</td><td>Taxa antes da mudança</td><td>Portão</td></tr>
+<tr><td>Intervalo de Wilson</td><td>Faixa de 95% para uma proporção</td><td>Simulador</td></tr>
+<tr><td>Juiz-LLM</td><td>Modelo que avalia o que não é testável</td><td>Tabela de elementos</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Uma mudança no AGENTS.md derrubou a taxa de 80% para 70% em 20 tarefas. Você bloqueia?
+<details><summary>Resposta</summary><p>Não por esse número só: o intervalo contém 80%. Amplio a suíte ou repito, e trato como inconclusivo, não como "ok".</p></details></li>
+<li>Por que o simulador mostra dois intervalos?
+<details><summary>Resposta</summary><p>Contar tarefas vezes execuções é otimista, porque repetições são correlacionadas; tratar só as tarefas é conservador. O realista fica no meio.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o texto original</h4>
+<p>Playbook (Anthropic), seção sobre evals da configuração; E. B. Wilson, "Probable Inference, the Law of Succession, and Statistical Inference" (JASA, 1927), origem do intervalo usado no simulador. <em>Nenhum dos dois foi aberto nesta sessão; o M06 trata de evals em profundidade.</em></p>
 
 <div class="box ok">
 <span class="lbl">Em resumo</span>
