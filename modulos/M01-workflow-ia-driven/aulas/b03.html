@@ -1,36 +1,190 @@
 <h2 id="b03">Aula 3 · Estado, controle e 12-Factor Agents sob crítica<span id="b3"></span></h2>
 
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software em Python. Estamos estudando a Aula 3
+do módulo M01 ("Estado, controle e 12-Factor Agents sob crítica"): estado
+explícito e externalizado, efeito colateral, idempotência, checkpoint e retomada,
+reducer (estado, evento) -> novo estado, controle de fluxo no código e os doze
+fatores como perguntas de auditoria, não como norma.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto em Python; (3) depois de cada conceito, me dê
+um cenário para eu diagnosticar ANTES de você mostrar a resposta; (4) se eu errar,
+dê uma pista, não a resposta; (5) peça que eu diga qual evidência (teste, log ou
+telemetria) sustentaria cada fator; (6) ao fim, faça 5 perguntas de entrevista e
+corrija com rubrica; (7) nunca invente fonte: se não souber, diga. Comece pelas
+duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele despejar a aula inteira de uma vez, repita a regra 2. Se ele afirmar que o 12-Factor Agents é um padrão oficial, discorde: é um guia de praticante.</p>
+</div>
 
 <h3 id="sec-3-1-por-que-isso-importa-e-como-ler-o-guia">3.1 Por que isso importa e como ler o guia <a class="section-link" href="#sec-3-1-por-que-isso-importa-e-como-ler-o-guia" aria-label="Link para esta seção">#</a></h3>
-<p>Os aulas 1 e 2 deram método e controles. Agora você estudará estado, efeitos, retomada e supervisão. O <strong>12-Factor Agents</strong>, da HumanLayer, é um guia de practitioner útil para organizar perguntas — não uma norma, certificação nem consenso universal. Cada fator será aceito somente quando houver artefato, teste ou telemetria que o sustente, e você registrará contrapontos.</p>
+
+<h4>A história</h4>
+<p>Numa entrevista para uma vaga de engenharia de IA, a pergunta é direta: "Seu agente fez duas coisas em ordem, o processo caiu no meio e subiu de novo. O que acontece?". Quem responde "ele continua de onde parou" acabou de afirmar algo que quase nenhum agente de demonstração garante.</p>
+<p>Um agente de demonstração guarda tudo na conversa e na memória do processo. Quando o processo morre, a conversa some, e com ela a lembrança do que já foi feito. Se um dos passos era "enviar o e-mail de cobrança", o reinício pode enviá-lo outra vez.</p>
+<p>As aulas 1 e 2 deram método (especificação como contrato) e controles (guardrails mecânicos, ou seja, travas feitas em código e não pedidos em texto). Esta aula trata do que falta para um agente ser operado: onde mora o estado, quem decide o próximo passo, como interromper e retomar, quando chamar um humano.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Estado.</strong> Tudo o que o sistema precisa lembrar para decidir o próximo passo: em que etapa está, o que já foi feito, quantas tentativas gastou. É como o marcador de página de um livro: sem ele, você relê tudo ou pula um trecho.</p>
+<p><strong>Efeito (ou efeito colateral).</strong> Uma mudança no mundo fora do programa: enviar e-mail, gravar no banco, cobrar um cartão. Ler um valor não é efeito; enviar um e-mail é. A diferença importa porque efeitos não se desfazem repetindo a chamada.</p>
+<p><strong>Determinístico e probabilístico.</strong> Código determinístico dá a mesma saída para a mesma entrada. Um modelo de linguagem é probabilístico: a mesma entrada pode render saídas diferentes. Já é a divisão do M00 (aula 1), em que o modelo é uma parte do sistema e o harness (o código que cerca o modelo) é outra.</p>
+<p><strong>Guia de praticante.</strong> Um texto escrito por quem opera o assunto em produção, sem revisão por pares nem processo de padronização. Útil como lista de perguntas, fraco como prova. É o que o 12-Factor Agents é.</p>
+
+<h4>Tentativa 1: tratar os doze fatores como norma</h4>
+<p>A primeira reação é decorar a lista e cobrar conformidade, como numa certificação. Falha porque ninguém padronizou o guia: ele não define teste de conformidade nem foi submetido a revisão externa. Cobrar "fator 7 atendido" sem artefato é cobrar impressão.</p>
+
+<h4>Tentativa 2: ler cada fator como uma pergunta de auditoria</h4>
+<p>O uso certo está no meio. Cada fator vira uma pergunta ("onde mora o estado deste agente?") e só é aceito quando existe um artefato, um teste ou uma telemetria que o sustente. Onde o guia exagera, você registra o contraponto.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Fator vira pergunta, pergunta exige evidência"><title>Cada fator vira pergunta e só é aceito com evidência</title>
+<rect class="s-box" x="15" y="45" width="150" height="56" rx="8"/><text x="90" y="70" text-anchor="middle" font-size="13">Fator do guia</text><text x="90" y="88" text-anchor="middle" font-size="11">(ex.: fator 12)</text>
+<rect class="s-soft" x="245" y="45" width="150" height="56" rx="8"/><text x="320" y="70" text-anchor="middle" font-size="13">Pergunta</text><text x="320" y="88" text-anchor="middle" font-size="11">onde mora o estado?</text>
+<rect class="s-soft" x="475" y="45" width="150" height="56" rx="8"/><text x="550" y="70" text-anchor="middle" font-size="13">Evidência</text><text x="550" y="88" text-anchor="middle" font-size="11">teste, log ou métrica</text>
+<path class="s-line" d="M165 73H237M395 73H467" fill="none" stroke-width="1.8"/><polygon class="s-line" points="245,73 237,69 237,77"/><polygon class="s-line" points="475,73 467,69 467,77"/>
+<text x="320" y="130" text-anchor="middle" font-size="12">sem evidência, o fator fica como hipótese</text></svg>
+<figcaption>O guia fornece perguntas. A aceitação vem do artefato que as responde.</figcaption></figure>
+
+<h4>Teoria a fundo: o que o guia é e o que ele não é</h4>
+<p>O 12-Factor Agents foi publicado por Dex Horthy (HumanLayer) em 2025, com o nome inspirado no "Twelve-Factor App", o conjunto de práticas para aplicações web em nuvem. A tese é combinar software determinístico com passos probabilísticos estreitos: o código conduz, o modelo decide só onde a decisão é semântica (interpretar um pedido em linguagem natural, classificar um texto). É coerente com o laboratório deste módulo, mas continua sendo uma posição de engenharia a testar no seu contexto.</p>
+<p>"Stateless" tem um sentido preciso. Não quer dizer "sem estado": quer dizer que a execução não guarda estado dentro de si. O estado existe, fica fora (banco, arquivo, fila) e entra e sai a cada passo. Reiniciar o processo, trocar de máquina ou rodar duas cópias passa a ser seguro.</p>
+<p>O chamado fator 13, pre-fetch, aparece só como menção honrosa (<em>honorable mention</em>) no repositório. Pré-carregar na janela de contexto uma informação que você já sabe que o agente vai usar e que é pequena economiza um turno do modelo. Descoberta incerta, em que não se sabe o que será preciso, deve ficar sob demanda: pré-carregar por garantia custa tokens e enche a janela de ruído (o M00 e o M08 tratam de contexto).</p>
 
 <div class="box">
 <span class="lbl">Contexto · O que é o 12-Factor Agents</span>
-<p>O repositório foi publicado por Dex Horthy/HumanLayer em 2025 e reúne experiência prática. Sua tese — combinar software determinístico com passos probabilísticos estreitos — é consistente com o laboratório, mas continua sendo uma posição de engenharia a testar no contexto. “Stateless” aqui não significa “sem estado”: significa estado explícito e externalizado. O chamado fator 13, pre-fetch, aparece apenas como <em>honorable mention</em>; pré-carregar dependência conhecida e pequena pode ajudar, enquanto descoberta incerta deve permanecer sob demanda para reduzir custo e ruído.</p>
+<p>O repositório foi publicado por Dex Horthy/HumanLayer em 2025 e reúne experiência prática. Sua tese, combinar software determinístico com passos probabilísticos estreitos, é consistente com o laboratório, mas continua sendo uma posição de engenharia a testar no contexto. “Stateless” aqui não significa “sem estado”: significa estado explícito e externalizado. O chamado fator 13, pre-fetch, aparece apenas como <em>honorable mention</em>; pré-carregar dependência conhecida e pequena pode ajudar, enquanto descoberta incerta deve permanecer sob demanda para reduzir custo e ruído.</p>
 </div>
 
+<h4>Quando não usar</h4>
+<p>Para um assistente que só responde perguntas e não causa efeitos, a maioria dos fatores é custo sem retorno: não há o que retomar nem o que repetir. O guia pesa quando o agente age no mundo, roda por mais de um passo e precisa sobreviver a falha.</p>
+
+<h4>Prática com a IA</h4>
+<p>Para quem quer aprofundar, ou para uma revisão rápida por conversa. Cole em um agente de IA, um por vez.</p>
+<pre><code>Explique "estado" e "efeito colateral" num agente que envia e-mails de cobrança.
+Dê um exemplo de 15 linhas em Python em que o processo cai entre dois passos e o
+reinício repete um efeito. Mostre onde o estado deveria estar guardado.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta separa o que se perde no restart (variáveis, conversa) do que sobrevive (banco, arquivo) e aponta o passo exato que duplica. Armadilha: respostas que "resolvem" pedindo ao modelo que lembre de não repetir.</p>
+<pre><code>Vou colar um fator do 12-Factor Agents e a descrição do meu agente. Para o fator,
+liste (a) a pergunta de auditoria que ele sugere, (b) uma evidência concreta
+(teste, log ou métrica) que mostraria que meu agente o atende, (c) um contraponto
+em que o fator não vale. Se não puder afirmar algo sobre o guia, diga que não sabe.
+[cole o fator e o agente]</code></pre>
+<p><strong>Como conferir:</strong> a evidência precisa ser algo que você consegue executar ou consultar, não uma opinião. Confira o texto do fator no repositório oficial, porque o modelo pode parafrasear errado.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>12-Factor Agents é um guia de praticante (2025), útil como lista de perguntas, não como norma.</li>
+<li>Tese: código determinístico conduz, LLM decide só os pontos semânticos.</li>
+<li>"Stateless" quer dizer estado fora da execução, não ausência de estado.</li>
+<li>Cada fator só é aceito com artefato, teste ou telemetria; contrapontos ficam registrados.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Estado</td><td>O que o sistema precisa lembrar para decidir o próximo passo</td><td>Fatores 5, 6 e 12</td></tr>
+<tr><td>Efeito (colateral)</td><td>Mudança no mundo fora do programa, que repetir a chamada não desfaz</td><td>Tópicos 3.2 e 3.4</td></tr>
+<tr><td>Determinístico / probabilístico</td><td>Mesma saída para a mesma entrada / saída que pode variar</td><td>Tese do guia</td></tr>
+<tr><td>Guia de praticante</td><td>Texto de quem opera em produção, sem padronização formal</td><td>Este tópico</td></tr>
+<tr><td>Pre-fetch (fator 13)</td><td>Pré-carregar na janela um dado pequeno e certo de ser usado</td><td>Menção honrosa</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>O 12-Factor Agents é um padrão que devemos exigir dos times?
+<details><summary>Resposta</summary><p>Não. É um guia de praticante, sem processo de padronização. Eu o uso como lista de perguntas de auditoria e só aceito um fator quando há artefato, teste ou telemetria que o sustente, registrando contrapontos onde ele não se aplica.</p></details></li>
+<li>O que significa "stateless" no fator 12?
+<details><summary>Resposta</summary><p>Estado explícito e externalizado, não ausência de estado. A execução não guarda nada dentro de si: o estado entra como argumento e sai como resultado, o que permite reiniciar, trocar de máquina e testar.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Repositório humanlayer/12-factor-agents (HumanLayer, 2025), texto de cada fator. Fonte de praticante. URL não aberta nesta revisão; confira a versão atual antes de citar.</p>
+
 <h3 id="sec-3-2-os-doze-fatores-um-a-um">3.2 Os doze fatores, um a um <a class="section-link" href="#sec-3-2-os-doze-fatores-um-a-um" aria-label="Link para esta seção">#</a></h3>
-<p>A tabela mantém os nomes originais em inglês porque são o vocabulário da fonte. Não trate os números como prova de senioridade. Use cada linha para perguntar qual estado, efeito, contrato ou decisão o sistema precisa tornar explícito.</p>
+
+<h4>A história</h4>
+<p>O log abaixo é de um agente de cobrança em demonstração (valores e nomes ilustrativos). Há uma queda entre o passo 3 e o passo 4, e o processo reinicia lendo o histórico da conversa:</p>
+<pre><code>10:02:11 step=3 action=send_invoice_email customer=42 status=sent
+10:02:12 pod terminated (OOMKilled)
+10:02:19 pod started, loading conversation history
+10:02:20 step=3 action=send_invoice_email customer=42 status=sent
+10:02:20 step=4 action=register_charge customer=42 status=ok</code></pre>
+<p>Duas linhas idênticas de <code>send_invoice_email</code>: o cliente 42 recebeu o mesmo e-mail duas vezes. O histórico da conversa dizia que o passo 3 estava "em andamento", não que estava concluído, porque a confirmação chegou depois do último texto gravado. Nada disso é falha do modelo. É falha de onde o estado foi guardado.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Tool call (chamada de ferramenta).</strong> No M00 (aula 3) você viu que o modelo não executa nada: ele emite um pedido estruturado (nome da ferramenta e argumentos em JSON) e o harness decide se executa. Aqui o fator 4 retoma essa fronteira.</p>
+<p><strong>Janela de contexto.</strong> O texto que o modelo enxerga a cada chamada (ensinada no M00, aula 1). Fatores 3 e 9 tratam do que entra nela.</p>
+<p><strong>Idempotência.</strong> Uma operação é idempotente quando executá-la duas vezes tem o mesmo efeito que executá-la uma. Definir o saldo para 100 é idempotente; somar 100 ao saldo não é. É a diferença entre apertar o botão do elevador duas vezes (chama um elevador) e apertar o "adicionar ao carrinho" duas vezes (duas unidades).</p>
+<p><strong>Ledger (livro-razão).</strong> Um registro durável, só de acréscimo, do que já foi feito. Como o caderno de recibos de uma loja: antes de entregar de novo, você confere se o recibo já existe.</p>
+<p><strong>Checkpoint.</strong> Um ponto em que o estado é gravado de forma durável, para que a retomada comece dali. É o "salvar jogo" do videogame.</p>
+<p><strong>Reducer.</strong> Uma função que recebe o estado atual e um evento e devolve o novo estado, sem efeito escondido. A função é <strong>pura</strong> quando a saída depende só das entradas. Quem usou <code>functools.reduce</code> ou o reducer do Redux já conhece a forma.</p>
+<p><strong>Máquina de estados.</strong> Um conjunto finito de situações (pendente, rodando, pausado, concluído) com regras de quais transições são permitidas. O controle de fluxo (fator 8) é o código que aplica essas regras.</p>
+
+<h4>Tentativa 1: o estado vive na conversa</h4>
+<p>Cada passo é anotado como texto no histórico, e o modelo "lembra" o que foi feito. O log acima mostra a falha: o histórico é truncado, resumido, pode conter texto que ninguém validou, e a confirmação do efeito pode chegar depois da última anotação.</p>
+
+<h4>Tentativa 2: o estado vive na memória do processo</h4>
+<p>Uma variável <code>done = set()</code> no programa resolve a repetição dentro da mesma execução. Some no restart, no deploy e quando uma segunda cópia do worker assume a fila. O fator 6 (pausar e retomar) fica impossível.</p>
+
+<h4>Tentativa 3: estado externo e efeito idempotente</h4>
+<p>O estado vai para um armazenamento durável, num registro só (fator 5), e cada efeito carrega um identificador estável (<code>effect_id</code>). Antes de agir, o código consulta o ledger. Se o identificador existe, pula; se não, executa e registra. O stepper abaixo mostra o roteiro, e o lab do módulo o executa.</p>
+
+<div class="stepper"><span class="ix-title">Passo a passo: retomada sem repetir efeito</span>
+<div class="frame" data-caption="1. A instância A chega ao passo 3. O ledger não contém o effect_id e-42."><svg viewBox="0 0 640 170" role="img" aria-label="Pause e resume com effect_id idempotente" style="width:100%;height:auto;max-width:640px"><title>Pause e resume com effect_id idempotente</title><rect x="10" y="25" width="150" height="64" rx="8" class="s-soft" stroke-width="2.5"/><text x="85.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Instância A</text><text x="85.0" y="68.7" font-size="12" text-anchor="middle">executa o workflow</text><rect x="245" y="25" width="170" height="64" rx="8" class="s-soft" stroke-width="2.5"/><text x="330.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Ledger durável</text><text x="330.0" y="68.7" font-size="12" text-anchor="middle">estado externo</text><rect x="500" y="25" width="130" height="64" rx="8" class="s-box" stroke-width="1.2"/><text x="565.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Efeito externo</text><text x="565.0" y="68.7" font-size="12" text-anchor="middle">aguardando</text><line x1="160" y1="57" x2="237.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="245,57 237.0,61.0 237.0,53.0" class="s-muted"/><line x1="415" y1="57" x2="492.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="500,57 492.0,61.0 492.0,53.0" class="s-muted"/><text x="330" y="125" font-size="13" text-anchor="middle" font-weight="600">ledger: { }</text><text x="330" y="150" font-size="12" text-anchor="middle">consulta antes de agir</text></svg></div>
+<div class="frame" data-caption="2. A executa o efeito uma vez e registra e-42 como aplicado."><svg viewBox="0 0 640 170" role="img" aria-label="Pause e resume com effect_id idempotente" style="width:100%;height:auto;max-width:640px"><title>Pause e resume com effect_id idempotente</title><rect x="10" y="25" width="150" height="64" rx="8" class="s-soft" stroke-width="2.5"/><text x="85.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Instância A</text><text x="85.0" y="68.7" font-size="12" text-anchor="middle">executa o workflow</text><rect x="245" y="25" width="170" height="64" rx="8" class="s-box" stroke-width="1.2"/><text x="330.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Ledger durável</text><text x="330.0" y="68.7" font-size="12" text-anchor="middle">estado externo</text><rect x="500" y="25" width="130" height="64" rx="8" class="s-soft" stroke-width="2.5"/><text x="565.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Efeito externo</text><text x="565.0" y="68.7" font-size="12" text-anchor="middle">aplicado 1x</text><line x1="160" y1="57" x2="237.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="245,57 237.0,61.0 237.0,53.0" class="s-muted"/><line x1="415" y1="57" x2="492.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="500,57 492.0,61.0 492.0,53.0" class="s-muted"/><text x="330" y="125" font-size="13" text-anchor="middle" font-weight="600">ledger: { e-42: aplicado }</text><text x="330" y="150" font-size="12" text-anchor="middle">efeito aplicado + registro</text></svg></div>
+<div class="frame" data-caption="3. O processo pausa ou cai (restart do pod, espera de aprovação). A conversa se perde; o ledger não."><svg viewBox="0 0 640 170" role="img" aria-label="Pause e resume com effect_id idempotente" style="width:100%;height:auto;max-width:640px"><title>Pause e resume com effect_id idempotente</title><rect x="10" y="25" width="150" height="64" rx="8" class="s-box" stroke-width="1.2"/><text x="85.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Instância A</text><text x="85.0" y="68.7" font-size="12" text-anchor="middle">executa o workflow</text><rect x="245" y="25" width="170" height="64" rx="8" class="s-soft" stroke-width="2.5"/><text x="330.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Ledger durável</text><text x="330.0" y="68.7" font-size="12" text-anchor="middle">estado externo</text><rect x="500" y="25" width="130" height="64" rx="8" class="s-box" stroke-width="1.2"/><text x="565.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Efeito externo</text><text x="565.0" y="68.7" font-size="12" text-anchor="middle">aguardando</text><line x1="160" y1="57" x2="237.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="245,57 237.0,61.0 237.0,53.0" class="s-muted"/><line x1="415" y1="57" x2="492.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="500,57 492.0,61.0 492.0,53.0" class="s-muted"/><text x="330" y="125" font-size="13" text-anchor="middle" font-weight="600">ledger: { e-42: aplicado }</text><text x="330" y="150" font-size="12" text-anchor="middle">a sessão é descartável, o estado não</text></svg><p class="meta">Cuidado: se a queda ocorrer entre o efeito e o registro, a repetição é possível. Por isso o efeito também precisa ser idempotente (por exemplo, chave de idempotência no destino) ou o registro deve ser atômico com ele.</p></div>
+<div class="frame" data-caption="4. Uma instância B nova lê o ledger, vê e-42 aplicado e pula o efeito."><svg viewBox="0 0 640 170" role="img" aria-label="Pause e resume com effect_id idempotente" style="width:100%;height:auto;max-width:640px"><title>Pause e resume com effect_id idempotente</title><rect x="10" y="25" width="150" height="64" rx="8" class="s-soft" stroke-width="2.5"/><text x="85.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Instância B</text><text x="85.0" y="68.7" font-size="12" text-anchor="middle">executa o workflow</text><rect x="245" y="25" width="170" height="64" rx="8" class="s-soft" stroke-width="2.5"/><text x="330.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Ledger durável</text><text x="330.0" y="68.7" font-size="12" text-anchor="middle">estado externo</text><rect x="500" y="25" width="130" height="64" rx="8" class="s-box" stroke-width="1.2"/><text x="565.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Efeito externo</text><text x="565.0" y="68.7" font-size="12" text-anchor="middle">aguardando</text><line x1="160" y1="57" x2="237.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="245,57 237.0,61.0 237.0,53.0" class="s-muted"/><line x1="415" y1="57" x2="492.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="500,57 492.0,61.0 492.0,53.0" class="s-muted"/><text x="330" y="125" font-size="13" text-anchor="middle" font-weight="600">ledger: { e-42: aplicado }</text><text x="330" y="150" font-size="12" text-anchor="middle">mesmo effect_id: nenhum efeito novo</text></svg></div>
+<div class="frame" data-caption="5. B segue para o passo 4 a partir do último estado confirmado."><svg viewBox="0 0 640 170" role="img" aria-label="Pause e resume com effect_id idempotente" style="width:100%;height:auto;max-width:640px"><title>Pause e resume com effect_id idempotente</title><rect x="10" y="25" width="150" height="64" rx="8" class="s-soft" stroke-width="2.5"/><text x="85.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Instância B</text><text x="85.0" y="68.7" font-size="12" text-anchor="middle">executa o workflow</text><rect x="245" y="25" width="170" height="64" rx="8" class="s-box" stroke-width="1.2"/><text x="330.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Ledger durável</text><text x="330.0" y="68.7" font-size="12" text-anchor="middle">estado externo</text><rect x="500" y="25" width="130" height="64" rx="8" class="s-box" stroke-width="1.2"/><text x="565.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Efeito externo</text><text x="565.0" y="68.7" font-size="12" text-anchor="middle">aguardando</text><line x1="160" y1="57" x2="237.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="245,57 237.0,61.0 237.0,53.0" class="s-muted"/><line x1="415" y1="57" x2="492.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="500,57 492.0,61.0 492.0,53.0" class="s-muted"/><text x="330" y="125" font-size="13" text-anchor="middle" font-weight="600">ledger: { e-42: aplicado }</text><text x="330" y="150" font-size="12" text-anchor="middle">retomada sem repetir efeito</text></svg></div>
+</div>
+
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Reducer recebe estado e evento e devolve novo estado"><title>Reducer: (estado, evento) devolve novo estado</title>
+<rect class="s-box" x="15" y="25" width="140" height="48" rx="8"/><text x="85" y="54" text-anchor="middle" font-size="13">estado atual</text>
+<rect class="s-box" x="15" y="97" width="140" height="48" rx="8"/><text x="85" y="126" text-anchor="middle" font-size="13">evento</text>
+<rect class="s-soft" x="250" y="55" width="150" height="60" rx="8"/><text x="325" y="82" text-anchor="middle" font-size="13">reducer</text><text x="325" y="100" text-anchor="middle" font-size="11">função pura, sem I/O</text>
+<rect class="s-soft" x="495" y="55" width="130" height="60" rx="8"/><text x="560" y="82" text-anchor="middle" font-size="13">novo estado</text><text x="560" y="100" text-anchor="middle" font-size="11">gravado no checkpoint</text>
+<path class="s-line" d="M155 49L242 76M155 121L242 94M400 85H487" fill="none" stroke-width="1.8"/><polygon class="s-line" points="250,79 241,72 239,80"/><polygon class="s-line" points="250,91 239,90 241,98"/><polygon class="s-line" points="495,85 487,81 487,89"/></svg>
+<figcaption>O reducer não toca no mundo. Quem executa o efeito e grava o checkpoint é o código ao redor dele.</figcaption></figure>
+
+<h4>Teoria a fundo: os doze fatores</h4>
+<p>A tabela mantém os nomes originais em inglês porque são o vocabulário da fonte. Não trate os números como prova de senioridade. Use cada linha para perguntar qual estado, efeito, contrato ou decisão o sistema precisa tornar explícito. A coluna "Aplicação" usa analogias de outras stacks; troque pela sua se não fizerem sentido.</p>
 
 <table>
 <thead><tr><th>#</th><th>Fator</th><th>O que significa</th><th>Aplicação no workflow</th></tr></thead>
 <tbody>
 <tr><td><strong>1</strong></td><td><strong>Natural Language to Tool Calls</strong></td><td>O superpoder real do LLM é converter linguagem natural em chamadas estruturadas ("cancele a assinatura do João" → <code>{"tool":"cancel_subscription","user_id":42}</code>). Use-o para <em>traduzir intenção</em>; deixe código executar.</td><td>O modelo propõe uma chamada estruturada; validação, política e código determinístico decidem se ela pode ser executada.</td></tr>
 <tr><td><strong>2</strong></td><td><strong>Own your prompts</strong></td><td>Prompts são código de primeira classe: no seu repositório, versionados, revisáveis, testáveis. Nunca escondidos dentro de abstração de framework que você não controla.</td><td>Como SQL crítico: você não deixa o ORM gerar a query do relatório mais importante sem poder inspecioná-la. Prompt em <code>prompts/*.md</code> com git blame.</td></tr>
-<tr><td><strong>3</strong></td><td><strong>Own your context window</strong></td><td>Você decide o que entra na janela, em que formato e em que ordem — em vez de anexar o histórico inteiro cegamente. Contexto é o recurso mais caro e mais escasso do sistema.</td><td>É a projeção do EF: <code>Select(x =&gt; new {...})</code> em vez de arrastar a entidade inteira com navegações. Buscar tudo "por garantia" é o mesmo erro nos dois mundos.</td></tr>
-<tr><td><strong>4</strong></td><td><strong>Tools are just structured outputs</strong></td><td>Desmistificação: "tool call" não é o modelo executando nada — é o modelo <em>emitindo JSON</em> que o SEU código valida e executa (ou recusa). A fronteira entre decidir e agir é sua.</td><td>O modelo devolve um DTO; seu código é o handler. Igual a MediatR: o request não se executa sozinho.</td></tr>
+<tr><td><strong>3</strong></td><td><strong>Own your context window</strong></td><td>Você decide o que entra na janela, em que formato e em que ordem, em vez de anexar o histórico inteiro cegamente. Contexto é o recurso mais caro e mais escasso do sistema.</td><td>É a projeção de um ORM: selecionar só as colunas de que a tela precisa em vez de carregar a entidade inteira com todas as relações. Buscar tudo "por garantia" é o mesmo erro nos dois mundos.</td></tr>
+<tr><td><strong>4</strong></td><td><strong>Tools are just structured outputs</strong></td><td>Desmistificação: "tool call" não é o modelo executando nada, é o modelo <em>emitindo JSON</em> que o SEU código valida e executa (ou recusa). A fronteira entre decidir e agir é sua.</td><td>O modelo devolve um objeto de dados (um comando); seu código é o handler que o executa. O comando não se executa sozinho.</td></tr>
 <tr><td><strong>5</strong></td><td><strong>Unify execution state and business state</strong></td><td>Evite dois estados paralelos ("onde o agente está" vs. "onde o pedido está") que dessincronizam. Um estado só, inspecionável, de preferência no banco que você já audita.</td><td>A lição das sagas: o estado do workflow mora no mesmo lugar do estado do negócio, ou você passa a vida reconciliando os dois.</td></tr>
-<tr><td><strong>6</strong></td><td><strong>Launch/Pause/Resume with simple APIs</strong></td><td>Agente de produção é interrompível: dá para lançar, pausar (esperando aprovação humana, webhook, madrugada) e retomar do ponto exato — sem perder o meio.</td><td>Durable Functions / Hangfire: checkpoint + retomada. Se seu agente não sobrevive a um restart do pod, ele não é de produção.</td></tr>
-<tr><td><strong>7</strong></td><td><strong>Contact humans with tool calls</strong></td><td>"Perguntar ao humano" é uma ferramenta como qualquer outra (<code>request_approval</code>, <code>ask_clarification</code>) — estruturada, roteável, auditável — e não texto solto no chat.</td><td>O passo de aprovação manual do release pipeline, como primitiva do sistema. O M12 transforma isso em camada de política.</td></tr>
-<tr><td><strong>8</strong></td><td><strong>Own your control flow</strong></td><td>O SEU código decide o que roda em seguida — loops, ifs, máquina de estados. O LLM decide <em>dentro</em> dos pontos que você abriu para ele, não o fluxo inteiro.</td><td>A tese central com número: código determinístico no volante, LLM nas decisões semânticas. É o "Pare." que você usou na aula 1, promovido a arquitetura.</td></tr>
-<tr><td><strong>9</strong></td><td><strong>Compact Errors into Context Window</strong></td><td>Erro de ferramenta volta para o modelo <em>compactado e útil</em> ("timeout após 30s na API X, tente com filtro menor"), não como stack trace de 200 linhas que enche a janela de ruído.</td><td>O padrão ProblemDetails (RFC 7807) da sua API: erro estruturado e acionável, não dump. Mesma disciplina, consumidor diferente.</td></tr>
+<tr><td><strong>6</strong></td><td><strong>Launch/Pause/Resume with simple APIs</strong></td><td>Agente de produção é interrompível: dá para lançar, pausar (esperando aprovação humana, webhook, madrugada) e retomar do ponto exato, sem perder o meio.</td><td>Job em fila com checkpoint e retomada (motores de workflow durável seguem a mesma ideia). Se seu agente não sobrevive a um restart do pod, ele não é de produção.</td></tr>
+<tr><td><strong>7</strong></td><td><strong>Contact humans with tool calls</strong></td><td>"Perguntar ao humano" é uma ferramenta como qualquer outra (<code>request_approval</code>, <code>ask_clarification</code>), estruturada, roteável, auditável, e não texto solto no chat.</td><td>O passo de aprovação manual do release pipeline, como primitiva do sistema. O M12 (ensinado adiante) transforma isso em camada de política.</td></tr>
+<tr><td><strong>8</strong></td><td><strong>Own your control flow</strong></td><td>O SEU código decide o que roda em seguida, loops, ifs, máquina de estados. O LLM decide <em>dentro</em> dos pontos que você abriu para ele, não o fluxo inteiro.</td><td>A tese central com número: código determinístico no volante, LLM nas decisões semânticas. É o "Pare." que você usou na aula 1, promovido a arquitetura.</td></tr>
+<tr><td><strong>9</strong></td><td><strong>Compact Errors into Context Window</strong></td><td>Erro de ferramenta volta para o modelo <em>compactado e útil</em> ("timeout após 30s na API X, tente com filtro menor"), não como stack trace de 200 linhas que enche a janela de ruído.</td><td>O formato Problem Details das APIs HTTP (RFC 9457, que substitui a RFC 7807): erro estruturado e acionável, não dump. Mesma disciplina, consumidor diferente.</td></tr>
 <tr><td><strong>10</strong></td><td><strong>Small, Focused Agents</strong></td><td>O guia recomenda unidades focadas. Isso pode reduzir contexto e facilitar diagnóstico, mas aumenta coordenação; compare qualidade, retrabalho e tempo total.</td><td>SRP como heurística, sem concluir que mais processos/agentes é automaticamente melhor.</td></tr>
-<tr><td><strong>11</strong></td><td><strong>Trigger from anywhere, meet users where they are</strong></td><td>Agente é serviço, não interface: dispara por Slack, cron, webhook, e-mail, fila — e responde no canal de origem. Chat é UMA porta, não A porta.</td><td>Seu worker service com múltiplos bindings: HTTP, fila, timer. O agente é o handler; o gatilho é plugável.</td></tr>
-<tr><td><strong>12</strong></td><td><strong>Make your agent a stateless reducer</strong></td><td>O agente ideal é uma função pura: <code>(estado, evento) → novo estado</code>. Todo o estado vem de fora e volta para fora; a execução em si não guarda nada. Testável, reproduzível, paralelizável.</td><td><code>(state, action) =&gt; newState</code> — o reducer do Redux, ou o fold de event sourcing que você já viu em sistema bancário. Mesma matemática.</td></tr>
+<tr><td><strong>11</strong></td><td><strong>Trigger from anywhere, meet users where they are</strong></td><td>Agente é serviço, não interface: dispara por Slack, cron, webhook, e-mail, fila, e responde no canal de origem. Chat é UMA porta, não A porta.</td><td>Um worker com várias entradas: HTTP, fila, timer. O agente é o handler; o gatilho é plugável.</td></tr>
+<tr><td><strong>12</strong></td><td><strong>Make your agent a stateless reducer</strong></td><td>O agente ideal é uma função pura: <code>(estado, evento) → novo estado</code>. Todo o estado vem de fora e volta para fora; a execução em si não guarda nada. Testável, reproduzível, paralelizável.</td><td><code>(state, action) =&gt; newState</code>, o reducer do Redux, ou o fold de event sourcing que você já viu em sistema bancário. Mesma matemática.</td></tr>
 </tbody>
 </table>
 
-<p><strong>Fator 13 (apêndice) — Pre-fetch all the context you might need:</strong> se você já sabe que o agente vai precisar de um dado, busque-o <em>antes</em> e coloque na janela — não gaste um turno de LLM para ele "decidir" chamar a ferramenta óbvia. Cada turno economizado é latência e custo a menos.</p>
+<p><strong>Fator 13 (apêndice), Pre-fetch all the context you might need:</strong> se você já sabe que o agente vai precisar de um dado, busque-o <em>antes</em> e coloque na janela, em vez de gastar um turno do LLM para ele "decidir" chamar a ferramenta óbvia. Cada turno economizado é latência e custo a menos.</p>
+
+<p>Um reducer mínimo mostra por que o fator 12 facilita teste e retomada. O exemplo abaixo é ilustrativo; o laboratório usa <code>reduce_state</code> em <code>lab/src/sdd_lab/workflow.py</code>, com mais estados.</p>
+<pre><code>from dataclasses import dataclass, replace
+
+@dataclass(frozen=True)
+class Estado:
+    feitos: frozenset[str] = frozenset()
+
+def reduzir(estado: Estado, effect_id: str) -&gt; Estado:
+    if effect_id in estado.feitos:
+        return estado          # mesmo effect_id: nenhum efeito novo
+    return replace(estado, feitos=estado.feitos | {effect_id})
+
+s0 = Estado()
+s1 = reduzir(s0, "e-42")
+assert reduzir(s1, "e-42") == s1   # repetir o evento não muda o estado</code></pre>
+<p>O reducer decide se o efeito ainda é devido. Executar o efeito (enviar o e-mail) e gravar o checkpoint acontece fora dele. Por isso a janela entre "efeito aplicado" e "registro gravado" continua existindo, como o aviso do passo 3 do stepper diz, e se fecha com idempotência no destino ou com registro atômico.</p>
 
 <div class="box fund">
 <span class="lbl">Fundamento de engenharia · Funções puras, idempotência e event sourcing</span>
@@ -44,25 +198,192 @@
 
 <div class="box"><span class="lbl">Referência do conceito</span><p>Os fatores orientam responsabilidades de um workflow: entradas estruturadas, prompts versionados, estado explícito, interrupção e retomada, aprovação de efeitos, controle de fluxo e erros acionáveis. Use a tabela para localizar qual responsabilidade falta no seu sistema.</p></div>
 
+<h4>Quando não usar</h4>
+<p>Reducer e ledger custam código e armazenamento. Um passo que apenas lê dados e pode ser refeito sem consequência dispensa ledger; o checkpoint também é exagero em tarefas de segundos que se repetem do zero sem custo. O fator 10, por sua vez, não prova que mais agentes pequenos sejam melhores: coordenar várias unidades tem custo próprio.</p>
 
-<div class="stepper"><span class="ix-title">Passo a passo: retomada sem repetir efeito</span>
-<div class="frame" data-caption="1. A instância A chega ao passo 3. O ledger não contém o effect_id e-42."><svg viewBox="0 0 640 170" role="img" aria-label="Pause e resume com effect_id idempotente" style="width:100%;height:auto;max-width:640px"><title>Pause e resume com effect_id idempotente</title><rect x="10" y="25" width="150" height="64" rx="8" class="s-soft" stroke-width="2.5"/><text x="85.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Instância A</text><text x="85.0" y="68.7" font-size="12" text-anchor="middle">executa o workflow</text><rect x="245" y="25" width="170" height="64" rx="8" class="s-soft" stroke-width="2.5"/><text x="330.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Ledger durável</text><text x="330.0" y="68.7" font-size="12" text-anchor="middle">estado externo</text><rect x="500" y="25" width="130" height="64" rx="8" class="s-box" stroke-width="1.2"/><text x="565.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Efeito externo</text><text x="565.0" y="68.7" font-size="12" text-anchor="middle">aguardando</text><line x1="160" y1="57" x2="237.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="245,57 237.0,61.0 237.0,53.0" class="s-muted"/><line x1="415" y1="57" x2="492.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="500,57 492.0,61.0 492.0,53.0" class="s-muted"/><text x="330" y="125" font-size="13" text-anchor="middle" font-weight="600">ledger: { }</text><text x="330" y="150" font-size="12" text-anchor="middle">consulta antes de agir</text></svg></div>
-<div class="frame" data-caption="2. A executa o efeito uma vez e registra e-42 como aplicado."><svg viewBox="0 0 640 170" role="img" aria-label="Pause e resume com effect_id idempotente" style="width:100%;height:auto;max-width:640px"><title>Pause e resume com effect_id idempotente</title><rect x="10" y="25" width="150" height="64" rx="8" class="s-soft" stroke-width="2.5"/><text x="85.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Instância A</text><text x="85.0" y="68.7" font-size="12" text-anchor="middle">executa o workflow</text><rect x="245" y="25" width="170" height="64" rx="8" class="s-box" stroke-width="1.2"/><text x="330.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Ledger durável</text><text x="330.0" y="68.7" font-size="12" text-anchor="middle">estado externo</text><rect x="500" y="25" width="130" height="64" rx="8" class="s-soft" stroke-width="2.5"/><text x="565.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Efeito externo</text><text x="565.0" y="68.7" font-size="12" text-anchor="middle">aplicado 1x</text><line x1="160" y1="57" x2="237.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="245,57 237.0,61.0 237.0,53.0" class="s-muted"/><line x1="415" y1="57" x2="492.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="500,57 492.0,61.0 492.0,53.0" class="s-muted"/><text x="330" y="125" font-size="13" text-anchor="middle" font-weight="600">ledger: { e-42: aplicado }</text><text x="330" y="150" font-size="12" text-anchor="middle">efeito aplicado + registro</text></svg></div>
-<div class="frame" data-caption="3. O processo pausa ou cai (restart do pod, espera de aprovação). A conversa se perde; o ledger não."><svg viewBox="0 0 640 170" role="img" aria-label="Pause e resume com effect_id idempotente" style="width:100%;height:auto;max-width:640px"><title>Pause e resume com effect_id idempotente</title><rect x="10" y="25" width="150" height="64" rx="8" class="s-box" stroke-width="1.2"/><text x="85.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Instância A</text><text x="85.0" y="68.7" font-size="12" text-anchor="middle">executa o workflow</text><rect x="245" y="25" width="170" height="64" rx="8" class="s-soft" stroke-width="2.5"/><text x="330.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Ledger durável</text><text x="330.0" y="68.7" font-size="12" text-anchor="middle">estado externo</text><rect x="500" y="25" width="130" height="64" rx="8" class="s-box" stroke-width="1.2"/><text x="565.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Efeito externo</text><text x="565.0" y="68.7" font-size="12" text-anchor="middle">aguardando</text><line x1="160" y1="57" x2="237.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="245,57 237.0,61.0 237.0,53.0" class="s-muted"/><line x1="415" y1="57" x2="492.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="500,57 492.0,61.0 492.0,53.0" class="s-muted"/><text x="330" y="125" font-size="13" text-anchor="middle" font-weight="600">ledger: { e-42: aplicado }</text><text x="330" y="150" font-size="12" text-anchor="middle">a sessão é descartável, o estado não</text></svg><p class="meta">Cuidado: se a queda ocorrer entre o efeito e o registro, a repetição é possível. Por isso o efeito também precisa ser idempotente (por exemplo, chave de idempotência no destino) ou o registro deve ser atômico com ele.</p></div>
-<div class="frame" data-caption="4. Uma instância B nova lê o ledger, vê e-42 aplicado e pula o efeito."><svg viewBox="0 0 640 170" role="img" aria-label="Pause e resume com effect_id idempotente" style="width:100%;height:auto;max-width:640px"><title>Pause e resume com effect_id idempotente</title><rect x="10" y="25" width="150" height="64" rx="8" class="s-soft" stroke-width="2.5"/><text x="85.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Instância B</text><text x="85.0" y="68.7" font-size="12" text-anchor="middle">executa o workflow</text><rect x="245" y="25" width="170" height="64" rx="8" class="s-soft" stroke-width="2.5"/><text x="330.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Ledger durável</text><text x="330.0" y="68.7" font-size="12" text-anchor="middle">estado externo</text><rect x="500" y="25" width="130" height="64" rx="8" class="s-box" stroke-width="1.2"/><text x="565.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Efeito externo</text><text x="565.0" y="68.7" font-size="12" text-anchor="middle">aguardando</text><line x1="160" y1="57" x2="237.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="245,57 237.0,61.0 237.0,53.0" class="s-muted"/><line x1="415" y1="57" x2="492.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="500,57 492.0,61.0 492.0,53.0" class="s-muted"/><text x="330" y="125" font-size="13" text-anchor="middle" font-weight="600">ledger: { e-42: aplicado }</text><text x="330" y="150" font-size="12" text-anchor="middle">mesmo effect_id: nenhum efeito novo</text></svg></div>
-<div class="frame" data-caption="5. B segue para o passo 4 a partir do último estado confirmado."><svg viewBox="0 0 640 170" role="img" aria-label="Pause e resume com effect_id idempotente" style="width:100%;height:auto;max-width:640px"><title>Pause e resume com effect_id idempotente</title><rect x="10" y="25" width="150" height="64" rx="8" class="s-soft" stroke-width="2.5"/><text x="85.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Instância B</text><text x="85.0" y="68.7" font-size="12" text-anchor="middle">executa o workflow</text><rect x="245" y="25" width="170" height="64" rx="8" class="s-box" stroke-width="1.2"/><text x="330.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Ledger durável</text><text x="330.0" y="68.7" font-size="12" text-anchor="middle">estado externo</text><rect x="500" y="25" width="130" height="64" rx="8" class="s-box" stroke-width="1.2"/><text x="565.0" y="53.7" font-size="12" text-anchor="middle" font-weight="600">Efeito externo</text><text x="565.0" y="68.7" font-size="12" text-anchor="middle">aguardando</text><line x1="160" y1="57" x2="237.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="245,57 237.0,61.0 237.0,53.0" class="s-muted"/><line x1="415" y1="57" x2="492.0" y2="57.0" class="s-muted" stroke-width="1.8"/><polygon points="500,57 492.0,61.0 492.0,53.0" class="s-muted"/><text x="330" y="125" font-size="13" text-anchor="middle" font-weight="600">ledger: { e-42: aplicado }</text><text x="330" y="150" font-size="12" text-anchor="middle">retomada sem repetir efeito</text></svg></div>
-</div>
-<h3 id="sec-3-3-os-quatro-fatores-que-mais-importam-para-voce-agora">3.3 Os quatro fatores que mais importam para você agora <a class="section-link" href="#sec-3-3-os-quatro-fatores-que-mais-importam-para-voce-agora" aria-label="Link para esta seção">#</a></h3>
-<p>Doze é lista demais para reter de uma vez. Os quatro que vão trabalhar já nesta fase do curso:</p>
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de IA, um por vez.</p>
+<pre><code>Explique o fator 12 (stateless reducer) de outro jeito: use a analogia de um caixa
+de supermercado que recebe o carrinho (estado) e um item (evento) e devolve o novo
+total. Depois mostre em Python uma versão com estado escondido numa variável global
+e a versão reducer, e diga qual das duas eu consigo testar sem mock.</code></pre>
+<p><strong>Como conferir:</strong> a versão reducer deve receber e devolver o estado, sem ler nem gravar nada fora. Armadilha: exemplos que chamam <code>datetime.now()</code> ou gravam em arquivo dentro do "reducer" deixam de ser puros.</p>
+<pre><code>Escreva um cenário curto (10 linhas) em que um agente repete um efeito depois de
+um restart, sem dizer qual fator foi violado. Eu vou diagnosticar: qual fator ou
+quais fatores, onde estava o estado e como o effect_id evitaria a repetição.
+Só então corrija minha resposta.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta final cita estado fora da execução (fatores 5 e 12), retomada (6) e idempotência. Confira se a IA não exigiu um fator que o cenário não violou.</p>
+<pre><code>Critique este plano de retomada: "o agente grava o effect_id no ledger e depois
+executa o efeito". Aponte o que acontece se o processo cair entre os dois passos,
+e proponha duas correções diferentes. [cole o plano, se tiver outro]</code></pre>
+<p><strong>Como conferir:</strong> o plano grava antes de agir, então uma queda no meio perde o efeito (o ledger diz "feito" e nada foi feito). A resposta deve oferecer chave de idempotência no destino ou registro atômico com o efeito.</p>
+
+<h4>Resumo</h4>
 <ul>
-<li><strong>Fator 2 (own your prompts)</strong> — você já pratica: suas skills do M00 são prompts versionados no repo. Mantenha o padrão quando aparecerem frameworks oferecendo abstração "mágica" (M08 volta nisso).</li>
-<li><strong>Fator 3 (own your context window)</strong> — é o M00 aula 1 com outro nome, e o tema central do M08.</li>
-<li><strong>Fator 8 (own your control flow)</strong> — o SDD da aula 1 é você possuindo o fluxo: o plan.md é o controle; o agente executa dentro dele.</li>
-<li><strong>Fator 10 (small, focused agents)</strong> — seus subagentes do M00 aula 3 já seguem isso; a aula 4 deste módulo escala o princípio para paralelismo.</li>
+<li>Estado na conversa ou na memória do processo não sobrevive a restart; estado externo com ledger sim.</li>
+<li>Idempotência e <code>effect_id</code> permitem retomar sem repetir efeito; a janela entre efeito e registro exige idempotência no destino ou registro atômico.</li>
+<li>O reducer (estado, evento) → novo estado é puro, testável e retomável; quem executa efeitos fica ao redor dele.</li>
+<li>O modelo propõe, o código valida e decide (fatores 1, 4 e 8); erros voltam compactos (9); humanos entram como ferramenta (7).</li>
 </ul>
 
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Idempotência</td><td>Executar duas vezes tem o efeito de executar uma</td><td>Retry, <code>effect_id</code></td></tr>
+<tr><td>Ledger</td><td>Registro durável do que já foi feito</td><td>Stepper, fator 5</td></tr>
+<tr><td>Checkpoint</td><td>Ponto em que o estado é gravado para retomada</td><td>Fator 6, lab</td></tr>
+<tr><td>Reducer / função pura</td><td>(estado, evento) → novo estado, sem efeito escondido</td><td>Fator 12</td></tr>
+<tr><td>Máquina de estados</td><td>Situações finitas com transições permitidas</td><td>Fator 8, lab</td></tr>
+<tr><td>Tool call</td><td>Pedido estruturado emitido pelo modelo; o código executa</td><td>Fatores 1 e 4</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que o histórico da conversa não serve de event store?
+<details><summary>Resposta</summary><p>Porque pode ser truncado ou resumido, contém texto não validado e a confirmação de um efeito pode chegar depois da última anotação. Para efeitos uso ledger e checkpoint próprios; o contexto é só entrada da chamada.</p></details></li>
+<li>Seu agente grava o effect_id e depois executa o efeito. Está certo?
+<details><summary>Resposta</summary><p>Não. Se cair entre os dois, o ledger diz "feito" e nada foi feito. O inverso (efeito e depois registro) permite repetição. A saída é chave de idempotência no destino ou registro atômico com o efeito.</p></details></li>
+<li>Como testar um agente retomável?
+<details><summary>Resposta</summary><p>Teste o reducer como função pura (estado e evento dados, estado esperado) e teste a retomada: pausar, instanciar um novo processo a partir do checkpoint e verificar que o mesmo effect_id não gera efeito novo.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Repositório humanlayer/12-factor-agents (fatores 5, 6 e 12) e a RFC 9457 (Problem Details for HTTP APIs), que substitui a RFC 7807 citada na tabela antes de 2023. Ambas não abertas nesta revisão; confira a versão atual.</p>
+
+<h3 id="sec-3-3-os-quatro-fatores-que-mais-importam-para-voce-agora">3.3 Os quatro fatores que mais importam para você agora <a class="section-link" href="#sec-3-3-os-quatro-fatores-que-mais-importam-para-voce-agora" aria-label="Link para esta seção">#</a></h3>
+
+<h4>A história</h4>
+<p>Num comentário de revisão de pull request (nomes ilustrativos):</p>
+<pre><code>Marina: Aplicamos os 12 fatores no agente de triagem? Marquei todos como "ok" na planilha.
+Rafael: Quais artefatos sustentam o fator 3? Eu só vejo `messages.append(...)` em loop.
+Marina: ...a gente anexa o histórico inteiro, mas está "ok".</code></pre>
+<p>Doze fatores marcados "ok" sem artefato equivalem a nenhum. A equipe precisa escolher poucos, aplicá-los de verdade e saber onde está a evidência de cada um. Esta seção escolhe os quatro que já têm lugar no curso.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Priorizar.</strong> Escolher o que fazer primeiro por retorno e custo. Aqui o critério é simples: quais fatores você já exerce nas aulas e módulos anteriores, e quais o curso retoma adiante.</p>
+<p><strong>Skill.</strong> Pacote de instruções versionado no repositório que o agente carrega sob demanda (M00, aula 4). O formato é um padrão aberto; o local e o carregamento variam por ferramenta, então consulte a documentação atual da sua.</p>
+<p><strong>SDD (Spec-Driven Development).</strong> O método da aula 1 deste módulo: a especificação é o contrato, e o <code>plan.md</code> é o plano que o agente segue.</p>
+
+<h4>Tentativa 1: aplicar os doze de uma vez</h4>
+<p>Dá uma planilha cheia e nenhuma mudança real. Doze fatores superam a atenção de um time numa iteração, e os fatores avançam em dependência: estado explícito (5, 12) precisa existir antes de a retomada (6) fazer sentido.</p>
+
+<h4>Tentativa 2: quatro fatores com evidência</h4>
+<p>Quatro fatores trabalham desde já nesta fase. Cada um vem com onde você já o pratica e qual evidência o sustenta:</p>
+<ul>
+<li><strong>Fator 2 (own your prompts):</strong> você já pratica: suas skills do M00 são prompts versionados no repo. Mantenha o padrão quando aparecerem frameworks oferecendo abstração "mágica" (M08 volta nisso). Evidência: o prompt está em arquivo versionado, com histórico no <code>git log</code>.</li>
+<li><strong>Fator 3 (own your context window):</strong> é o M00 aula 1 com outro nome, e o tema central do M08. Evidência: você sabe listar o que entra na janela a cada chamada e por quê.</li>
+<li><strong>Fator 8 (own your control flow):</strong> o SDD da aula 1 é você possuindo o fluxo: o plan.md é o controle; o agente executa dentro dele. Evidência: o próximo passo sai de código ou de plano versionado, não de uma instrução livre ao modelo.</li>
+<li><strong>Fator 10 (small, focused agents):</strong> seus subagentes do M00 aula 3 já seguem isso; a aula 4 deste módulo escala o princípio para paralelismo. Evidência: cada subagente tem um escopo e uma saída que o orquestrador consegue conferir.</li>
+</ul>
+<figure><svg viewBox="0 0 640 170" role="img" aria-label="Quatro fatores e onde o curso os pratica"><title>Os quatro fatores e onde o curso os pratica</title>
+<rect class="s-soft" x="15" y="15" width="170" height="40" rx="8"/><text x="100" y="39" text-anchor="middle" font-size="12">Fator 2 · prompts</text>
+<rect class="s-soft" x="15" y="65" width="170" height="40" rx="8"/><text x="100" y="89" text-anchor="middle" font-size="12">Fator 3 · contexto</text>
+<rect class="s-soft" x="15" y="115" width="170" height="40" rx="8"/><text x="100" y="139" text-anchor="middle" font-size="12">Fator 8 · controle</text>
+<rect class="s-box" x="250" y="15" width="170" height="40" rx="8"/><text x="335" y="39" text-anchor="middle" font-size="12">Skills versionadas (M00)</text>
+<rect class="s-box" x="250" y="65" width="170" height="40" rx="8"/><text x="335" y="89" text-anchor="middle" font-size="12">Janela de contexto (M00)</text>
+<rect class="s-box" x="250" y="115" width="170" height="40" rx="8"/><text x="335" y="139" text-anchor="middle" font-size="12">plan.md (aula 1)</text>
+<rect class="s-soft" x="485" y="15" width="145" height="40" rx="8"/><text x="557" y="39" text-anchor="middle" font-size="12">M08 retoma</text>
+<rect class="s-soft" x="485" y="65" width="145" height="40" rx="8"/><text x="557" y="89" text-anchor="middle" font-size="12">M08 aprofunda</text>
+<rect class="s-soft" x="485" y="115" width="145" height="40" rx="8"/><text x="557" y="139" text-anchor="middle" font-size="12">aula 4 (paralelismo)</text>
+<path class="s-line" d="M185 35H234M185 85H234M185 135H234M420 35H469M420 85H469M420 135H469" fill="none" stroke-width="1.6"/><polygon class="s-line" points="242,35 234,31 234,39"/><polygon class="s-line" points="242,85 234,81 234,89"/><polygon class="s-line" points="242,135 234,131 234,139"/><polygon class="s-line" points="477,35 469,31 469,39"/><polygon class="s-line" points="477,85 469,81 469,89"/><polygon class="s-line" points="477,135 469,131 469,139"/></svg>
+<figcaption>Fatores 2, 3 e 8: o que já está no curso e onde voltam. O fator 10 aparece nos subagentes do M00 e na aula 4.</figcaption></figure>
+
+<h4>Teoria a fundo: por que estes quatro</h4>
+<p>Os quatro têm uma propriedade em comum: cada um pode ser verificado olhando para um arquivo ou um log, sem esperar um incidente. Prompts estão no repositório (fator 2). A lista do que entrou na janela está na telemetria (fator 3). O fluxo está no plano ou no código (fator 8). Os escopos dos agentes estão nas definições dos subagentes (fator 10). Esses quatro formam a base para que o resto da aula (estado externo, retomada) tenha onde se apoiar.</p>
+<p>O fator 10 merece um contraponto. Unidades focadas podem reduzir contexto e facilitar diagnóstico, mas aumentam a coordenação: mais mensagens entre agentes, mais pontos de falha, mais custo de integração. A decisão se mede com qualidade, retrabalho e tempo total, não com a contagem de agentes.</p>
+
+<h4>Quando não usar</h4>
+<p>Num protótipo de uma tarde, os quatro fatores podem esperar. Quando o agente passa a rodar sem supervisão, ou o time cresce além de uma pessoa, a cada semana sem eles o custo de recuperar fica maior.</p>
+
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de IA, um por vez.</p>
+<pre><code>Explique em 8 linhas, sem jargão, a diferença entre "own your prompts" e "own your
+context window". Dê um exemplo de falha de cada um em um agente que resume
+tickets de suporte.</code></pre>
+<p><strong>Como conferir:</strong> o primeiro é sobre o texto da instrução (versionado, revisável); o segundo, sobre o que entra na janela a cada chamada. Armadilha: respostas que misturam os dois como se fossem "prompt".</p>
+<pre><code>Vou descrever como meu agente decide o próximo passo. Diga se estou "possuindo o
+fluxo" (fator 8) ou entregando o fluxo ao modelo, e aponte uma mudança mínima para
+mover a decisão para o código. [descreva]</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta aponta onde está o if, o loop ou o plano que decide, e o que fica com o modelo (decisão semântica). Confira se a mudança proposta não tira do modelo uma decisão que só ele consegue tomar.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Doze fatores de uma vez viram planilha; quatro com evidência viram prática.</li>
+<li>Fatores 2, 3, 8 e 10 já têm lugar no curso (skills, contexto, SDD, subagentes).</li>
+<li>Cada fator vem com evidência verificável em arquivo, log ou telemetria.</li>
+<li>O fator 10 reduz contexto e aumenta coordenação: meça o custo total.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Priorizar</td><td>Escolher o que fazer primeiro por retorno e custo</td><td>Este tópico</td></tr>
+<tr><td>Skill</td><td>Pacote de instruções versionado carregado sob demanda</td><td>Fator 2, M00</td></tr>
+<tr><td>SDD</td><td>Desenvolvimento orientado a especificação</td><td>Aula 1, fator 8</td></tr>
+<tr><td>Subagente</td><td>Agente com escopo próprio, chamado por outro</td><td>Fator 10, aula 4</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por onde você começaria a adotar o 12-Factor Agents num time?
+<details><summary>Resposta</summary><p>Pelos fatores com evidência barata: prompts versionados (2), contexto controlado (3), fluxo no código ou no plano (8) e agentes focados (10). Depois estado externo e retomada, quando o agente passa a causar efeitos.</p></details></li>
+<li>Mais agentes pequenos é sempre melhor?
+<details><summary>Resposta</summary><p>Não. Unidades focadas reduzem contexto e facilitam diagnóstico, mas aumentam coordenação e pontos de falha. Compare qualidade, retrabalho e tempo total antes de dividir.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Anthropic, "Building effective agents" (padrões de workflow e agente), para o contraste entre workflow e agente. Fonte de fornecedor; não aberta nesta revisão.</p>
+
 <h3 id="sec-3-4-o-que-torna-um-workflow-auditavel">3.4 O que torna um workflow auditável <a class="section-link" href="#sec-3-4-o-que-torna-um-workflow-auditavel" aria-label="Link para esta seção">#</a></h3>
-<p>Um workflow auditável não recebe “conforme” por impressão. O laboratório final executará a transição pause → resume em uma instância nova e verificará que o mesmo <code>effect_id</code> não volta a produzir efeito. Também mostrará o orçamento chegando a <code>ESCALATED</code> com razão de handoff. Esses dois casos ligam os fatores de estado externalizado e controle de fluxo a uma evidência que não depende da memória da conversa.</p>
+
+<h4>A história</h4>
+<p>Pense no caderno de bordo de um avião. Ninguém confia que o piloto "lembra" de ter feito a inspeção: existe um registro assinado, com horário e item, que o próximo turno pode ler. Se o caderno estiver em branco, a inspeção não aconteceu, por mais convicto que o piloto esteja.</p>
+<p>Um workflow de agente precisa do mesmo tipo de registro. Dizer que está "conforme" por impressão é o caderno em branco: nada que um terceiro possa conferir sem confiar na memória de quem rodou.</p>
+
+<h4>Termos antes de continuar</h4>
+<p><strong>Auditável.</strong> Um workflow é auditável quando alguém que não o rodou consegue, a partir de artefatos (arquivos, logs, estado gravado), reconstruir o que aconteceu e por quê.</p>
+<p><strong>Escalar (<code>ESCALATED</code>) e handoff.</strong> Quando o agente esgota o orçamento de iterações (no lab, o campo <code>max_iterations</code>) ou falha de um jeito que não sabe resolver, ele para e passa o caso a um humano, com a razão registrada. <code>ESCALATED</code> é o nome desse estado no lab, e o handoff é a passagem.</p>
+<p><strong>Orçamento de iteração.</strong> O número máximo de passos ou tentativas antes de escalar. Impede que o agente tente para sempre.</p>
+
+<h4>Tentativa 1: declarar conformidade</h4>
+<p>"Seguimos os fatores 5, 6 e 8." Sem artefato, é uma frase. Ninguém consegue reproduzir ou refutar.</p>
+
+<h4>Tentativa 2: ler os logs do agente depois do fato</h4>
+<p>Melhor, mas fraco: logs de texto livre não distinguem "passo concluído" de "passo tentado", e dependem do que o modelo resolveu escrever.</p>
+
+<h4>Tentativa 3: casos executáveis que produzem evidência</h4>
+<p>O laboratório final executa a transição pause → resume em uma instância nova e verifica que o mesmo <code>effect_id</code> não volta a produzir efeito. Também mostra o orçamento chegando a <code>ESCALATED</code> com razão de handoff. Esses dois casos ligam os fatores de estado externalizado e controle de fluxo a uma evidência que não depende da memória da conversa.</p>
+<figure><svg viewBox="0 0 640 150" role="img" aria-label="Dois casos de evidência do laboratório"><title>Dois casos executáveis sustentam os fatores de estado e controle</title>
+<rect class="s-box" x="15" y="20" width="190" height="44" rx="8"/><text x="110" y="47" text-anchor="middle" font-size="12">pause, nova instância, resume</text>
+<rect class="s-soft" x="260" y="20" width="170" height="44" rx="8"/><text x="345" y="47" text-anchor="middle" font-size="12">mesmo effect_id: sem efeito</text>
+<rect class="s-soft" x="475" y="20" width="150" height="44" rx="8"/><text x="550" y="47" text-anchor="middle" font-size="12">fatores 5, 6 e 12</text>
+<rect class="s-box" x="15" y="86" width="190" height="44" rx="8"/><text x="110" y="113" text-anchor="middle" font-size="12">orçamento esgotado</text>
+<rect class="s-soft" x="260" y="86" width="170" height="44" rx="8"/><text x="345" y="113" text-anchor="middle" font-size="12">ESCALATED + razão</text>
+<rect class="s-soft" x="475" y="86" width="150" height="44" rx="8"/><text x="550" y="113" text-anchor="middle" font-size="12">fatores 7 e 8</text>
+<path class="s-line" d="M205 42H244M430 42H459M205 108H244M430 108H459" fill="none" stroke-width="1.6"/><polygon class="s-line" points="252,42 244,38 244,46"/><polygon class="s-line" points="467,42 459,38 459,46"/><polygon class="s-line" points="252,108 244,104 244,112"/><polygon class="s-line" points="467,108 459,104 459,112"/></svg>
+<figcaption>Cada caso do lab é um teste que passa ou falha, o contrário de uma impressão.</figcaption></figure>
+
+<h4>Teoria a fundo: auditoria como teste, não como opinião</h4>
+<p>Um critério de auditoria bom tem três partes: uma entrada reproduzível, um resultado observável e uma condição que o faça falhar. No caso da retomada, a entrada é um checkpoint com <code>e-42</code> aplicado; o observável é a lista de efeitos executados depois do resume; a condição de falha é qualquer segunda execução de <code>e-42</code>. Escreva também o controle negativo: um caso em que o ledger está vazio e o efeito <em>deve</em> ocorrer, para provar que o teste não passa por pular tudo.</p>
+<p>No caso do orçamento, o observável é o estado final <code>ESCALATED</code> com <code>reason</code> preenchida (no lab, <code>iteration_budget_exhausted</code> quando as tentativas acabam). Sem a razão, o humano que recebe o caso não sabe o que tentar.</p>
+<p>O limite é real: um teste local prova o comportamento do reducer e do checkpoint, não o comportamento do destino. Se o sistema externo não for idempotente, a repetição ainda pode ocorrer na janela entre efeito e registro, como o stepper mostrou.</p>
+
+<h4>Quando não usar</h4>
+<p>Exigir esse nível de evidência de um experimento descartável atrasa sem proteger nada. A régua sobe quando o agente causa efeitos que não se desfazem ou roda sem alguém olhando.</p>
+
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de IA, um por vez.</p>
+<pre><code>Escreva 3 testes pytest para um reducer de workflow com estados pendente, rodando,
+pausado e concluído: um caminho feliz, um em que o mesmo effect_id chega duas
+vezes e um controle negativo em que o ledger está vazio. Não use mocks.</code></pre>
+<p><strong>Como conferir:</strong> rode os testes. O segundo deve falhar se você remover a checagem do <code>effect_id</code>, e o controle negativo deve falhar se o reducer ignorar todos os eventos. Armadilha: testes que só afirmam que nada quebrou.</p>
+<pre><code>Critique este critério de auditoria: "o agente foi retomado com sucesso". Reescreva
+com entrada reproduzível, resultado observável e condição de falha.</code></pre>
+<p><strong>Como conferir:</strong> a versão corrigida cita um checkpoint, uma lista de efeitos observável e a condição de repetição proibida. Se ainda houver adjetivos ("robusto", "confiável"), peça de novo.</p>
 
 <div class="box ok">
 <span class="lbl">Síntese da aula 3</span>
@@ -73,6 +394,36 @@
 <li>Para você, agora: fatores 2, 3, 8 e 10.</li>
 </ul>
 </div>
+
+<h4>Resumo</h4>
+<ul>
+<li>Auditável é o que um terceiro consegue reconstruir a partir de artefatos.</li>
+<li>Os casos do lab (pause e resume com o mesmo <code>effect_id</code>; orçamento até <code>ESCALATED</code> com razão) viram evidência executável.</li>
+<li>Todo critério tem entrada reproduzível, resultado observável, condição de falha e controle negativo.</li>
+<li>Teste local não prova que o sistema de destino seja idempotente.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Auditável</td><td>Reconstruível por um terceiro a partir de artefatos</td><td>Este tópico</td></tr>
+<tr><td>ESCALATED / handoff</td><td>Estado em que o agente para e passa o caso a um humano, com razão</td><td>Lab, fator 7</td></tr>
+<tr><td>Orçamento de iteração</td><td>Limite de tentativas antes de escalar</td><td>Lab</td></tr>
+<tr><td>Controle negativo</td><td>Caso em que o efeito deve ocorrer, para provar que o teste discrimina</td><td>Testes do lab</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você demonstra que seu agente é retomável?
+<details><summary>Resposta</summary><p>Com um teste: pauso o workflow, crio uma instância nova a partir do checkpoint, retomo e verifico que um effect_id já aplicado não gera efeito novo. Incluo o controle negativo com ledger vazio, em que o efeito deve ocorrer.</p></details></li>
+<li>O que o teste não prova?
+<details><summary>Resposta</summary><p>Que o sistema de destino seja idempotente. Se a queda ocorre entre o efeito e o registro, a repetição ainda é possível; a mitigação é chave de idempotência no destino ou registro atômico.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada</h4>
+<p>Martin Fowler, "Event Sourcing" (martinfowler.com), para o limite da analogia com reducer e ledger. Fonte de praticante; não aberta nesta revisão.</p>
 
 <div class="quiz" data-answer="c"><span class="ix-title">Teste rápido</span>
 <p class="q">No 12-Factor Agents, o que significa “stateless reducer” (fator 12)?</p>
@@ -91,3 +442,4 @@
 <ol><li data-opt="a">É uma norma de certificação consensual.</li><li data-opt="b">É um guia de practitioner: cada fator só é aceito quando houver artefato, teste ou telemetria que o sustente, e contrapontos são registrados.</li><li data-opt="c">Prova que mais agentes pequenos é sempre melhor.</li><li data-opt="d">Obriga a usar o fator 13 em todo projeto.</li></ol>
 <div class="explain">O guia é lente útil, não norma. O fator 10 (agentes focados) pode reduzir contexto, mas aumenta coordenação: compare qualidade, retrabalho e tempo total. O fator 13 é honorable mention.</div>
 </div>
+
