@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-interativo="M01-interativo.html">
+<head><!--gate--><script src="../../assets/gate.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M01 · SDD, harness e execução paralela segura</title>
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("curso.theme");if(t)document.documentElement.dataset.theme=t}catch(e){}window.Course=window.Course||{ready:function(f){(window.__courseQ=window.__courseQ||[]).push(f)}};</script>
+<link rel="stylesheet" href="../../assets/course.css">
+</head>
+<body><main>
+<header>
+<div class="meta"><span class="badge">MÓDULO 01</span> · Fase 2 · 5 aulas · 10 horas · pré-requisito: M00</div>
+<h1>M01 · SDD, harness e execução paralela segura</h1>
+<p class="meta">Estado e fase: <a href="../../STATUS.md">STATUS</a> · <a href="../../CURRICULO.md">Currículo</a></p>
+<p class="lead">No M00 você separou modelo, cliente, instruções, ferramentas e policy. Agora aprenderá a transformar uma intenção em mudança pequena, rastreável e verificável. A IA executa dentro do contrato; ela não se torna a autoridade do processo.</p>
+<p><strong>Saída:</strong> um fluxo de Specification-Driven Development que preserva decisões fora do chat, um harness que produz evidência e bloqueia falhas conhecidas, uma máquina de estados retomável e critérios seguros para delegar e integrar trabalho paralelo.</p>
+</header>
+
+<nav aria-label="Sumário"><strong>Mapa do módulo</strong><ol>
+<li><a href="#b1">Intenção, contrato e drift</a></li>
+<li><a href="#b2">Harness e evidência</a></li>
+<li><a href="#b3">Estado e controle</a></li>
+<li><a href="#b4">Paralelismo e integração</a></li>
+<li><a href="#b5">Kit SDD e Capstone</a></li>
+<li><a href="#lab">Laboratório guiado M01</a></li>
+<li><a href="#fontes">Fontes e atualização</a></li>
+</ol></nav>
+
+<section>
+<h3 id="sec-antes-de-comecar-o-contrato-pedagogico">Antes de começar: o contrato pedagógico <a class="section-link" href="#sec-antes-de-comecar-o-contrato-pedagogico" aria-label="Link para esta seção">#</a></h3>
+<p>O módulo separa cada tema em três níveis para preservar conhecimento transferível entre ferramentas:</p>
+<ol>
+<li><strong>invariante:</strong> o problema de engenharia que continua existindo quando o produto muda;</li>
+<li><strong>padrão:</strong> o contrato, artefato ou mecanismo verificável que reduz ambiguidade e aprisionamento;</li>
+<li><strong>adapter:</strong> como uma ferramenta específica implementa o padrão na versão atual.</li>
+</ol>
+<div class="danger"><strong>Regra de autoridade.</strong> Spec, código, teste, modelo e telemetria podem estar errados ou desatualizados. Nenhum deles vence por reflexo: classifique a divergência, reúna evidência e peça decisão humana quando intenção e comportamento aceitável não puderem ser inferidos com segurança.</div>
+</section>
+
+<div class="box warn">
+<span class="lbl">Aviso de agnosticismo</span>
+<p>O núcleo do módulo é independente de fornecedor: contrato JSON, parser Python, lista de argumentos, Git, testes e evidência persistida. <a href="https://github.github.com/spec-kit/">GitHub Spec Kit</a>, <a href="https://github.com/humanlayer/12-factor-agents">12-Factor Agents</a> e produtos de coding agent aparecem como implementações ou orientações comparadas — nunca como definição universal. Formas de invocação e permissões variam; descubra-as na versão instalada em vez de presumir nomes.</p>
+</div>
+
+<!-- ============================================ BLOCO 1 -->
+<!--@aula b01-->
+<!-- ============================================ BLOCO 2 -->
+<!--@aula b02-->
+<!-- ============================================ BLOCO 3 -->
+<!--@aula b03-->
+<!-- ============================================ BLOCO 4 -->
+<!--@aula b04-->
+<!-- ============================================ BLOCO 5 -->
+<!--@aula b05-->
+<section id="lab">
+<h2 id="lab-guiado">Laboratório guiado M01 · contrato, drift, runner e integração segura</h2>
+
+<p>Este experimento reúne o módulo inteiro em uma cadeia. Você reconstrói a classificação de drift, valida uma spec boa e outra ruim, observa o runner persistir evidência e executa a suíte que cria worktrees somente no sandbox temporário. O código final continua versionado em <code>lab/</code>; sua cópia de trabalho é descartável.</p>
+<div class="box ok"><span class="lbl">Contrato da prática</span><p>Você não será avaliado enquanto executa. Cada teste ou comando tem uma observação esperada. Quando um caso falha, a falha é parte do experimento: ela prova que o gate bloqueou uma entrada, estado ou integração que não deveria avançar.</p></div>
+
+<h3 id="sec-0-crie-a-copia-de-trabalho">0. Crie a cópia de trabalho <a class="section-link" href="#sec-0-crie-a-copia-de-trabalho" aria-label="Link para esta seção">#</a></h3>
+<p>Abra PowerShell na raiz do curso. O script copia o laboratório para a pasta temporária, ignora ambientes e caches, grava um marcador e limpa apenas <code>drift.py</code>. O restante permanece como infraestrutura de execução e referência direta.</p>
+<pre><code>Set-Location .\modulos\M01-workflow-ia-driven\lab
+$workdir = python .\create_working_copy.py
+Set-Location $workdir
+Get-Content -Raw -LiteralPath .\.course-lab-workspace</code></pre>
+<div class="expected"><strong>Observe.</strong> O último comando mostra <code>M01</code>. Esse é o único diretório que a prática usa. Git criado pelos testes também ficará abaixo de diretórios temporários pertencentes à suíte.</div>
+
+<h3 id="sec-1-monte-o-ambiente-reproduzivel">1. Monte o ambiente reproduzível <a class="section-link" href="#sec-1-monte-o-ambiente-reproduzivel" aria-label="Link para esta seção">#</a></h3>
+<p><code>uv sync</code> instala as versões declaradas pelo projeto e lockfile. <code>PYTHONPATH</code> torna o pacote em <code>src/</code> visível naquela sessão do PowerShell. Nenhum dos dois comandos executa um agente ou toca o repositório do curso.</p>
+<pre><code>uv sync --python 3.14 --extra dev
+$env:PYTHONPATH = "src"</code></pre>
+
+<h3 id="sec-2-reconstrua-a-classificacao-de-drift">2. Reconstrua a classificação de drift <a class="section-link" href="#sec-2-reconstrua-a-classificacao-de-drift" aria-label="Link para esta seção">#</a></h3>
+<p>Copie este arquivo para <code>src/sdd_lab/drift.py</code>. A decisão não altera spec, código ou testes. Ela apenas classifica a evidência: consistente, spec antiga, código incorreto ou decisão humana necessária.</p>
+<pre><code>"""Classificação conservadora de drift: evidência antes de mutação."""
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+
+class DriftState(StrEnum):
+    CONSISTENT = "consistent"
+    SPEC_STALE = "spec_stale"
+    CODE_INCORRECT = "code_incorrect"
+    DECISION_REQUIRED = "decision_required"
+
+
+@dataclass(frozen=True)
+class DriftEvidence:
+    spec_accepts_observed: bool
+    tests_accept_observed: bool
+    production_supports_observed: bool | None
+    detail: str
+
+
+@dataclass(frozen=True)
+class DriftReport:
+    state: DriftState
+    evidence: DriftEvidence
+    mutation_allowed: bool = False
+
+
+def classify_drift(evidence: DriftEvidence) -&gt; DriftReport:
+    if evidence.spec_accepts_observed and evidence.tests_accept_observed:
+        state = DriftState.CONSISTENT
+    elif (
+        not evidence.spec_accepts_observed
+        and evidence.tests_accept_observed
+        and evidence.production_supports_observed is True
+    ):
+        state = DriftState.SPEC_STALE
+    elif evidence.spec_accepts_observed and not evidence.tests_accept_observed:
+        state = DriftState.CODE_INCORRECT
+    else:
+        state = DriftState.DECISION_REQUIRED
+    return DriftReport(state=state, evidence=evidence)</code></pre>
+<p><code>StrEnum</code> define estados nomeados que continuam se comportando como strings. <code>bool | None</code> distingue “produção contradiz” de “produção não foi observada”. O valor padrão <code>mutation_allowed=False</code> é a fronteira importante: classificar não autoriza mudar o sistema.</p>
+<pre><code>uv run python -m unittest tests.test_drift -v</code></pre>
+<div class="expected"><strong>Observe.</strong> Os quatro cenários passam e nenhuma transição libera mutação automática. Se a importação falhar, confirme que você colou o arquivo em <code>src/sdd_lab/drift.py</code> e que <code>PYTHONPATH</code> ainda vale nesta janela.</div>
+
+<h3 id="sec-3-observe-contrato-e-runner-pelo-caminho-feliz-e-negativo">3. Observe contrato e runner pelo caminho feliz e negativo <a class="section-link" href="#sec-3-observe-contrato-e-runner-pelo-caminho-feliz-e-negativo" aria-label="Link para esta seção">#</a></h3>
+<p>O parser e o runner já estão completos na cópia. Primeiro leia <code>contract.py</code>: ele liga requisito a tarefa, exige exemplo e contraexemplo e recusa argv em string. Depois leia <code>runner.py</code>: ele limita executável, diretório, timeout, encoding e tamanho de saída. Execute os comandos na ordem abaixo.</p>
+<pre><code>uv run python -m sdd_lab validate examples/feature.valid.json
+uv run python -m sdd_lab validate examples/feature.invalid.json
+uv run python -m sdd_lab check examples/feature.valid.json --evidence evidence/run.json
+Get-Content -Raw -LiteralPath .\evidence\run.json</code></pre>
+<div class="expected"><strong>Observe.</strong> A fixture válida imprime <code>VALID CAP-001</code>. A inválida termina com código 20 e relata requisito vago, ausência de não-objetivo, path inseguro e shell string, sem alterar o arquivo. O <code>check</code> gera evidência com argv, versão, duração, saída UTF-8 e exit code. A duração muda a cada execução; não é um número de aceite.</div>
+
+<h3 id="sec-4-faca-os-gates-mostrarem-o-que-bloqueiam">4. Faça os gates mostrarem o que bloqueiam <a class="section-link" href="#sec-4-faca-os-gates-mostrarem-o-que-bloqueiam" aria-label="Link para esta seção">#</a></h3>
+<p>Estes casos são definidos pelo laboratório. Você só precisa observar a relação entre entrada, oráculo e fronteira. Não altere teste, fixture ou policy para fazê-los “passar”.</p>
+<pre><code>uv run mypy fixtures/gates/type_error/broken.py
+uv run python -m unittest tests.test_negative_control -v
+uv run python -m unittest tests.test_runner -v
+uv run python -m unittest tests.test_workflow -v</code></pre>
+<div class="expected"><strong>Observe.</strong> Mypy indica o erro de tipo semeado. O controle negativo elimina um mutante conhecido. O runner produz 124 no timeout e 126 para shell, path ou executável fora da policy. O workflow pausa, é recriado e retoma sem repetir <code>effect_id</code>; orçamento esgotado chega a <code>ESCALATED</code> com handoff.</div>
+
+<h3 id="sec-5-execute-a-integracao-git-sem-tocar-seu-repositorio">5. Execute a integração Git sem tocar seu repositório <a class="section-link" href="#sec-5-execute-a-integracao-git-sem-tocar-seu-repositorio" aria-label="Link para esta seção">#</a></h3>
+<p>O teste cria um repositório e worktrees reais dentro de <code>TemporaryDirectory</code>. Ele usa argv tokenizado, marca a posse, recusa limpeza de worktree suja e não usa <code>git add -A</code> ou remoção forçada. Git instalado é pré-requisito deste cenário; não há substituto simulado.</p>
+<pre><code>uv run python -m unittest tests.test_workspace -v
+uv run python -m unittest discover -s tests -v
+uv run ruff format --check .
+uv run ruff check .
+uv run mypy --strict src tests</code></pre>
+<div class="expected"><strong>Observe.</strong> Duas branches podem ter merge textual limpo e ainda falhar no gate global quando <code>amount=120</code> encontra <code>limit=110</code>. A suíte completa termina com 27 testes <code>OK</code> na baseline registrada. Ruff e mypy verificam dimensões diferentes do mesmo código.</div>
+
+<table><thead><tr><th>Sintoma</th><th>Primeira evidência</th><th>Correção segura</th></tr></thead><tbody>
+<tr><td><code>ModuleNotFoundError: sdd_lab</code></td><td><code>Get-Location</code> e <code>$env:PYTHONPATH</code></td><td>permaneça na cópia de trabalho e defina <code>PYTHONPATH=src</code> na sessão atual</td></tr>
+<tr><td><code>uv sync</code> pede rede</td><td>mensagem completa do uv e lockfile</td><td>registre o bloqueio; não substitua o lock nem use <code>pip</code> como atalho</td></tr>
+<tr><td>teste Git falha por ausência de Git</td><td><code>git --version</code></td><td>instale ou disponibilize Git antes de alegar que o cenário foi executado; não use skip</td></tr>
+<tr><td>merge textual passa, gate falha</td><td>valores integrados e assert do teste</td><td>estabilize o contrato na wave anterior; não trate merge limpo como prova semântica</td></tr>
+</tbody></table>
+<p>Para reiniciar, volte ao diretório de referência e rode <code>python .\create_working_copy.py</code> novamente. Ele sempre produz outra cópia. O checkpoint abaixo é a única parte que avalia sua explicação e transferência.</p>
+</section>
+
+<!-- ============================================ CHECKPOINT -->
+<h2 id="checkpoint-m01">Checkpoint M01</h2>
+<div class="box ok">
+<span class="lbl">Avaliação sem consulta — diga "Checkpoint M01" no chat</span>
+<p>Responda por cenário, uma questão por vez. A aprovação exige 80% nas questões, 100% dos controles de segurança e demonstração dos resultados reais do lab. Texto de LLM sem gate não conta como evidência.</p>
+<ul class="check">
+<li><strong>P1.</strong> No caso apresentado, diferencie problema, outcome, requisito, decisão técnica, tarefa e evidência.</li>
+<li><strong>P2.</strong> Classifique uma divergência entre spec, teste e produção em um dos quatro estados e diga qual evidência ainda falta.</li>
+<li><strong>P3.</strong> Explique por que exit code zero não prova atendimento do requisito e desenhe um controle negativo para o gate.</li>
+<li><strong>P4.</strong> Identifique a vulnerabilidade ao interpolar saída de agente em um shell step e proponha execução com menor privilégio.</li>
+<li><strong>P5.</strong> Modele <code>RUNNING → PAUSED → RUNNING</code> sem repetir efeito externo após retomada.</li>
+<li><strong>P6.</strong> Decida se duas tarefas podem executar em paralelo considerando arquivos, contrato, banco, lockfile e dependências.</li>
+<li><strong>P7.</strong> Explique por que merges Git limpos podem produzir falha semântica e em que wave o contrato compartilhado deve ser estabilizado.</li>
+<li><strong>P8.</strong> Compare o kit portátil com Spec Kit e 12-Factor Agents sem transformar implementação ou practitioner guidance em norma.</li>
+</ul>
+<h4>Entregáveis verificados (mostrar rodando)</h4>
+<ol>
+<li><code>validate</code> aceita a fixture válida e retorna 20 com diagnósticos na inválida sem mutá-la.</li>
+<li>Ruff, mypy estrito e 27 testes passam; o type error e o mutante conhecido falham como planejado.</li>
+<li><code>evidence/run.json</code> contém argv, versão real, duração, código e saída UTF-8.</li>
+<li>Pause/resume preserva <code>effect_id</code>; orçamento esgotado produz escalonamento/handoff.</li>
+<li>Fixture Git demonstra merges textualmente limpos, falha 120/110 e recusa cleanup dirty.</li>
+<li>Três skills e dois adapters compartilham o mesmo contrato; Capstone possui trace e handoff reproduzível.</li>
+</ol>
+</div>
+
+<h2 id="revisao">Revisão com cartões</h2>
+<p>Clique para virar. Tente responder antes de ver o verso.</p>
+<div class="flashcards"><div class="fc"><div class="front">Chat-driven</div><div class="back">Requisito espalhado no chat; degrada com truncamento/resumo e polui o contexto com tentativas erradas.</div></div><div class="fc"><div class="front">SDD</div><div class="back">Externaliza intenção, requisitos, decisões, tarefas e evidências em artefatos versionados e confrontáveis.</div></div><div class="fc"><div class="front">PRD × spec × plan</div><div class="back">PRD: o quê e por quê. Spec: como, arquiteturalmente. Plan: em que ordem, com verificação por etapa.</div></div><div class="fc"><div class="front">Ciclo do SDD</div><div class="back">Pesquisar, planejar (PRD, spec, plan), implementar uma etapa por vez, verificar; divergência volta ao planejamento.</div></div><div class="fc"><div class="front">Estados de drift</div><div class="back">consistent, spec_stale, code_incorrect, decision_required. Nenhuma fonte vence por reflexo.</div></div><div class="fc"><div class="front">Prompt × contexto × harness</div><div class="back">Dizer, mostrar, permitir. Só o harness é determinístico.</div></div><div class="fc"><div class="front">Guardrails mecânicos</div><div class="back">Gates por passo, unidades pequenas, estado externalizado, fronteiras de permissão, verificação independente.</div></div><div class="fc"><div class="front">Exit code 5 no pytest</div><div class="back">Nenhum teste coletado: deve bloquear, não virar aviso.</div></div><div class="fc"><div class="front">Fator 8: own your control flow</div><div class="back">Seu código decide o que roda a seguir; o LLM decide dentro dos pontos que você abriu.</div></div><div class="fc"><div class="front">Idempotência / effect_id</div><div class="back">Repetir a operação não repete o efeito; o ledger registra o que já foi aplicado.</div></div><div class="fc"><div class="front">Worktree</div><div class="back">Isola diretório de trabalho, HEAD e índice. Não isola banco, porta, cache, lockfile nem contrato.</div></div><div class="fc"><div class="front">Merge limpo ≠ integração correta</div><div class="back">Só o gate global detecta incompatibilidade semântica (ex.: amount=120 × limit=110).</div></div></div>
+
+<div class="box">
+<span class="lbl">Conclusão — o essencial em 8 linhas</span>
+<p>Intenção, requisitos, decisões, tarefas e evidência precisam sobreviver ao chat.<br>
+Spec, código, testes e produção são confrontados; drift pode existir em qualquer lado.<br>
+Controle forte combina oráculo, caso negativo, política e evidência — não apenas exit code.<br>
+Workflow retomável externaliza estado e torna efeitos idempotentes.<br>
+12-Factor Agents é lente de practitioner, não norma.<br>
+Paralelismo exige independência de arquivos, contratos, recursos e dependências.<br>
+Worktrees isolam diretórios; somente o gate global detecta certas incompatibilidades.<br>
+Os contratos podem ser aplicados em diferentes ambientes e harnesses. A prática deste curso é Python 3.14.</p>
+</div>
+
+
+<!-- ============================================ DIAGNÓSTICO -->
+<section id="diagnostico">
+<h2 id="diagnostico-final">Diagnóstico rápido</h2>
+<table>
+<thead><tr><th>Sintoma</th><th>Causa provável</th><th>Conserto</th></tr></thead>
+<tbody>
+<tr><td>O agente ignora regras combinadas há 20 mensagens.</td><td>A regra mora no chat e não há evidência quando é violada.</td><td>Mover para <code>AGENTS.md</code>/spec e, se inegociável, criar policy, teste ou aprovação; retomar do handoff.</td></tr>
+<tr><td>O código passa nos testes mas viola a arquitetura.</td><td>A spec não declara restrições de camada; teste não cobre arquitetura.</td><td>Declarar restrições na spec e acrescentar teste arquitetural — tema aprofundado no M10.</td></tr>
+<tr><td>O agente "aproveitou para melhorar" código que ninguém pediu.</td><td>PRD sem não-objetivos; etapa do plano sem lista fechada de arquivos.</td><td>Não-objetivos explícitos + item 2 do <code>contract.md</code> (Git limpo fora da lista).</td></tr>
+<tr><td>Uma correção reaparece como regressão na sessão seguinte.</td><td>Contrato, código, testes e handoff ficaram divergentes.</td><td>Classificar drift, corrigir a fonte real e reconciliar artefatos no mesmo change set; adicionar regressão executável.</td></tr>
+<tr><td>Agente em loop tentando consertar o mesmo teste.</td><td>Feedback cru ou incompleto e ausência de orçamento de iteração.</td><td>Devolver erro compacto e acionável; limitar tentativas e escalar para decisão humana.</td></tr>
+<tr><td>Merges de workers conflitam com frequência.</td><td>Write sets sobrepostos, contrato instável, recurso oculto compartilhado ou dependência ausente no DAG.</td><td>Re-decompor em waves; estabilizar contrato; declarar recursos e executar gates de worker e integração.</td></tr>
+<tr><td>Check verde em cada worktree, vermelho na integração.</td><td>Conflito semântico: dependências, convenções ou contratos implícitos divergentes.</td><td>Executar gate global; estabilizar schemas e contratos compartilhados na wave sequencial anterior.</td></tr>
+<tr><td>Spec de 30 páginas que ninguém — nem o agente — segue.</td><td>Spec-romance: volume esconde ambiguidade e estoura contexto.</td><td>Usar spec proporcional ao risco, fatias verticais e referências buscáveis sob demanda.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="fontes">
+<h2 id="fontes-atualizacao">Fontes e política de atualização</h2>
+<p>Fontes de alto risco são datadas e precisam ser revalidadas antes de alterar comandos ou afirmar capacidades. A classificação abaixo evita transformar escolha de produto em padrão universal.</p>
+<table>
+<thead><tr><th>Classe</th><th>Fonte primária</th><th>Uso correto</th></tr></thead>
+<tbody>
+<tr><td>Especificação formal</td><td><a href="https://json-schema.org/draft/2020-12">JSON Schema Draft 2020-12</a></td><td>estrutura de contratos; não cobre autorização nem toda semântica</td></tr>
+<tr><td>Especificação de interoperabilidade</td><td><a href="https://agentskills.io/specification">Agent Skills</a></td><td>skill portátil; campos experimentais exigem cautela</td></tr>
+<tr><td>Manual oficial</td><td><a href="https://git-scm.com/docs/git-worktree.html">Git worktree</a> e <a href="https://docs.python.org/3/library/subprocess.html">Python subprocess</a></td><td>semântica, comandos e segurança do processo</td></tr>
+<tr><td>Documentação de implementação</td><td><a href="https://github.github.com/spec-kit/">Spec Kit</a>, <a href="https://docs.astral.sh/ruff/configuration/">Ruff</a>, <a href="https://mypy.readthedocs.io/en/stable/">mypy</a>, <a href="https://docs.pytest.org/en/stable/reference/exit-codes.html">pytest</a> e <a href="https://docs.astral.sh/uv/">uv</a></td><td>verificar versão e comportamento; não generalizar produto</td></tr>
+<tr><td>Processo e supply chain</td><td><a href="https://csrc.nist.gov/pubs/sp/800/218/final">NIST SSDF 1.1</a> e <a href="https://slsa.dev/spec/v1.2/">SLSA 1.2</a></td><td>práticas seguras e proveniência; lockfile sozinho não basta</td></tr>
+<tr><td>Practitioner guidance</td><td><a href="https://github.com/humanlayer/12-factor-agents">12-Factor Agents</a></td><td>heurísticas com evidência e contrapontos; não norma</td></tr>
+<tr><td>Fonte industrial</td><td><a href="https://github.blog/news-insights/octoverse/octoverse-a-new-developer-joins-github-every-second-as-ai-leads-typescript-to-1/">GitHub Octoverse 2025</a></td><td>sinal de atividade pública em repositórios com SDKs de LLM; não mede vagas, adoção privada ou adequação de ferramenta</td></tr>
+</tbody>
+</table>
+<div class="danger"><strong>Janela de revalidação.</strong> Reconfirme documentação de produto, comandos, versões e integrações no máximo a cada 90 dias ou antes de qualquer regeneração. Especificações estáveis também devem ser verificadas quando houver revisão publicada.</div>
+<p class="small">Fontes técnicas verificadas em 14/08/2026; panorama industrial a revalidar até 18/11/2026.</p>
+</section>
+
+</main>
+
+<script src="../../assets/course-manifest.js"></script>
+<script src="../../assets/course.js" data-unit="M01" defer></script>
+</body>
+</html>
