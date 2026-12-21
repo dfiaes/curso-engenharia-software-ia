@@ -1,12 +1,61 @@
 <h2 id="b01">Aula 1 · O gargalo mudou de lugar: o loop com artefatos versionados e os papéis</h2>
 
-<h3>Por que isso importa</h3>
-<p>A equipe adota um agente de código. Em dois meses o número de PRs abertos por semana triplica. O comitê de mudança continua semanal, a revisão continua feita por três pessoas e o QA continua manual. O resultado não é entrega três vezes mais rápida: é uma fila de PRs esperando revisão e um backlog de testes pendentes. O ganho foi real e foi absorvido por uma etapa que não mudou.</p>
-<p>Essa é a tese central do playbook, em palavras minhas: <strong>escrever código deixou de ser o gargalo</strong>. As etapas ao redor (planejar, revisar e testar, implantar) ainda andam em velocidade humana, e os controles que existem foram desenhados para código escrito por pessoas, em ritmo de pessoas. Comitês semanais ou mensais viram latência pura. A conclusão do texto não é "tire os humanos", e sim "reconstrua o ciclo para que o julgamento humano se concentre onde ele é insubstituível".</p>
+<div class="box ok">
+<span class="lbl">Tutor de IA para esta aula</span>
+<p>Cole este prompt no início de uma conversa com um agente de IA e estude a aula com ele ao lado. Ele conduz, você responde. Cada tópico também tem prompts próprios em "Prática com a IA".</p>
+<pre><code>Você é meu tutor de Engenharia de Software com IA. Estamos estudando a Aula 1 do
+módulo A01 ("O gargalo mudou de lugar"): vazão e restrição (Teoria das Restrições,
+Lei de Little), o loop com artefatos versionados (intent.md, spec.md, plan.md),
+os papéis humanos de cada gate e a separação entre invariante, padrão aberto e
+adaptador de ferramenta.
+Regras: (1) pergunte meu nível em 2 perguntas antes de começar; (2) explique um
+conceito por vez, com um exemplo curto; (3) depois de cada conceito, me dê um caso
+para eu diagnosticar ANTES de você mostrar a resposta; (4) se eu errar, dê uma pista,
+não a resposta; (5) quando citar nome de produto, flag ou caminho de configuração,
+diga que é exemplo e que devo conferir na documentação atual; (6) ao fim, faça 5
+perguntas de entrevista e corrija com rubrica; (7) nunca invente fonte: se não
+souber, diga. Comece pelas duas perguntas de nível.</code></pre>
+<p><strong>Como conferir:</strong> um bom tutor para a cada conceito e espera a sua resposta. Se ele despejar a aula inteira de uma vez, repita a regra 2. Se ele afirmar um comportamento de produto como definitivo, repita a regra 5.</p>
+</div>
 
-<h3>O mecanismo: vazão é a da etapa mais lenta</h3>
-<p>Isto é Teoria das Restrições (Goldratt, <em>A Meta</em>) e Lei de Little (<em>L = λ · W</em>: o trabalho em andamento é a taxa de chegada vezes o tempo de espera). Num pipeline de etapas em série, a vazão sustentável é o mínimo das capacidades; qualquer taxa de chegada acima disso só aumenta o trabalho em andamento, e portanto o tempo de espera. Acelerar uma etapa que não é a restrição melhora uma métrica local (PRs abertos) e piora a global (lead time e qualidade, porque revisores sobrecarregados aprovam rápido demais).</p>
+<h3>Por que isso importa: a vazão é a da etapa mais lenta</h3>
 
+<h4>A história</h4>
+<p>O painel do trimestre mostra duas linhas. Pull requests abertos por semana: de 14 para 41. Dias entre a ideia aprovada e o deploy: 11 antes, 11 depois. O time adotou um agente de código, escreve quase o triplo e entrega na mesma velocidade. Alguém pergunta onde a conta errou.</p>
+<p>A conta não errou. Os 27 PRs a mais ficaram parados: o comitê de mudança se reúne uma vez por semana, três pessoas revisam tudo e o teste de aceitação é manual. O ganho foi absorvido por uma fila.</p>
+<p>Essa é a tese central do <em>AI-native SDLC Playbook</em> (Anthropic, Applied AI), a base deste módulo: <strong>escrever código deixou de ser o gargalo</strong>. As etapas ao redor (planejar, revisar e testar, implantar) ainda andam em velocidade humana, e os controles que existem foram desenhados para código escrito por pessoas, em ritmo de pessoas. A conclusão do texto não é "tire os humanos". É reconstruir o ciclo para que o julgamento humano se concentre onde ele é insubstituível.</p>
+
+<h4>Seis termos antes de continuar</h4>
+<p><strong>Pull request (PR).</strong> O pedido para incorporar um conjunto de commits à linha principal do repositório, que outra pessoa revisa antes do <em>merge</em>. A Fase 1 já tratou disso.</p>
+<p><strong>Etapa.</strong> Uma fase do ciclo de desenvolvimento. O módulo usa seis, em inglês, como o playbook: <em>Plan</em> (planejar), <em>Design</em> (projetar), <em>Build</em> (construir), <em>Test</em> (testar), <em>Deploy</em> (implantar) e <em>Maintain</em> (manter).</p>
+<p><strong>Vazão (<em>throughput</em>).</strong> Quantos itens a etapa entrega por unidade de tempo. Um lava-rápido com três baias em fila (lavar, secar, encerar) tem a vazão de cada baia, e o carro só sai quando passa por todas.</p>
+<p><strong>Restrição (gargalo).</strong> A etapa de menor vazão, que define a vazão do conjunto. É a boca estreita do funil: não importa quão larga seja a parte de cima, só passa o que a boca deixa.</p>
+<p><strong>Trabalho em andamento (<em>WIP</em>, do inglês <em>work in progress</em>).</strong> Itens que entraram no ciclo e ainda não saíram. PRs esperando revisão são trabalho em andamento.</p>
+<p><strong>Gate e lead time.</strong> Gate é o ponto em que alguém precisa aprovar para o trabalho seguir; o comitê de mudança é um gate. Lead time é o tempo entre a ideia aceita e a entrega em produção, os "11 dias" do painel.</p>
+
+<h4>Tentativa 1: acelerar ainda mais o Build</h4>
+<p>O instinto é investir onde o ganho apareceu: mais agentes, mais sessões em paralelo. Os PRs abertos sobem de novo, o lead time não se mexe e a fila na frente da etapa lenta só cresce.</p>
+
+<h4>Tentativa 2: afrouxar a etapa lenta</h4>
+<p>A segunda ideia é tirar o atrito: aprovar mais rápido, dispensar o comitê porque "o agente já testou". A fila diminui e o problema muda de forma: revisores sobrecarregados aprovam rápido demais, defeitos escapam e o risco que a etapa segurava passa para produção sem que ninguém tenha decidido aceitá-lo.</p>
+
+<h4>Tentativa 3: achar a restrição e redesenhar o ciclo em torno dela</h4>
+<p>O que sobra é medir onde cada item espera, tratar essa etapa como o recurso escasso e reconstruir o ciclo para que o julgamento humano gaste tempo só no que exige julgamento. O resto da aula mostra como: um loop em que cada etapa termina num artefato versionado, com papéis humanos nomeados nos gates.</p>
+
+<figure><svg viewBox="0 0 700 190" role="img" aria-label="Capacidade semanal de cada etapa, com o Build dobrado e a restrição no Deploy"><title>Capacidade por etapa: dobrar o Build não muda a vazão do sistema</title>
+<rect class="s-box" x="30" y="56" width="60" height="84" rx="3"/><text x="60" y="50" text-anchor="middle" font-size="12">12</text><text x="60" y="160" text-anchor="middle" font-size="12">Plan</text>
+<rect class="s-box" x="130" y="70" width="60" height="70" rx="3"/><text x="160" y="64" text-anchor="middle" font-size="12">10</text><text x="160" y="160" text-anchor="middle" font-size="12">Design</text>
+<rect class="s-soft" x="230" y="28" width="60" height="112" rx="3" stroke-dasharray="5 4"/><rect class="s-box" x="230" y="84" width="60" height="56" rx="3"/><text x="260" y="22" text-anchor="middle" font-size="12">16 (dobrado)</text><text x="260" y="116" text-anchor="middle" font-size="12">8</text><text x="260" y="160" text-anchor="middle" font-size="12">Build</text>
+<rect class="s-box" x="330" y="77" width="60" height="63" rx="3"/><text x="360" y="71" text-anchor="middle" font-size="12">9</text><text x="360" y="160" text-anchor="middle" font-size="12">Test</text>
+<rect class="s-soft" x="430" y="98" width="60" height="42" rx="3"/><text x="460" y="92" text-anchor="middle" font-size="12">6</text><text x="460" y="160" text-anchor="middle" font-size="12">Deploy</text>
+<rect class="s-box" x="530" y="70" width="60" height="70" rx="3"/><text x="560" y="64" text-anchor="middle" font-size="12">10</text><text x="560" y="160" text-anchor="middle" font-size="12">Maintain</text>
+<line class="s-accent" x1="20" y1="98" x2="600" y2="98" stroke-width="1.6" stroke-dasharray="6 4"/><text x="606" y="102" font-size="12" class="s-accent" stroke="none">vazão = 6/sem</text></svg>
+<figcaption>Itens por semana que cada etapa processa. A linha tracejada é a menor capacidade da cadeia: dobrar o Build de 8 para 16 não a move, só empurra mais trabalho para a fila que já existe na frente do Test e do Deploy.</figcaption></figure>
+
+<h4>Teoria a fundo: restrição, fila e Lei de Little</h4>
+<p>Isto é a Teoria das Restrições (Goldratt, <em>A Meta</em>) somada à Lei de Little. Num pipeline de etapas em série, a vazão sustentável é o mínimo das capacidades. Chegar acima disso só aumenta o trabalho em andamento e o tempo de espera. Acelerar fora da restrição melhora uma métrica local (PRs abertos) e piora a global (lead time e qualidade, porque revisores sobrecarregados aprovam rápido demais).</p>
+<p>A Lei de Little (<em>L = λ · W</em>) liga três grandezas de um sistema estável: <em>L</em> é o trabalho em andamento, <em>λ</em> é a taxa de chegada (itens por semana) e <em>W</em> é o tempo médio que um item passa no sistema. Com 8 chegadas por semana e 2 semanas de permanência, há 16 itens em andamento. Quando a chegada passa da capacidade, o sistema deixa de ser estável: a fila cresce sem parar e <em>L</em> não converge para um valor. É o caso do Deploy no simulador abaixo.</p>
+<p>Goldratt propõe cinco passos: identificar a restrição, explorá-la ao máximo, subordinar as outras etapas a ela, elevar a capacidade dela e repetir, porque a restrição muda de lugar quando é elevada. Aqui, explorar é entregar ao revisor evidência pronta em vez de código cru; subordinar é limitar os PRs abertos; elevar é o que as aulas 3 a 5 constroem.</p>
 <div class="ix"><span class="ix-title">Simulador: para onde vai o ganho de Build</span>
 <p>Capacidades fictícias, em itens por semana, de cada etapa. Mude o ganho do Build e veja a vazão do sistema e onde a fila cresce.</p>
 <div class="ix-row"><label>Ganho do Build: <input id="a01-gar-x" type="range" min="1" max="10" step="0.5" value="1"> <b id="a01-gar-xv">1×</b></label></div>
@@ -52,10 +101,79 @@
   render();
 });</script>
 <p>Com os números iniciais a restrição é o Deploy (6/semana); dobrar o Build não muda a vazão e só fabrica fila logo depois dele. Repare que, com ganho 1×, o Build (8) já é mais rápido que o Deploy (6): o sistema já tinha uma restrição, e o agente a expõe.</p>
+<p>O simulador é um modelo de capacidades médias. Ele ignora variação, lotes e retrabalho (o PR devolvido volta ao Build e ocupa a capacidade de novo), então mostra a lógica, não prevê o seu time.</p>
 
-<h3>O modelo em loop</h3>
-<p>No SDLC linear, as etapas conversam por documentos, tickets e assinaturas. No modelo do playbook elas formam um <strong>loop</strong> com uma regra simples: <strong>cada etapa termina fazendo commit de um artefato versionado, e a etapa seguinte lê esse artefato</strong>. Aceitar o artefato (um merge) dispara a etapa seguinte, que pode ser automática. O histórico de commits vira a trilha de auditoria: quem pediu o quê, o que o agente produziu e quem aprovou.</p>
+<h4>Quando não usar</h4>
+<p>Se o gargalo medido ainda é o Build, como num time sem agentes, o raciocínio vale no sentido oposto e acelerar o Build é o investimento certo. A regra é medir onde cada item espera antes de decidir onde investir.</p>
 
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de IA.</p>
+<pre><code>Explique a Teoria das Restrições e a Lei de Little com a analogia de uma
+lanchonete com cozinha rápida e um único caixa. Depois traduza para um time com
+agente de código: o que é a fila, o que é a vazão e por que mais cozinheiros
+não ajudam.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta diz que a vazão do conjunto é a da etapa mais lenta e que a fila cresce na diferença entre chegada e capacidade. A armadilha é concluir que "mais cozinheiros" resolve; só resolve se o cozinheiro for a restrição.</p>
+<pre><code>Invente um pipeline de 6 etapas com capacidades em itens por semana, sem me dizer
+qual é a restrição. Depois peça que eu calcule a vazão do sistema e o tamanho da
+fila em 8 semanas se a etapa 3 dobrar. Só então mostre a sua conta.</code></pre>
+<p><strong>Como conferir:</strong> refaça a conta no simulador desta aula: vazão é o menor valor e a fila de cada etapa cresce em (chegada menos capacidade) vezes 8. Se a sua conta e a do modelo divergirem, confie no simulador.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>A vazão de etapas em série é a da mais lenta; o excedente vira fila.</li>
+<li>Acelerar fora da restrição melhora a métrica local e piora lead time e qualidade.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Vazão</td><td>Itens entregues por unidade de tempo</td><td>Simulador</td></tr>
+<tr><td>Restrição</td><td>Etapa de menor vazão, que limita o sistema</td><td>Simulador, figura</td></tr>
+<tr><td>Trabalho em andamento</td><td>Itens que entraram e ainda não saíram do ciclo</td><td>Lei de Little</td></tr>
+<tr><td>Lead time</td><td>Tempo da ideia aceita até a produção</td><td>Painel da história</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Seu time triplicou os PRs com um agente e o lead time não mudou. O que você investiga primeiro?
+<details><summary>Resposta</summary><p>Onde cada item espera. Meço o tempo em fila antes de cada etapa (revisão, teste, aprovação de deploy) e identifico a de maior espera, que é a restrição. Só depois decido se o investimento vai para revisão com evidência pronta, limite de PRs abertos ou automação do gate. Acelerar mais o Build seria otimizar fora da restrição.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: a tese e a teoria</h4>
+<p>AI-native SDLC Playbook (Anthropic, Applied AI): a tese de que escrever código deixou de ser o gargalo e o modelo em loop que este módulo organiza. <em>Fonte de fornecedor; não aberta nesta revisão.</em> E. Goldratt, <em>A Meta</em> (1984), e J. D. C. Little, "A Proof for the Queuing Formula: L = λW", <em>Operations Research</em> 9(3), 1961: a restrição e a lei que ligam fila, chegada e espera.</p>
+
+
+<h3>O modelo em loop: cada etapa termina num artefato versionado</h3>
+
+<h4>A história</h4>
+<p>Comentário de revisão num PR que muda o limite de crédito de uma carteira:</p>
+<p><em>"Por que o limite está em 12 meses? A spec não diz isso."</em></p>
+<p><em>"Combinei com o agente ontem."</em></p>
+<p><em>"Combinou onde?"</em></p>
+<p><em>"No chat. Fechei a sessão."</em></p>
+<p>A decisão existiu, e foi razoável. Só que ela morou numa conversa que acabou, e quem revisa não tem como saber quem decidiu, quando nem por quê. O revisor reabre a discussão do zero, o autor tenta reconstruir de memória e o agente da próxima sessão não sabe que houve decisão.</p>
+
+<h4>Seis termos antes de continuar</h4>
+<p><strong>Artefato.</strong> Um arquivo que uma etapa produz e a seguinte lê. É o bastão de uma corrida de revezamento: um objeto que muda de mão. Se ele não existe, não há como a próxima pessoa continuar a corrida.</p>
+<p><strong>Versionado.</strong> Guardado no Git, com histórico de quem mudou o quê e quando. A Fase 1 tratou de commits e merges; aqui basta lembrar que um commit é um registro que ninguém reescreve em silêncio.</p>
+<p><strong>Sessão de agente e janela de contexto.</strong> Uma sessão é uma conversa com o agente. Ela é efêmera e tem janela de contexto finita: o limite de texto que o modelo consegue considerar de uma vez (o <a href="../M08-agentes-e-context-engineering/M08.html">M08</a> aprofunda). O que não está escrito num arquivo se perde quando a sessão fecha.</p>
+<p><strong><code>intent.md</code>, <code>spec.md</code> e <code>plan.md</code>.</strong> O M01 ensinou o desenvolvimento orientado a especificação. O <em>intent</em> descreve o problema e o resultado esperado; a <em>spec</em> é o contrato, com requisitos e critérios de aceite; o <em>plan</em> diz como mudar o código. Os nomes são convenção do playbook, a ideia é o invariante.</p>
+<p><strong>Trilha de auditoria.</strong> O registro que responde quem pediu, quem aprovou e o que foi aprovado. Pense no recibo carimbado de uma compra: serve para provar depois.</p>
+<p><strong>Findings, eval, <code>REVIEW.md</code> e <code>bands.yaml</code>.</strong> Aparecem na tabela de artefatos e só são ensinados adiante. <em>Findings</em> são os achados de uma revisão, ordenados por severidade. <em>Eval</em> é uma suíte de casos que mede o comportamento do agente (aula 4). <code>REVIEW.md</code> guarda as regras de revisão (aula 5) e <code>bands.yaml</code>, os limites de monitoramento que decidem quando um sinal vira trabalho (aula 6).</p>
+
+<h4>Tentativa 1: etapas que conversam por reunião, ticket e assinatura</h4>
+<p>No SDLC linear (a sequência clássica de levantar requisitos, projetar, construir, testar e implantar), as etapas passam o trabalho por documentos longos, tickets e assinaturas. Isso já era lento com pessoas escrevendo código. Com um agente produzindo diffs em minutos, cada assinatura vira uma fila.</p>
+
+<h4>Tentativa 2: a conversa com o agente como memória</h4>
+<p>Para fugir da burocracia, o time decide tudo no chat com o agente. É rápido, e a história acima mostra o custo: a decisão não é consultável, não é revisável e some com a sessão. O estado do trabalho passa a depender de quem lembra.</p>
+
+<h4>Tentativa 3: um artefato versionado por etapa</h4>
+<p>No modelo do playbook as etapas formam um <strong>loop</strong> com uma regra simples: <strong>cada etapa termina fazendo commit de um artefato versionado, e a etapa seguinte lê esse artefato</strong>. Aceitar o artefato (um merge) dispara a etapa seguinte, que pode ser automática. O histórico de commits vira a trilha de auditoria: quem pediu o quê, o que o agente produziu e quem aprovou.</p>
+
+<figure>
+<p>A figura a seguir é um passo a passo: use os controles para percorrer as seis etapas, o artefato que cada uma lê e produz e o humano de cada gate.</p>
 <div class="stepper"><span class="ix-title">Passo a passo: o loop de seis etapas e o artefato que cada uma entrega</span>
 <div class="frame" data-caption="1. Plan: a ideia vira intent.md versionado"><svg viewBox="0 0 680 250" role="img" style="width:100%;height:auto;max-width:680px;color:var(--fg)" xmlns="http://www.w3.org/2000/svg"><title>1. Plan: a ideia vira intent.md versionado</title><defs><marker id="a01-lp0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><path d="M 617 52 L 617 16 L 57 16 L 57 48" fill="none" class="s-line" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a01-lp0)" /><text x="337" y="11" font-size="10" text-anchor="middle" class="s-muted">Maintain devolve um intent.md: o loop recomeça</text><rect x="10" y="52" width="94" height="54" rx="8" class="s-soft" /><text x="57.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Plan</text><text x="57.0" y="90.3" font-size="11" text-anchor="middle">intent.md</text><line x1="104" y1="79" x2="121" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp0)" /><rect x="121" y="52" width="94" height="54" rx="8" class="s-box" /><text x="168.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Design</text><text x="168.0" y="90.3" font-size="11" text-anchor="middle">spec.md</text><line x1="215" y1="79" x2="232" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp0)" /><rect x="232" y="52" width="94" height="54" rx="8" class="s-box" /><text x="279.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Build</text><text x="279.0" y="90.3" font-size="11" text-anchor="middle">plan.md + diff</text><line x1="326" y1="79" x2="343" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp0)" /><rect x="343" y="52" width="94" height="54" rx="8" class="s-box" /><text x="390.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Test</text><text x="390.0" y="90.3" font-size="11" text-anchor="middle">verificação</text><line x1="437" y1="79" x2="454" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp0)" /><rect x="454" y="52" width="94" height="54" rx="8" class="s-box" /><text x="501.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Deploy</text><text x="501.0" y="90.3" font-size="11" text-anchor="middle">PR + findings</text><line x1="548" y1="79" x2="565" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp0)" /><rect x="565" y="52" width="94" height="54" rx="8" class="s-box" /><text x="612.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Maintain</text><text x="612.0" y="90.3" font-size="11" text-anchor="middle">incidente</text><rect x="10" y="124" width="660" height="116" rx="8" class="s-box" /><text x="24" y="146" font-size="13" text-anchor="start" font-weight="700">Plan termina com: intent.md</text><text x="24" y="170" font-size="12" text-anchor="start">Lê: conversa do originador + modelo de intent da organização</text><text x="24" y="192" font-size="12" text-anchor="start">Produz: intent.md (problema, resultado, usuários e sistemas, restrições, dúvidas)</text><text x="24" y="214" font-size="12" text-anchor="start">Humano: o product owner aceita (merge) ou rejeita (PR fechado)</text></svg></div>
 <div class="frame" data-caption="2. Design: o intent aceito vira spec.md"><svg viewBox="0 0 680 250" role="img" style="width:100%;height:auto;max-width:680px;color:var(--fg)" xmlns="http://www.w3.org/2000/svg"><title>2. Design: o intent aceito vira spec.md</title><defs><marker id="a01-lp1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><path d="M 617 52 L 617 16 L 57 16 L 57 48" fill="none" class="s-line" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a01-lp1)" /><text x="337" y="11" font-size="10" text-anchor="middle" class="s-muted">Maintain devolve um intent.md: o loop recomeça</text><rect x="10" y="52" width="94" height="54" rx="8" class="s-box" /><text x="57.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Plan</text><text x="57.0" y="90.3" font-size="11" text-anchor="middle">intent.md</text><line x1="104" y1="79" x2="121" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp1)" /><rect x="121" y="52" width="94" height="54" rx="8" class="s-soft" /><text x="168.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Design</text><text x="168.0" y="90.3" font-size="11" text-anchor="middle">spec.md</text><line x1="215" y1="79" x2="232" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp1)" /><rect x="232" y="52" width="94" height="54" rx="8" class="s-box" /><text x="279.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Build</text><text x="279.0" y="90.3" font-size="11" text-anchor="middle">plan.md + diff</text><line x1="326" y1="79" x2="343" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp1)" /><rect x="343" y="52" width="94" height="54" rx="8" class="s-box" /><text x="390.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Test</text><text x="390.0" y="90.3" font-size="11" text-anchor="middle">verificação</text><line x1="437" y1="79" x2="454" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp1)" /><rect x="454" y="52" width="94" height="54" rx="8" class="s-box" /><text x="501.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Deploy</text><text x="501.0" y="90.3" font-size="11" text-anchor="middle">PR + findings</text><line x1="548" y1="79" x2="565" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp1)" /><rect x="565" y="52" width="94" height="54" rx="8" class="s-box" /><text x="612.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Maintain</text><text x="612.0" y="90.3" font-size="11" text-anchor="middle">incidente</text><rect x="10" y="124" width="660" height="116" rx="8" class="s-box" /><text x="24" y="146" font-size="13" text-anchor="start" font-weight="700">Design termina com: spec.md</text><text x="24" y="170" font-size="12" text-anchor="start">Lê: intent.md aceito + políticas (marca, segurança, conformidade, UX)</text><text x="24" y="192" font-size="12" text-anchor="start">Produz: spec.md com requisitos, critérios de aceite e preocupações sinalizadas</text><text x="24" y="214" font-size="12" text-anchor="start">Humano: product owner revisa; dono da política resolve; tech lead se o risco é alto</text></svg></div>
@@ -64,8 +182,10 @@
 <div class="frame" data-caption="5. Deploy: revisão por IA, gates e autonomia por ambiente"><svg viewBox="0 0 680 250" role="img" style="width:100%;height:auto;max-width:680px;color:var(--fg)" xmlns="http://www.w3.org/2000/svg"><title>5. Deploy: revisão por IA, gates e autonomia por ambiente</title><defs><marker id="a01-lp4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><path d="M 617 52 L 617 16 L 57 16 L 57 48" fill="none" class="s-line" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a01-lp4)" /><text x="337" y="11" font-size="10" text-anchor="middle" class="s-muted">Maintain devolve um intent.md: o loop recomeça</text><rect x="10" y="52" width="94" height="54" rx="8" class="s-box" /><text x="57.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Plan</text><text x="57.0" y="90.3" font-size="11" text-anchor="middle">intent.md</text><line x1="104" y1="79" x2="121" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp4)" /><rect x="121" y="52" width="94" height="54" rx="8" class="s-box" /><text x="168.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Design</text><text x="168.0" y="90.3" font-size="11" text-anchor="middle">spec.md</text><line x1="215" y1="79" x2="232" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp4)" /><rect x="232" y="52" width="94" height="54" rx="8" class="s-box" /><text x="279.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Build</text><text x="279.0" y="90.3" font-size="11" text-anchor="middle">plan.md + diff</text><line x1="326" y1="79" x2="343" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp4)" /><rect x="343" y="52" width="94" height="54" rx="8" class="s-box" /><text x="390.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Test</text><text x="390.0" y="90.3" font-size="11" text-anchor="middle">verificação</text><line x1="437" y1="79" x2="454" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp4)" /><rect x="454" y="52" width="94" height="54" rx="8" class="s-soft" /><text x="501.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Deploy</text><text x="501.0" y="90.3" font-size="11" text-anchor="middle">PR + findings</text><line x1="548" y1="79" x2="565" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp4)" /><rect x="565" y="52" width="94" height="54" rx="8" class="s-box" /><text x="612.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Maintain</text><text x="612.0" y="90.3" font-size="11" text-anchor="middle">incidente</text><rect x="10" y="124" width="660" height="116" rx="8" class="s-box" /><text x="24" y="146" font-size="13" text-anchor="start" font-weight="700">Deploy termina com: PR + findings</text><text x="24" y="170" font-size="12" text-anchor="start">Lê: spec.md, plan.md, diff e REVIEW.md</text><text x="24" y="192" font-size="12" text-anchor="start">Produz: PR com findings por severidade; release preparado</text><text x="24" y="214" font-size="12" text-anchor="start">Humano: code owner aprova; release manager autoriza produção</text></svg></div>
 <div class="frame" data-caption="6. Maintain: o diagnóstico volta como novo intent.md"><svg viewBox="0 0 680 250" role="img" style="width:100%;height:auto;max-width:680px;color:var(--fg)" xmlns="http://www.w3.org/2000/svg"><title>6. Maintain: o diagnóstico volta como novo intent.md</title><defs><marker id="a01-lp5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><path d="M 617 52 L 617 16 L 57 16 L 57 48" fill="none" class="s-line" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#a01-lp5)" /><text x="337" y="11" font-size="10" text-anchor="middle" class="s-muted">Maintain devolve um intent.md: o loop recomeça</text><rect x="10" y="52" width="94" height="54" rx="8" class="s-box" /><text x="57.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Plan</text><text x="57.0" y="90.3" font-size="11" text-anchor="middle">intent.md</text><line x1="104" y1="79" x2="121" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp5)" /><rect x="121" y="52" width="94" height="54" rx="8" class="s-box" /><text x="168.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Design</text><text x="168.0" y="90.3" font-size="11" text-anchor="middle">spec.md</text><line x1="215" y1="79" x2="232" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp5)" /><rect x="232" y="52" width="94" height="54" rx="8" class="s-box" /><text x="279.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Build</text><text x="279.0" y="90.3" font-size="11" text-anchor="middle">plan.md + diff</text><line x1="326" y1="79" x2="343" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp5)" /><rect x="343" y="52" width="94" height="54" rx="8" class="s-box" /><text x="390.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Test</text><text x="390.0" y="90.3" font-size="11" text-anchor="middle">verificação</text><line x1="437" y1="79" x2="454" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp5)" /><rect x="454" y="52" width="94" height="54" rx="8" class="s-box" /><text x="501.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Deploy</text><text x="501.0" y="90.3" font-size="11" text-anchor="middle">PR + findings</text><line x1="548" y1="79" x2="565" y2="79" class="s-line" stroke-width="1.6" marker-end="url(#a01-lp5)" /><rect x="565" y="52" width="94" height="54" rx="8" class="s-soft" /><text x="612.0" y="75.3" font-size="11" text-anchor="middle" font-weight="700">Maintain</text><text x="612.0" y="90.3" font-size="11" text-anchor="middle">incidente</text><rect x="10" y="124" width="660" height="116" rx="8" class="s-box" /><text x="24" y="146" font-size="13" text-anchor="start" font-weight="700">Maintain termina com: incidente</text><text x="24" y="170" font-size="12" text-anchor="start">Lê: métricas contra bands.yaml, logs, deploys recentes</text><text x="24" y="192" font-size="12" text-anchor="start">Produz: registro de incidente ou intent.md de diagnóstico, que reabre o loop</text><text x="24" y="214" font-size="12" text-anchor="start">Humano: o dono do serviço tria: corrigir agora, agendar ou descartar</text></svg></div>
 </div>
+<figcaption>O loop de seis etapas. A seta tracejada mostra que um incidente em Maintain volta como um novo <code>intent.md</code> e recomeça o ciclo.</figcaption></figure>
 
-<h3>Os artefatos e quem os lê</h3>
+<h4>Teoria a fundo: o que cada artefato carrega</h4>
+<p>A tabela resume o contrato entre as etapas: o que cada uma produz, o que contém e quem lê em seguida. A última linha é transversal: instruções, skills e regras que todo agente do repositório lê, em qualquer etapa.</p>
 <div class="table-wrap"><table>
 <thead><tr><th>Artefato</th><th>Etapa que produz</th><th>Conteúdo</th><th>Quem lê em seguida</th></tr></thead>
 <tbody>
@@ -84,9 +204,100 @@
 <li><strong>A trilha de auditoria é subproduto.</strong> Ninguém preenche formulário depois; o histórico já responde quem pediu, quem aprovou e com quais versões de política.</li>
 <li><strong>O humano fica nos pontos de julgamento.</strong> Aceitar um problema, resolver uma preocupação de política, aprovar um PR, autorizar um release. O resto é laço automatizável.</li>
 </ol>
+<p>Por que merge e não "aprovado na reunião"? Porque um merge é um evento que a automação consegue observar: o CI (a rotina que roda testes e verificações a cada mudança) e os agentes podem reagir a ele. Uma frase dita numa reunião não dispara nada e não deixa registro consultável.</p>
+<p>O loop também tem um custo estrutural: spec, plan e diff são três lugares onde a verdade pode divergir. O M01 chamou isso de <em>drift</em> e mostrou como detectá-lo; aqui o ponto é que artefatos curtos, de estrutura fixa e validados por script reduzem a divergência.</p>
+<div class="box net">
+<span class="lbl">Invariante, padrão aberto e adaptador</span>
+<p>O invariante é "o estado mora em arquivo versionado e a aceitação é um evento". Os nomes <code>intent.md</code>, <code>spec.md</code> e <code>plan.md</code> são convenção do playbook; cada ferramenta e cada time pode escolher outros. Troque os nomes à vontade, desde que as quatro propriedades se mantenham (exemplo; verifique na documentação atual da ferramenta que você usa).</p>
+</div>
 
-<h3>Os papéis</h3>
-<p>O playbook não é um organograma, mas a leitura do texto deixa os papéis claros. Vale tê-los nomeados antes de qualquer ferramenta, porque cada gate tem um dono:</p>
+<h4>Quando não usar</h4>
+<p>Uma exploração descartável, como um protótipo para aprender uma biblioteca, não precisa das seis etapas. O custo dos artefatos só se paga quando o resultado vai ser mantido e lido por outras pessoas. Quando o protótipo virar produto, escreva o intent a partir do que se aprendeu.</p>
+
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Explique a diferença entre guardar uma decisão no chat de um agente e guardar em
+um artefato versionado, usando a analogia de um revezamento. Mostre um intent.md
+de 8 linhas para "limite de crédito por carteira" com as seções: problema,
+resultado esperado, usuários e sistemas, restrições e questões em aberto.</code></pre>
+<p><strong>Como conferir:</strong> a boa resposta cita que a sessão acaba e o arquivo não, e que o merge é o evento de aceitação. A armadilha é tratar o "histórico do chat" ou a memória do agente como equivalente a um commit: não é consultável por quem revisa.</p>
+<pre><code>Vou colar um intent.md meu. Não o reescreva. Liste as lacunas entre problema,
+resultado esperado, usuários e sistemas, restrições e questões em aberto, e
+aponte qualquer decisão que parece ter sido tomada fora do arquivo. [cole o intent.md]</code></pre>
+<p><strong>Como conferir:</strong> a lista deve apontar frases vagas ("melhorar o desempenho") sem critério mensurável. Se a IA inventar requisitos que você não escreveu, ela está preenchendo o que devia estar nas questões em aberto.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Cada etapa termina com um artefato versionado que a seguinte lê.</li>
+<li>Aceitar é um evento versionado (merge ou PR fechado), não uma frase em reunião.</li>
+<li>O estado mora no artefato; a sessão do agente é descartável.</li>
+<li>A trilha de auditoria é subproduto do histórico.</li>
+<li>Os nomes dos arquivos são convenção; as quatro propriedades são o invariante.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Artefato</td><td>Arquivo produzido por uma etapa e lido pela seguinte</td><td>Tabela de artefatos</td></tr>
+<tr><td>Intent</td><td>Problema, resultado esperado, restrições e dúvidas</td><td>Plan</td></tr>
+<tr><td>Spec</td><td>Requisitos e critérios de aceite</td><td>Design</td></tr>
+<tr><td>Plan</td><td>Arquivos a tocar, ordem, riscos e testes</td><td>Build</td></tr>
+<tr><td>Trilha de auditoria</td><td>Registro de quem pediu, produziu e aprovou</td><td>Histórico de commits</td></tr>
+<tr><td>Janela de contexto</td><td>Limite de texto que o modelo considera de uma vez</td><td>Sessão de agente</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Por que a decisão tomada no chat do agente é um risco, mesmo quando é uma boa decisão?
+<details><summary>Resposta</summary><p>A sessão é efêmera e a janela de contexto é finita. A decisão não é revisável nem consultável por quem vem depois, e o próximo agente não sabe que ela existiu. A correção é escrever a decisão num artefato e commitá-la, para que ela exista para a etapa seguinte.</p></details></li>
+<li>O que diferencia o loop de uma cascata em markdown?
+<details><summary>Resposta</summary><p>Tamanho e tempo. Artefatos curtos, de estrutura fixa e validados por script, aceitos por evento, mantêm o ciclo rápido. Um intent de 30 páginas aprovado em três semanas reconstrói o comitê mensal com extensão .md. O critério é o tempo entre a primeira conversa e o intent commitado.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: o formato dos artefatos</h4>
+<p>AI-native SDLC Playbook (Anthropic, Applied AI), seção sobre o modelo em loop. <em>Fonte de fornecedor; não aberta nesta revisão, data de verificação pendente.</em> Para a convenção aberta de instruções de agente, a página do <a href="https://agents.md/">AGENTS.md</a>. <em>Convenção aberta; não aberta nesta revisão.</em></p>
+
+
+<h3>Os papéis e o vocabulário sem ficar refém de uma ferramenta</h3>
+
+<h4>A história</h4>
+<p>Pergunta de entrevista para liderança técnica: "O seu agente abriu um PR às três da manhã. Quem é o dono do merge?"</p>
+<p>O candidato responde: "O time." O entrevistador insiste: "Qual pessoa? Se der errado às nove, quem atende?" A resposta certa tem um papel que alguém ocupa e um artefato que essa pessoa aceita. Um gate sem dono é um gate que ninguém exerce.</p>
+
+<h4>Cinco termos antes de continuar</h4>
+<p><strong>Papel.</strong> Um conjunto de decisões pelas quais alguém responde. Uma pessoa pode ter vários papéis; uma decisão tem um dono só, como o "pode sair o prato" numa cozinha.</p>
+<p><strong>Code owner.</strong> Quem a plataforma de código exige como revisor de uma parte do repositório. No GitHub, por exemplo, isso se configura num arquivo <code>CODEOWNERS</code> (exemplo; verifique na documentação atual).</p>
+<p><strong>CI.</strong> Integração contínua: rotina que roda testes e verificações a cada mudança.</p>
+<p><strong>MCP (<em>Model Context Protocol</em>).</strong> Um padrão aberto para um agente se conectar a ferramentas e fontes de dados por meio de servidores. É a tomada padronizada: o plugue é o mesmo, o aparelho muda.</p>
+<p><strong>Invariante, padrão aberto e adaptador.</strong> Invariante é o conceito que sobrevive à troca de ferramenta. Padrão aberto é uma especificação pública que várias ferramentas implementam (<code>AGENTS.md</code> e MCP). Adaptador é a forma que um produto específico dá ao conceito, com nome e configuração próprios. O carregador do celular é o adaptador; carregar é o invariante.</p>
+
+<h4>Tentativa 1: "o time decide", ou o papel nomeado pelo produto</h4>
+<p>O primeiro desenho deixa os gates sem nome, ou os nomeia pela ferramenta ("o administrador do agente X"). Falha no primeiro caso difícil: cada um supõe que o outro revisou, e quando o produto muda a responsabilidade se perde.</p>
+
+<h4>Tentativa 2: papel por decisão, com o artefato que ele aceita</h4>
+<p>O desenho que sobra define o papel pela decisão que ele toma e pelo artefato em que ela fica registrada. O playbook não é um organograma, mas a leitura do texto deixa os papéis claros, e vale nomeá-los antes de qualquer ferramenta.</p>
+
+<figure><svg viewBox="0 0 680 210" role="img"><title>O humano decisor de cada etapa e a base de plataforma</title>
+<rect class="s-box" x="10" y="10" width="100" height="38" rx="8"/><text x="60" y="34" text-anchor="middle" font-size="12">Plan</text>
+<rect class="s-box" x="120" y="10" width="100" height="38" rx="8"/><text x="170" y="34" text-anchor="middle" font-size="12">Design</text>
+<rect class="s-box" x="230" y="10" width="100" height="38" rx="8"/><text x="280" y="34" text-anchor="middle" font-size="12">Build</text>
+<rect class="s-box" x="340" y="10" width="100" height="38" rx="8"/><text x="390" y="34" text-anchor="middle" font-size="12">Test</text>
+<rect class="s-box" x="450" y="10" width="100" height="38" rx="8"/><text x="500" y="34" text-anchor="middle" font-size="12">Deploy</text>
+<rect class="s-box" x="560" y="10" width="100" height="38" rx="8"/><text x="610" y="34" text-anchor="middle" font-size="12">Maintain</text>
+<path class="s-line" d="M60 48V74M170 48V74M280 48V74M390 48V74M500 48V74M610 48V74" fill="none" stroke-width="1.4"/>
+<rect class="s-soft" x="10" y="74" width="100" height="62" rx="8"/><text x="60" y="97" text-anchor="middle" font-size="11">Product owner</text><text x="60" y="115" text-anchor="middle" font-size="11">aceita o intent</text>
+<rect class="s-soft" x="120" y="74" width="100" height="62" rx="8"/><text x="170" y="92" text-anchor="middle" font-size="11">Product owner</text><text x="170" y="108" text-anchor="middle" font-size="11">e donos de</text><text x="170" y="124" text-anchor="middle" font-size="11">política</text>
+<rect class="s-soft" x="230" y="74" width="100" height="62" rx="8"/><text x="280" y="97" text-anchor="middle" font-size="11">Engenheiro</text><text x="280" y="115" text-anchor="middle" font-size="11">aprova o plano</text>
+<rect class="s-soft" x="340" y="74" width="100" height="62" rx="8"/><text x="390" y="97" text-anchor="middle" font-size="11">Engenheiro</text><text x="390" y="115" text-anchor="middle" font-size="11">lê a evidência</text>
+<rect class="s-soft" x="450" y="74" width="100" height="62" rx="8"/><text x="500" y="92" text-anchor="middle" font-size="11">Code owner</text><text x="500" y="108" text-anchor="middle" font-size="11">e gerente</text><text x="500" y="124" text-anchor="middle" font-size="11">de release</text>
+<rect class="s-soft" x="560" y="74" width="100" height="62" rx="8"/><text x="610" y="97" text-anchor="middle" font-size="11">Dono do serviço</text><text x="610" y="115" text-anchor="middle" font-size="11">tria os achados</text>
+<rect class="s-box" x="10" y="154" width="650" height="42" rx="8"/><text x="335" y="179" text-anchor="middle" font-size="12">Engenharia de plataforma monta o ambiente e o mantém</text></svg>
+<figcaption>Cada etapa tem um humano que decide e um artefato que ele aceita. A plataforma é transversal.</figcaption></figure>
+
+<h4>Teoria a fundo: papéis, camadas e o que é volátil</h4>
+<p>A tabela lista os papéis que o playbook deixa implícitos, a decisão de cada um e a etapa onde aparecem. Num time pequeno vários acumulam na mesma pessoa; o que não pode faltar é um dono por gate.</p>
 <div class="table-wrap"><table>
 <thead><tr><th>Papel</th><th>Decide ou faz</th><th>Onde aparece</th></tr></thead>
 <tbody>
@@ -102,9 +313,7 @@
 <tr><td>Gerente de release</td><td>Autoriza o que vai a produção</td><td>Deploy</td></tr>
 <tr><td>Gestão de mudanças e conformidade</td><td>Definem os gates de aprovação que precisam sobreviver à automação</td><td>Deploy</td></tr>
 </tbody></table></div>
-
-<h3>Como ler este módulo sem ficar refém de uma ferramenta</h3>
-<p>O playbook usa os nomes do Claude Code. O curso separa <em>invariante</em> de <em>adaptador</em> (<a href="../../docs/POLITICA-FONTES-E-AGNOSTICISMO.md">política de fontes e agnosticismo</a>). Tradução do vocabulário que vai aparecer:</p>
+<p>O playbook usa os nomes do Claude Code. O curso separa invariante de adaptador (<a href="../../docs/POLITICA-FONTES-E-AGNOSTICISMO.md">política de fontes e agnosticismo</a>). A tabela traduz o vocabulário das próximas aulas:</p>
 <div class="table-wrap"><table>
 <thead><tr><th>Nome no playbook</th><th>Invariante (o que você precisa ter)</th></tr></thead>
 <tbody>
@@ -120,26 +329,103 @@
 <tr><td>Claude Tag, Claude Security</td><td>Agente de plantão num canal de incidentes; varredura de segurança agendada com validação de achados</td></tr>
 </tbody></table></div>
 <p>A tabela completa, ferramenta por ferramenta, aparece onde cada conceito é usado (aulas 3, 5 e 6). O módulo <a href="../../trilha-rapida/TR.html">Trilha rápida</a> aplica o mesmo vocabulário num projeto real: <code>AGENTS.md</code> na raiz, intents em <code>docs/intent/</code>, specs em <code>docs/specs/</code>, planos em <code>docs/plans/</code>, decisões em <code>docs/adr/</code> e <code>REVIEW.md</code> na raiz.</p>
+<p>Na tabela, o que é convenção ou padrão aberto (<code>AGENTS.md</code>, a pasta com <code>SKILL.md</code> descrita pela especificação Agent Skills e o MCP) vários produtos adotam. O restante (<em>plan mode</em>, <em>auto mode</em>, <em>managed settings</em>, os agentes de revisão e de plantão) é adaptador: o conceito é estável, o nome, a flag e o caminho de configuração variam por produto e por versão. Cursor, Codex, OpenCode e Claude Code são adaptadores do mesmo conjunto de invariantes; qualquer comando, arquivo ou comportamento de produto citado é exemplo; verifique na documentação atual antes de depender dele.</p>
 
-<h3>Trade-offs</h3>
+
+<h4>Quando não usar</h4>
+<p>Num time de quatro pessoas a tabela mostra decisões, não cargos. Pior é deixar um gate sem dono porque "somos poucos".</p>
+
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de IA.</p>
+<pre><code>Explique a diferença entre invariante, padrão aberto e adaptador com três
+ferramentas de agentes de código e o arquivo de instruções do projeto. Marque
+cada afirmação sobre produto que devo verificar na documentação atual.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa trata <code>AGENTS.md</code> e MCP como padrões abertos e os produtos como adaptadores, sem tratar nome de flag como conceito. A armadilha é afirmar com segurança um caminho de configuração que pode ter mudado; confira na documentação oficial.</p>
+<pre><code>Descreva um fluxo fictício de PR numa equipe de 4 pessoas, com um agente que
+abre o PR, sem dizer quem aprova cada etapa. Eu aponto o dono de cada gate e
+você diz se algum ficou sem dono.</code></pre>
+<p><strong>Como conferir:</strong> cada gate que você nomear deve ter uma decisão e um artefato. Se a IA aceitar "a equipe" como dono, peça uma pessoa ou um papel.</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Cada gate precisa de um dono, definido pela decisão e pelo artefato que aceita.</li>
+<li>Invariante é o conceito, padrão aberto a especificação pública, adaptador o produto.</li>
+<li>Nome de flag e arquivo de produto são exemplo e envelhecem.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Adaptador</td><td>Forma específica de um produto para um conceito</td><td>Tabela de vocabulário</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Num time de quatro pessoas, como você define os papéis sem criar burocracia?
+<details><summary>Resposta</summary><p>Defino por decisão, não por cargo: quem aceita o intent, aprova o plano, aprova o PR, autoriza produção e tria os achados. Uma pessoa pode ocupar vários, mas cada gate tem um dono escrito; "o time" não é dono.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: padrões abertos de agentes</h4>
+<p><a href="https://agents.md/">AGENTS.md</a>, especificação <a href="https://agentskills.io/specification">Agent Skills</a> e <a href="https://modelcontextprotocol.io/">Model Context Protocol</a>. <em>Fontes abertas; não abertas nesta revisão.</em></p>
+
+
+<h3>Trade-offs, métricas e erros comuns</h3>
+
+<h4>A história</h4>
+<p>Duas retrospectivas do mesmo trimestre, de duas equipes que adotaram agentes.</p>
+<p>A primeira abre com um slide: "PRs por engenheiro subiram 40%". A segunda abre com três números: "tempo de ciclo caiu de 11 para 7 dias, o retrabalho passou de 12% para 14%, falhas de mudança ficaram em 3%". A primeira equipe celebra. A segunda decide investigar por que o retrabalho subiu dois pontos.</p>
+<p>Duas leituras do mesmo ganho. A primeira mede atividade; a segunda mede o resultado do sistema e a qualidade juntos. É a segunda que percebe, a tempo, que o ganho do Build está começando a sair caro em revisão rasa.</p>
+
+<h4>Seis termos antes de continuar</h4>
+<p><strong>Métrica local e métrica global.</strong> Local mede uma etapa (PRs abertos); global mede o sistema inteiro (tempo da ideia à produção). É a diferença entre contar quantas peças a máquina fez e quantos produtos chegaram ao cliente.</p>
+<p><strong>Tempo de ciclo.</strong> Tempo que um item leva do começo ao fim do ciclo. Aqui é a métrica global principal, parente do lead time.</p>
+<p><strong>Retrabalho.</strong> Trabalho que volta para uma etapa anterior: PR devolvido, defeito reaberto, spec corrigida depois do código.</p>
+<p><strong>Taxa de falha de mudança.</strong> Proporção de mudanças implantadas que causam falha em produção e exigem correção. É uma das métricas de entrega do DORA, o programa de pesquisa de entrega de software citado nas aulas 5 e 7.</p>
+<p><strong>Métrica líder.</strong> Sinal que se move antes do resultado final, como o tempo entre a primeira conversa e o <code>intent.md</code> commitado. É o aviso de fumaça, não o incêndio.</p>
+<p><strong>Lei de Goodhart.</strong> Quando uma métrica vira meta, ela deixa de medir bem o que media. Se premiar PRs por engenheiro, o time passa a abrir PRs menores e mais numerosos.</p>
+
+<h4>Tentativa 1: medir a atividade</h4>
+<p>O primeiro painel conta o que é fácil de contar: PRs abertos, linhas geradas, sessões do agente. Esses números sobem sozinhos com o agente e dizem pouco sobre entrega. Premiá-los é cair na lei de Goodhart.</p>
+
+<h4>Tentativa 2: medir só a velocidade</h4>
+<p>O painel seguinte passa a medir tempo de ciclo. Melhor, e ainda insuficiente: encurtar o ciclo cortando a revisão também melhora esse número. Sem uma métrica de qualidade ao lado, a velocidade ganha de graça à custa de defeitos escapando.</p>
+
+<h4>Tentativa 3: fluxo e qualidade juntos</h4>
+<p>O painel que funciona combina o fluxo ponta a ponta com uma métrica de qualidade: tempo de ciclo, taxa de retrabalho e taxa de falha de mudança, lidos em conjunto. Uma métrica líder (tempo até o intent commitado) avisa antes. As aulas 2 e 7 detalham como medir e como fechar o laço.</p>
+
+<figure><svg viewBox="0 0 680 160" role="img" aria-label="O rigor do loop cresce com o risco da mudança, em três níveis"><title>Mais risco, mais artefatos e gates</title>
+<defs><marker id="a01-rg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect class="s-box" x="10" y="20" width="200" height="86" rx="8"/><text x="110" y="46" text-anchor="middle" font-size="13" font-weight="700">Baixo risco</text><text x="110" y="68" text-anchor="middle" font-size="12">ajuste de texto</text><text x="110" y="88" text-anchor="middle" font-size="12">diff + CI</text>
+<rect class="s-box" x="240" y="20" width="200" height="86" rx="8"/><text x="340" y="46" text-anchor="middle" font-size="13" font-weight="700">Risco médio</text><text x="340" y="68" text-anchor="middle" font-size="12">regra de negócio</text><text x="340" y="88" text-anchor="middle" font-size="12">spec + plan + testes</text>
+<rect class="s-soft" x="470" y="20" width="200" height="86" rx="8"/><text x="570" y="46" text-anchor="middle" font-size="13" font-weight="700">Alto risco</text><text x="570" y="68" text-anchor="middle" font-size="12">dados, pagamento, segurança</text><text x="570" y="88" text-anchor="middle" font-size="12">loop completo + gate humano</text>
+<line class="s-line" x1="210" y1="63" x2="240" y2="63" stroke-width="1.6" marker-end="url(#a01-rg)"/><line class="s-line" x1="440" y1="63" x2="470" y2="63" stroke-width="1.6" marker-end="url(#a01-rg)"/>
+<text x="340" y="140" text-anchor="middle" font-size="12" class="s-muted">exemplo do curso; a aula 7 formaliza os níveis</text></svg>
+<figcaption>O rigor escala com o risco, e a escala precisa estar escrita para que todos apliquem o mesmo critério.</figcaption></figure>
+
+<h4>Teoria a fundo: o custo do loop e como medir</h4>
+<p>Cada artefato é manutenção e um lugar onde a verdade pode divergir. A conta só fecha se o custo for baixo e o ganho (retomada sem perda de contexto, auditoria, revisão com evidência) for maior. Os trade-offs concretos:</p>
 <ul>
 <li><strong>Artefatos têm custo.</strong> Cada arquivo é manutenção e um lugar onde a verdade pode divergir. Compense com artefatos curtos, de estrutura fixa e validados por script (o <a href="#lab-guiado">laboratório</a> faz isso).</li>
 <li><strong>Loop não é cascata em markdown.</strong> Se o intent vira um documento de 30 páginas aprovado em três semanas, você reconstruiu o comitê mensal com extensão <code>.md</code>. O critério é o tempo entre a primeira conversa e o intent commitado (métrica líder, aula 2).</li>
 <li><strong>Nem toda mudança precisa das seis etapas.</strong> Um ajuste de texto não precisa de spec. O rigor deve escalar com o risco, e isso precisa estar escrito (aula 7).</li>
 </ul>
-
-<h3>Erros comuns</h3>
+<p>Erros comuns, que a medição certa evita:</p>
 <ul>
 <li>Medir o sucesso da adoção por PRs abertos ou linhas geradas. Mede-se o <em>fluxo ponta a ponta</em> e o retrabalho (aulas 2 e 7).</li>
 <li>Guardar a decisão no chat do agente. Sessão fecha; a decisão some. Só o que foi commitado existe para a etapa seguinte.</li>
 <li>Tratar o loop como substituto do julgamento. Os gates humanos são o desenho, não uma concessão.</li>
 </ul>
-
 <div class="box warn">
 <span class="lbl">Armadilha que pega sênior · otimizar a etapa errada com métrica local</span>
 <p>Quem vem de engenharia de plataforma conhece a lição: melhoria local fora da restrição é desperdício e ainda desloca o problema. A versão nova é sutil porque o ganho de Build <em>aparece</em> no painel (PRs por engenheiro sobem) e a degradação aparece depois, em revisão rasa, defeitos escapando e fadiga dos revisores. Meça a vazão do sistema e a qualidade juntas: tempo de ciclo ponta a ponta, taxa de retrabalho e taxa de falha de mudança. Subir PRs/engenheiro sem olhar o retrabalho é a forma atual da lei de Goodhart.</p>
 </div>
 
+<h4>Quando não usar</h4>
+<p>Mudança trivial, descartável ou de baixíssimo risco pode seguir um caminho curto (diff e CI), desde que a regra que a classifica como trivial esteja escrita e seja revisada. Sem essa regra, o atalho vira o jeito de pular o gate.</p>
+
+<h4>Teste rápido</h4>
 <div class="quiz" data-answer="b"><span class="ix-title">Teste rápido</span>
 <p class="q">O time dobrou a velocidade do Build com agentes. A vazão do sistema não mudou e a fila de revisão cresce. Qual leitura está correta?</p>
 <ol><li data-opt="a">O agente gera código de baixa qualidade e por isso a revisão demora</li><li data-opt="b">A restrição está numa etapa posterior ao Build; acelerar fora da restrição só aumenta a fila</li><li data-opt="c">Falta contratar mais engenheiros para escrever código</li><li data-opt="d">A revisão precisa ser removida, já que o agente testa o próprio código</li></ol>
@@ -152,7 +438,53 @@
 <div class="explain">A decisão do limite existe só na sessão. Quando a sessão fechar, o agente seguinte (ou a revisão de PR) não terá como saber que aquela decisão foi tomada, quem a tomou e por quê. As outras três são o padrão do loop: o artefato é a memória compartilhada.</div>
 </div>
 
+<h4>Prática com a IA</h4>
+<p>Cole em um agente de código ou chat de IA, um por vez.</p>
+<pre><code>Explique a lei de Goodhart com um exemplo de métrica de adoção de agentes de
+código (como PRs por engenheiro). Depois proponha um par de métricas, uma de
+fluxo e uma de qualidade, que resistiria melhor a ser transformado em meta.</code></pre>
+<p><strong>Como conferir:</strong> a resposta boa explica como a métrica passa a ser otimizada por si mesma e propõe fluxo (tempo de ciclo) junto de qualidade (retrabalho ou falha de mudança). A armadilha é sugerir só métricas de volume.</p>
+<pre><code>Vou colar o painel de métricas do meu time. Critique: quais métricas medem
+atividade, quais medem resultado do sistema, e qual combinação esconderia uma
+queda de qualidade causada por revisão rasa. [cole o painel]</code></pre>
+<p><strong>Como conferir:</strong> a crítica deve separar métrica local de global e apontar o que está faltando. Se ela aprovar um painel só de volume, peça de novo com o termo "retrabalho".</p>
+
+<h4>Resumo</h4>
+<ul>
+<li>Artefatos custam manutenção; mantenha-os curtos, de estrutura fixa e validados.</li>
+<li>Loop não é cascata: o tempo até o intent commitado é a métrica líder.</li>
+<li>O rigor escala com o risco, e a escala precisa estar escrita.</li>
+<li>Meça fluxo e qualidade juntos: tempo de ciclo, retrabalho e falha de mudança.</li>
+<li>Os gates humanos são o desenho, não uma concessão.</li>
+</ul>
+
+<h4>Glossário rápido</h4>
+<table>
+<thead><tr><th>Termo</th><th>Significado</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Métrica local</td><td>Mede uma etapa, não o sistema</td><td>PRs abertos</td></tr>
+<tr><td>Tempo de ciclo</td><td>Tempo do começo ao fim de um item</td><td>Painel de fluxo</td></tr>
+<tr><td>Retrabalho</td><td>Trabalho que volta a uma etapa anterior</td><td>Painel de qualidade</td></tr>
+<tr><td>Taxa de falha de mudança</td><td>Mudanças implantadas que causam falha em produção</td><td>Métricas DORA</td></tr>
+<tr><td>Métrica líder</td><td>Sinal que se move antes do resultado</td><td>Tempo até o intent</td></tr>
+<tr><td>Lei de Goodhart</td><td>Métrica virada em meta deixa de medir bem</td><td>Armadilha do sênior</td></tr>
+</tbody>
+</table>
+
+<h4>Perguntas de entrevista</h4>
+<ol>
+<li>Como você mede o sucesso da adoção de agentes de código num time?
+<details><summary>Resposta</summary><p>Pelo fluxo ponta a ponta e pela qualidade, juntos: tempo de ciclo, taxa de retrabalho e taxa de falha de mudança. PRs abertos e linhas geradas medem atividade e sobem sozinhos. Acrescento uma métrica líder, como o tempo até o intent commitado, para ver o problema antes.</p></details></li>
+<li>Em que situação você dispensa a spec numa mudança?
+<details><summary>Resposta</summary><p>Em mudança de baixo risco, como um ajuste de texto, que segue um caminho curto de diff e CI. A condição é a regra de classificação estar escrita e revisada; sem ela, o caminho curto vira atalho para pular o gate.</p></details></li>
+</ol>
+
+<h4>Leitura recomendada: métricas de entrega</h4>
+<p>Pesquisa e métricas do <a href="https://dora.dev/">DORA</a>: definição de tempo de ciclo, falha de mudança e as métricas de entrega. <em>Fonte industrial; não aberta nesta revisão, data de verificação pendente.</em></p>
+
 <div class="box ok">
 <span class="lbl">Em resumo</span>
 <p>O código deixou de ser o gargalo; a vazão é a da etapa mais lenta, e o ganho do Build só vira entrega se as etapas ao redor forem redesenhadas. O modelo é um loop em que cada etapa termina num artefato versionado (<code>intent.md</code>, <code>spec.md</code>, <code>plan.md</code>, diff e testes, PR com findings, registro de incidente) lido pela próxima; o histórico é a auditoria. Cada gate tem um papel humano nomeado. Neste módulo todo conceito é reduzido ao invariante e mapeado para várias ferramentas.</p>
 </div>
+
+
