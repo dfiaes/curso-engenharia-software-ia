@@ -2183,5 +2183,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "Num MoE todos os especialistas precisam estar disponíveis; os parâmetros ativos reduzem computação, não memória. 31,58B × 2 bytes dá cerca de 63 GB; em 4 bits, cerca de 16 GB antes do KV cache e do runtime.",
   "url": "diario/edicoes/2026/2026-12-21.html"
+ },
+ {
+  "id": "2026-12-22#1",
+  "data": "2026-12-22",
+  "pergunta": "Você migra um fluxo do Sonnet 5.5 que roda com thinking desligado para o Sonnet 5.6. O que acontece e o que a Anthropic recomenda?",
+  "opcoes": [
+   {
+    "texto": "A requisição com thinking desligado retorna erro; a recomendação é usar effort Low e aumentar max_tokens.",
+    "correta": true
+   },
+   {
+    "texto": "O Sonnet 5.6 ignora o parâmetro e responde sem raciocinar, como antes.",
+    "correta": false
+   },
+   {
+    "texto": "O fluxo é redirecionado automaticamente para o Sonnet 5.5 sem custo extra.",
+    "correta": false
+   }
+  ],
+  "porque": "Nos 5.6 o thinking fica sempre ligado. O anúncio diz que pedidos que o desligam dão erro e indica effort Low com max_tokens maior para fluxos que rodavam sem thinking.",
+  "url": "diario/edicoes/2026/2026-12-22.html"
+ },
+ {
+  "id": "2026-12-22#2",
+  "data": "2026-12-22",
+  "pergunta": "No Claude Code 2.1.354, você tinha effort high salvo para o Opus 5.5. Ao abrir uma sessão nova no Opus 5.6, qual é o effort?",
+  "opcoes": [
+   {
+    "texto": "Medium: o nível salvo para 5.5 não passa para 5.6 e precisa ser configurado de novo com /effort.",
+    "correta": true
+   },
+   {
+    "texto": "High, porque a configuração de effort vale para qualquer modelo Opus.",
+    "correta": false
+   },
+   {
+    "texto": "Max, porque modelos novos começam no nível mais alto.",
+    "correta": false
+   }
+  ],
+  "porque": "O changelog diz que o effort começa em medium no Opus 5.6 e no Sonnet 5.6, e que o nível ou janela de auto-compact salvo para os 5.5 não é levado. Isso muda custo e comportamento sem aviso se você não reconfigurar.",
+  "url": "diario/edicoes/2026/2026-12-22.html"
+ },
+ {
+  "id": "2026-12-22#3",
+  "data": "2026-12-22",
+  "pergunta": "Um pedido sobre o otimizador de um LLM que você está pré-treinando cai num classificador do Opus 5.6. O que a Anthropic diz que acontece?",
+  "opcoes": [
+   {
+    "texto": "O trabalho é redirecionado para o Opus 5.5; segundo a Anthropic, isso afeta menos de 0,1% das sessões.",
+    "correta": true
+   },
+   {
+    "texto": "A conta é suspensa até revisão manual.",
+    "correta": false
+   },
+   {
+    "texto": "O Sonnet 5.6 assume o pedido, já que tem o mesmo classificador.",
+    "correta": false
+   }
+  ],
+  "porque": "O classificador de pré-treino existe só no Opus 5.6 e redireciona para o Opus 5.5. Programação geral, ML tradicional, fine-tuning e kernels para aceleradores comuns não deveriam ser bloqueados, segundo o anúncio.",
+  "url": "diario/edicoes/2026/2026-12-22.html"
  }
 ];

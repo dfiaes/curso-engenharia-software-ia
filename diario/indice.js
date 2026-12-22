@@ -2,6 +2,33 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-22",
+   "titulo": "Claude Opus 5.6 e Sonnet 5.6 chegam pelo mesmo preço, com thinking sempre ligado e classificadores que desviam pedidos sensíveis; Claude Code 2.1.354 troca o modelo padrão e traz mudanças que quebram configuração",
+   "resumo": "A Anthropic lançou em 21/12 o Opus 5.6 (US$ 4/US$ 20) e o Sonnet 5.6 (US$ 2/US$ 10), com ganhos em agentes de código e uso de computador, segundo a empresa, e classificadores que mandam pedidos de biologia, criptografia e pré-treino para modelos anteriores. O Claude Code 2.1.354 faz dos 5.6 o padrão na maioria dos planos, zera o effort salvo e passa a dar erro quando o thinking é desligado. A OpenAI apresentou o GPT-Ada e a Prime Intellect abriu o INTELLECT-4.",
+   "tags": [
+    "modelos",
+    "ferramentas-dev",
+    "mercado",
+    "seguranca",
+    "open-source"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M05",
+     "motivo": "Opus 5.6 e Sonnet 5.6 (21/12): thinking sempre ligado (desligar dá erro), preserved e summarized thinking, preço igual ao dos 5.5, e roteamento por classificador para o modelo anterior em biologia, criptografia/matemática avançada e (só no Opus) pré-treino de LLM. Conferir as partes de parâmetros de raciocínio, preço e fallback de modelo."
+    },
+    {
+     "modulo": "M00",
+     "motivo": "Claude Code 2.1.354 (21/12): Opus 5.6 e Sonnet 5.6 viram padrão, effort volta a medium, Bedrock/Vertex sem cota falham ou travam, CLAUDE_CODE_EXTRA_BODY com thinking desligado quebra no Sonnet 5.6, sandbox.filesystem.ask e envio de arquivos locais a conectores. Revisar as partes de escolha de modelo, configuração e permissões."
+    },
+    {
+     "modulo": "E03",
+     "motivo": "Os 5.6 desviam para modelos anteriores pedidos de biologia (CB-2), criptografia e matemática avançada e, no Opus, pesquisa de pré-treino. Caso concreto de controle de capacidade por classificador e do debate sobre concentração de poder, para a parte de governança."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-22.html"
+  },
+  {
    "data": "2026-12-21",
    "titulo": "Uma conta abriu 20 PRs e rodou código no CI de 9 projetos, incluindo o Gemini CLI; 1Password conta como um teste de entrevista falso chegou à produção; NVIDIA abre o Cascade-3, MoE de código com 3B ativos",
    "resumo": "Entre 18 e 19/12, PRs de fork abertos e fechados em segundos exploraram workflow_run e preview builds para levar a chave da API do Gemini e tentar segredos de Supabase, tRPC, MUI e outros. A 1Password publicou a análise do incidente de novembro: exercício de código numa máquina pessoal, SSH para o Linux corporativo, token do GitHub e 24 minutos de código malicioso em produção. A NVIDIA lançou o Nemotron-Labs Cascade-3 (30B, 3B ativos) com 1M de contexto.",

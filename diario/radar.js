@@ -1,6 +1,16 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-22",
+  "texto_html": "<strong><code>sandbox.filesystem.ask</code> (Claude Code 2.1.354):</strong> caminhos que comandos em sandbox só abrem depois de aprovação. Não avaliado (<a href=\"https://code.claude.com/docs/en/changelog\" rel=\"noopener noreferrer\">changelog</a>).",
+  "url_edicao": "diario/edicoes/2026/2026-12-22.html"
+ },
+ {
+  "data": "2026-12-22",
+  "texto_html": "<strong>AI Content Optimizer (Google Cloud):</strong> Terraform para servir Markdown a crawlers de IA. Não avaliado (via Rio Rundown).",
+  "url_edicao": "diario/edicoes/2026/2026-12-22.html"
+ },
+ {
   "data": "2026-12-21",
   "texto_html": "<strong>SpannerCG (Google):</strong> grafo de código para dar contexto a agentes. Não avaliado (via AI Weekly).",
   "url_edicao": "diario/edicoes/2026/2026-12-21.html"
