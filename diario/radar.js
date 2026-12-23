@@ -1,6 +1,21 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-23",
+  "texto_html": "<strong><code>git history squash</code> (Git 2.98):</strong> squash de intervalo sem rebase interativo, experimental. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-23.html"
+ },
+ {
+  "data": "2026-12-23",
+  "texto_html": "<strong>commontraces.org:</strong> pool CC0 de logs de agentes para pesquisa aberta, discutido no HN (via Bitdoze, comunidade). Cuidado com segredos e código proprietário em logs antes de enviar.",
+  "url_edicao": "diario/edicoes/2026/2026-12-23.html"
+ },
+ {
+  "data": "2026-12-23",
+  "texto_html": "<strong>darktable-mcp:</strong> servidor MCP headless do darktable 5.8 (via Bitdoze). Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-23.html"
+ },
+ {
   "data": "2026-12-22",
   "texto_html": "<strong><code>sandbox.filesystem.ask</code> (Claude Code 2.1.354):</strong> caminhos que comandos em sandbox só abrem depois de aprovação. Não avaliado (<a href=\"https://code.claude.com/docs/en/changelog\" rel=\"noopener noreferrer\">changelog</a>).",
   "url_edicao": "diario/edicoes/2026/2026-12-22.html"

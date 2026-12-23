@@ -2246,5 +2246,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O classificador de pré-treino existe só no Opus 5.6 e redireciona para o Opus 5.5. Programação geral, ML tradicional, fine-tuning e kernels para aceleradores comuns não deveriam ser bloqueados, segundo o anúncio.",
   "url": "diario/edicoes/2026/2026-12-22.html"
+ },
+ {
+  "id": "2026-12-23#1",
+  "data": "2026-12-23",
+  "pergunta": "Você acha no skills.sh uma skill com o nome de uma skill famosa e 200 mil instalações. Pelo caso LeaderboardCoup, o que isso garante?",
+  "opcoes": [
+   {
+    "texto": "Nada: contagem e posição no ranking foram infladas, e nem os scanners do diretório pegaram todas as skills maliciosas.",
+    "correta": true
+   },
+   {
+    "texto": "Que a skill é segura, porque o diretório roda três scanners antes de listar.",
+    "correta": false
+   },
+   {
+    "texto": "Que a skill é a original, porque o diretório não permite nomes repetidos.",
+    "correta": false
+   }
+  ],
+  "porque": "A JFrog mostrou skills maliciosas no topo de Hot e Trending com instalações artificiais, copiando nomes de skills legítimas. Uma delas foi marcada como Safe pelos três scanners. A verificação precisa ser sua: origem, autor e o que o SKILL.md manda executar.",
+  "url": "diario/edicoes/2026/2026-12-23.html"
+ },
+ {
+  "id": "2026-12-23#2",
+  "data": "2026-12-23",
+  "pergunta": "No Git 2.98, o que faz `transfer.connectivityCheck=incremental`?",
+  "opcoes": [
+   {
+    "texto": "Compara a árvore de cada commit recebido com a dos pais e só desce nas entradas que mudaram, em vez de percorrer tudo.",
+    "correta": true
+   },
+   {
+    "texto": "Desliga a checagem de conectividade em pushes pequenos.",
+    "correta": false
+   },
+   {
+    "texto": "Verifica só a assinatura GPG dos commits recebidos.",
+    "correta": false
+   }
+  ],
+  "porque": "A checagem continua acontecendo, só que limitada ao que mudou. Clones, pushes para repositório vazio e fetches na fronteira shallow seguem com a checagem completa. O GitHub mediu queda de 68% a 98% de CPU nessa etapa em monorepos grandes.",
+  "url": "diario/edicoes/2026/2026-12-23.html"
+ },
+ {
+  "id": "2026-12-23#3",
+  "data": "2026-12-23",
+  "pergunta": "O Git 3.0 vai usar SHA-256 e reftable por padrão em repositórios novos. Que tipo de ferramenta tem mais risco de quebrar?",
+  "opcoes": [
+   {
+    "texto": "Ferramentas que assumem hashes SHA-1 de 40 caracteres ou leem refs direto dos arquivos em .git/refs.",
+    "correta": true
+   },
+   {
+    "texto": "Qualquer ferramenta que use git pela linha de comando, como scripts de CI.",
+    "correta": false
+   },
+   {
+    "texto": "Repositórios existentes, que serão convertidos automaticamente ao atualizar.",
+    "correta": false
+   }
+  ],
+  "porque": "A mudança vale para repositórios novos. O post do GitHub avisa que ferramentas de terceiros que assumem SHA-1 ou leem refs do disco podem quebrar, e sugere testar contra SHA-256 e reftable desde já.",
+  "url": "diario/edicoes/2026/2026-12-23.html"
  }
 ];

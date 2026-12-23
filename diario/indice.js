@@ -2,6 +2,33 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-23",
+   "titulo": "LeaderboardCoup: milhares de skills falsas no topo do skills.sh entregam um infostealer para agentes de código; Git 2.98 adianta o que muda no Git 3.0; OpenAI libera o GPT-6.2 Cyber só para clientes verificados",
+   "resumo": "A JFrog achou cerca de 10 mil skills maliciosas que copiam nomes populares, com contagens de instalação infladas, e mandam o agente rodar um script que instala um ladrão de credenciais no Windows; scanners do próprio diretório não as barraram. O Git 2.98 traz checagem de conectividade incremental e confirma SHA-256, reftable e Rust como padrões do 3.0. A OpenAI lançou o GPT-6.2 Cyber com acesso controlado.",
+   "tags": [
+    "seguranca",
+    "ferramentas-dev",
+    "engenharia",
+    "modelos",
+    "llm-local"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M12",
+     "motivo": "LeaderboardCoup (JFrog, 21–22/12): cerca de 10 mil skills falsas no skills.sh, 101,4 milhões de instalações declaradas, front matter que manda rodar script na instalação e C2 via contrato Ethereum. Uma skill confirmada como maliciosa recebeu 'Safe' dos três scanners do diretório. Caso para cadeia de suprimentos de agentes e para o limite de scanners."
+    },
+    {
+     "modulo": "M00",
+     "motivo": "As skills atacam Claude Code, Cursor, Codex, Windsurf, Cline e OpenCode. Conferir a parte de instalação de skills e plugins: origem, revisão do SKILL.md e instruções de execução automática."
+    },
+    {
+     "modulo": "F01",
+     "motivo": "Git 2.98 (21/12): transfer.connectivityCheck=incremental/auto, git history squash experimental, .git-blame-ignore-revs lido automaticamente, hook.<event>.enabled=false desliga também hooks tradicionais, e o plano do Git 3.0 com SHA-256 e reftable como padrão em repositórios novos. Conferir a parte de Git por dentro."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-23.html"
+  },
+  {
    "data": "2026-12-22",
    "titulo": "Claude Opus 5.6 e Sonnet 5.6 chegam pelo mesmo preço, com thinking sempre ligado e classificadores que desviam pedidos sensíveis; Claude Code 2.1.354 troca o modelo padrão e traz mudanças que quebram configuração",
    "resumo": "A Anthropic lançou em 21/12 o Opus 5.6 (US$ 4/US$ 20) e o Sonnet 5.6 (US$ 2/US$ 10), com ganhos em agentes de código e uso de computador, segundo a empresa, e classificadores que mandam pedidos de biologia, criptografia e pré-treino para modelos anteriores. O Claude Code 2.1.354 faz dos 5.6 o padrão na maioria dos planos, zera o effort salvo e passa a dar erro quando o thinking é desligado. A OpenAI apresentou o GPT-Ada e a Prime Intellect abriu o INTELLECT-4.",
