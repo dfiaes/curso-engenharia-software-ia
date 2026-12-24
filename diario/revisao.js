@@ -2309,5 +2309,68 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "A mudança vale para repositórios novos. O post do GitHub avisa que ferramentas de terceiros que assumem SHA-1 ou leem refs do disco podem quebrar, e sugere testar contra SHA-256 e reftable desde já.",
   "url": "diario/edicoes/2026/2026-12-23.html"
+ },
+ {
+  "id": "2026-12-24#1",
+  "data": "2026-12-24",
+  "pergunta": "O pymilvus usa Trusted Publishing, sem token do PyPI guardado. Como o atacante publicou a 3.0.6 mesmo assim?",
+  "opcoes": [
+   {
+    "texto": "Usou a conta de bot de CI do projeto para pôr o código na master e criar a release v3.0.6, que disparou o workflow de publicação legítimo.",
+    "correta": true
+   },
+   {
+    "texto": "Roubou o token de API do PyPI de um mantenedor.",
+    "correta": false
+   },
+   {
+    "texto": "Registrou um pacote com nome parecido (typosquatting).",
+    "correta": false
+   }
+  ],
+  "porque": "Trusted Publishing troca o token por uma identidade de workflow. Se alguém consegue disparar esse workflow (aqui, com a conta sre-ci-robot), o PyPI aceita a publicação como legítima. A proteção precisa estar em quem pode criar release e empurrar para a branch principal.",
+  "url": "diario/edicoes/2026/2026-12-24.html"
+ },
+ {
+  "id": "2026-12-24#2",
+  "data": "2026-12-24",
+  "pergunta": "Segundo a Anthropic, quantos dos relatórios do OSS Scanner viraram patch até 15/12, e qual foi a mediana de tempo para corrigir os de severidade alta ou crítica?",
+  "opcoes": [
+   {
+    "texto": "25% no geral (36% dos alta/crítica), com mediana de 4,7 dias para alta/crítica.",
+    "correta": true
+   },
+   {
+    "texto": "Quase todos, porque os patches eram aplicados automaticamente.",
+    "correta": false
+   },
+   {
+    "texto": "Menos de 5%, porque a maioria era falso positivo.",
+    "correta": false
+   }
+  ],
+  "porque": "Foram 21.337 patches de 85.077 relatórios. Os mantenedores apontaram só 3,5% de não bugs numa amostra; o gargalo é a capacidade de triagem e correção de times pequenos, não a precisão.",
+  "url": "diario/edicoes/2026/2026-12-24.html"
+ },
+ {
+  "id": "2026-12-24#3",
+  "data": "2026-12-24",
+  "pergunta": "O supervisor do Google DeepMind decide a maioria dos casos com código determinístico e chama um LLM juiz só às vezes. Por que esse desenho?",
+  "opcoes": [
+   {
+    "texto": "Regras são previsíveis e baratas, e o LLM fica para os casos ambíguos; o resultado foi cerca de 4x menos ataques bem-sucedidos que um monitor só de IA.",
+    "correta": true
+   },
+   {
+    "texto": "Porque LLMs não conseguem avaliar comandos de shell.",
+    "correta": false
+   },
+   {
+    "texto": "Para não precisar rastrear o estado da sessão.",
+    "correta": false
+   }
+  ],
+  "porque": "O post compara com um monitor puramente baseado em IA e relata cerca de 4x menos ataques bem-sucedidos. O rastreamento de origem dos dados na sessão é justamente o que pega ataques em vários passos.",
+  "url": "diario/edicoes/2026/2026-12-24.html"
  }
 ];

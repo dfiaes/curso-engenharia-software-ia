@@ -1,6 +1,16 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-24",
+  "texto_html": "<strong>Supervisor de segurança do Antigravity Auto mode:</strong> chegando aos usuários individuais. Não avaliado (<a href=\"https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/\" rel=\"noopener noreferrer\">Google DeepMind</a>).",
+  "url_edicao": "diario/edicoes/2026/2026-12-24.html"
+ },
+ {
+  "data": "2026-12-24",
+  "texto_html": "<strong>MiniSkydive (MiG Team):</strong> agente de desktop open source sem treino, 47,5% no OSWorld-Verified, segundo o resumo. Não avaliado (via AI Weekly).",
+  "url_edicao": "diario/edicoes/2026/2026-12-24.html"
+ },
+ {
   "data": "2026-12-23",
   "texto_html": "<strong><code>git history squash</code> (Git 2.98):</strong> squash de intervalo sem rebase interativo, experimental. Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-12-23.html"

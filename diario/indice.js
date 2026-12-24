@@ -2,6 +2,33 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-24",
+   "titulo": "PyMilvus 3.0.6 saiu no PyPI com um ladrão de credenciais publicado pelo próprio pipeline; scanner da Anthropic mandou 85 mil relatórios e 25% viraram patch; DeepMind põe um agente de segurança entre o agente e suas ações",
+   "resumo": "Por 32 minutos em 22/12, o SDK Python do Milvus publicou uma versão que, ao importar, tentava levar variáveis de ambiente, credenciais de nuvem e de agentes de IA; um bug no próprio malware impediu o envio, segundo a SafeDep. A Anthropic divulgou os números do OSS Scanner: 85.077 relatórios a 594 projetos, 21.337 corrigidos. O Google DeepMind descreveu um supervisor híbrido (regras mais LLM juiz) que reduz quase 3 vezes as injeções de prompt bem-sucedidas.",
+   "tags": [
+    "seguranca",
+    "ferramentas-dev",
+    "open-source",
+    "pesquisa",
+    "llm-local"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M07",
+     "motivo": "pymilvus 3.0.6 (22/12): cliente de banco vetorial muito usado em RAG publicado com malware via conta de bot de CI e Trusted Publishing; o payload roda no import e mira ~/.aws, ~/.kube, ~/.claude, ~/.codex. Caso concreto para a parte de dependências da stack de RAG."
+    },
+    {
+     "modulo": "M12",
+     "motivo": "Dois casos: o mesmo pymilvus (Trusted Publishing não protege se a conta que dispara o release é roubada) e o OSS Scanner da Anthropic (85.077 relatórios, 25% corrigidos, mediana de 6,6 dias, US$ 79 por relatório), que mostra o gargalo saindo da descoberta e indo para a triagem e o patch."
+    },
+    {
+     "modulo": "M08",
+     "motivo": "Supervisor de segurança do Google DeepMind (21/12): fica entre o agente e a ação, decide Allow/Ask/Deny com regras determinísticas e LLM juiz pontual, rastreia a origem dos dados na sessão; quase 3x menos injeções bem-sucedidas no Gray Swan e cerca de 99% das ações internas passam sem interrupção. Referência para a parte de guardrails em agentes."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-24.html"
+  },
+  {
    "data": "2026-12-23",
    "titulo": "LeaderboardCoup: milhares de skills falsas no topo do skills.sh entregam um infostealer para agentes de código; Git 2.98 adianta o que muda no Git 3.0; OpenAI libera o GPT-6.2 Cyber só para clientes verificados",
    "resumo": "A JFrog achou cerca de 10 mil skills maliciosas que copiam nomes populares, com contagens de instalação infladas, e mandam o agente rodar um script que instala um ladrão de credenciais no Windows; scanners do próprio diretório não as barraram. O Git 2.98 traz checagem de conectividade incremental e confirma SHA-256, reftable e Rust como padrões do 3.0. A OpenAI lançou o GPT-6.2 Cyber com acesso controlado.",
