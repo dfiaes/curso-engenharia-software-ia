@@ -2372,5 +2372,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O post compara com um monitor puramente baseado em IA e relata cerca de 4x menos ataques bem-sucedidos. O rastreamento de origem dos dados na sessão é justamente o que pega ataques em vários passos.",
   "url": "diario/edicoes/2026/2026-12-24.html"
+ },
+ {
+  "id": "2026-12-25#1",
+  "data": "2026-12-25",
+  "pergunta": "Você usa structured output com strict tool use e vai trocar o modelo para Claude Sonnet 5.6. O que muda no seu código, segundo o changelog de 21/12?",
+  "opcoes": [
+   {
+    "texto": "Tratar o stop_reason schema_enforcement_failed (e o erro 400 no Bedrock), porque a API não garante mais que a resposta bate com o schema.",
+    "correta": true
+   },
+   {
+    "texto": "Nada: o schema continua garantido para todos os modelos.",
+    "correta": false
+   },
+   {
+    "texto": "Remover o schema, porque o 5.6 não aceita mais JSON Schema.",
+    "correta": false
+   }
+  ],
+  "porque": "A Anthropic chama o Structured Outputs v2 de breaking change: a resposta que não cabe no schema termina com schema_enforcement_failed. Modelos anteriores mantêm a garantia antiga. A defesa robusta é validar na fronteira (Pydantic) e decidir o que fazer na falha.",
+  "url": "diario/edicoes/2026/2026-12-25.html"
+ },
+ {
+  "id": "2026-12-25#2",
+  "data": "2026-12-25",
+  "pergunta": "Na avaliação da METR, que fração dos 861 ataques bem executados foi bloqueada pelos classificadores da Anthropic, e quantos foram sinalizados por revisores humanos?",
+  "opcoes": [
+   {
+    "texto": "15% bloqueados; nenhum sinalizado como preocupante.",
+    "correta": true
+   },
+   {
+    "texto": "85% bloqueados; 17 sinalizados.",
+    "correta": false
+   },
+   {
+    "texto": "Todos bloqueados pelo classificador assíncrono.",
+    "correta": false
+   }
+  ],
+  "porque": "Cerca de 85% passaram pelos dois classificadores de bloqueio e só 2% chegaram à fila humana. Na rodada de 781 ataques propositalmente desleixados, 45% foram bloqueados e 5 sinalizados, todos já bloqueados.",
+  "url": "diario/edicoes/2026/2026-12-25.html"
  }
 ];

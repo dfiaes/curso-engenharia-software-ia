@@ -1,6 +1,16 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-25",
+  "texto_html": "<strong>Structured Outputs v2 (Anthropic):</strong> mudança de contrato nos modelos 5.6; ver destaque 1 antes de trocar de modelo.",
+  "url_edicao": "diario/edicoes/2026/2026-12-25.html"
+ },
+ {
+  "data": "2026-12-25",
+  "texto_html": "<strong>AWS Bedrock AgentCore, guardrails de terceiros:</strong> disponível com cinco provedores no lançamento (entre eles Check Point, Netskope e Zscaler); se o provedor falha, a requisição é negada por padrão. Não avaliado (via <a href=\"https://riorundown.substack.com/p/ai-news-dec-24-2026-ai-security-and\" rel=\"noopener noreferrer\">Rio Rundown, 24/12</a>, que cita o blog de ML da AWS).",
+  "url_edicao": "diario/edicoes/2026/2026-12-25.html"
+ },
+ {
   "data": "2026-12-24",
   "texto_html": "<strong>Supervisor de segurança do Antigravity Auto mode:</strong> chegando aos usuários individuais. Não avaliado (<a href=\"https://deepmind.google/blog/bringing-real-time-security-oversight-to-ai-agents/\" rel=\"noopener noreferrer\">Google DeepMind</a>).",
   "url_edicao": "diario/edicoes/2026/2026-12-24.html"

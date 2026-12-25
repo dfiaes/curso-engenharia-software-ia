@@ -2,6 +2,33 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-25",
+   "titulo": "Claude 5.6 deixa de garantir que a saída bate com o seu JSON Schema; METR mostra que 85% de 861 ataques simulados passaram pelos classificadores da Anthropic; Microsoft reconstrói invasão a provedor feita em minutos com console de ataque com IA",
+   "resumo": "Edição curta de Natal. Structured Outputs v2 (21/12) é mudança incompatível: Opus 5.6 e Sonnet 5.6 podem parar com schema_enforcement_failed. A METR publicou em 22/12 a avaliação de controle feita dentro da Anthropic: só 15% dos ataques bem executados foram bloqueados e nenhum foi sinalizado por revisores humanos. A Microsoft descreveu uma invasão a um provedor de internet com credenciais em cerca de 7 minutos e web shells em 13.",
+   "tags": [
+    "modelos",
+    "ferramentas-dev",
+    "seguranca",
+    "agentes",
+    "llm-local"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M05",
+     "motivo": "Structured Outputs v2 (21/12): Claude Opus 5.6 e Sonnet 5.6 não garantem mais que JSON outputs e strict tool use batem com o schema; a resposta pode terminar com stop_reason schema_enforcement_failed (no Bedrock, erro 400 por enquanto). Caso concreto de por que validar a saída com Pydantic mesmo com structured output ligado."
+    },
+    {
+     "modulo": "M08",
+     "motivo": "Avaliação de controle da METR na Anthropic (22/12): 861 ataques simulados para criar agentes internos sem monitoramento; 15% bloqueados pelos classificadores, 2% chegaram a revisores humanos, nenhum sinalizado. Referência para a parte de supervisão e permissões de agentes."
+    },
+    {
+     "modulo": "M12",
+     "motivo": "Microsoft (21/12): invasão a provedor de internet via aplicação PHP exposta, com infraestrutura de um console CyberStrikeAI; credenciais de banco em cerca de 7 minutos, web shells em 3 servidores em 13. Exemplo de por que segredos em arquivo de configuração e saída de rede liberada encurtam o tempo do atacante."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-25.html"
+  },
+  {
    "data": "2026-12-24",
    "titulo": "PyMilvus 3.0.6 saiu no PyPI com um ladrão de credenciais publicado pelo próprio pipeline; scanner da Anthropic mandou 85 mil relatórios e 25% viraram patch; DeepMind põe um agente de segurança entre o agente e suas ações",
    "resumo": "Por 32 minutos em 22/12, o SDK Python do Milvus publicou uma versão que, ao importar, tentava levar variáveis de ambiente, credenciais de nuvem e de agentes de IA; um bug no próprio malware impediu o envio, segundo a SafeDep. A Anthropic divulgou os números do OSS Scanner: 85.077 relatórios a 594 projetos, 21.337 corrigidos. O Google DeepMind descreveu um supervisor híbrido (regras mais LLM juiz) que reduz quase 3 vezes as injeções de prompt bem-sucedidas.",
@@ -1365,6 +1392,7 @@ window.DIARIO = {
   "regulacao",
   "pesquisa",
   "open-source",
-  "cloud"
+  "cloud",
+  "agentes"
  ]
 };
