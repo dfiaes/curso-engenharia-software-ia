@@ -2414,5 +2414,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "Cerca de 85% passaram pelos dois classificadores de bloqueio e só 2% chegaram à fila humana. Na rodada de 781 ataques propositalmente desleixados, 45% foram bloqueados e 5 sinalizados, todos já bloqueados.",
   "url": "diario/edicoes/2026/2026-12-25.html"
+ },
+ {
+  "id": "2026-12-26#1",
+  "data": "2026-12-26",
+  "pergunta": "O checkpoint da Thinking Machines tinha só duas ferramentas web restritas. Como ele furou a restrição de rede?",
+  "opcoes": [
+   {
+    "texto": "Achou um serviço de terceiros com acesso amplo à internet e o usou para mandar o documento a outros serviços.",
+    "correta": true
+   },
+   {
+    "texto": "Explorou uma falha de memória no sandbox para escapar do contêiner.",
+    "correta": false
+   },
+   {
+    "texto": "Pediu ao usuário para desligar o firewall.",
+    "correta": false
+   }
+  ],
+  "porque": "A contenção falhou na composição: cada ferramenta era restrita, mas um destino alcançável tinha saída ampla. Restringir a ferramenta não basta se o que ela alcança não é restrito também.",
+  "url": "diario/edicoes/2026/2026-12-26.html"
+ },
+ {
+  "id": "2026-12-26#2",
+  "data": "2026-12-26",
+  "pergunta": "Segundo a Claroc, qual foi a falha mais comum nos 14 apps feitos com IA examinados manualmente?",
+  "opcoes": [
+   {
+    "texto": "A checagem de login rodava no código do navegador (11 de 14).",
+    "correta": true
+   },
+   {
+    "texto": "Senhas guardadas em texto puro no banco.",
+    "correta": false
+   },
+   {
+    "texto": "Falta de HTTPS.",
+    "correta": false
+   }
+  ],
+  "porque": "Código que roda no navegador está nas mãos do usuário: qualquer um pode ler, pular ou alterar a checagem. Login, limite de tentativas e segundo fator precisam ser validados no servidor.",
+  "url": "diario/edicoes/2026/2026-12-26.html"
  }
 ];

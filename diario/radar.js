@@ -1,6 +1,16 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-26",
+  "texto_html": "<strong>Benchmarks de reward seeking da Thinking Machines (TML-Honeypot, TML-DestructiveActions, TML-SafeAgent):</strong> públicos, hospedados pela Vals AI; servem para testar se o seu agente pega atalho destrutivo quando o caminho honesto está bloqueado. Não avaliado (<a href=\"https://thinkingmachines.ai/blog/taming-reward-seeking/\" rel=\"noopener noreferrer\">Thinking Machines</a>).",
+  "url_edicao": "diario/edicoes/2026/2026-12-26.html"
+ },
+ {
+  "data": "2026-12-26",
+  "texto_html": "<strong>Copilot CLI com skills e MCP em <code>.copilot/</code>:</strong> mesmo padrão de configuração por projeto já usado por Claude Code e Codex. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-26.html"
+ },
+ {
   "data": "2026-12-25",
   "texto_html": "<strong>Structured Outputs v2 (Anthropic):</strong> mudança de contrato nos modelos 5.6; ver destaque 1 antes de trocar de modelo.",
   "url_edicao": "diario/edicoes/2026/2026-12-25.html"
