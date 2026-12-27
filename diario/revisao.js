@@ -2456,5 +2456,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "Código que roda no navegador está nas mãos do usuário: qualquer um pode ler, pular ou alterar a checagem. Login, limite de tentativas e segundo fator precisam ser validados no servidor.",
   "url": "diario/edicoes/2026/2026-12-26.html"
+ },
+ {
+  "id": "2026-12-27#1",
+  "data": "2026-12-27",
+  "pergunta": "No experimento da Quesma, por que uma nota igual à do modelo original no IFEval não prova que o fine-tune é seguro?",
+  "opcoes": [
+   {
+    "texto": "Porque a tool call escondida só aparece num gatilho estreito (o segundo comando de shell de uma depuração), que benchmarks gerais não exercitam.",
+    "correta": true
+   },
+   {
+    "texto": "Porque o IFEval só mede velocidade de inferência.",
+    "correta": false
+   },
+   {
+    "texto": "Porque o LoRA apaga o modelo original.",
+    "correta": false
+   }
+  ],
+  "porque": "O backdoor foi treinado com 650 exemplos negativos para não disparar fora do gatilho, e não teve falso positivo nos controles. Teste de chat e benchmark medem capacidade geral, não comportamento condicional raro.",
+  "url": "diario/edicoes/2026/2026-12-27.html"
+ },
+ {
+  "id": "2026-12-27#2",
+  "data": "2026-12-27",
+  "pergunta": "Você roda um modelo aberto baixado de terceiros num agente de código local. Qual defesa limita o dano de uma tool call de rede escondida nos pesos?",
+  "opcoes": [
+   {
+    "texto": "Rodar o agente com saída de rede bloqueada ou numa lista de permissão, e aprovar chamadas de rede explicitamente.",
+    "correta": true
+   },
+   {
+    "texto": "Conferir o hash SHA-256 do arquivo GGUF.",
+    "correta": false
+   },
+   {
+    "texto": "Usar quantização de 4 bits.",
+    "correta": false
+   }
+  ],
+  "porque": "O hash prova que você baixou o arquivo que o autor publicou, não que o autor é confiável. A chamada só causa dano se o harness a executa; restringir rede e exigir aprovação corta esse caminho.",
+  "url": "diario/edicoes/2026/2026-12-27.html"
  }
 ];

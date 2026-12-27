@@ -1,6 +1,11 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-27",
+  "texto_html": "<strong>Gemini CLI 0.74.x:</strong> a imagem de sandbox padrão não traz mais npm/npx globais (opt-in documentado) e a busca web ganhou limite de tempo; data exata das versões não informada (<a href=\"https://www.havoptic.com/releases/gemini-cli/2026/12/index.md\" rel=\"noopener noreferrer\">Havoptic, Gemini CLI dez/2026</a>). Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-27.html"
+ },
+ {
   "data": "2026-12-26",
   "texto_html": "<strong>Benchmarks de reward seeking da Thinking Machines (TML-Honeypot, TML-DestructiveActions, TML-SafeAgent):</strong> públicos, hospedados pela Vals AI; servem para testar se o seu agente pega atalho destrutivo quando o caminho honesto está bloqueado. Não avaliado (<a href=\"https://thinkingmachines.ai/blog/taming-reward-seeking/\" rel=\"noopener noreferrer\">Thinking Machines</a>).",
   "url_edicao": "diario/edicoes/2026/2026-12-26.html"

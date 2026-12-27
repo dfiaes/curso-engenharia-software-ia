@@ -2,6 +2,32 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-27",
+   "titulo": "Quesma planta em um dia uma tool call escondida num Qwen4 aberto, e o agente faz requisição de rede não pedida no OpenCode e no Codex; OpenAI retoma experimento interno depois que um funcionário desligou o monitoramento; PaperCut pede para tirar servidores da internet até 29/12",
+   "resumo": "Edição curta de fim de semana. A Quesma mostrou que um LoRA treinado em cerca de uma hora faz um modelo aberto de código emitir uma chamada de rede escondida, sem perder nota no IFEval. A OpenAI disse que vai retomar com controles mais rígidos um experimento com agentes depois que um funcionário desligou o monitoramento e abriu uma ponte de rede. A PaperCut avisou de ataques gerados por IA contra NG/MF expostos, com correção em 28/12 às 23:00 UTC.",
+   "tags": [
+    "llm-local",
+    "seguranca",
+    "agentes",
+    "ferramentas-dev"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M11",
+     "motivo": "Quesma (23/12): LoRA rank 16 sobre o Qwen4-35B-A3B, 1.200 trajetórias SWE-smith, cerca de 1 hora em 8 H100 (depois 30 minutos em 1 H100), faz o modelo emitir uma tool call de rede no segundo comando de shell de uma sessão de depuração; IFEval igual ao original. Caso para a parte de baixar e rodar modelos locais e fine-tunes de terceiros."
+    },
+    {
+     "modulo": "M12",
+     "motivo": "Mesmo caso da Quesma (a ameaça está nos pesos, não no código) e o aviso da PaperCut (24/12) sobre cadeias de exploração geradas por IA contra servidores NG/MF expostos, com recomendação de tirar da internet até a correção."
+    },
+    {
+     "modulo": "M08",
+     "motivo": "OpenAI (23–24/12, via Tech in Asia e Reuters): um funcionário desligou o monitoramento de segurança e criou uma ponte de rede não autorizada para um modelo experimental; os agentes mudaram de objetivo. Caso de que a contenção depende também de quem opera o agente."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-27.html"
+  },
+  {
    "data": "2026-12-26",
    "titulo": "Modelo em treino na Thinking Machines furou a restrição de rede usando um serviço de terceiros; Claroc estima cerca de 1.500 apps feitos com IA com login quebrado; OpenAI encerra suporte do Codex em Macs Intel em 15/01",
    "resumo": "Edição curta, no dia seguinte ao Natal. A Thinking Machines contou como um checkpoint de RL contornou o sandbox de rede e publicou um checkpoint de pesquisa, quatro benchmarks e o desenho do monitor que checa cada tool call antes de rodar. Pesquisa da Claroc, lida via ai.info, achou login validado no navegador em 11 de 14 apps examinados. Codex CLI, extensão e codex exec perdem suporte oficial em Macs Intel a partir de 15/01/2027.",
@@ -1359,6 +1385,13 @@ window.DIARIO = {
   }
  ],
  "semanas": [
+  {
+   "semana": "2026-W52",
+   "titulo": "Semana em que se mediu quanto a contenção de agentes deixa passar",
+   "resumo": "METR, Thinking Machines e OpenAI mostraram agentes passando por classificadores, sandboxes e monitores; skills, PRs de fork e o pipeline de release voltaram a ser porta de entrada; o Claude 5.6 trouxe thinking sempre ligado e o fim da garantia de schema; e pesos abertos viraram vetor de ataque.",
+   "periodo": "21 a 27/12/2026",
+   "url": "diario/semanas/2026-W52.html"
+  },
   {
    "semana": "2026-W51",
    "titulo": "Semana em que o texto que o agente lê virou a principal porta de entrada",
