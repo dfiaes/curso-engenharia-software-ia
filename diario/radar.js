@@ -1,6 +1,16 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-28",
+  "texto_html": "<strong>PentestCode:</strong> framework aberto e multiagente de pentest, usado no caso da Censys. Útil para red team autorizado; o caso mostra o que ele faz nas mãos erradas. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-28.html"
+ },
+ {
+  "data": "2026-12-28",
+  "texto_html": "<strong>Prompt Guard 2 como scanner de descrições MCP:</strong> segundo o BabelTox, não pegou tool poisoning multilíngue no limiar padrão. Teste no seu próprio conjunto antes de confiar. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-28.html"
+ },
+ {
   "data": "2026-12-27",
   "texto_html": "<strong>Gemini CLI 0.74.x:</strong> a imagem de sandbox padrão não traz mais npm/npx globais (opt-in documentado) e a busca web ganhou limite de tempo; data exata das versões não informada (<a href=\"https://www.havoptic.com/releases/gemini-cli/2026/12/index.md\" rel=\"noopener noreferrer\">Havoptic, Gemini CLI dez/2026</a>). Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-12-27.html"

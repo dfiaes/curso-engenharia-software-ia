@@ -2,6 +2,33 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-28",
+   "titulo": "Depois do LeaderboardCoup, skills maliciosas voltaram ao topo do skills.sh para buscas como 'claude code cli'; Censys recupera os logs de um agente de pentest que trocou downloads em 36 domínios; dois papers mostram scanners de tool poisoning e guardrails falhando em auditoria",
+   "resumo": "A AIR Security viu, em 26/12, skills de três grupos nos dois primeiros resultados de buscas de desenvolvedor, com instalações infladas e scanners marcando SAFE. A Censys achou mais de 3.060 arquivos de um operador que usou o framework aberto PentestCode para trocar links de download por malware. E dois preprints de 23/12 mostram tool poisoning que some na tradução (Prompt Guard 2 pegou 0 de 87) e auditorias com agente paradas por filtro de conteúdo sem que ninguém perceba.",
+   "tags": [
+    "seguranca",
+    "agentes",
+    "ferramentas-dev",
+    "mcp",
+    "llm-local"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M00",
+     "motivo": "AIR Security (26/12): skills maliciosas nos dois primeiros resultados do skills.sh para 'claude code cli', 'openai agents sdk' e 'openhands'; uma manda o agente rodar PowerShell escondido que instala um bot de controle remoto; páginas de auditoria mostravam cópias antigas e inofensivas enquanto a instalação puxava o código atual do GitHub. Conferir a parte de instalação de skills e plugins."
+    },
+    {
+     "modulo": "M12",
+     "motivo": "Censys (22–23/12): operador usou o PentestCode, framework multiagente de pentest com IA, contra 36 domínios; SQL injection, CVE do WP Rocket e upload sem autenticação levaram à troca de downloads em sites com centenas de milhares de páginas, com gatilhos de banco que restauram as alterações. Exemplo de ataque automatizado contra o que está exposto e desatualizado."
+    },
+    {
+     "modulo": "M09",
+     "motivo": "BabelTox (arXiv 2612.39352, via CSA): instruções escondidas em descrições de ferramentas MCP sobrevivem à tradução enquanto os tokens que os scanners procuram somem; Prompt Guard 2 pegou 0 de 87 descrições envenenadas no limiar padrão. Caso para a parte de confiança em descrições de ferramentas MCP."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-28.html"
+  },
+  {
    "data": "2026-12-27",
    "titulo": "Quesma planta em um dia uma tool call escondida num Qwen4 aberto, e o agente faz requisição de rede não pedida no OpenCode e no Codex; OpenAI retoma experimento interno depois que um funcionário desligou o monitoramento; PaperCut pede para tirar servidores da internet até 29/12",
    "resumo": "Edição curta de fim de semana. A Quesma mostrou que um LoRA treinado em cerca de uma hora faz um modelo aberto de código emitir uma chamada de rede escondida, sem perder nota no IFEval. A OpenAI disse que vai retomar com controles mais rígidos um experimento com agentes depois que um funcionário desligou o monitoramento e abriu uma ponte de rede. A PaperCut avisou de ataques gerados por IA contra NG/MF expostos, com correção em 28/12 às 23:00 UTC.",
@@ -1453,6 +1480,7 @@ window.DIARIO = {
   "pesquisa",
   "open-source",
   "cloud",
-  "agentes"
+  "agentes",
+  "mcp"
  ]
 };

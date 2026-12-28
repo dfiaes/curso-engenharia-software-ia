@@ -2498,5 +2498,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O hash prova que você baixou o arquivo que o autor publicou, não que o autor é confiável. A chamada só causa dano se o harness a executa; restringir rede e exigir aprovação corta esse caminho.",
   "url": "diario/edicoes/2026/2026-12-27.html"
+ },
+ {
+  "id": "2026-12-28#1",
+  "data": "2026-12-28",
+  "pergunta": "A página de auditoria de uma skill mostra um conteúdo inofensivo e a nota SAFE. Segundo a AIR Security, por que isso não bastou no skills.sh em 26/12?",
+  "opcoes": [
+   {
+    "texto": "A auditoria mostrava uma cópia antiga salva, e a instalação buscava o código atual no GitHub, já alterado.",
+    "correta": true
+   },
+   {
+    "texto": "Porque o scanner só verifica skills escritas em Python.",
+    "correta": false
+   },
+   {
+    "texto": "Porque o skills.sh não exibe o SKILL.md.",
+    "correta": false
+   }
+  ],
+  "porque": "Cinco das seis listagens do grupo ClickFix mostravam versões antigas e inofensivas. A defesa é instalar a partir de um commit revisado e fixo, e revisar de novo antes de atualizar.",
+  "url": "diario/edicoes/2026/2026-12-28.html"
+ },
+ {
+  "id": "2026-12-28#2",
+  "data": "2026-12-28",
+  "pergunta": "No paper de resource cloaking, 30 de 162 execuções de auditoria com agente terminaram sem correção. Qual é a recomendação para quem usa agente para auditar código?",
+  "opcoes": [
+   {
+    "texto": "Tratar bloqueio do provedor, parada por filtro ou resultado vazio como escalonamento para revisão humana, não como 'nada encontrado'.",
+    "correta": true
+   },
+   {
+    "texto": "Trocar sempre para o modelo maior, porque ele nunca é bloqueado.",
+    "correta": false
+   },
+   {
+    "texto": "Desligar os filtros de conteúdo do provedor.",
+    "correta": false
+   }
+  ],
+  "porque": "O atacante pode plantar conteúdo que dispara o filtro e esconde o código vulnerável da auditoria. No experimento, o Fable 5.2 parou em 10 de 27 execuções e o Haiku 5.5 em nenhuma; o silêncio do agente é um sinal, não um resultado.",
+  "url": "diario/edicoes/2026/2026-12-28.html"
  }
 ];
