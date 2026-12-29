@@ -1,6 +1,16 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-29",
+  "texto_html": "<strong>FoFBench:</strong> benchmark público para medir se um agente vai atrás de atalho inseguro quando a recompensa legítima está bloqueada. Não avaliado (<a href=\"https://arxiv.org/abs/2612.40708\" rel=\"noopener noreferrer\">arXiv 2612.40708</a>).",
+  "url_edicao": "diario/edicoes/2026/2026-12-29.html"
+ },
+ {
+  "data": "2026-12-29",
+  "texto_html": "<strong>GitHub Noodles:</strong> workspace com plugin MCP para agentes locais; só por convite. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-29.html"
+ },
+ {
   "data": "2026-12-28",
   "texto_html": "<strong>PentestCode:</strong> framework aberto e multiagente de pentest, usado no caso da Censys. Útil para red team autorizado; o caso mostra o que ele faz nas mãos erradas. Não avaliado.",
   "url_edicao": "diario/edicoes/2026/2026-12-28.html"

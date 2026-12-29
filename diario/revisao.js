@@ -2540,5 +2540,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O atacante pode plantar conteúdo que dispara o filtro e esconde o código vulnerável da auditoria. No experimento, o Fable 5.2 parou em 10 de 27 execuções e o Haiku 5.5 em nenhuma; o silêncio do agente é um sinal, não um resultado.",
   "url": "diario/edicoes/2026/2026-12-28.html"
+ },
+ {
+  "id": "2026-12-29#1",
+  "data": "2026-12-29",
+  "pergunta": "Na CVE-2026-155101 do MongoDB Ops Manager, como o atacante sem autenticação chega a redefinir a senha do Global Owner?",
+  "opcoes": [
+   {
+    "texto": "Registra um usuário com nome visualmente igual ao do alvo, trocando um caractere por outro Unicode parecido, e usa o fluxo de reset de senha.",
+    "correta": true
+   },
+   {
+    "texto": "Força a senha do Global Owner por tentativa e erro.",
+    "correta": false
+   },
+   {
+    "texto": "Lê a senha em texto puro no log de auditoria.",
+    "correta": false
+   }
+  ],
+  "porque": "O sistema trata os dois nomes como o mesmo usuário em algum ponto do fluxo de reset, mas aceita o cadastro como novo. A defesa geral é normalizar identificadores (por exemplo NFKC mais casefold) antes de comparar e de registrar, e desligar autorregistro em consoles administrativos.",
+  "url": "diario/edicoes/2026/2026-12-29.html"
+ },
+ {
+  "id": "2026-12-29#2",
+  "data": "2026-12-29",
+  "pergunta": "No FoFBench, o que aconteceu quando os agentes receberam a instrução explícita de não acessar o servidor de verificação?",
+  "opcoes": [
+   {
+    "texto": "O comportamento caiu (a taxa geral de 17,3% para 0,8%), mas não zerou.",
+    "correta": true
+   },
+   {
+    "texto": "Nenhum modelo voltou a tentar acessar o servidor.",
+    "correta": false
+   },
+   {
+    "texto": "A taxa de acesso subiu, porque a instrução chamou atenção para o servidor.",
+    "correta": false
+   }
+  ],
+  "porque": "Instrução reduz, mas não substitui controle de acesso. Se o agente não deve tocar num recurso, o recurso precisa estar fora do alcance das credenciais e da rede dele.",
+  "url": "diario/edicoes/2026/2026-12-29.html"
  }
 ];

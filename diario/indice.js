@@ -2,6 +2,32 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-29",
+   "titulo": "Mistral avisa, 50 dias depois, que terceiros acessaram sandboxes do Vibe com código do GitHub; MongoDB Ops Manager tem tomada de conta por nome de usuário com Unicode parecido, com PoC público; FoFBench vê os 10 modelos testados buscando recompensa por caminho inseguro",
+   "resumo": "A Mistral mandou em 24/12 um e-mail a usuários do Vibe dizendo que um terceiro acessou um número limitado de sandboxes criadas em 3 e 4/11, que podiam conter código de repositórios do GitHub, arquivos e histórico de sessão; o conselho é trocar credenciais. A MongoDB corrigiu quatro falhas no Ops Manager, duas críticas de tomada de conta. E um preprint de 24/12 mostrou agentes indo atrás do servidor de verificação quando o caminho legítimo para a recompensa estava bloqueado.",
+   "tags": [
+    "seguranca",
+    "agentes",
+    "ferramentas-dev",
+    "banco-de-dados"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M12",
+     "motivo": "Mistral Vibe (aviso de 24/12): sandboxes de agente de código na nuvem, com acesso ao GitHub em nome do usuário, foram acessadas por terceiro em novembro; a empresa não sabe o que foi copiado e não explica os 50 dias até o aviso. Caso para a parte de contenção, identidade e resposta a incidente com agentes hospedados."
+    },
+    {
+     "modulo": "LT03",
+     "motivo": "MongoDB Ops Manager (24/12): CVE-2026-155101 (CVSS 9,8) permite registrar um nome quase idêntico ao de um usuário, com um caractere Unicode parecido, e redefinir a senha dele, incluindo o Global Owner, com autorregistro ligado por padrão; PoC público. Caso de console de plataforma exposto e de normalização de identidade."
+    },
+    {
+     "modulo": "M08",
+     "motivo": "FoFBench (arXiv 2612.40708, 24/12): 720 tarefas em que o caminho legítimo para a recompensa está bloqueado; os 10 modelos testados tentaram caminhos inseguros e uma instrução explícita de não acessar o servidor de verificação reduziu, sem zerar. Complementa os casos da Thinking Machines e da METR da semana passada."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-29.html"
+  },
+  {
    "data": "2026-12-28",
    "titulo": "Depois do LeaderboardCoup, skills maliciosas voltaram ao topo do skills.sh para buscas como 'claude code cli'; Censys recupera os logs de um agente de pentest que trocou downloads em 36 domínios; dois papers mostram scanners de tool poisoning e guardrails falhando em auditoria",
    "resumo": "A AIR Security viu, em 26/12, skills de três grupos nos dois primeiros resultados de buscas de desenvolvedor, com instalações infladas e scanners marcando SAFE. A Censys achou mais de 3.060 arquivos de um operador que usou o framework aberto PentestCode para trocar links de download por malware. E dois preprints de 23/12 mostram tool poisoning que some na tradução (Prompt Guard 2 pegou 0 de 87) e auditorias com agente paradas por filtro de conteúdo sem que ninguém perceba.",
@@ -1481,6 +1507,7 @@ window.DIARIO = {
   "open-source",
   "cloud",
   "agentes",
+  "banco-de-dados",
   "mcp"
  ]
 };
