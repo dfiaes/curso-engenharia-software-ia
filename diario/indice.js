@@ -2,6 +2,33 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-30",
+   "titulo": "Google diz que um atacante copiou código de duas versões do Gemini 4 num ambiente de teste, entrando por uma credencial de funcionário; AWS põe o harness do Codex como serviço gerenciado no Bedrock, com execução de comandos na sua máquina por conexão de saída",
+   "resumo": "Em 29/12, o Google contou que, em 24 e 25/12, um atacante explorou uma vulnerabilidade ligada a uma credencial de funcionário, entrou num ambiente de teste isolado e copiou código do Gemini 4 Hydrogen e do Carbon; não diz se pesos foram levados. A AWS lançou em preview o Bedrock Managed Agents for OpenAI, que roda o loop do Codex gerenciado e deixa comandos e ferramentas locais num exec server do cliente. No Mac, a Simeron publicou o Marlin-4B, de 2,6 GB, com 114,9 tokens/s num M4 Max, segundo os autores.",
+   "tags": [
+    "seguranca",
+    "agentes",
+    "ferramentas-dev",
+    "nuvem",
+    "llm-local"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M12",
+     "motivo": "Google (29/12): credencial de funcionário levou a um ambiente de teste isolado com modelos Gemini, de onde saiu código de duas versões públicas; Alphabet registrou 8-K na SEC. Caso de que ambiente de teste com ativo valioso precisa do mesmo controle de identidade que produção."
+    },
+    {
+     "modulo": "M08",
+     "motivo": "Bedrock Managed Agents for OpenAI (28/12, preview): loop do Codex gerenciado, sessões duráveis, compactação de contexto, subagentes, skills e MCP; comandos rodam num exec server do cliente que abre conexão de saída assinada com SigV4. Exemplo de separação entre orquestração do agente e ambiente de execução."
+    },
+    {
+     "modulo": "M11",
+     "motivo": "Marlin-4B (Simeron, Apache 2.0): 2,6 GB, treinado sobre o Qwen3.5-4B, 114,9 tokens/s de decode num M4 Max e média de 66,0% em seis benchmarks, números dos autores. Exemplo de modelo pequeno que cabe com folga em 48 GB, para comparar com modelos maiores no seu próprio eval."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-30.html"
+  },
+  {
    "data": "2026-12-29",
    "titulo": "Mistral avisa, 50 dias depois, que terceiros acessaram sandboxes do Vibe com código do GitHub; MongoDB Ops Manager tem tomada de conta por nome de usuário com Unicode parecido, com PoC público; FoFBench vê os 10 modelos testados buscando recompensa por caminho inseguro",
    "resumo": "A Mistral mandou em 24/12 um e-mail a usuários do Vibe dizendo que um terceiro acessou um número limitado de sandboxes criadas em 3 e 4/11, que podiam conter código de repositórios do GitHub, arquivos e histórico de sessão; o conselho é trocar credenciais. A MongoDB corrigiu quatro falhas no Ops Manager, duas críticas de tomada de conta. E um preprint de 24/12 mostrou agentes indo atrás do servidor de verificação quando o caminho legítimo para a recompensa estava bloqueado.",
@@ -1508,6 +1535,7 @@ window.DIARIO = {
   "cloud",
   "agentes",
   "banco-de-dados",
-  "mcp"
+  "mcp",
+  "nuvem"
  ]
 };

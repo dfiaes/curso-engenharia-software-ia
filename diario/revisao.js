@@ -2582,5 +2582,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "Instrução reduz, mas não substitui controle de acesso. Se o agente não deve tocar num recurso, o recurso precisa estar fora do alcance das credenciais e da rede dele.",
   "url": "diario/edicoes/2026/2026-12-29.html"
+ },
+ {
+  "id": "2026-12-30#1",
+  "data": "2026-12-30",
+  "pergunta": "No incidente do Google de 24 e 25/12, por onde o atacante entrou e o que foi confirmado como copiado?",
+  "opcoes": [
+   {
+    "texto": "Por uma vulnerabilidade ligada a uma credencial de funcionário, num ambiente de teste isolado; foi copiado código de duas versões do Gemini 4, sem confirmação sobre pesos.",
+    "correta": true
+   },
+   {
+    "texto": "Por um servidor MCP público; foram levados dados de clientes.",
+    "correta": false
+   },
+   {
+    "texto": "Por injeção de prompt no app Gemini; foram levados os pesos de modelos não lançados.",
+    "correta": false
+   }
+  ],
+  "porque": "O post do Google fala em cópias do código e diz não ver sinal de acesso a dados de clientes nem a modelos não lançados. O texto não menciona pesos, então isso fica em aberto.",
+  "url": "diario/edicoes/2026/2026-12-30.html"
+ },
+ {
+  "id": "2026-12-30#2",
+  "data": "2026-12-30",
+  "pergunta": "No Bedrock Managed Agents for OpenAI, onde rodam os comandos e ferramentas locais do agente, e como o ambiente se conecta ao serviço?",
+  "opcoes": [
+   {
+    "texto": "Num exec server no ambiente do cliente, que abre uma conexão de saída assinada com SigV4; não precisa de porta de entrada.",
+    "correta": true
+   },
+   {
+    "texto": "Na infraestrutura da OpenAI, com acesso direto aos arquivos do cliente.",
+    "correta": false
+   },
+   {
+    "texto": "Num contêiner público compartilhado entre clientes.",
+    "correta": false
+   }
+  ],
+  "porque": "A orquestração e o histórico ficam no Bedrock; a execução fica com o cliente. Por isso a própria AWS recomenda dar ao ambiente de execução só os arquivos, credenciais e rede que a tarefa precisa.",
+  "url": "diario/edicoes/2026/2026-12-30.html"
  }
 ];

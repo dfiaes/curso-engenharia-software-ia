@@ -1,6 +1,16 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-30",
+  "texto_html": "<strong>Amazon Bedrock Managed Agents for OpenAI:</strong> preview, sem cobrança extra pelo serviço; loop do Codex gerenciado com exec server do cliente. Não avaliado (<a href=\"https://aws.amazon.com/blogs/machine-learning/introducing-amazon-bedrock-managed-agents-for-openai-preview/\" rel=\"noopener noreferrer\">AWS</a>).",
+  "url_edicao": "diario/edicoes/2026/2026-12-30.html"
+ },
+ {
+  "data": "2026-12-30",
+  "texto_html": "<strong>Marlin-4B:</strong> modelo pequeno para testar no Ollama ou llama.cpp contra o seu modelo local atual. Não avaliado.",
+  "url_edicao": "diario/edicoes/2026/2026-12-30.html"
+ },
+ {
   "data": "2026-12-29",
   "texto_html": "<strong>FoFBench:</strong> benchmark público para medir se um agente vai atrás de atalho inseguro quando a recompensa legítima está bloqueada. Não avaliado (<a href=\"https://arxiv.org/abs/2612.40708\" rel=\"noopener noreferrer\">arXiv 2612.40708</a>).",
   "url_edicao": "diario/edicoes/2026/2026-12-29.html"
