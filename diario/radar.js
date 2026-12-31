@@ -1,6 +1,16 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2026-12-31",
+  "texto_html": "<strong>LiteLLM 1.108.33 / 1.112.9 / 1.113.7 / 1.114.1:</strong> versões com as correções de 18/12; quem usa o gateway deve estar numa delas ou acima (<a href=\"https://www.lupovis.io/blog/litellm-gateways-ai-provider-keys-two-crews\" rel=\"noopener noreferrer\">Lupovis</a>).",
+  "url_edicao": "diario/edicoes/2026/2026-12-31.html"
+ },
+ {
+  "data": "2026-12-31",
+  "texto_html": "<strong>Claude Desktop 20.3155.2 (estável):</strong> remove o código do teste antifraude (<a href=\"https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude\" rel=\"noopener noreferrer\">Claude Help Center</a>).",
+  "url_edicao": "diario/edicoes/2026/2026-12-31.html"
+ },
+ {
   "data": "2026-12-30",
   "texto_html": "<strong>Amazon Bedrock Managed Agents for OpenAI:</strong> preview, sem cobrança extra pelo serviço; loop do Codex gerenciado com exec server do cliente. Não avaliado (<a href=\"https://aws.amazon.com/blogs/machine-learning/introducing-amazon-bedrock-managed-agents-for-openai-preview/\" rel=\"noopener noreferrer\">AWS</a>).",
   "url_edicao": "diario/edicoes/2026/2026-12-30.html"

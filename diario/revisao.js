@@ -2624,5 +2624,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "A orquestração e o histórico ficam no Bedrock; a execução fica com o cliente. Por isso a própria AWS recomenda dar ao ambiente de execução só os arquivos, credenciais e rede que a tarefa precisa.",
   "url": "diario/edicoes/2026/2026-12-30.html"
+ },
+ {
+  "id": "2026-12-31#1",
+  "data": "2026-12-31",
+  "pergunta": "Um atacante roubou a master key do seu LiteLLM e criou chaves virtuais. Você trocou a master key e reiniciou o gateway. As chaves virtuais do atacante param de funcionar?",
+  "opcoes": [
+   {
+    "texto": "Não: chaves virtuais já criadas continuam válidas depois da rotação; é preciso achar e apagar cada uma.",
+    "correta": true
+   },
+   {
+    "texto": "Sim: toda chave virtual é derivada da master key e morre com ela.",
+    "correta": false
+   },
+   {
+    "texto": "Sim, mas só depois de 30 dias.",
+    "correta": false
+   }
+  ],
+  "porque": "O guia de rotação do LiteLLM diz que chaves virtuais seguem funcionando após rotacionar a master key ou a salt key. Por isso a Lupovis manda caçar chaves desconhecidas (por exemplo aliases terminados em -audit com orçamento alto) e revogar as chaves de provedor no próprio provedor.",
+  "url": "diario/edicoes/2026/2026-12-31.html"
+ },
+ {
+  "id": "2026-12-31#2",
+  "data": "2026-12-31",
+  "pergunta": "Por que a Lupovis recomenda definir LITELLM_SALT_KEY com um valor separado da master key?",
+  "opcoes": [
+   {
+    "texto": "Sem salt key, a master key cifra as credenciais de provedor guardadas no banco; quem rouba a master key e uma cópia do banco decifra tudo.",
+    "correta": true
+   },
+   {
+    "texto": "Porque a salt key acelera o roteamento entre modelos.",
+    "correta": false
+   },
+   {
+    "texto": "Porque sem salt key o LiteLLM não aceita chaves virtuais.",
+    "correta": false
+   }
+  ],
+  "porque": "O segundo grupo extraiu credenciais cifradas por SQL injection e precisava da chave para decifrá-las. Separar as duas chaves e tirá-las do config.yaml e das variáveis de ambiente dos apps limita o estrago de um vazamento.",
+  "url": "diario/edicoes/2026/2026-12-31.html"
  }
 ];

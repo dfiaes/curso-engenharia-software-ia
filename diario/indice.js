@@ -2,6 +2,32 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2026-12-31",
+   "titulo": "Atacante tira a master key do LiteLLM de um app Next.js e cria uma chave virtual de US$ 1 milhão que sobrevive à rotação; Anthropic remove teste antifraude que coletava dados do dispositivo no Claude Desktop; Unsloth põe o Qwen4-35B-A3B em 21–25 GB com 4 bits",
+   "resumo": "A Lupovis descreveu dois grupos atrás de gateways LiteLLM: um entrou pelo React2Shell num front Next.js, leu LITELLM_MASTER_KEY do ambiente e criou uma chave virtual sem limite de modelo; outro explorou a CVE-2026-42208. A Anthropic disse que um teste de 15 a 27/12 coletou identificadores e dados de hardware e rede em menos de 10% das contas pessoais do Claude Desktop, e que vai apagá-los. A Unsloth publicou GGUFs dinâmicos 3.5 do Qwen4-35B-A3B que movem a tabela de engram para o SSD.",
+   "tags": [
+    "seguranca",
+    "ferramentas-dev",
+    "privacidade",
+    "llm-local"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M05",
+     "motivo": "LiteLLM (Lupovis, 21/12): com a master key do ambiente de um app, o atacante criou chave virtual de US$ 1.000.000, sem restrição de modelo e com 30 dias de validade; trocar a master key não revoga chaves virtuais já criadas. Caso direto para a parte de gateway, chaves por aplicação, orçamento e rotação."
+    },
+    {
+     "modulo": "E03",
+     "motivo": "Claude Desktop (teste de 15 a 27/12): coleta de identificadores de máquina, hardware, VPN/proxy e gestão por empregador em menos de 10% das contas Free, Pro, Max e Ultra, para achar contas revendidas; a Anthropic admite que o código era mais amplo que o necessário e diz que apagará os dados. Caso para minimização de dados e transparência (LGPD)."
+    },
+    {
+     "modulo": "M11",
+     "motivo": "Unsloth Dynamic 3.5 (28/12): Qwen4-35B-A3B em GGUF com 12–16 GB (2 bits), 17–19 GB (3 bits) e 21–25 GB (4 bits) de memória total, com a tabela de engram no SSD, segundo a Unsloth. Exemplo da conta de memória de MoE e de descarregar parte do modelo para disco."
+    }
+   ],
+   "url": "diario/edicoes/2026/2026-12-31.html"
+  },
+  {
    "data": "2026-12-30",
    "titulo": "Google diz que um atacante copiou código de duas versões do Gemini 4 num ambiente de teste, entrando por uma credencial de funcionário; AWS põe o harness do Codex como serviço gerenciado no Bedrock, com execução de comandos na sua máquina por conexão de saída",
    "resumo": "Em 29/12, o Google contou que, em 24 e 25/12, um atacante explorou uma vulnerabilidade ligada a uma credencial de funcionário, entrou num ambiente de teste isolado e copiou código do Gemini 4 Hydrogen e do Carbon; não diz se pesos foram levados. A AWS lançou em preview o Bedrock Managed Agents for OpenAI, que roda o loop do Codex gerenciado e deixa comandos e ferramentas locais num exec server do cliente. No Mac, a Simeron publicou o Marlin-4B, de 2,6 GB, com 114,9 tokens/s num M4 Max, segundo os autores.",
@@ -1536,6 +1562,7 @@ window.DIARIO = {
   "agentes",
   "banco-de-dados",
   "mcp",
-  "nuvem"
+  "nuvem",
+  "privacidade"
  ]
 };
