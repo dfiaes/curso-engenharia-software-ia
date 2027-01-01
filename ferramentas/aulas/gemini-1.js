@@ -1,4 +1,4 @@
-/* Ferramentas · Gemini CLI e Antigravity 1. Fatos verificados em 09/11/2026; versões, modelos por plano e modo inicial do agy revalidados em 01/12/2026 (geminicli.com, antigravity.google, blog Google Developers de 19/05/2026). Fontes: ferramentas/fontes/gemini.md */
+/* Ferramentas · Gemini CLI e Antigravity 1. Fatos verificados em 09/11/2026; versões, modelos por plano e modo inicial do agy revalidados em 01/12/2026 e 01/01/2027 (geminicli.com, antigravity.google, blog Google Developers de 19/05/2026). Fontes: ferramentas/fontes/gemini.md */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -45,9 +45,9 @@
         { tipo: 'texto', html:
           '<p>Em 19/05/2026 a Google publicou o aviso "Transitioning Gemini CLI to Antigravity CLI". Em <strong>18/06/2026</strong>, o Gemini CLI e as extensões Code Assist para IDE deixaram de atender usuários individuais gratuitos e dos planos Google AI Pro e Ultra. O Gemini CLI continua para licenças Gemini Code Assist Standard e Enterprise, Code Assist para GitHub e chaves pagas de API ou Vertex. O README do repositório diz ainda que o Gemini CLI não é ajustado para o Gemini 4 em diante (use o Antigravity). Por isso esta trilha trata os dois, deixando claro de quem é cada coisa.</p>' },
         tabela(['Peça', 'O que é', 'Estado em 09/11/2026'], [
-          ['Gemini CLI', 'Agente de terminal, código aberto (Apache-2.0), <code>@google/gemini-cli</code>', 'Versão 0.71.1 (24/11/2026); lançamentos semanais; para licenças empresariais e chaves pagas'],
-          ['Antigravity CLI (<code>agy</code>)', 'Agente de terminal em Go, mesmo motor do app', 'Versão 1.5.16 (24/11/2026); disponível para todos desde 19/05/2026'],
-          ['Antigravity App', 'Aplicativo desktop do agente (Antigravity 2.0)', 'Versão 2.37.0 (30/11/2026)'],
+          ['Gemini CLI', 'Agente de terminal, código aberto (Apache-2.0), <code>@google/gemini-cli</code>', 'Versão 0.74.1 (17/12/2026); lançamentos semanais; para licenças empresariais e chaves pagas'],
+          ['Antigravity CLI (<code>agy</code>)', 'Agente de terminal em Go, mesmo motor do app', 'Versão 1.6.7 (31/12/2026); disponível para todos desde 19/05/2026'],
+          ['Antigravity App', 'Aplicativo desktop do agente (Antigravity 2.0)', 'Versão 2.43.1 (24/12/2026)'],
           ['Antigravity IDE', 'IDE independente', 'Login empresarial não funciona nesta superfície'],
           ['Extensões de IDE', 'VS Code, JetBrains, Visual Studio, Zed, Xcode, Eclipse', 'Substituem as extensões Code Assist'],
           ['Antigravity SDK', 'Biblioteca Python <code>google-antigravity</code> (Python 3.10+)', 'Para construir agentes próprios']]),

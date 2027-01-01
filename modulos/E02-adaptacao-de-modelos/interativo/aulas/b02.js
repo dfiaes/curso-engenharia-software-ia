@@ -342,8 +342,8 @@
           '<tr><td>Custo em escala</td><td>Inferência de modelo ajustado costuma custar mais que a do base; em algumas ofertas, endpoint dedicado cobrado por hora</td><td>GPU ociosa também custa; ganha com volume alto e estável</td></tr>' +
           '<tr><td>Modelos disponíveis</td><td>Subconjunto escolhido pelo fornecedor; muda</td><td>Qualquer um com licença adequada</td></tr>' +
           '</tbody></table>' },
-        { tipo: 'callout', tom: 'danger', titulo: 'Adapter atual · verificado em 01/12/2026 · revalidar em até 30 dias', html:
-          '<p>A OpenAI está encerrando a plataforma de fine-tuning: ela não aceita novos usuários, clientes existentes elegíveis criam jobs de treino até 15/12/2026, e os modelos ajustados seguem disponíveis para inferência até o desligamento do modelo-base. No Amazon Bedrock, o único modelo Claude listado para fine-tuning é o Claude 3 Haiku. Na Google Cloud, os modelos Gemini aceitam fine-tuning supervisionado (alguns também por reforço ou por preferência), e o endpoint ajustado cobra o mesmo preço do base na região global. Confirme que a oferta ainda existe para o modelo que você quer antes de escolher fine-tuning por API.</p>' },
+        { tipo: 'callout', tom: 'danger', titulo: 'Adapter atual · verificado em 01/12/2026 (OpenAI em 01/01/2027) · revalidar em até 30 dias', html:
+          '<p>A OpenAI encerrou a plataforma de fine-tuning self-serve em 15/12/2026: não há mais jobs novos, e os modelos ajustados seguem disponíveis para inferência até o desligamento do modelo-base. No Amazon Bedrock, o único modelo Claude listado para fine-tuning é o Claude 3 Haiku. Na Google Cloud, os modelos Gemini aceitam fine-tuning supervisionado (alguns também por reforço ou por preferência), e o endpoint ajustado cobra o mesmo preço do base na região global. Confirme que a oferta ainda existe para o modelo que você quer antes de escolher fine-tuning por API.</p>' },
         { tipo: 'escolha', id: 'b2-esc-relatorio', titulo: 'Confira: o número que melhora',
           pergunta: 'Um SFT sobe 9 pontos na tarefa-alvo. O que você exige antes de aceitar?',
           opcoes: [

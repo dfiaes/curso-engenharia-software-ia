@@ -1,10 +1,10 @@
 # Fontes · OpenCode
 
-Verificado em 09/11/2026; linhas de 30 dias e fallback para `CLAUDE.md` revalidados em 01/12/2026 (próxima revalidação: 31/12/2026). Documentação lida: V2 (`opencode.ai/docs`, "V2 (latest)"; a V1 fica em `opencode.ai/v1/docs`). Prazos: 30 dias para preço, modelo e recurso beta; 90 dias para comando e arquivo de configuração. Comunidade: nenhuma fonte usada.
+Verificado em 09/11/2026; linhas de 30 dias e fallback para `CLAUDE.md` revalidados em 01/12/2026 e em 01/01/2027 (próxima revalidação: 31/01/2027). Documentação lida: V2 (`opencode.ai/docs`, "V2 (latest)"; a V1 fica em `opencode.ai/v1/docs`). Prazos: 30 dias para preço, modelo e recurso beta; 90 dias para comando e arquivo de configuração. Comunidade: nenhuma fonte usada.
 
 | Afirmação | Aula | Fonte | Revalidar em |
 |---|---|---|---|
-| Versão estável 2.4.3 do pacote `@opencode/cli` (29/11/2026), licença MIT (revalidado em 01/12/2026) | opencode-1 | https://registry.npmjs.org/@opencode%2fcli ; https://opencode.ai/changelog | 30 dias |
+| Versão estável 2.7.0 do pacote `@opencode/cli` (29/12/2026), licença MIT (revalidado em 01/01/2027) | opencode-1 | https://registry.npmjs.org/@opencode%2fcli ; https://opencode.ai/changelog | 30 dias |
 | Instalação: script `opencode.ai/v2/install`, `brew install anomalyco/tap/opencode-v2`, `npm install -g @opencode/cli`; `mise` >= 2026.10.9; Windows só binários; imagem `ghcr.io/anomalyco/opencode:2.0.0` | opencode-1 | https://opencode.ai/docs/ | 90 dias |
 | Superfícies (`opencode`, `mini`, `pair`, `serve`), `opencode service`, `--standalone`, `--server`, caminho do log | opencode-1 | https://opencode.ai/docs/cli/ ; https://opencode.ai/docs/cli/commands/ | 90 dias |
 | `/connect`, `/models`, `opencode auth login/list/logout/switch`, login ChatGPT Plus/Pro, formato `provedor/modelo#variante` | opencode-1, 2 | https://opencode.ai/docs/providers/ ; https://opencode.ai/docs/models/ | 30 dias |

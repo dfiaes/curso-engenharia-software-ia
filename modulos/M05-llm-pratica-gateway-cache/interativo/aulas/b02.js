@@ -191,6 +191,8 @@
           '<li><strong>Tool calling como truque:</strong> declarar uma ferramenta falsa só para forçar o modelo a preencher um schema.</li>' +
           '<li><strong>Structured output nativo:</strong> o provedor <em>restringe a geração</em> para que a saída obedeça ao JSON Schema.</li></ol>' +
           '<p>Hoje só a fase 3 é aceitável em produção, e ela mudou de estatuto: na API da Anthropic saiu de beta e virou parâmetro estável (<code>output_config.format</code>), sem header especial.</p>' },
+        { tipo: 'callout', tom: 'danger', titulo: 'Atualização de 01/01/2027: nos modelos 5.6 a imposição não é garantida', html:
+          '<p>Com o Structured Outputs v2 (21/12/2026), no Claude Opus 5.6 e no Sonnet 5.6 a API não garante mais que a resposta obedeça ao schema. A falha termina com o <code>stop_reason</code> <code>schema_enforcement_failed</code> (no Bedrock, por enquanto, erro 400). Trate os dois como falha de contrato e mantenha a validação Pydantic na fronteira. Fonte: changelog Structured Outputs v2 da Anthropic, conferido em 01/01/2027.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'Contrato imposto na geração, não na validação', html:
           '<p>Structured output é <strong>contract-first aplicado ao modelo</strong>: o schema é o contrato, e a restrição acontece na geração. O modelo é impedido de emitir um token que quebre o schema, em vez de ser corrigido depois. É a diferença entre validar entrada com <code>if</code> e ter uma constraint que torna o estado inválido impossível: um verifica, o outro impede.</p>' },
         { tipo: 'texto', html:

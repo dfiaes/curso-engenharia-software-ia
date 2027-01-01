@@ -1,4 +1,4 @@
-/* Ferramentas · OpenCode 1. Fatos verificados em 09/11/2026 (docs V2 em opencode.ai/docs); fallback para CLAUDE.md e versão npm @opencode/cli 2.4.3 revalidados em 01/12/2026. Fontes: ferramentas/fontes/opencode.md */
+/* Ferramentas · OpenCode 1. Fatos verificados em 09/11/2026 (docs V2 em opencode.ai/docs); fallback para CLAUDE.md e versão npm @opencode/cli revalidados em 01/01/2027 (2.7.0, de 29/12/2026). Fontes: ferramentas/fontes/opencode.md */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -43,7 +43,7 @@
     abas: [
       { rotulo: 'Entender e instalar', blocos: [
         { tipo: 'texto', html:
-          '<p>Você já conhece os conceitos (AGENTS.md, permissão, subagente, MCP). Aqui está o que é próprio do OpenCode: um <strong>cliente</strong> (TUI, app desktop, web) conversa com um <strong>serviço</strong> em segundo plano que guarda as sessões, de modo que você pode abrir a mesma sessão em outra tela. O código é MIT, o repositório fica em <code>github.com/anomalyco/opencode</code> e o site é <code>opencode.ai</code>. Versão estável verificada em 01/12/2026: <strong>2.4.3</strong> (npm <code>@opencode/cli</code>, 29/11/2026).</p>' +
+          '<p>Você já conhece os conceitos (AGENTS.md, permissão, subagente, MCP). Aqui está o que é próprio do OpenCode: um <strong>cliente</strong> (TUI, app desktop, web) conversa com um <strong>serviço</strong> em segundo plano que guarda as sessões, de modo que você pode abrir a mesma sessão em outra tela. O código é MIT, o repositório fica em <code>github.com/anomalyco/opencode</code> e o site é <code>opencode.ai</code>. Versão estável verificada em 01/01/2027: <strong>2.7.0</strong> (npm <code>@opencode/cli</code>, 29/12/2026).</p>' +
           '<p>Superfícies: <code>opencode [dir]</code> (TUI), <code>opencode mini</code>, app desktop, <code>opencode pair</code> (web) e <code>opencode serve</code>. Para ver o serviço: <code>opencode service status|start|stop|restart</code>. <code>--standalone</code> sobe um servidor privado só para aquela execução; <code>--server &lt;url&gt;</code> aponta para um servidor específico. Logs em <code>~/.local/share/opencode/log/opencode.log</code>.</p>' },
         { tipo: 'callout', tom: 'danger', titulo: 'V1 e V2: não misture documentação', html:
           '<p>A documentação em <code>opencode.ai/docs</code> é a <strong>V2</strong>; a da V1 vive em <code>opencode.ai/v1/docs</code>. Tutoriais, vídeos e partes deste próprio curso escritos antes de novembro de 2026 podem descrever a V1. O que mudou e quebra configuração antiga:</p>' +

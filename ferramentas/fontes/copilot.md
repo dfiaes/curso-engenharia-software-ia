@@ -1,6 +1,6 @@
 # GitHub Copilot: registro de fontes
 
-Verificado em **09/11/2026** em docs.github.com (e code.visualstudio.com para prompt files e ferramentas do chat). Prazos de revalidação: **30 dias** para preço, plano, modelo, cobrança e recurso em prévia; **90 dias** para comandos e arquivos de configuração. Próxima revalidação de preço, plano, modelo e prévias: **31/12/2026** (revalidadas em 01/12/2026). Comando e arquivo de configuração: **07/02/2027**.
+Verificado em **09/11/2026** em docs.github.com (e code.visualstudio.com para prompt files e ferramentas do chat). Prazos de revalidação: **30 dias** para preço, plano, modelo, cobrança e recurso em prévia; **90 dias** para comandos e arquivos de configuração. Próxima revalidação de preço, plano, modelo e prévias: **31/01/2027** (revalidadas em 01/12/2026 e 01/01/2027; planos e créditos sem mudança; o Haiku 4.5 saiu dos planos mensais em 14/12/2026). Comando e arquivo de configuração: **07/02/2027**.
 
 Aulas: `fer-copilot-1` (copilot-1.js) e `fer-copilot-2` (copilot-2.js). Algumas páginas foram lidas por um extrator que resume o conteúdo; páginas longas foram truncadas e isso está indicado.
 
