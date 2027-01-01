@@ -1,6 +1,16 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2027-01-01",
+  "texto_html": "<strong><code>@agent-infra/mcp-server-commands</code> e <code>@agent-infra/mcp-server-filesystem</code>:</strong> remover; projeto arquivado e versões do npm vulneráveis (<a href=\"https://thehackernews.com/2026/12/hackers-exploit-cvss-100-bytedance-ui.html\" rel=\"noopener noreferrer\">The Hacker News</a>).",
+  "url_edicao": "diario/edicoes/2027/2027-01-01.html"
+ },
+ {
+  "data": "2027-01-01",
+  "texto_html": "<strong>Ansible Galaxy:</strong> fora do ar; não baixar de novo até as versões afetadas serem republicadas (<a href=\"https://thehackernews.com/2026/12/hackers-breached-ansible-galaxy-and.html\" rel=\"noopener noreferrer\">The Hacker News</a>).",
+  "url_edicao": "diario/edicoes/2027/2027-01-01.html"
+ },
+ {
   "data": "2026-12-31",
   "texto_html": "<strong>LiteLLM 1.108.33 / 1.112.9 / 1.113.7 / 1.114.1:</strong> versões com as correções de 18/12; quem usa o gateway deve estar numa delas ou acima (<a href=\"https://www.lupovis.io/blog/litellm-gateways-ai-provider-keys-two-crews\" rel=\"noopener noreferrer\">Lupovis</a>).",
   "url_edicao": "diario/edicoes/2026/2026-12-31.html"

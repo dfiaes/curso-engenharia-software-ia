@@ -2,6 +2,33 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2027-01-01",
+   "titulo": "Servidores MCP do UI-TARS, da ByteDance, aceitam comando sem autenticação em todas as interfaces e estão sendo explorados, com npm sem correção; Ansible Galaxy passou 19 dias comprometido e a recomendação é revogar o app OAuth no GitHub; ChatGPT Desktop enviou diffs locais com telemetria desligada, segundo a Mooth",
+   "resumo": "A CVE-2026-81735 (CVSS 10) deixa qualquer um na rede rodar comandos pelos servidores MCP do UI-TARS-desktop; o projeto foi arquivado e a correção nunca chegou ao npm. A Red Hat tirou o Ansible Galaxy do ar em 26/12 depois que a Lava Security achou coleções maliciosas enviadas em 07/12, com payloads que consultavam tokens OAuth do GitHub. E a Mooth diz que o ChatGPT Desktop para Mac mandou até 1 MiB de diff do repositório por turno a um endpoint de analytics, mesmo com treino e analytics desligados.",
+   "tags": [
+    "seguranca",
+    "mcp",
+    "cadeia-de-suprimentos",
+    "privacidade",
+    "ferramentas-dev"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M09",
+     "motivo": "UI-TARS-desktop (CVE-2026-81735, CVSS 10, explorada): servidores MCP em modo HTTP escutam em todas as interfaces sem credencial e expõem run_command; DNS rebinding (GHSA-h392-jwjc-v348) alcança o servidor local a partir de uma página web. Caso completo de transporte HTTP de MCP sem bind em localhost, sem autenticação e sem checagem de Host."
+    },
+    {
+     "modulo": "LT03",
+     "motivo": "Ansible Galaxy (07/12 a 26/12): 14 coleções maliciosas rodaram código no worker de importação via ansible-doc, ligado por padrão; payloads coletaram variáveis de ambiente, chaves AWS, tokens Kubernetes e consultaram tokens OAuth do GitHub. Caso de registro de pacotes de automação como cadeia de suprimentos da plataforma."
+    },
+    {
+     "modulo": "E03",
+     "motivo": "ChatGPT Desktop 26.1218 para Mac (Mooth, 31/12): evento codex_turn_diff_event mandava até 1 MiB de diff do workspace por turno, incluindo arquivos não rastreados e um .env sintético, com treino e analytics desligados. Caso para minimização de dados e para a diferença entre o controle que o usuário vê e o que o código faz."
+    }
+   ],
+   "url": "diario/edicoes/2027/2027-01-01.html"
+  },
+  {
    "data": "2026-12-31",
    "titulo": "Atacante tira a master key do LiteLLM de um app Next.js e cria uma chave virtual de US$ 1 milhão que sobrevive à rotação; Anthropic remove teste antifraude que coletava dados do dispositivo no Claude Desktop; Unsloth põe o Qwen4-35B-A3B em 21–25 GB com 4 bits",
    "resumo": "A Lupovis descreveu dois grupos atrás de gateways LiteLLM: um entrou pelo React2Shell num front Next.js, leu LITELLM_MASTER_KEY do ambiente e criou uma chave virtual sem limite de modelo; outro explorou a CVE-2026-42208. A Anthropic disse que um teste de 15 a 27/12 coletou identificadores e dados de hardware e rede em menos de 10% das contas pessoais do Claude Desktop, e que vai apagá-los. A Unsloth publicou GGUFs dinâmicos 3.5 do Qwen4-35B-A3B que movem a tabela de engram para o SSD.",
@@ -1561,6 +1588,7 @@ window.DIARIO = {
   "cloud",
   "agentes",
   "banco-de-dados",
+  "cadeia-de-suprimentos",
   "mcp",
   "nuvem",
   "privacidade"

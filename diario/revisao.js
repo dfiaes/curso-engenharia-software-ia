@@ -2666,5 +2666,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O segundo grupo extraiu credenciais cifradas por SQL injection e precisava da chave para decifrá-las. Separar as duas chaves e tirá-las do config.yaml e das variáveis de ambiente dos apps limita o estrago de um vazamento.",
   "url": "diario/edicoes/2026/2026-12-31.html"
+ },
+ {
+  "id": "2027-01-01#1",
+  "data": "2027-01-01",
+  "pergunta": "Você roda um servidor MCP em modo HTTP na sua máquina. Quais duas configurações teriam evitado a exploração do UI-TARS-desktop?",
+  "opcoes": [
+   {
+    "texto": "Escutar só em 127.0.0.1 e exigir autenticação; e validar o cabeçalho Host para barrar DNS rebinding.",
+    "correta": true
+   },
+   {
+    "texto": "Trocar a porta padrão por uma porta alta aleatória.",
+    "correta": false
+   },
+   {
+    "texto": "Rodar o servidor com um usuário administrador para ter logs melhores.",
+    "correta": false
+   }
+  ],
+  "porque": "O servidor escutava em todas as interfaces sem credencial, então qualquer um na rede chamava run_command. O DNS rebinding deixa uma página web falar com localhost se o Host não for validado. Porta aleatória não é controle de acesso.",
+  "url": "diario/edicoes/2027/2027-01-01.html"
+ },
+ {
+  "id": "2027-01-01#2",
+  "data": "2027-01-01",
+  "pergunta": "Segundo a StepSecurity, qual é o primeiro passo para quem tem conta no Ansible Galaxy, mesmo sem ter baixado nada recentemente?",
+  "opcoes": [
+   {
+    "texto": "Revogar o app OAuth 'Ansible Galaxy' nas configurações do GitHub.",
+    "correta": true
+   },
+   {
+    "texto": "Reinstalar o Ansible localmente.",
+    "correta": false
+   },
+   {
+    "texto": "Esperar o Galaxy voltar e baixar de novo as mesmas versões.",
+    "correta": false
+   }
+  ],
+  "porque": "O último payload consultava os tokens OAuth do GitHub dos usuários. Revogar o app invalida o token, mesmo que não se saiba se ele foi levado.",
+  "url": "diario/edicoes/2027/2027-01-01.html"
  }
 ];
