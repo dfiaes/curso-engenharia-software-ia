@@ -229,8 +229,8 @@ Perguntas incluem: container versus VM; tag versus digest; readiness versus live
 | SRC-LT03-02 | [CNCF Cloud Native Definition](https://github.com/cncf/toc/blob/main/DEFINITION.md) | repositório canônico | modelo cloud-native | média |
 | SRC-LT03-03 | [OCI Image Specification](https://github.com/opencontainers/image-spec) | 1.1.1 | imagem, manifest, layers e digest | média |
 | SRC-LT03-04 | [OCI Runtime Specification](https://github.com/opencontainers/runtime-spec) | 1.3.0 | runtime bundle/processo | média |
-| SRC-LT03-05 | [OCI Distribution Specification](https://github.com/opencontainers/distribution-spec) | 1.1 | registry e distribuição | média |
-| SRC-LT03-06 | [Kubernetes releases](https://kubernetes.io/releases/) | 1.36.2 na data-base | baseline e version skew | alta |
+| SRC-LT03-05 | [OCI Distribution Specification](https://github.com/opencontainers/distribution-spec) | 1.1 (1.1.1 em 01/12/2026) | registry e distribuição | média |
+| SRC-LT03-06 | [Kubernetes releases](https://kubernetes.io/releases/) | 1.36.2 na data-base (1.37.3 em 01/12/2026; última da série 1.36: 1.36.7) | baseline e version skew | alta |
 | SRC-LT03-07 | [Kubernetes workload controllers](https://kubernetes.io/docs/concepts/workloads/controllers/) | docs 1.36 | APIs declarativas | alta |
 | SRC-LT03-08 | [Kubernetes probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/) | docs 1.36 | startup/readiness/liveness | alta |
 | SRC-LT03-09 | [Kubernetes resource management](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/) | docs 1.36 | requests, limits, cgroups | alta |
@@ -238,11 +238,11 @@ Perguntas incluem: container versus VM; tag versus digest; readiness versus live
 | SRC-LT03-11 | [Kubernetes HPA](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/) | autoscaling/v2, docs 1.36 | control loop de escala | alta |
 | SRC-LT03-12 | [Kubernetes NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/) | networking.k8s.io/v1, docs 1.36 | isolamento L3/L4 | alta |
 | SRC-LT03-13 | [Kubernetes RBAC good practices](https://kubernetes.io/docs/concepts/security/rbac-good-practices/) | docs 1.36 | least privilege | alta |
-| SRC-LT03-14 | [OpenTofu documentation](https://opentofu.org/docs/) | 1.11 | linguagem, state e lifecycle IaC | alta |
-| SRC-LT03-15 | [OpenTofu provisioning workflow](https://opentofu.org/docs/cli/run/) | 1.11 | plan/apply/destroy | alta |
+| SRC-LT03-14 | [OpenTofu documentation](https://opentofu.org/docs/) | 1.11 na data-base (1.13 em 01/12/2026) | linguagem, state e lifecycle IaC | alta |
+| SRC-LT03-15 | [OpenTofu provisioning workflow](https://opentofu.org/docs/cli/run/) | 1.11 na data-base (1.13 em 01/12/2026) | plan/apply/destroy | alta |
 | SRC-LT03-16 | [OpenGitOps Principles](https://opengitops.dev/) | 1.0.0 | fundamento vendor-neutral de GitOps | baixa |
-| SRC-LT03-17 | [Flux core concepts](https://fluxcd.io/flux/concepts/) | 2.8.8 baseline | adapter de reconciliação | alta |
-| SRC-LT03-18 | [Argo Rollouts canary](https://argo-rollouts.readthedocs.io/en/stable/features/canary/) e [analysis](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/) | 1.9.1 | adapter de progressive delivery | alta |
+| SRC-LT03-17 | [Flux core concepts](https://fluxcd.io/flux/concepts/) | 2.8.8 baseline (2.10.1 em 01/12/2026) | adapter de reconciliação | alta |
+| SRC-LT03-18 | [Argo Rollouts canary](https://argo-rollouts.readthedocs.io/en/stable/features/canary/) e [analysis](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/) | 1.9.1 na data-base (1.10.2 em 01/12/2026) | adapter de progressive delivery | alta |
 | SRC-LT03-19 | [FinOps Framework](https://www.finops.org/framework/) | vigente na regeneração | custo, accountability e decisão | média |
 | SRC-LT03-20 | [Google SRE — Canarying Releases](https://sre.google/workbook/canarying-releases/) | edição online | desenho de análise e rollout | baixa |
 

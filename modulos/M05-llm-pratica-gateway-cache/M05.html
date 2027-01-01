@@ -278,6 +278,11 @@ def analisar(codigo: str, caminho: str) -> AnaliseArquivo:
 <p>Porque <strong>saída de LLM é dado não-confiável</strong> (M02 aula 3 — fronteira de confiança), e "imposto pelo provedor" é uma garantia operacional, não uma lei da física: o provedor pode ter bug, você pode trocar de provedor via gateway (aula 6) para um que não suporte a restrição, o modo pode cair silenciosamente em degradação. Custa microssegundos e converte uma classe inteira de falha em exceção clara na fronteira. <strong>Sempre valide.</strong> É o mesmo raciocínio de checar o retorno de uma stored procedure mesmo que ela "sempre" devolva o que promete.</p>
 </div>
 
+<div class="box warn">
+<span class="lbl">Atualização de 01/01/2027 · a imposição deixou de ser garantia nos modelos 5.6</span>
+<p>Com o Structured Outputs v2 (21/12/2026), a Anthropic avisa que, no Claude Opus 5.6 e no Sonnet 5.6, a API <strong>não garante mais</strong> que a resposta obedeça ao schema, tanto no JSON de saída quanto no tool use estrito. Quando o modelo não consegue cumprir o schema, a resposta termina com o <code>stop_reason</code> novo <code>schema_enforcement_failed</code>; no Amazon Bedrock, por enquanto, a mesma falha chega como erro HTTP 400. Consequência para este módulo: o adaptador trata esse <code>stop_reason</code> (e o 400) como falha de contrato, com retry limitado ou degradação, e a validação Pydantic da fronteira deixa de ser cinto de segurança para virar caminho obrigatório. Fonte: <a href="https://claude.com/changelog/structured-outputs-v2">changelog Structured Outputs v2</a> e <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">documentação de structured outputs</a>, conferidos em 01/01/2027 (revalidar em até 30 dias).</p>
+</div>
+
 <h3>O que o schema garante — e o que NÃO garante</h3>
 <table>
 <thead><tr><th>Garante</th><th>Não garante</th></tr></thead>
@@ -735,7 +740,7 @@ GET  /analises/a1 -&gt; {"status": "pronto", ...}</code></pre><p>Job + status (o
 <li><strong>Marcação:</strong> <code>cache_control: {"type": "ephemeral"}</code> no bloco onde o prefixo termina. Até <strong>4 breakpoints</strong> por requisição. Há também o modo automático (marcação no topo da requisição), em que o breakpoint avança sozinho conforme a conversa cresce.</li>
 <li><strong>Mínimo de tokens</strong> para o prefixo ser cacheável: varia por modelo — 512 (Opus 5), 1.024 (Sonnet 5), 4.096 (Haiku 4.5). Abaixo disso, simplesmente não cacheia e <em>não avisa</em>.</li>
 <li><strong>TTL:</strong> 5 minutos por padrão, renovado a cada uso (sem custo extra). Opção de 1 hora, que custa 2x o token de entrada na escrita.</li>
-<li><strong>Preço:</strong> escrita 1,25x (TTL 5min) ou 2x (1h); <strong>leitura 0,1x</strong>.</li>
+<li><strong>Preço:</strong> escrita 1,25x (TTL 5min) ou 2x (1h); <strong>leitura 0,1x</strong> na maioria dos modelos. Nos mais novos a leitura é ainda mais barata: 0,05x no Opus 5.5 e no Sonnet 5.5, 0,025x no Fable e no Mythos 5.x (conferido em 01/12/2026).</li>
 <li><strong>Métricas na resposta:</strong> <code>usage.cache_creation_input_tokens</code> e <code>usage.cache_read_input_tokens</code> — é assim que você mede o hit rate de verdade.</li>
 </ul>
 </div>
@@ -1125,7 +1130,7 @@ custo_mensal  = custo_request_médio × requests_mês
 margem_bruta  = (preço_do_plano − custo_mensal_por_cliente) / preço_do_plano</code></pre>
 
 <div class="box">
-<span class="lbl">Contexto · Preços de referência — retrato ago/2026, revalidar em 90 dias (US$ por milhão de tokens)</span>
+<span class="lbl">Contexto · Preços de referência — retrato ago/2026, conferido em 01/12/2026, revalidar em 90 dias (US$ por milhão de tokens)</span>
 <table>
 <thead><tr><th>Modelo</th><th>Input</th><th>Output</th><th>Cache write (5min)</th><th>Cache read</th></tr></thead>
 <tbody>
@@ -1135,6 +1140,7 @@ margem_bruta  = (preço_do_plano − custo_mensal_por_cliente) / preço_do_plano
 </tbody>
 </table>
 <p>Duas coisas para gravar mais que os números: (1) <strong>output custa 5x o input</strong> em toda a linha — logo, resposta prolixa é o item mais caro do seu sistema; (2) a razão entre o tier caro e o barato é de <strong>5x</strong>, o que torna o roteamento por alias (aula 6) uma alavanca de primeira ordem. A <strong>Batch API</strong> dá 50% de desconto para trabalho que tolera espera (janela de horas) — no Capstone, ingestão de repositório inteiro é candidata óbvia. <em>Confirme na tabela oficial antes de decidir qualquer coisa: preços mudam.</em></p>
+<p>Desde a foto de agosto saíram modelos novos: Opus 5.5 e Opus 5.6 (4/20), Sonnet 5.5 e Sonnet 5.6 (2/10; os 5.6 saíram em 21/12/2026 pelo mesmo preço dos 5.5) e Haiku 5.5 (0,10/0,50 com prompt de até 100 mil tokens; 0,50/2,50 acima disso), além do Fable 5.2 e do Mythos 5.2 (8/40; o Fable 5.1 custava 10/50). Nesses modelos a leitura do cache sai abaixo de 0,1×: 0,05× no Opus e no Sonnet 5.5 e 5.6, 0,025× no Fable e no Mythos 5.x. O Haiku 4.5 segue ativo, mas sem data firme de aposentadoria; prefira o Haiku 5.5 em código novo. Os exemplos do módulo continuam no Sonnet 5 para que as contas fechem. Conferido em 01/01/2027 na <a href="https://platform.claude.com/docs/en/about-claude/pricing">tabela oficial</a>.</p>
 </div>
 
 <div class="box net">

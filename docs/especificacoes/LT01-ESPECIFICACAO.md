@@ -192,9 +192,9 @@ Perguntas incluem: processo versus coroutine; por que SIGKILL impede cleanup; FD
 | SRC-LT01-05 | [Python signal](https://docs.python.org/3.14/library/signal.html) | Python 3.14 | sinais no runtime | média |
 | SRC-LT01-06 | [DNS concepts](https://www.rfc-editor.org/rfc/rfc1034.html) e [implementation](https://www.rfc-editor.org/rfc/rfc1035.html) | RFC 1034/1035 + atualizações aplicáveis | fundamentos DNS | baixa |
 | SRC-LT01-07 | [TCP](https://www.rfc-editor.org/rfc/rfc9293.html) | RFC 9293 | transporte TCP | baixa |
-| SRC-LT01-08 | [TLS 1.3](https://www.rfc-editor.org/rfc/rfc8446.html) | RFC 8446 | handshake e segurança | baixa |
+| SRC-LT01-08 | [TLS 1.3](https://www.rfc-editor.org/rfc/rfc9846.html) | RFC 9846 (jul/2026; obsoleta a RFC 8446) | handshake e segurança | baixa |
 | SRC-LT01-09 | [HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html) | RFC 9110 | semântica HTTP | baixa |
-| SRC-LT01-10 | [HTTP/1.1](https://www.rfc-editor.org/rfc/rfc9112.html), [HTTP/2](https://www.rfc-editor.org/rfc/rfc9113.html), [HTTP/3](https://www.rfc-editor.org/rfc/rfc9114.html) | RFC 9112–9114 | framing/transporte | baixa |
+| SRC-LT01-10 | [HTTP/1.1](https://www.rfc-editor.org/rfc/rfc9112.html), [HTTP/2](https://www.rfc-editor.org/rfc/rfc9113.html), [HTTP/3](https://www.rfc-editor.org/rfc/rfc9114.html) | RFC 9112–9114 (9112 atualizada pela RFC 9931, mar/2026) | framing/transporte | baixa |
 | SRC-LT01-11 | [QUIC](https://www.rfc-editor.org/rfc/rfc9000.html) | RFC 9000 | base do HTTP/3 | baixa |
 | SRC-LT01-12 | [OpenTelemetry system conventions](https://opentelemetry.io/docs/specs/semconv/system/) | vigente na regeneração; partes Development | métricas de sistema/processo | alta |
 | SRC-LT01-13 | [OpenTelemetry HTTP conventions](https://opentelemetry.io/docs/specs/semconv/http/) | vigente na regeneração | métricas/traces HTTP | alta |

@@ -1,4 +1,4 @@
-/* Ferramentas · Cursor 2. Fatos verificados em 09/11/2026 na documentação oficial (cursor.com/docs); tabela em ferramentas/fontes/cursor.md. Preços, planos e modelos mudam: não decore. */
+/* Ferramentas · Cursor 2. Fatos verificados em 09/11/2026 na documentação oficial (cursor.com/docs); em 01/12/2026 o produto passou a se chamar Grok Build (nota no topo); tabela em ferramentas/fontes/cursor.md. Preços, planos e modelos mudam: não decore. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -42,6 +42,7 @@
     ],
     abas: [
       { rotulo: 'Subagentes, skills e plugins', blocos: [
+        { tipo: 'callout', tom: 'warning', titulo: 'Atualização de 01/12/2026: o Cursor agora se chama Grok Build', html: '<p>O cursor.com anuncia que o Cursor agora é o Grok Build (aquisição pela SpaceX anunciada em 14/08/2026). O que muda: o CLI novo é o <code>grok</code> (Grok Build CLI 2.x, que unifica o Grok CLI e o Cursor CLI; instalação por <code>x.ai/cli/install.sh</code>, chave <code>XAI_API_KEY</code>, <code>grok -p</code> com <code>--always-approve</code>); o <code>agent</code> desta aula virou legado e ainda instala por <code>cursor.com/install</code>; o editor virou Agents Window; os endereços <code>cursor.com/docs/*</code> redirecionam para <code>docs.grok.com/build</code>; os planos são vendidos na X Subscription. No editor, os caminhos <code>.cursor/</code> (rules <code>.mdc</code>, hooks, MCP, <code>BUGBOT.md</code>) continuam valendo; o Terminal UI <code>grok</code> não lê regras <code>.mdc</code>, só <code>AGENTS.md</code> e arquivos <code>.md</code> de <code>.grok/rules/</code> e <code>.cursor/rules/</code>. Esta aula descreve o produto até a mudança; a reescrita está pendente.</p>' },
         { tipo: 'texto', html:
           '<p>Quando uma tarefa suja o contexto (ler 40 arquivos para achar um símbolo) ou precisa de um papel isolado (um revisor que não edita), delegue. Tudo abaixo vale para o Cursor em <strong>09/11/2026</strong>.</p>' +
           '<h3>Subagentes</h3>' +

@@ -164,12 +164,12 @@
           placeholder: 'O kit… O Spec Kit… O 12-Factor… O invariante é…',
           rubrica: [
             'Separa <strong>invariante, padrão e adapter</strong>.',
-            'O <strong>Spec Kit</strong> é uma implementação open source, não a norma de SDD; a forma de invocar varia por adapter (<code>/speckit.*</code> ou <code>$speckit-*</code>) e se descobre na versão instalada.',
+            'O <strong>Spec Kit</strong> é uma implementação open source, não a norma de SDD; a forma de invocar varia por adapter (<code>/speckit.*</code>, <code>/speckit-*</code>, <code>$speckit-*</code> ou <code>/skill:speckit-*</code>) e se descobre na versão instalada.',
             'O <strong>kit do curso</strong>: contrato canônico, Agent Skills e adapters mínimos com o mesmo fingerprint.',
             'O <strong>12-Factor Agents</strong> é guia de practitioner (HumanLayer, 2025): cada fator exige artefato, teste ou telemetria e contrapontos (fator 10 aumenta a coordenação).',
             'Data de verificação e janela de revalidação das fontes de alto risco.'
           ],
-          modelo: '<p>O invariante é o problema de engenharia (requisito, decisão, tarefa, teste e evidência fora do chat); o padrão é o contrato verificável (o contrato canônico do kit, Agent Skills); o adapter é como cada ferramenta o implementa. O Spec Kit é uma implementação open source e uma referência para comparar decisões, não a norma de SDD: a forma de chamar (<code>/speckit.*</code> ou <code>$speckit-*</code>) varia por adapter e eu a descubro na versão instalada. O kit do curso mantém a regra de domínio num contrato canônico e dois adapters mínimos com o mesmo fingerprint, para eu poder adotar, trocar ou remover a ferramenta. O 12-Factor Agents é guia de practitioner: aceito cada fator quando houver artefato, teste ou telemetria que o sustente e registro contrapontos, como o custo de coordenação do fator 10. Em fontes de alto risco, registro a data de verificação e revalido a cada 90 dias.</p>' + reprova('chamar o Spec Kit de "o padrão de SDD" ou o 12-Factor de norma.') },
+          modelo: '<p>O invariante é o problema de engenharia (requisito, decisão, tarefa, teste e evidência fora do chat); o padrão é o contrato verificável (o contrato canônico do kit, Agent Skills); o adapter é como cada ferramenta o implementa. O Spec Kit é uma implementação open source e uma referência para comparar decisões, não a norma de SDD: a forma de chamar (<code>/speckit.*</code>, <code>/speckit-*</code>, <code>$speckit-*</code> ou <code>/skill:speckit-*</code>) varia por adapter e eu a descubro na versão instalada. O kit do curso mantém a regra de domínio num contrato canônico e dois adapters mínimos com o mesmo fingerprint, para eu poder adotar, trocar ou remover a ferramenta. O 12-Factor Agents é guia de practitioner: aceito cada fator quando houver artefato, teste ou telemetria que o sustente e registro contrapontos, como o custo de coordenação do fator 10. Em fontes de alto risco, registro a data de verificação e revalido a cada 90 dias.</p>' + reprova('chamar o Spec Kit de "o padrão de SDD" ou o 12-Factor de norma.') },
 
         { tipo: 'callout', tom: 'success', titulo: 'Entregáveis verificados: mostre rodando', html:
           '<ul><li><code>validate</code> aceita a fixture válida e retorna 20 com diagnósticos na inválida, sem mutá-la.</li>' +
@@ -178,7 +178,7 @@
           '<li>Pause e resume preservam o <code>effect_id</code>; orçamento esgotado produz escalonamento com handoff.</li>' +
           '<li>A fixture Git demonstra merges textualmente limpos, a falha 120/110 e a recusa de cleanup com worktree suja.</li>' +
           '<li>As skills e os dois adapters compartilham o mesmo contrato; o Capstone tem trace e handoff reproduzível.</li></ul>' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes técnicas verificadas em 14/08/2026; panorama industrial (Octoverse 2025) a revalidar até 18/11/2026; documentação de produto, comandos e versões no máximo a cada 90 dias.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes técnicas verificadas em 14/08/2026; panorama industrial (Octoverse 2026) revalidado em 01/12/2026, próxima revalidação até 01/03/2027; documentação de produto, comandos e versões no máximo a cada 90 dias.</p>' },
         { tipo: 'takeaway', html: 'Em cada resposta: <mark>invariante</mark> primeiro, <mark>evidência</mark> real depois, e nenhuma implementação transformada em <mark>norma</mark>.' }
       ] }
     ]

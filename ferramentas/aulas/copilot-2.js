@@ -64,7 +64,7 @@
           '<h3>Subagentes no IDE</h3>' +
           '<p>No VS Code, um subagente roda em janela de contexto própria, sem pausar para perguntar, e devolve só o resultado ao chat. Habilite a ferramenta <code>runSubagent</code> (ícone de ferramentas); em prompt files e agentes customizados, liste <code>runSubagent</code> em <code>tools</code>. Eles exigem agentes customizados configurados, usam as mesmas ferramentas e o mesmo modelo da sessão e <strong>não podem criar outros subagentes</strong>; a página os lista como não disponíveis no Visual Studio.</p>' +
           '<h3>Plugins no CLI</h3>' +
-          '<p>Plugins se instalam de marketplaces: <code>copilot plugin marketplace add OWNER/REPO</code> e <code>copilot plugin install PLUGIN@MARKETPLACE</code> (dentro da sessão, <code>/plugin ...</code>). Dois marketplaces vêm registrados: <code>copilot-plugins</code> e <code>awesome-copilot</code>. Para o agente de nuvem, marketplace e plugin entram em <code>.github/copilot/settings.json</code> do repositório.</p>' },
+          '<p>Plugins se instalam de marketplaces: <code>copilot plugin marketplace add OWNER/REPO</code> e <code>copilot plugin install PLUGIN@MARKETPLACE</code> (dentro da sessão, <code>/plugin ...</code>). Um marketplace vem registrado: <code>awesome-copilot</code> (verificado em 01/12/2026; liste com <code>copilot plugin marketplace list</code>). Para o agente de nuvem, marketplace e plugin entram em <code>.github/copilot/settings.json</code> do repositório.</p>' },
         { tipo: 'takeaway', html: 'Agente customizado <mark>define o papel</mark>, skill <mark>carrega o procedimento</mark> e subagente <mark>isola o contexto</mark>; nenhum deles substitui <mark>hook e CI</mark> para o que é obrigatório.' }
       ] },
 

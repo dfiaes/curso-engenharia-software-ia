@@ -139,7 +139,7 @@
       { id: 'e03b2-plenario', pergunta: 'Em 11/10/2026, qual a situação do PL 2338/2023 (marco legal de IA)?',
         opcoes: [
           opc('a', 'Em vigor desde 2025.', false, 'não é lei.'),
-          opc('b', 'Aprovado no Senado em 10/12/2024, em tramitação na Câmara aguardando parecer do relator; não projete datas de vigência.', true, 'fonte secundária (monitor legislativo e imprensa): confirme na ficha da Câmara. A postura é construir já os artefatos que qualquer versão provável exigirá.'),
+          opc('b', 'Aprovado no Senado em 10/12/2024, em tramitação na Câmara, com urgência aprovada e votação do mérito adiada para fevereiro de 2027; não projete datas de vigência.', true, 'fonte secundária (monitor legislativo e imprensa): confirme na ficha da Câmara. A postura é construir já os artefatos que qualquer versão provável exigirá.'),
           opc('c', 'Sancionado, com vigência prevista para 2027.', false, 'sem sanção e sem data.')] }
     ],
     abas: [
@@ -209,7 +209,7 @@
           ] },
           { rotulo: 'PL 2338/2023', blocos: [
             { tipo: 'callout', tom: 'info', titulo: 'Verificado em 11/10/2026', html:
-              'O PL 2338/2023 foi aprovado pelo Senado em 10/12/2024 e tramita na Câmara dos Deputados, em Comissão Especial instalada em maio de 2025, relatada pelo deputado Aguinaldo Ribeiro. Na consulta de 11/10/2026, a ficha apontava "Aguardando parecer do relator", sem votação em plenário; datas previstas para maio e junho de 2026 não se cumpriram, e o relator declarou em 24/08/2026 que o trabalho só volta com força total depois das eleições de outubro. <strong>Não é lei.</strong> Fontes: monitor legislativo de terceiros e reportagens*, não a ficha oficial; confirme na página da proposição no site da Câmara.' },
+              'O PL 2338/2023 foi aprovado pelo Senado em 10/12/2024 e tramita na Câmara dos Deputados, em Comissão Especial instalada em maio de 2025, relatada pelo deputado Aguinaldo Ribeiro. Em 16/12/2026 o Plenário aprovou a urgência (298 a 154) e o relator apresentou parecer preliminar de Plenário com substitutivo; a votação do mérito, prevista para 21/12/2026, foi adiada para fevereiro de 2027 por falta de acordo (consulta de 01/01/2027). <strong>Não é lei.</strong> Fontes: monitor legislativo de terceiros e reportagens*, não a ficha oficial; confirme na página da proposição no site da Câmara.' },
             { tipo: 'texto', html:
               '<p>O texto aprovado no Senado propõe, em linhas gerais e sujeito a mudança na Câmara: classificação por risco, com usos vedados e sistemas de alto risco sujeitos a avaliação de impacto algorítmico; direitos das pessoas afetadas (informação, explicação, contestação, revisão humana em certos casos); governança e sanções administrativas elevadas; e arranjo institucional com a ANPD na coordenação. Como a Câmara pode alterar o texto e o Senado precisa se pronunciar de novo, <strong>não projete datas de vigência</strong>.</p>' +
               '<p>A postura de engenharia: construir agora os artefatos que qualquer versão provável exigirá (inventário, classificação de risco, avaliação de impacto, explicabilidade, revisão humana), porque a LGPD já exige parte deles e o EU AI Act, o modelo mais próximo, já está em vigor.</p>' }

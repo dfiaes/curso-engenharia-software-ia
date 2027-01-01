@@ -106,7 +106,7 @@
           '<tr><td>comando editor↔agente</td><td>protocolo/cliente</td><td>catálogo anunciado e texto <code>/cmd ...</code></td><td>ACP v1 define transporte, não autoria da skill</td></tr>' +
           '</tbody></table>' },
         { tipo: 'texto', html:
-          '<p>Em 15/08/2026, o Claude Code recomenda skills e mantém <code>.claude/commands/</code> por compatibilidade: ambos podem aparecer como <code>/nome</code>. A documentação oficial do Codex marca custom prompts <code>/prompts:nome</code> como deprecated e manda migrar para skills; na interface atual, skills também podem ser selecionadas por <code>$nome</code> ou pelo catálogo. O GitHub Copilot separa skills, prompt files e comandos, com disponibilidade diferente entre CLI e IDEs.</p>' },
+          '<p>Em 01/12/2026, o Claude Code recomenda skills e mantém <code>.claude/commands/</code> por compatibilidade: ambos podem aparecer como <code>/nome</code>. A documentação oficial do Codex marca custom prompts <code>/prompts:nome</code> como deprecated e manda migrar para skills; na interface atual, skills também podem ser selecionadas por <code>$nome</code> ou pelo catálogo. O GitHub Copilot separa skills, prompt files e comandos, com disponibilidade diferente entre CLI e IDEs.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'Modelo portátil', html:
           '<p>Escreva o workflow como <strong>contrato e Agent Skill</strong>. Trate <code>/nome</code>, <code>$nome</code>, menu, botão ou seleção automática como adapters de invocação. A sintaxe da UI pode desaparecer sem destruir o conhecimento.</p>' },
         { tipo: 'takeaway', html: 'Escolha pela <mark>responsabilidade</mark>; o <mark>slash</mark> é adapter de invocação, não o workflow.' }

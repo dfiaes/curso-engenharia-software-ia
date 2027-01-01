@@ -192,7 +192,7 @@
           ],
           modelo: '<p>Com 100 casos por hora o erro-padrão do F1 é de alguns pontos, então uma janela só pode ser ruído. Mantenho o canário, aumento a amostra e espero a segunda janela seguida; se confirmar, o roteador volta o tráfego a 0% e o ponteiro do adapter volta à versão anterior, que guardei, num rollback já ensaiado. Registro o caso na suíte e deixo os gatilhos definidos antes, não negociados na hora.</p>' + reprova('promove ignorando, ou reverte sem ter como.') },
 
-        { tipo: 'texto', html: '<p class="ta-nota">Estado verificado em 11/10/2026: ofertas de fine-tuning por API, nomes de parâmetros de raciocínio, versões de ferramentas de uso de computador e preços são de alto risco (revalidar em até 90 dias). Preços e volumes dos exemplos de custo são hipotéticos; os números do laboratório são de execução real em 11/10/2026.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Estado verificado em 01/12/2026: ofertas de fine-tuning por API, nomes de parâmetros de raciocínio, versões de ferramentas de uso de computador e preços são de alto risco (revalidar em até 90 dias). Preços e volumes dos exemplos de custo são hipotéticos; os números do laboratório são de execução real em 11/10/2026.</p>' },
         { tipo: 'takeaway', html: 'Latência e <mark>custo marginal</mark> decidem o raciocínio; barreiras na <mark>arquitetura</mark>; rollback por <mark>ponteiro</mark> depois de duas janelas.' }
       ] }
     ]

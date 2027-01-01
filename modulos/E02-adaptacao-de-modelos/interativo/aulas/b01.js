@@ -246,12 +246,12 @@
             { id: 'c', texto: 'Tanto faz: o equilíbrio depende só do preço por token.', correta: false, porque: 'o preço por token é só uma parte; o baseline define a economia.' }
           ], tutorDepois: 'Antes de justificar pesos, reescreva o prompt com exemplos bons, saída estruturada e cache.' },
         { tipo: 'escolha', id: 'b1-esc-vendor', titulo: 'Confira: fine-tuning como recurso de fornecedor',
-          pergunta: 'Na verificação de 11/10/2026, a documentação de DPO da OpenAI informava que a plataforma de fine-tuning "não está mais acessível a novos usuários", com modelos já ajustados servindo até o base ser descontinuado. O que isso pede da arquitetura?',
+          pergunta: 'Na verificação de 01/12/2026, a OpenAI estava encerrando a plataforma de fine-tuning: sem novos usuários, jobs de clientes existentes só até 15/12/2026 e modelos já ajustados servindo até o base ser descontinuado. O que isso pede da arquitetura?',
           opcoes: [
             { id: 'a', texto: 'Tratar o modelo ajustado como ativo nosso e exportar os pesos quando precisar.', correta: false, porque: 'pesos ajustados por API não são exportáveis.' },
             { id: 'b', texto: 'Guardar o dataset versionado e o harness de avaliação: o modelo é consumível, e migrar de base vira retreino, não reconstrução.', correta: true, porque: 'o ativo portável são os dados e a suíte; assumir o contrário é construir em terreno alugado.' },
             { id: 'c', texto: 'Evitar qualquer fine-tuning por API.', correta: false, porque: 'a mitigação é arquitetural, não proibir a alavanca.' }
-          ], tutorDepois: 'Estado da oferta de fornecedor muda em meses: verificado em 11/10/2026, revalidar em até 90 dias.' },
+          ], tutorDepois: 'Estado da oferta de fornecedor muda em meses: verificado em 01/12/2026, revalidar em até 30 dias.' },
         { tipo: 'takeaway', html: 'Dados e suíte de avaliação são o <mark>ativo portável</mark>; o modelo ajustado é <mark>consumível</mark>.' }
       ] }
     ]

@@ -208,7 +208,7 @@
             opc('b', 'O segundo plan, depois do destroy.', false, 'o segundo plan roda depois: o dano já ocorreu.'),
             opc('c', 'O uso de <code>-target</code> para limitar o dano.', false, 'target como rotina é defeito catalogado.')] },
         { tipo: 'callout', tom: 'info', titulo: 'Fontes e validade', html:
-          '<p>OpenTofu 1.11 na data-base: documentação e provisioning workflow (risco alto, revalidar em até 90 dias). O provisionamento real com OpenTofu pertence à trilha externa e fica <strong>BLOCKED</strong> com registro onde o binário estiver ausente. O contrato de <code>lab/estado_iac.py</code> é construção da trilha; números citados são exemplo variável, não evidência.</p>' },
+          '<p>OpenTofu 1.11 na data-base (1.13 em 01/12/2026): documentação e provisioning workflow (risco alto, revalidar em até 90 dias). O provisionamento real com OpenTofu pertence à trilha externa e fica <strong>BLOCKED</strong> com registro onde o binário estiver ausente. O contrato de <code>lab/estado_iac.py</code> é construção da trilha; números citados são exemplo variável, não evidência.</p>' },
         { tipo: 'takeaway', html: 'Segundo plan <mark>vazio</mark>, segredo <mark>fora do state legível</mark> e destroy <mark>recusado antes</mark> da mutação.' }
       ] }
     ]

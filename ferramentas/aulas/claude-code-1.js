@@ -161,9 +161,10 @@
           '  }',
           '}'
         ].join('\n') },
-        { tipo: 'callout', tom: 'danger', titulo: 'Duas armadilhas que a própria documentação registra', html:
+        { tipo: 'callout', tom: 'danger', titulo: 'Três armadilhas que a própria documentação registra', html:
           '<ul><li><strong>CLAUDE.md não é cerca.</strong> "Nunca edite migrations/" no arquivo orienta o modelo, mas não muda o que o Claude Code permite. Para impedir, use regra de permissão ou um hook <code>PreToolUse</code> (aula 2).</li>' +
-          '<li><strong>Regra Bash casa o texto do comando.</strong> A documentação avisa que <code>Bash(git push *)</code> não casa <code>git -C . push</code>. Regra de Bash reduz risco; fronteira de verdade é sandbox ou contêiner.</li></ul>' },
+          '<li><strong>Regra Bash casa o texto do comando.</strong> A documentação avisa que <code>Bash(git push *)</code> não casa <code>git -C . push</code>. Regra de Bash reduz risco; fronteira de verdade é sandbox ou contêiner.</li>' +
+          '<li><strong>“Sim, não perguntar de novo” grava o comando literal.</strong> A aprovação vira regra <code>allow</code> em <code>.claude/settings.local.json</code>. O Claude Code põe esse arquivo no <em>excludes</em> global do git da sua máquina, não no <code>.gitignore</code> do projeto: em outra máquina, ou se o arquivo foi criado à mão, ele pode ir para o repositório, com qualquer senha ou token que estava no comando aprovado. Adicione <code>.claude/settings.local.json</code> ao <code>.gitignore</code> do projeto e aprove padrões (<code>Bash(npm run *)</code>) em vez de comandos com credencial (documentação de settings, 01/12/2026).</li></ul>' },
         { tipo: 'complete', id: 'cc1-complete-settings', titulo: 'Monte o settings.json do time', obrigatorio: false, linguagem: 'json',
           enunciado: 'Complete o arquivo para que o projeto rode os testes sem perguntar, nunca leia o <code>.env</code> e <strong>comece em modo de plano</strong>. Escolha o trecho certo em cada lacuna.',
           partes: [

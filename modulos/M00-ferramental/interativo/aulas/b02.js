@@ -100,9 +100,9 @@
           opc('a', 'Comandos nunca executados e confirmados falham em máquina limpa e o agente os repete como se fossem verdade', true, 'por isso os comandos do arquivo devem ser executados e confirmados, com precondições documentadas.'),
           opc('b', 'Porque o agente não lê arquivos Markdown', false, 'ele lê; o problema é o que está escrito.'),
           opc('c', 'Porque instruções são sempre ignoradas', false, 'não são sempre ignoradas; o risco é obedecer a algo falso.')] },
-      { id: 'm00b2-claude', pergunta: 'Como o Claude Code, em 14/08/2026, passa a respeitar um AGENTS.md já existente sem duplicar o contrato?',
+      { id: 'm00b2-claude', pergunta: 'Como o Claude Code passa a respeitar um AGENTS.md já existente sem duplicar o contrato?',
         opcoes: [
-          opc('a', 'Um CLAUDE.md pequeno que importa o núcleo com @AGENTS.md e acrescenta só o específico do produto', true, 'a documentação afirma que ele lê CLAUDE.md, não AGENTS.md, e sugere a importação.'),
+          opc('a', 'Um CLAUDE.md pequeno que importa o núcleo com @AGENTS.md e acrescenta só o específico do produto', true, 'um CLAUDE.md, se existir, desliga a leitura direta do AGENTS.md; a importação mantém a fonte única.'),
           opc('b', 'Copiar todo o AGENTS.md para dentro do CLAUDE.md', false, 'duplica o núcleo e as regras divergem.'),
           opc('c', 'Renomear AGENTS.md para CLAUDE.md', false, 'quebra os outros hosts que leem AGENTS.md.')] },
       { id: 'm00b2-disclosure', pergunta: 'O que é progressive disclosure numa Agent Skill?',
@@ -144,7 +144,7 @@
           '<p>O módulo propõe <strong>um núcleo portátil e adapters pequenos</strong>: a regra comum mora em artefatos abertos (<code>AGENTS.md</code>, Agent Skills, MCP), e cada ferramenta recebe só o que é específico dela.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Necessidade</th><th>Núcleo portátil</th><th>Codex</th><th>Claude Code</th><th>GitHub Copilot</th></tr></thead><tbody>' +
-          '<tr><td>instrução do repo</td><td><code>AGENTS.md</code> + docs</td><td>lê <code>AGENTS.md</code> hierárquico</td><td>lê <code>CLAUDE.md</code>; pode importar <code>@AGENTS.md</code></td><td>aceita <code>AGENTS.md</code> e também <code>.github/*instructions.md</code></td></tr>' +
+          '<tr><td>instrução do repo</td><td><code>AGENTS.md</code> + docs</td><td>lê <code>AGENTS.md</code> hierárquico</td><td>lê <code>AGENTS.md</code> se não houver <code>CLAUDE.md</code>; com <code>CLAUDE.md</code>, importe <code>@AGENTS.md</code></td><td>aceita <code>AGENTS.md</code> e também <code>.github/*instructions.md</code></td></tr>' +
           '<tr><td>procedimento reutilizável</td><td>Agent Skills</td><td><code>SKILL.md</code></td><td><code>SKILL.md</code>, com extensões próprias</td><td>capacidade varia por superfície; não presuma equivalência</td></tr>' +
           '<tr><td>acesso externo</td><td>MCP ou API explícita</td><td>MCP stdio/HTTP</td><td>MCP stdio/HTTP</td><td>verifique a superfície usada</td></tr>' +
           '<tr><td>isolamento</td><td>processo/worktree + capability set</td><td>subagent/task conforme produto</td><td>subagent/worktree</td><td>coding agent/sessão</td></tr>' +
@@ -153,12 +153,12 @@
           { rotulo: 'Codex', blocos: [
             { tipo: 'texto', html: '<p>Lê <code>AGENTS.md</code> de forma hierárquica (do diretório da tarefa até a raiz). Nada a duplicar: o núcleo portátil já é o arquivo que ele lê.</p>' }] },
           { rotulo: 'Claude Code', blocos: [
-            { tipo: 'texto', html: '<p>Lê <code>CLAUDE.md</code>, não <code>AGENTS.md</code>. O adapter fica pequeno: um <code>CLAUDE.md</code> que importa o núcleo com <code>@AGENTS.md</code> e acrescenta só o que for específico do produto.</p>' },
+            { tipo: 'texto', html: '<p>Lê <code>AGENTS.md</code> só quando não há nenhum arquivo CLAUDE; com um <code>CLAUDE.md</code>, só os arquivos CLAUDE. O adapter fica pequeno: um <code>CLAUDE.md</code> que importa o núcleo com <code>@AGENTS.md</code> e acrescenta só o que for específico do produto.</p>' },
             { tipo: 'codigo', linguagem: 'markdown', texto: [
               '# CLAUDE.md — adapter mínimo', '@AGENTS.md', '', '## Claude Code',
               '- Para regras por path, consulte .claude/rules/.',
               '- Não habilite permissões adicionais sem registrar o motivo.'].join('\n') },
-            { tipo: 'texto', html: '<p>Em 14/08/2026, a documentação do Claude Code afirma explicitamente que ele lê <code>CLAUDE.md</code>, não <code>AGENTS.md</code>, e sugere a importação acima. É uma convenção versionável do adapter, não motivo para duplicar todo o contrato.</p>' }] },
+            { tipo: 'texto', html: '<p>Desde a versão 2.1.277, o Claude Code lê <code>AGENTS.md</code> como instrução do projeto, mas só quando não existe nenhum <code>CLAUDE.md</code>, <code>.claude/CLAUDE.md</code> ou <code>CLAUDE.local.md</code> no diretório de trabalho ou acima; se existir um, lê apenas os arquivos CLAUDE. A importação acima mantém a fonte única nos dois casos e em versões antigas (documentação consultada em 01/12/2026). É uma convenção versionável do adapter, não motivo para duplicar todo o contrato.</p>' }] },
           { rotulo: 'GitHub Copilot', blocos: [
             { tipo: 'texto', html: '<p>Aceita <code>AGENTS.md</code> e também arquivos <code>.github/*instructions.md</code>. Use os arquivos do produto apenas para o que for realmente específico dele.</p>' }] }
         ] },

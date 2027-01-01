@@ -66,7 +66,7 @@
           '<h3>Negar antes do efeito com resposta acionável</h3>' +
           '<p>A decisão central: todo excesso nega antes do efeito com um código estável, a regra que decidiu e, quando houver repetição legítima, o prazo para voltar. Em HTTP, <code>429 Too Many Requests</code> vem da <strong>RFC 6585</strong> e <code>Retry-After</code> é definido pela <strong>RFC 9110</strong>.</p>' },
         { tipo: 'callout', tom: 'danger', titulo: 'RateLimit headers ainda são rascunho', html:
-          '<p>Os campos <code>RateLimit</code> estão no Internet-Draft <code>draft-ietf-httpapi-ratelimit-headers-11</code> (23/05/2026): work in progress, não um RFC estável. Aparecem como panorama, nunca como contrato prometido. Risco de obsolescência crítico, revisão antes de cada turma.</p>' },
+          '<p>Os campos <code>RateLimit</code> estão no Internet-Draft <code>draft-ietf-httpapi-ratelimit-headers-12</code> (20/11/2026): work in progress, não um RFC estável. Aparecem como panorama, nunca como contrato prometido. Risco de obsolescência crítico, revisão antes de cada turma.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Pergunta</th><th>Controle</th><th>Negação</th><th>O que não fazer</th></tr></thead><tbody>' +
           '<tr><td>A taxa do escopo estourou?</td><td>Quota por tenant e operação com janela deslizante</td><td><code>QUOTA_EXCEEDED</code> com regra e prazo de repetição</td><td>Responder erro genérico sem dizer quando voltar</td></tr>' +
@@ -217,7 +217,7 @@
           pergunta: 'Ao negar um excesso de taxa por HTTP, qual combinação está apoiada em padrão estável?',
           opcoes: [
             { id: 'a', texto: '429 (RFC 6585) com Retry-After (RFC 9110), mais regra identificada no corpo.', correta: true, porque: 'são especificações estáveis; o corpo acionável é parte do contrato do seu serviço.' },
-            { id: 'b', texto: 'Os campos RateLimit, tratados como padrão vigente.', correta: false, porque: 'estão no Internet-Draft draft-ietf-httpapi-ratelimit-headers-11, trabalho em andamento, não um RFC estável.' },
+            { id: 'b', texto: 'Os campos RateLimit, tratados como padrão vigente.', correta: false, porque: 'estão no Internet-Draft draft-ietf-httpapi-ratelimit-headers-12, trabalho em andamento, não um RFC estável.' },
             { id: 'c', texto: '500 genérico, para o cliente não explorar o limite.', correta: false, porque: 'a negação sem regra nem prazo transforma cliente legítimo em retry cego.' }
           ], tutorDepois: 'Campos RateLimit entram como panorama, nunca como contrato prometido.' },
         { tipo: 'escolha', id: 'b6-esc-cancelada', titulo: 'Confira: cancelada é sem custo?',
