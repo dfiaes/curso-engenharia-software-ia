@@ -158,7 +158,7 @@
             { id: 'ctx', rotulo: 'num_ctx menor que o prompt', efeito: { etapaFalha: 'ctx', linhasErro: [
               { kind: 'cmd', text: 'python -c "...print(validar_local(ConfigOllama(n_ctx=4096), 6000))"' },
               { kind: 'out', text: "['num_ctx menor que o prompt: system sera truncado']" },
-              { kind: 'hint', text: 'sem a validação, nenhum erro: o começo do prompt some e a resposta piora' }
+              { kind: 'hint', text: 'sem a validação, nenhum erro: o histórico mais antigo some e a resposta piora; a mensagem do validador fala em system, mas o Ollama atual preserva o system e a última mensagem e corta o histórico mais antigo' }
             ], tutor: 'o Ollama descarta o histórico antigo sem avisar. Forçar num_ctx por requisição e validar n_ctx >= prompt estimado fecha a armadilha; elevar num_ctx custa KV, então a mudança passa pela conta de VRAM.' } },
             { id: 'par', rotulo: 'parallel × contexto não cabe na VRAM', efeito: { etapaFalha: 'par', linhasErro: [
               { kind: 'cmd', text: 'python -c "...factivel(8, \'Q4_K_M\', 8192, 4)"' },
@@ -231,7 +231,7 @@
             { id: 'a', texto: 'O contexto é truncado em silêncio e o histórico mais antigo é descartado; defesa: forçar <code>num_ctx</code> por requisição e validar <code>n_ctx ≥ prompt estimado</code>.', correta: true, porque: 'nenhum erro, só resposta pior. Elevar num_ctx eleva o KV, então a mudança passa pela conta de VRAM.' },
             { id: 'b', texto: 'Erro explícito "context length exceeded", fácil de tratar.', correta: false, porque: 'o problema é justamente a ausência de erro.' },
             { id: 'c', texto: 'O servidor amplia o contexto sozinho, ao custo de VRAM.', correta: false, porque: 'o contexto não cresce sozinho.' },
-            { id: 'd', texto: 'O modelo resume o prompt automaticamente antes de responder.', correta: false, porque: 'ninguém resume nada; o começo é cortado.' }
+            { id: 'd', texto: 'O modelo resume o prompt automaticamente antes de responder.', correta: false, porque: 'ninguém resume nada; o histórico mais antigo é cortado.' }
           ], tutorDepois: 'É uma das três armadilhas, junto com paralelismo padrão pequeno e unload em 5 minutos.' },
         { tipo: 'escolha', id: 'm11b4-esc-vllm', titulo: 'Confira: vLLM ou Ollama',
           pergunta: 'Quando faz sentido escolher vLLM em vez de Ollama?',
