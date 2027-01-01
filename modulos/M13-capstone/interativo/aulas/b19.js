@@ -1,4 +1,4 @@
-/* M13 · Bloco 19: piloto com usuário e validação do problema, BLOCKED honesto. Fonte: M13.html#h-b19. Dados do python são exemplo didático, nunca piloto. */
+/* M13 · Aula 19: piloto com usuário e validação do problema, BLOCKED honesto. Fonte: M13.html#h-b19. Dados do python são exemplo didático, nunca piloto. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

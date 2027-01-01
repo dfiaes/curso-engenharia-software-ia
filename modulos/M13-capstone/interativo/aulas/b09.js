@@ -1,4 +1,4 @@
-/* M13 · Bloco 9: agente com estado tipado, budget e retomada. Fonte: M13.html#h-b9. Saídas do rode são a execução registrada no bloco (evidence/m13/B09). */
+/* M13 · Aula 9: agente com estado tipado, budget e retomada. Fonte: M13.html#h-b9. Saídas do rode são a execução registrada no bloco (evidence/m13/B09). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

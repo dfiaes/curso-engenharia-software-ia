@@ -1,4 +1,4 @@
-/* E01 · Bloco 1: o método de system design. Fonte: E01.html#b01. Preços do resumidor são hipotéticos (US$ 3 e US$ 15 por milhão de tokens). */
+/* E01 · Aula 1: o método de system design. Fonte: E01.html#b01. Preços do resumidor são hipotéticos (US$ 3 e US$ 15 por milhão de tokens). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -33,7 +33,7 @@
         L('out', '= US$ 5.400')] },
       { id: 'leitura', nome: 'Leitura', descricao: 'O que a conta decide', tom: 'ink', ms: 1, linhas: [
         L('in', 'gargalo = custo, não escala: os 12.000 tokens de entrada dominam o gasto'),
-        L('in', 'prazo "até o fim do dia": a API de batch (bloco 3) cortaria o gasto à metade sem tocar na arquitetura')] }
+        L('in', 'prazo "até o fim do dia": a API de batch (aula 3) cortaria o gasto à metade sem tocar na arquitetura')] }
     ];
   };
 
@@ -44,7 +44,7 @@
     '',
     '',
     'def estimar(usuarios, req_por_usuario, janela_h, pico, tok_in, tok_out, ttft_s, tps, preco_in, preco_out, folga=0.3):',
-    '    """Estimativa de Fermi do bloco 1. Preços em US$ por milhão de tokens."""',
+    '    """Estimativa de Fermi da aula 1. Preços em US$ por milhão de tokens."""',
     '    req_dia = usuarios * req_por_usuario',
     '    qps_pico = 0.0          # QPS médio x fator de pico',
     '    latencia = 0.0          # TTFT + saída / tokens por segundo',
@@ -160,7 +160,7 @@
               '<ul><li><strong>Volume:</strong> usuários ativos x ações por dia = requisições por dia.</li>' +
               '<li><strong>Taxa média e de pico:</strong> requisições por dia ÷ segundos da janela de uso = <strong>QPS</strong> médio (queries per second); x fator de pico = QPS de pico. Um produto B2B com janela de 10 h tem QPS médio 2,4 vezes o de uma divisão ingênua por 24 h.</li>' +
               '<li><strong>Tamanho:</strong> tokens de entrada e de saída por requisição, bytes por registro, vetores por documento.</li>' +
-              '<li><strong>Tempo em voo:</strong> latência até o último token, que alimenta a lei de Little (bloco 2).</li>' +
+              '<li><strong>Tempo em voo:</strong> latência até o último token, que alimenta a lei de Little (aula 2).</li>' +
               '<li><strong>Cota:</strong> tokens por minuto (TPM) e requisições por minuto (RPM) que o provedor precisa liberar.</li>' +
               '<li><strong>Armazenamento:</strong> bytes por item x itens x fator de réplica e de índice.</li>' +
               '<li><strong>Custo por mês:</strong> requisições x custo por requisição, antes e depois das otimizações.</li></ul>' +
@@ -209,7 +209,7 @@
           '<tr><td>Sucesso</td><td>decisão tomada, risco registrado, trabalho que cabe em semanas</td><td>raciocínio estruturado, trade-offs claros, reação boa a objeções</td></tr>' +
           '</tbody></table>' },
         { tipo: 'texto', html:
-          '<p>O método é o mesmo; muda a fonte dos números e o orçamento de tempo. Quem aprendeu só a versão de entrevista tende a desenhar sem dados; quem só escreve docs tende a perder o ritmo de pensar em voz alta. O bloco 7 trata da escrita e da defesa.</p>' },
+          '<p>O método é o mesmo; muda a fonte dos números e o orçamento de tempo. Quem aprendeu só a versão de entrevista tende a desenhar sem dados; quem só escreve docs tende a perder o ritmo de pensar em voz alta. A aula 7 trata da escrita e da defesa.</p>' },
         { tipo: 'takeaway', html: 'A estimativa existe para decidir <mark>o que aprofundar</mark>: aqui, <mark>custo</mark> e não escala.' }
       ] },
 

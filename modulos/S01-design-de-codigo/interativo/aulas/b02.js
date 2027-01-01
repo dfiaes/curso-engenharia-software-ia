@@ -1,4 +1,4 @@
-/* S01 · Bloco 2: Orientação a objetos em Python. Fonte: S01.html#b02. Saídas do exemplo b02_poo.py reproduzidas do módulo (execução real do lab em 11/10/2026). */
+/* S01 · Aula 2: Orientação a objetos em Python. Fonte: S01.html#b02. Saídas do exemplo b02_poo.py reproduzidas do módulo (execução real do lab em 11/10/2026). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -40,7 +40,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Em Python tudo é objeto, mas isso não obriga a modelar tudo como hierarquia de classes. O erro de design mais caro em orientação a objetos é a <strong>herança usada para reaproveitar código</strong>: ela cria o acoplamento mais forte que a linguagem oferece (a subclasse depende dos detalhes internos do pai) e só aparece quando alguém muda o pai. Este bloco dá o critério para escolher entre composição e herança, mostra o mecanismo que o Python usa para resolver métodos (MRO e <code>super()</code>) e compara as duas formas de declarar um contrato: Protocol (estrutural) e ABC (nominal).</p>' +
+          '<p>Em Python tudo é objeto, mas isso não obriga a modelar tudo como hierarquia de classes. O erro de design mais caro em orientação a objetos é a <strong>herança usada para reaproveitar código</strong>: ela cria o acoplamento mais forte que a linguagem oferece (a subclasse depende dos detalhes internos do pai) e só aparece quando alguém muda o pai. Esta aula dá o critério para escolher entre composição e herança, mostra o mecanismo que o Python usa para resolver métodos (MRO e <code>super()</code>) e compara as duas formas de declarar um contrato: Protocol (estrutural) e ABC (nominal).</p>' +
           '<h3>Composição vs herança: a classe base frágil</h3>' +
           '<p>Herança expressa "é um" e dá três coisas ao mesmo tempo: reuso de implementação, polimorfismo de subtipo e acoplamento ao pai. Quase sempre você quer só uma das duas primeiras. O problema da <strong>classe base frágil</strong> (<em>fragile base class</em>) é que mudanças compatíveis na interface pública do pai quebram subclasses, porque elas dependem de qual método chama qual. O lab reproduz o caso clássico (<code>exemplos/b02_poo.py</code>): uma coleção cuja <code>adicionar_varios</code> chama <code>adicionar</code>, e uma subclasse que conta itens sobrescrevendo os dois.</p>' },
         { tipo: 'codigo', linguagem: 'python', texto: [
@@ -77,7 +77,7 @@
           '        self._interna.adicionar_varios(xs)'].join('\n') },
         { tipo: 'texto', html:
           '<p>Funciona com qualquer implementação (V1, V2, uma que escreva em disco). O custo é o boilerplate de delegação e a perda do polimorfismo de subtipo nominal (a classe não "é uma" <code>Colecao</code>; ela satisfaz o Protocol). Em Python o segundo custo quase não existe.</p>' +
-          '<p><strong>Quando herdar é bom:</strong> (1) a relação é "é um" no sentido de substituibilidade total (bloco 4, LSP); (2) o pai foi projetado para extensão e documenta o que as subclasses podem sobrescrever (<code>Exception</code>, <code>unittest.TestCase</code>, ABC com método de gabarito); (3) você controla pai e filhos e eles evoluem juntos. Fora disso, composição. A fórmula do <em>Design Patterns</em> (GoF, 1994) continua a mais útil: "prefira composição de objetos a herança de classe".</p>' },
+          '<p><strong>Quando herdar é bom:</strong> (1) a relação é "é um" no sentido de substituibilidade total (aula 4, LSP); (2) o pai foi projetado para extensão e documenta o que as subclasses podem sobrescrever (<code>Exception</code>, <code>unittest.TestCase</code>, ABC com método de gabarito); (3) você controla pai e filhos e eles evoluem juntos. Fora disso, composição. A fórmula do <em>Design Patterns</em> (GoF, 1994) continua a mais útil: "prefira composição de objetos a herança de classe".</p>' },
         { tipo: 'takeaway', html: 'Herança é o <mark>acoplamento mais forte</mark>; reuso sozinho pede <mark>composição</mark>, e subtipo exige substituibilidade total.' }
       ] },
 
@@ -318,7 +318,7 @@
             { id: 'd', texto: 'Só o A.__init__ roda, porque é a raiz.', correta: false, porque: 'a raiz também fica depois do elo cortado.' }
           ] },
         { tipo: 'callout', tom: 'neutral', titulo: 'Trade-offs', html:
-          '<p>Composição custa delegação explícita e mais objetos para montar (o bloco 5 trata de injeção); herança custa acoplamento. Protocol troca a garantia em execução por flexibilidade e exige rodar o verificador de tipos no CI. <code>dataclass</code> não altera nada disso: é uma forma de escrever classes de dados, e <code>frozen=True</code> as torna imutáveis (bloco 3). Para interfaces de uma só operação, uma função (<code>Callable</code>) é o contrato mais leve de todos.</p>' },
+          '<p>Composição custa delegação explícita e mais objetos para montar (a aula 5 trata de injeção); herança custa acoplamento. Protocol troca a garantia em execução por flexibilidade e exige rodar o verificador de tipos no CI. <code>dataclass</code> não altera nada disso: é uma forma de escrever classes de dados, e <code>frozen=True</code> as torna imutáveis (aula 3). Para interfaces de uma só operação, uma função (<code>Callable</code>) é o contrato mais leve de todos.</p>' },
         { tipo: 'takeaway', html: '<mark>__x</mark> é name mangling para evitar colisão, não privacidade; <code>runtime_checkable</code> só <mark>confere nomes</mark>.' }
       ] }
     ]

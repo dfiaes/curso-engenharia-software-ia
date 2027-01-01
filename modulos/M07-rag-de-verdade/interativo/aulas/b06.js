@@ -1,4 +1,4 @@
-/* M07 · Bloco 6: ACL antes da relevância, e abstenção. Fonte: M07.html#b06. O terminal do ataque é exemplo com dados de brinquedo, não o lab. */
+/* M07 · Aula 6: ACL antes da relevância, e abstenção. Fonte: M07.html#b06. O terminal do ataque é exemplo com dados de brinquedo, não o lab. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -71,7 +71,7 @@
           '        v',
           '   busca híbrida (b4) -> rerank (b5) -> limiar (abaixo) -> contexto -> resposta'].join('\n') },
         { tipo: 'abas', rotulo: 'Três razões independentes para a ordem', itens: [
-          { rotulo: 'Segurança', blocos: [{ tipo: 'texto', html: '<p>O que não passou pelo filtro nunca chega ao contexto. É a única garantia real. Instrução no prompt ("não use documentos de outros clientes") é pedido, não mecanismo (M01 bloco 2).</p>' }] },
+          { rotulo: 'Segurança', blocos: [{ tipo: 'texto', html: '<p>O que não passou pelo filtro nunca chega ao contexto. É a única garantia real. Instrução no prompt ("não use documentos de outros clientes") é pedido, não mecanismo (M01 aula 2).</p>' }] },
           { rotulo: 'Custo', blocos: [{ tipo: 'texto', html: '<p>Rerankear e mandar ao modelo trechos que serão descartados é dinheiro jogado fora, em toda consulta.</p>' }] },
           { rotulo: 'Qualidade', blocos: [{ tipo: 'texto', html: '<p>Candidato irrelevante ocupa vaga no top-k. Filtrar cedo melhora o recall efetivo do que pode ser usado.</p>' }] }
         ] },
@@ -80,7 +80,7 @@
 
       { rotulo: 'A tensão com o índice', blocos: [
         { tipo: 'texto', html:
-          '<p>Aqui o bloco 6 colide com o bloco 3, e é uma tensão de engenharia genuína. Filtro seletivo com índice aproximado produz <strong>over-filtering</strong>: você pede 10 e recebe 2. As soluções, agora com o critério de escolha:</p>' },
+          '<p>Aqui a aula 6 colide com a aula 3, e é uma tensão de engenharia genuína. Filtro seletivo com índice aproximado produz <strong>over-filtering</strong>: você pede 10 e recebe 2. As soluções, agora com o critério de escolha:</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Solução</th><th>Quando é a certa</th><th>Custo</th></tr></thead><tbody>' +
           '<tr><td><code>hnsw.iterative_scan = relaxed_order</code></td><td>Caso geral: muitos tenants, filtro moderadamente seletivo</td><td>Latência um pouco maior; reordene depois se precisar de ordem exata</td></tr>' +
@@ -133,7 +133,7 @@
           '<ul><li><strong>Menor privilégio:</strong> cada consulta acessa o mínimo, e o default é negar. A função de busca tem o parâmetro de tenant obrigatório e sem valor padrão; se alguém esquecer, é erro de tipo (o mypy do M02 pega), não vazamento.</li>' +
           '<li><strong>Defesa em profundidade:</strong> camadas independentes, cada uma suficiente sozinha. O teste que prova: desligue a camada 1 e verifique que a 2 segura.</li>' +
           '<li><strong>Canais de confiança:</strong> separe instrução (seu prompt de sistema) de dado (conteúdo recuperado). Texto recuperado é dado não confiável e pode conter instrução adversarial (M06 categoria 3; M12 aprofunda). Delimite-o no prompt (<code>&lt;documento&gt;…&lt;/documento&gt;</code>) e instrua o modelo a nunca seguir instruções de dentro das marcas.</li>' +
-          '<li><strong>Auditabilidade:</strong> registre quais chunks foram usados em cada resposta (ids, não conteúdo; M06 bloco 5). Sem esse log, não dá nem para investigar uma suspeita de vazamento.</li></ul>' },
+          '<li><strong>Auditabilidade:</strong> registre quais chunks foram usados em cada resposta (ids, não conteúdo; M06 aula 5). Sem esse log, não dá nem para investigar uma suspeita de vazamento.</li></ul>' },
         { tipo: 'texto', html:
           '<h3>Abstenção: quando a resposta certa é "não encontrei"</h3>' +
           '<p>Se o melhor documento recuperado está abaixo do limiar de relevância, a resposta certa é dizer que não encontrou, não produzir uma resposta plausível a partir de contexto ruim. É o que separa sistema corporativo de demo e a única defesa contra a falha mais destrutiva de confiança: a resposta errada dita com segurança.</p>' },
@@ -143,7 +143,7 @@
           'from __future__ import annotations',
           'from dataclasses import dataclass',
           '',
-          'LIMIAR_RERANK = 0.35        # calibrado no bloco 5 sobre o SEU corpus',
+          'LIMIAR_RERANK = 0.35        # calibrado na aula 5 sobre o SEU corpus',
           'MIN_CHUNKS = 1              # abaixo disso, não há o que responder',
           '',
           '@dataclass(frozen=True, slots=True)',
@@ -187,7 +187,7 @@
         { tipo: 'abas', rotulo: 'Os dois erros de calibração', itens: [
           { rotulo: 'Limiar baixo demais', blocos: [{ tipo: 'texto', html: '<p>O sistema quase nunca abstém e responde com contexto ruim. É o pior dos mundos, porque a resposta parece fundamentada (tem citação!) e está errada.</p>' }] },
           { rotulo: 'Limiar alto demais', blocos: [{ tipo: 'texto', html: '<p>O sistema abstém em perguntas que conseguiria responder, e o usuário conclui que a ferramenta é inútil.</p>' }] },
-          { rotulo: 'Como calibrar', blocos: [{ tipo: 'texto', html: '<p>Não existe número universal. Calibre com o dataset do bloco 4, medindo as duas taxas de erro separadamente (respondeu quando não devia × absteve quando devia). E monitore a taxa de abstenção em produção (M06 bloco 5): uma queda brusca significa que o sistema parou de dizer "não sei", quase sempre por efeito colateral de uma mudança de prompt ou de modelo.</p>' }] }
+          { rotulo: 'Como calibrar', blocos: [{ tipo: 'texto', html: '<p>Não existe número universal. Calibre com o dataset da aula 4, medindo as duas taxas de erro separadamente (respondeu quando não devia × absteve quando devia). E monitore a taxa de abstenção em produção (M06 aula 5): uma queda brusca significa que o sistema parou de dizer "não sei", quase sempre por efeito colateral de uma mudança de prompt ou de modelo.</p>' }] }
         ] },
         { tipo: 'takeaway', html: 'Quatro camadas independentes, e <mark>"não encontrei"</mark> é uma resposta <mark>correta</mark>; abstenção em queda é alarme.' }
       ] },
@@ -227,7 +227,7 @@
             { id: 'a', texto: 'Limiar baixo demais: responde com contexto ruim, e a resposta tem citação mas está errada.', correta: true, porque: 'limiar baixo gera resposta confiante e errada.' },
             { id: 'b', texto: 'Limiar alto demais: abstém sempre.', correta: false, porque: 'é o erro oposto.' },
             { id: 'c', texto: 'k pequeno demais.', correta: false, porque: 'não explica a ausência de abstenção.' },
-            { id: 'd', texto: 'Faltou <code>embedding_model</code> na tabela.', correta: false, porque: 'é um problema de migração de modelo (bloco 1).' }
+            { id: 'd', texto: 'Faltou <code>embedding_model</code> na tabela.', correta: false, porque: 'é um problema de migração de modelo (aula 1).' }
           ] },
         { tipo: 'texto', html: '<p class="ta-nota">Exercício do laboratório: mesmo banco e índice para dois tenants reconhecíveis; ataque com e sem filtro; RLS segurando com a aplicação sabotada (PostgreSQL real, Docker, trilha do M12); e 10+10 casos de abstenção com os dois erros contados, que viram casos do dataset.</p>' },
         { tipo: 'takeaway', html: 'Prove a <mark>camada 2</mark> desligando a 1, e conte os <mark>dois erros</mark> da abstenção em separado.' }

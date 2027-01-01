@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-interativo="S01-interativo.html">
+<head><!--gate--><script src="../../assets/gate.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S01 · Design de Código: OO, Funcional, Padrões, Refatoração e TDD</title>
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("curso.theme");if(t)document.documentElement.dataset.theme=t}catch(e){}window.Course=window.Course||{ready:function(f){(window.__courseQ=window.__courseQ||[]).push(f)}};</script>
+<link rel="stylesheet" href="../../assets/course.css">
+</head>
+<body>
+<div class="wrap">
+<h1>S01 · Design de código: orientação a objetos, estilo funcional, padrões, refatoração e TDD</h1>
+<p class="meta">Estado e fase: <a href="../../STATUS.md">STATUS</a> · <a href="../../CURRICULO.md">Currículo</a></p>
+<p class="meta"><span class="badge">FASE 1</span> &nbsp; 7 aulas · carga estimada ≈ 14 h · pré-requisito: <a href="../M02-python-profissional/M02.html">M02</a> · próximo: <a href="../M02A-engenharia-software-senior/M02A.html">M02A</a> · <strong>o nível de função, classe e módulo</strong></p>
+
+<div class="box">
+<span class="lbl">O que muda ao final deste módulo</span>
+<p>Arquitetura decide onde ficam as fronteiras; design de código decide se o que está <em>dentro</em> de cada fronteira pode ser lido, mudado e testado sem medo. É o nível em que o time passa o dia: a função de 100 linhas que ninguém quer tocar, a herança que quebrou quando alguém "otimizou" a classe base, o mock que passa enquanto a produção falha. Um agente de código herda exatamente esse terreno: se o código é difícil para você, é difícil para ele, e ele muda com mais confiança do que você.</p>
+<p>Ao terminar você consegue: (1) medir e reduzir complexidade com guard clauses e funções de um só nível de abstração, sem confundir curto com legível; (2) escolher entre composição e herança, <code>Protocol</code> e <code>ABC</code>, e prever a ordem de <code>super()</code> lendo o MRO; (3) separar um núcleo funcional puro de uma casca imperativa e saber o que <code>functools</code> faz de bom e de perigoso; (4) aplicar SOLID apontando a violação concreta e o custo da correção, inclusive recusando a correção; (5) usar strategy, factory, adapter, decorator, observer, repository e injeção por construtor sabendo o que o Python já dá de graça; (6) refatorar legado sob testes de caracterização, com passos que mantêm a suíte verde; (7) conduzir TDD de verdade e ler a dificuldade de testar como sinal de design.</p>
+</div>
+
+<div class="box warn">
+<span class="lbl">O que este módulo NÃO é</span>
+<p>Não é catálogo de padrões GoF nem cartilha de "código limpo". Cada regra entra com o problema que ela resolve, a medida que a verifica e o ponto em que passa a piorar o código. Fronteiras entre módulos, portas e adapters em escala de sistema, e estratégia de testes por camada ficam no <a href="../M02A-engenharia-software-senior/M02A.html">M02A</a> (aulas 3 e 8); <code>Protocol</code>, <code>dataclass</code> e typing ficam no <a href="../M02-python-profissional/M02.html">M02</a>. Aqui você aplica essas peças no nível de função, classe e módulo.</p>
+</div>
+
+<h2>Diagnóstico rápido</h2>
+<p>Responda de cabeça, sem testar. Se acertar todas com segurança (mecanismo, não só o nome do princípio), leia apenas o "Em resumo" de cada aula, faça o <a href="#checkpoint">Checkpoint S01</a> e siga para o M02A. Qualquer resposta hesitante marca a aula que vale ler inteiro.</p>
+<ol>
+<li><strong>(Aula 1)</strong> Uma função tem complexidade ciclomática 32 e outra, com 12 linhas, tem 5. Qual é mais difícil de entender, e o que o número <em>não</em> mede?
+<details><summary>Resposta</summary><p>Não dá para saber só pelo número. A ciclomática conta caminhos independentes (e portanto o mínimo de casos de teste), não o esforço de leitura: um <code>match</code> plano com 30 casos simples pesa menos que quatro <code>if</code> aninhados com 5. Ela ignora aninhamento, nomes e a mistura de níveis de abstração. Por isso o módulo mede ciclomática <em>e</em> profundidade.</p></details></li>
+<li><strong>(Aula 2)</strong> Você herda de uma coleção e sobrescreve <code>adicionar</code> e <code>adicionar_varios</code> para contar itens. Uma nova versão da biblioteca otimiza <code>adicionar_varios</code> para não chamar <code>adicionar</code>. O que acontece com a sua contagem?
+<details><summary>Resposta</summary><p>Na versão antiga o total sai dobrado (6 para 3 itens: a sua subclasse conta em <code>adicionar_varios</code> e de novo quando o pai chama <code>adicionar</code>); na nova, certo, por acidente. Subclasse depende de <em>como</em> o pai se chama internamente, que não é contrato. Composição só depende da interface pública.</p></details></li>
+<li><strong>(Aula 2)</strong> <code>class C(A, B)</code> com <code>A.f</code> chamando <code>super().f()</code> e <code>B.f</code> sem chamar. O que roda ao chamar <code>C().f()</code>, e por quê?
+<details><summary>Resposta</summary><p>O MRO é <code>C, A, B, object</code>; <code>super()</code> em <code>A</code> segue o MRO <em>da instância</em>, não os pais de <code>A</code>, então chega em <code>B.f</code>, que encerra a cadeia. Um elo que esquece o <code>super()</code> silencia tudo que vem depois dele no MRO.</p></details></li>
+<li><strong>(Aula 3)</strong> <code>@cache</code> numa função que consulta a cotação do dólar é seguro? E <code>@cache</code> em um método?
+<details><summary>Resposta</summary><p>Na função impura, não: o primeiro valor fica para sempre (e a função deixa de refletir o mercado). No método, o cache guarda <code>self</code> como parte da chave e mantém a instância viva enquanto a função existir: vazamento clássico (o lab mostra <code>weakref</code> ainda vivo depois do <code>del</code>).</p></details></li>
+<li><strong>(Aula 4)</strong> Uma subclasse lança <code>ValueError</code> para valores acima de 1000 onde a base aceitava qualquer valor. Qual princípio quebrou, e quais duas saídas existem?
+<details><summary>Resposta</summary><p>Liskov: pré-condição mais forte que a da base, então código escrito contra a base quebra. Saídas: tornar a recusa parte do contrato da base (tipo de retorno declarando <code>Recusado</code>) ou deixar de ser subtipo (composição).</p></details></li>
+<li><strong>(Aula 5)</strong> Por que um dicionário de funções frequentemente substitui o padrão Strategy em Python, e quando uma classe ainda vale?
+<details><summary>Resposta</summary><p>Funções são objetos de primeira classe; se a estratégia é uma chamada sem estado, a "interface" é a assinatura. A classe volta quando a estratégia carrega estado ou configuração (tabela regional com base e preço por kg), ou precisa de mais de um método.</p></details></li>
+<li><strong>(Aula 6)</strong> Para refatorar uma função legada sem testes, qual é o primeiro passo e o que ele deve garantir?
+<details><summary>Resposta</summary><p>Testes de caracterização: fixar o que o código faz hoje, bugs inclusos, como oráculo. Garantem que o refator preserva comportamento observável, não que o comportamento esteja certo. Se o código depende do relógio, primeiro cria-se uma costura (seam) para controlá-lo.</p></details></li>
+<li><strong>(Aula 7)</strong> Seu teste passa com <code>Mock()</code> mas o código falha em produção por chamar um método que não existe. Qual a correção mínima e qual a correção de design?
+<details><summary>Resposta</summary><p>Mínima: <code>create_autospec</code>/<code>spec=</code>, que recusa atributo inexistente. De design: trocar o mock por um <em>fake</em> que implementa o contrato e é testado contra o mesmo contrato do adapter real; mock fica só onde a interação é o comportamento.</p></details></li>
+</ol>
+
+<div class="toc">
+<strong>Roteiro</strong>
+<ol>
+<li><a href="#b01"><strong>Aula 1</strong> — Código legível: nomes, funções pequenas, coesão, complexidade, guard clauses e comentários do porquê</a></li>
+<li><a href="#b02"><strong>Aula 2</strong> — Orientação a objetos em Python: composição, herança, polimorfismo, <code>Protocol</code> vs <code>ABC</code>, MRO e <code>super()</code></a></li>
+<li><a href="#b03"><strong>Aula 3</strong> — Estilo funcional: pureza, imutabilidade, ordem superior, <code>functools</code> e núcleo funcional/casca imperativa</a></li>
+<li><a href="#b04"><strong>Aula 4</strong> — SOLID com critério: violação, correção e quando aplicar piora</a></li>
+<li><a href="#b05"><strong>Aula 5</strong> — Padrões que valem em Python e o que a linguagem dispensa</a></li>
+<li><a href="#b06"><strong>Aula 6</strong> — Refatoração: smells, passos seguros, testes de caracterização e costuras em legado</a></li>
+<li><a href="#b07"><strong>Aula 7</strong> — TDD: ciclo, test doubles, quando não mockar e testabilidade como sinal de design</a></li>
+<li><a href="#lab-guiado"><strong>Laboratório guiado S01</strong> — legado de pedidos e frete, caracterização, refatoração e kata TDD</a></li>
+</ol>
+</div>
+
+<!-- ============================================ BLOCO 1 -->
+<!--@aula b01-->
+<!-- ============================================ BLOCO 2 -->
+<!--@aula b02-->
+<!-- ============================================ BLOCO 3 -->
+<!--@aula b03-->
+<!-- ============================================ BLOCO 4 -->
+<!--@aula b04-->
+<!-- ============================================ BLOCO 5 -->
+<!--@aula b05-->
+<!-- ============================================ BLOCO 6 -->
+<!--@aula b06-->
+<!-- ============================================ BLOCO 7 -->
+<!--@aula b07-->
+<!-- ============================================ LAB -->
+<h2 id="lab-guiado">Laboratório guiado S01</h2>
+<p>Um legado de preços de pedido e frete (uma função de 98 linhas), testes de caracterização, a versão refatorada (modelos imutáveis, regras puras, tabela de frete, serviço fino com repositório e relógio injetados), um teste diferencial e um kata de TDD. Python 3.14, sem rede, sem serviços e sem conta. As saídas abaixo vêm de execução real em 11/10/2026; os caminhos temporários mudam a cada execução.</p>
+
+<h3>Pré-requisitos e cópia de trabalho</h3>
+<p>Exigidos: Python 3.14 e <code>uv</code>. Nunca edite a referência em <code>modulos/S01-design-de-codigo/lab/</code>.</p>
+<pre><code>cd modulos/S01-design-de-codigo/lab
+python3 create_working_copy.py
+cd /tmp/s01-xxxx          # o caminho impresso
+uv sync --frozen</code></pre>
+<p><strong>PowerShell:</strong> <code>cd modulos\S01-design-de-codigo\lab; python create_working_copy.py</code>, depois <code>cd</code> para o caminho impresso e <code>uv sync --frozen</code>. Todos os comandos <code>uv run ...</code> abaixo funcionam igual; o filtro <code>tail</code> não existe no PowerShell (use <code>Select-Object -Last N</code>).</p>
+
+<h3>Etapas</h3>
+<div class="step"><span class="n">1</span><strong>Linha de base (todas as aulas).</strong> Rode a suíte inteira antes de tocar em qualquer coisa.
+<pre><code>$ uv run pytest -q | tail -1
+165 passed in 0.34s</code></pre>
+<p><strong>Resultado esperado:</strong> 165 testes verdes: caracterização, regras puras, serviço, contrato do repositório, exemplos das aulas e kata. <strong>Se falhar:</strong> <code>No module named design_lab</code> indica que você não está na cópia ou esqueceu o <code>uv sync --frozen</code>; Python abaixo de 3.14 recusa o <code>requires-python</code> e a sintaxe <code>type X = ...</code>.</p></div>
+
+<div class="step"><span class="n">2</span><strong>Medir o legado (aula 1 e 6).</strong> O medidor do lab reporta ciclomática e aninhamento.
+<pre><code>$ uv run python -m design_lab.cli complexidade src/design_lab/legado.py src/design_lab/pedidos/precificacao.py
+arquivo:funcao                                       linhas ciclo aninh
+src/design_lab/legado.py:calcular_pedido                 98    32     3
+src/design_lab/legado.py:_hoje                            2     1     0
+src/design_lab/pedidos/precificacao.py:calcular          18     2     1</code></pre>
+<p><strong>Resultado esperado:</strong> <code>calcular_pedido</code> com ciclomática 32 e aninhamento 3; o núcleo refatorado com 2 e 1. <strong>Pergunta para você:</strong> por que 32 é um limite inferior de testes e não o número exato? (Resposta: ramos dependentes reduzem as combinações viáveis, mas o mínimo para cobrir caminhos independentes é a ciclomática.)</p></div>
+
+<div class="step"><span class="n">3</span><strong>Caracterização (aula 6).</strong> Confira o golden congelado contra o legado e leia casos de borda.
+<pre><code>$ uv run python -m design_lab.cli golden
+34/34 casos iguais ao golden
+$ python3 -c "import json;d=json.load(open('tests/golden/saidas.json'));print(d['teto_20pct']);print(d['perecivel_fora_do_alcance'])"
+{'ok': {'avisos': ['desconto limitado a 20%'], 'desconto': 10000, 'frete': 0, 'subtotal': 50000, 'total': 40000}}
+{'erro': 'perecível não é entregue em BA'}</code></pre>
+<p><strong>Resultado esperado:</strong> 34 de 34, sucessos e erros no mesmo arquivo. O comando <code>golden</code> sem <code>--write</code> só verifica; o <code>--write</code> regravaria o arquivo a partir do legado (não o use: o golden é o oráculo). Escolha mais dois casos em <code>golden.py</code> (<code>CASOS</code>) e explique, para cada, qual ramo do legado ele fixa.</p></div>
+
+<div class="step"><span class="n">4</span><strong>Refatorado igual ao legado (aula 6).</strong> A mesma suíte, agora contra o novo código, e o teste diferencial em volume.
+<pre><code>$ uv run pytest -q tests/test_caracterizacao.py | tail -1
+75 passed in 0.12s
+$ uv run python -m design_lab.cli diferencial
+2000 casos aleatórios (seed 2026), 0 divergências</code></pre>
+<p><strong>Resultado esperado:</strong> zero divergências com a semente padrão; troque <code>--seed 7 --n 5000</code> e confirme. <strong>Se o número de testes diferir:</strong> a quantidade depende de <code>CASOS</code> (34 casos entram em duas parametrizações mais os testes de resumo); o que importa é nenhuma falha.</p></div>
+
+<div class="step"><span class="n">5</span><strong>Controle negativo: estragar o refator (aulas 6 e 7).</strong> Prove que a rede pega. Edite <code>src/design_lab/pedidos/descontos.py</code> e mude <code>TETO_PERCENTUAL = 20</code> para <code>25</code>.
+<pre><code>$ uv run python -m design_lab.cli diferencial
+aleatorio_3: legado={'ok': {'subtotal': 393806, 'desconto': 78761, ...'avisos': ['black friday', 'desconto limitado a 20%']}} refatorado={'ok': {'subtotal': 393806, 'desconto': 86637, ...'avisos': ['black friday']}}
+...
+2000 casos aleatórios (seed 2026), 74 divergências
+$ uv run pytest -q | tail -4
+FAILED tests/test_caracterizacao.py::test_refatorado_responde_como_o_legado[teto_20pct]
+FAILED tests/test_caracterizacao.py::test_diferencial_2000_casos_sem_divergencia
+2 failed, 163 passed in 0.30s</code></pre>
+<p><strong>Resultado esperado:</strong> 74 divergências e dois testes vermelhos. Note: <code>cli golden</code> continua <code>34/34</code>, porque ele observa o <em>legado</em>, não o refator; quem guarda o refator é a suíte e o diferencial. <strong>Reverta</strong> a edição (<code>25</code> para <code>20</code>) e confirme os 165 verdes.</p></div>
+
+<div class="step"><span class="n">6</span><strong>A casca em ação (aulas 3 e 5).</strong> Monte o serviço com repositório em memória e relógio fixo. Crie <code>demo.py</code> na cópia:
+<pre><code>from datetime import date
+from design_lab.pedidos.compat import pedido_de_dict
+from design_lab.pedidos.repositorio import RepositorioEmMemoria
+from design_lab.pedidos.servico import ServicoPedidos
+
+class Fixo:
+    def hoje(self): return date(2026, 11, 28)
+
+visto = []
+s = ServicoPedidos(RepositorioEmMemoria(), Fixo(), [visto.append])
+p = pedido_de_dict([{"sku": "A", "preco": 5000, "qtd": 2, "peso_g": 1500}],
+                   {"tipo": "ouro", "pedidos": 4}, "FIXO20", "SP", True)
+print(s.fechar("p1", p).para_dict())
+print(len(visto), s.consultar("p1").calculado_em)</code></pre>
+<pre><code>$ uv run python demo.py
+{'subtotal': 10000, 'desconto': 3500, 'frete': 2500, 'total': 9000, 'avisos': ['black friday']}
+1 2026-11-28</code></pre>
+<p><strong>Resultado esperado:</strong> confira a conta à mão: subtotal 10.000; desconto percentual ouro 10% + Black Friday 5% = 1.500, mais o fixo de FIXO20 (2.000) = 3.500; frete: 3 kg em SP = 1.500 + 2 × 500 = 2.500, dobrado pelo expresso (5.000), sem isenção (base de 6.500 está abaixo de 30.000), metade para ouro = 2.500; total 9.000. Troque o relógio por outra data e o aviso desaparece: a data vem de fora.</p></div>
+
+<div class="step"><span class="n">7</span><strong>TDD: estender o kata (aula 7).</strong> Requisito novo: aceitar semanas (<code>"1w"</code> = 604800 s). Escreva o teste <em>primeiro</em> e veja-o falhar.
+<pre><code>$ cat &gt;&gt; tests/test_kata_duration.py &lt;&lt;'EOF'
+
+
+def test_semanas() -&gt; None:
+    assert parse_duration("1w") == 604800
+EOF
+$ uv run pytest -q tests/test_kata_duration.py | tail -5
+E           ValueError: duração inválida: '1w'
+FAILED tests/test_kata_duration.py::test_semanas - ValueError: duração inváli...
+1 failed, 17 passed in 0.01s</code></pre>
+<p>Vermelho pelo motivo certo (a unidade não é aceita, não um erro de importação). Agora o mínimo para o verde, em <code>src/design_lab/kata/duration.py</code>: acrescente <code>"w": 604_800</code> ao dicionário e <code>w</code> às duas classes de caractere dos regex (<code>[wdhms]</code>).</p>
+<pre><code>$ uv run pytest -q tests/test_kata_duration.py | tail -2
+..................                                                       [100%]
+18 passed in 0.01s</code></pre>
+<p><strong>Resultado esperado:</strong> 17 verdes + 1 vermelho, e depois 18 verdes. Refatoração: o dicionário e os regex repetem a lista de unidades; derive os regex do dicionário (<code>"".join(_SEGUNDOS)</code>) e rode de novo. Nenhum teste deve mudar na refatoração.</p></div>
+
+<div class="step"><span class="n">8</span><strong>Gates de qualidade (todas as aulas).</strong>
+<pre><code>$ uv run pytest -q &amp;&amp; uv run ruff check . &amp;&amp; uv run ruff format --check . &amp;&amp; uv run mypy --strict src tests
+165 passed in 0.31s
+All checks passed!
+30 files already formatted
+Success: no issues found in 28 source files</code></pre>
+<p><strong>Resultado esperado:</strong> quatro verdes na referência (com a sua extensão do kata, 166 testes). <code>mypy --strict</code> cobre também os testes; remova o <code>demo.py</code> antes (ele não tem anotações). O <code>legado.py</code> tem exceções de lint declaradas em <code>pyproject.toml</code> (<code>per-file-ignores</code>): o legado é mantido do jeito que é de propósito.</p></div>
+
+<h4>Desafio opcional</h4>
+<p>O legado e o refator concordam em tudo, inclusive no que parece bug (expresso não ganha isenção por valor). Escreva em prosa três perguntas para o dono do produto, proponha a mudança de comportamento em <em>um</em> commit separado, com o golden alterado apenas nos casos afetados, e mostre que o diff do golden é exatamente o conjunto esperado.</p>
+
+<h2>Tabela de Diagnóstico</h2>
+<table>
+<thead><tr><th>Sintoma</th><th>Causa provável</th><th>Conserto</th></tr></thead>
+<tbody>
+<tr><td>Contagem dobrada ao herdar de uma coleção</td><td>o pai chama o método sobrescrito (<code>adicionar_varios</code> para <code>adicionar</code>); acoplamento ao detalhe interno</td><td>composição com delegação; ou documentar e travar o contrato do pai</td></tr>
+<tr><td>Mixin "não roda" em certas combinações</td><td>um elo da MRO esqueceu o <code>super()</code></td><td>imprimir <code>Classe.__mro__</code>; todo método cooperativo chama <code>super()</code></td></tr>
+<tr><td><code>isinstance(x, MeuProtocol)</code> dá <code>True</code> para classe errada</td><td><code>runtime_checkable</code> só verifica nomes</td><td>confiar no mypy; usar ABC se precisar validar em runtime</td></tr>
+<tr><td>Memória cresce com <code>@cache</code> em método</td><td><code>self</code> na chave mantém a instância viva</td><td>função de módulo com valores, ou <code>cached_property</code></td></tr>
+<tr><td>Valor "congelado" que deveria expirar</td><td>memoização de função impura</td><td>cache com TTL e invalidação explícita</td></tr>
+<tr><td><code>frozen=True</code> e o objeto muda mesmo assim</td><td>imutabilidade rasa (campo é uma <code>list</code>)</td><td><code>tuple</code>/<code>frozenset</code>/<code>MappingProxyType</code></td></tr>
+<tr><td>Teste passa com <code>Mock</code> e produção quebra</td><td>mock sem especificação aceita qualquer método</td><td><code>create_autospec</code>; ou fake com teste de contrato</td></tr>
+<tr><td>Golden quebra depois de "melhorar" a regra</td><td>mudança de comportamento misturada ao refator</td><td>reverter; fazer a mudança em commit separado, alterando o golden de propósito</td></tr>
+<tr><td>Diferencial com 0 divergências, mas bug em produção</td><td>gerador não cobre o caso (ou controle negativo nunca foi feito)</td><td>ampliar o gerador; mutar o refator para provar a sensibilidade</td></tr>
+<tr><td>Teste de data quebra em novembro</td><td>regra lê o relógio</td><td>parâmetro <code>hoje</code> ou relógio injetado</td></tr>
+</tbody>
+</table>
+
+<!-- ============================================ CHECKPOINT -->
+<h2 id="checkpoint">Checkpoint S01</h2>
+<div class="box ok">
+<span class="lbl">Avaliação sem consulta — diga "Checkpoint S01" no chat</span>
+<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta e o que reprova.</p>
+<ul class="check">
+<li><strong>P1 · Função de 90 linhas.</strong> Revisando um PR, você encontra uma função com ciclomática 28. O autor propõe dividir em 9 funções "passo1..passo9". Aceite ou recuse e justifique com duas medidas. <em>Basta:</em> distinguir ciclomática de aninhamento/abstração; exigir nomes de domínio e entradas/saídas claras; guard clauses e tabelas antes de extrair por extrair. <em>Reprova:</em> aceitar porque "o número caiu".</li>
+<li><strong>P2 · Herança ou composição.</strong> O time quer <code>class CacheRedis(ClienteHttp)</code> para reaproveitar <code>get()</code>. Decida e explique o que quebra quando <code>ClienteHttp</code> mudar. <em>Basta:</em> classe base frágil, dependência de chamadas internas, composição com Protocol; exceção legítima (pai projetado para extensão). <em>Reprova:</em> "herança é sempre ruim".</li>
+<li><strong>P3 · Ordem de <code>super()</code>.</strong> Dadas <code>class A(Base)</code>, <code>class B(Base)</code>, <code>class C(A, B)</code> com <code>super()</code> cooperativo, escreva a MRO e diga o que acontece se <code>B</code> esquecer <code>super()</code>. <em>Basta:</em> <code>C, A, B, Base, object</code>; <code>super()</code> segue a MRO da instância; o que vem depois de <code>B</code> não roda. <em>Reprova:</em> "super chama o pai".</li>
+<li><strong>P4 · Protocol ou ABC.</strong> Um serviço depende de um "repositório". Quem define a interface, e qual mecanismo você usa para erro cedo e para testes? <em>Basta:</em> a interface pertence ao consumidor (DIP); Protocol + mypy; ABC quando há gabarito e hierarquia própria; <code>runtime_checkable</code> só nomes. <em>Reprova:</em> confundir DIP com injeção de dependência.</li>
+<li><strong>P5 · Núcleo e casca.</strong> Dada uma função que lê pedido, aplica descontos pela data, grava e envia e-mail, reorganize em núcleo funcional e casca, listando o que cada um recebe e devolve e como testa. <em>Basta:</em> data como parâmetro; núcleo devolve resultado puro; casca com repositório e notificador injetados; testes do núcleo sem dublês. <em>Reprova:</em> "mockar <code>date.today</code> e <code>smtplib</code>" sem pensar em design.</li>
+<li><strong>P6 · SOLID sob questionamento.</strong> Um colega propõe interface + implementação + factory + container para uma classe com uma só implementação. Argumente contra e diga o que mudaria sua opinião. <em>Basta:</em> pergunta pela mudança concreta que a abstração barateia; abstrair na segunda/terceira variante; fronteiras que se trocam (rede, relógio, banco). <em>Reprova:</em> recusar toda abstração, ou aceitar "por precaução".</li>
+<li><strong>P7 · Refatorar o legado.</strong> Função crítica de cobrança, sem testes, dependente do relógio. Descreva a sequência de passos antes de mudar uma linha, e como prova que não houve regressão. <em>Basta:</em> costura para o relógio, caracterização automática (golden), passos pequenos com suíte verde, diferencial, controle negativo, commits separados. <em>Reprova:</em> reescrever e comparar "por amostragem manual".</li>
+<li><strong>P8 · Mock que mente.</strong> O teste do serviço usa <code>Mock()</code> do repositório e passa; em produção, <code>repo.salvar_tudo()</code> não existe. Explique e dê duas correções, uma mínima e uma de design. <em>Basta:</em> <code>autospec</code>; fake com teste de contrato; estado em vez de interação. <em>Reprova:</em> "falta cobertura".</li>
+</ul>
+<h4>Entregáveis verificados (mostrar rodando)</h4>
+<ol>
+<li>Gates do lab verdes: <code>pytest</code> (165 testes), <code>ruff check</code>, <code>ruff format --check</code>, <code>mypy --strict</code>.</li>
+<li>Golden 34/34 e diferencial com 0 divergências (semente 2026).</li>
+<li>Mutação do <code>TETO_PERCENTUAL</code> rejeitada pela suíte e pelo diferencial (74 divergências) e revertida.</li>
+<li>Extensão do kata com <code>"w"</code>: teste visto vermelho antes do verde.</li>
+</ol>
+</div>
+
+<h2>Fontes e versões</h2>
+<table>
+<thead><tr><th>Fonte</th><th>Uso</th><th>Tipo</th><th>Verificada em</th></tr></thead>
+<tbody>
+<tr><td><a href="https://docs.python.org/3/howto/mro.html">Python 2.3 Method Resolution Order (Michele Simionato)</a> e <a href="https://docs.python.org/3/reference/datamodel.html">Python Data Model</a></td><td>C3, MRO, <code>super()</code>, name mangling (aula 2)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://docs.python.org/3/library/abc.html">abc</a>, <a href="https://docs.python.org/3/library/typing.html">typing (Protocol)</a> e <a href="https://peps.python.org/pep-0544/">PEP 544</a></td><td>ABC, Protocol, <code>runtime_checkable</code> (aula 2)</td><td>oficial / PEP</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://docs.python.org/3/library/functools.html">functools</a>, <a href="https://docs.python.org/3/library/itertools.html">itertools</a>, <a href="https://docs.python.org/3/library/dataclasses.html">dataclasses</a>, <a href="https://docs.python.org/3/library/types.html">types.MappingProxyType</a></td><td>aulas 3 e 5</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://docs.python.org/3/library/unittest.mock.html">unittest.mock (create_autospec)</a> e <a href="https://docs.pytest.org/en/stable/">pytest</a></td><td>test doubles, parametrização (aula 7)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://docs.astral.sh/ruff/rules/">Ruff rules</a> e <a href="https://mypy.readthedocs.io/en/stable/">mypy</a></td><td>B019, C901, <code>--strict</code> (aulas 1, 3 e lab)</td><td>oficial</td><td>11/10/2026</td></tr>
+<tr><td>T. J. McCabe, "A Complexity Measure", <em>IEEE Trans. Software Eng.</em> SE-2(4), 1976</td><td>complexidade ciclomática (aula 1)</td><td>fonte primária</td><td>—</td></tr>
+<tr><td><a href="https://www.sonarsource.com/resources/cognitive-complexity/">SonarSource, Cognitive Complexity (G. Ann Campbell)</a></td><td>complexidade cognitiva (aula 1)</td><td>especificação do fornecedor, heurística</td><td>11/10/2026</td></tr>
+<tr><td>B. Liskov e J. Wing, "A Behavioral Notion of Subtyping", <em>ACM TOPLAS</em> 16(6), 1994</td><td>LSP (aula 4)</td><td>fonte primária</td><td>—</td></tr>
+<tr><td>R. C. Martin, <em>Agile Software Development: Principles, Patterns, and Practices</em> (2002) e <em>Clean Architecture</em> (2017)</td><td>SOLID, SRP por ator (aula 4)</td><td>livro de praticante</td><td>—</td></tr>
+<tr><td>E. Gamma, R. Helm, R. Johnson, J. Vlissides, <em>Design Patterns</em> (1994)</td><td>strategy, factory, adapter, decorator, observer (aula 5)</td><td>livro de referência</td><td>—</td></tr>
+<tr><td>M. Fowler, <em>Refactoring</em>, 2ª ed. (2018)</td><td>smells, movimentos, "dois chapéus" (aula 6)</td><td>livro de praticante</td><td>—</td></tr>
+<tr><td>M. Feathers, <em>Working Effectively with Legacy Code</em> (2004)</td><td>caracterização, costuras (aula 6)</td><td>livro de praticante</td><td>—</td></tr>
+<tr><td>K. Beck, <em>Test-Driven Development: By Example</em> (2002); G. Meszaros, <em>xUnit Test Patterns</em> (2007)</td><td>ciclo, taxonomia de dublês (aula 7)</td><td>livro de praticante</td><td>—</td></tr>
+<tr><td><a href="https://martinfowler.com/articles/mocksArentStubs.html">M. Fowler, "Mocks Aren't Stubs"</a></td><td>estado vs interação, escolas clássica e londrina (aula 7)</td><td>artigo de praticante</td><td>11/10/2026</td></tr>
+<tr><td><a href="https://docs.astral.sh/uv/">uv</a></td><td>lab</td><td>oficial</td><td>11/10/2026</td></tr>
+</tbody>
+</table>
+<p>As saídas vêm de execução real em 11/10/2026 (Python 3.14.7, pytest 9.1.1, ruff 0.17.0). Regras de lint e mensagens de erro mudam entre versões; revalide em até 90 dias. Livros e artigos de praticante são complemento rotulado: as definições normativas estão nos papers e na documentação oficial.</p>
+
+<h2 id="revisao">Revisão com cartões</h2>
+<p>Clique para virar. Tente responder de cabeça antes.</p>
+<div class="flashcards">
+<div class="fc"><div class="front">Ciclomática vs cognitiva</div><div class="back">Ciclomática conta caminhos (e testes mínimos). Cognitiva penaliza aninhamento: esforço de leitura.</div></div>
+<div class="fc"><div class="front">Guard clause</div><div class="back">Recusa antecipada ao lado da condição; deixa o caminho feliz sem indentação.</div></div>
+<div class="fc"><div class="front">Composição vs herança</div><div class="back">Reuso pede composição. Herança só para subtipo que substitui a base em tudo.</div></div>
+<div class="fc"><div class="front">Protocol vs ABC</div><div class="back">Protocol: contrato do consumidor, estrutural, checado pelo mypy. ABC: gabarito da sua hierarquia, checado ao instanciar.</div></div>
+<div class="fc"><div class="front">super()</div><div class="back">Próximo da MRO da instância, não "meu pai". Um elo sem super() corta a cadeia.</div></div>
+<div class="fc"><div class="front">Função pura</div><div class="back">Resultado só dos argumentos e nenhum efeito. Relógio, global e I/O viram parâmetros.</div></div>
+<div class="fc"><div class="front">Functional core, imperative shell</div><div class="back">Núcleo puro decide; casca imperativa executa I/O. O núcleo se testa sem mock.</div></div>
+<div class="fc"><div class="front">Liskov (LSP)</div><div class="back">Subtipo não rejeita o que a base aceita nem promete menos. O checker não vê; teste de contrato vê.</div></div>
+<div class="fc"><div class="front">DIP</div><div class="back">A política é dona da interface; o detalhe (adapter) depende dela.</div></div>
+<div class="fc"><div class="front">Ordem dos decoradores</div><div class="back">Aplicam-se de baixo para cima: @a @b f = a(b(f)).</div></div>
+<div class="fc"><div class="front">Teste de caracterização</div><div class="back">Grava o comportamento atual do legado, inclusive dúvidas, antes de refatorar.</div></div>
+<div class="fc"><div class="front">Vermelho pelo motivo certo</div><div class="back">O teste deve falhar numa asserção, não por NameError. Não mocke o que não é seu: use adapter.</div></div>
+</div>
+
+<div class="box">
+<span class="lbl">Conclusão — o essencial em 8 linhas</span>
+<p>Legível é custo de leitura baixo: um nível de abstração, guard clauses, nomes de domínio; meça ciclomática e aninhamento.<br>
+Herança é o acoplamento mais forte; composição e <code>Protocol</code> são o padrão, <code>super()</code> segue a MRO da instância.<br>
+Núcleo funcional puro decide, casca imperativa executa; dependências escondidas viram argumentos.<br>
+SOLID são sintomas e remédios, com custo: abstraia fronteiras que você troca, não tudo.<br>
+Padrões em Python são funções, dicionários e decoradores; o que fica é a intenção e o teste de contrato.<br>
+Refatore sob caracterização automática, em passos pequenos, com diferencial e controle negativo.<br>
+TDD fixa decisões de borda; prefira estado a interação, e mock sempre com <code>autospec</code>.<br>
+Dificuldade de testar é diagnóstico de design. Próximo: <a href="../M02A-engenharia-software-senior/M02A.html">M02A</a>, onde essas peças viram fronteiras de sistema.</p>
+</div>
+
+</div>
+
+<script src="../../assets/course-manifest.js"></script>
+<script src="../../assets/course.js" data-unit="S01" defer></script>
+</body>
+</html>

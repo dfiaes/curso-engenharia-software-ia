@@ -44,10 +44,10 @@
     abas: [
       { rotulo: 'P1 a P5: design, modelo e estado', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta. Reprovar é permitido: volte ao bloco indicado e tente de novo. <strong>A P1 é a prova principal</strong>: demonstrar o seu MCP rodando dentro do cliente e defender cada decisão de design.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta. Reprovar é permitido: volte à aula indicada e tente de novo. <strong>A P1 é a prova principal</strong>: demonstrar o seu MCP rodando dentro do cliente e defender cada decisão de design.</p>' },
 
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · Demonstre e defenda o servidor', obrigatorio: false,
-          enunciado: 'Demonstre o servidor do Capstone rodando dentro do Claude Code (ou outro cliente) e justifique: por que essas ferramentas e não outras, por que essa granularidade, por que cada coisa é tool, resource ou prompt, e qual o custo de contexto do seu servidor. <em>Blocos 2 a 5.</em>',
+          enunciado: 'Demonstre o servidor do Capstone rodando dentro do Claude Code (ou outro cliente) e justifique: por que essas ferramentas e não outras, por que essa granularidade, por que cada coisa é tool, resource ou prompt, e qual o custo de contexto do seu servidor. <em>Aulas 2 a 5.</em>',
           placeholder: 'Ferramentas escolhidas… Granularidade… Tool, resource, prompt… Custo de contexto…',
           rubrica: [
             'O servidor aparece <strong>rodando no cliente</strong>, descoberto pelos dois clientes.',
@@ -65,7 +65,7 @@
             { id: 'c', texto: 'N×M com ou sem protocolo.', correta: false, porque: 'o ponto do protocolo é reduzir o produto à soma.' }
           ] },
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · O problema N×M', obrigatorio: false,
-          enunciado: 'Explique o problema N×M e por que MCP não substitui tool calling. Qual é o paralelo com o LSP? <em>Bloco 1.</em>',
+          enunciado: 'Explique o problema N×M e por que MCP não substitui tool calling. Qual é o paralelo com o LSP? <em>Aula 1.</em>',
           placeholder: 'Sem protocolo… Com protocolo… Tool calling é… O LSP…',
           rubrica: [
             'Sem protocolo, <strong>N×M</strong> integrações; com protocolo, <strong>N+M</strong>.',
@@ -75,7 +75,7 @@
           modelo: '<p>Sem protocolo, cada aplicação integra com cada sistema: N×M. Com um protocolo comum, cada um implementa uma vez: N+M. Tool calling é a capacidade do modelo de emitir JSON conforme um schema; o MCP não a substitui, só padroniza de onde as ferramentas vêm, e por baixo ainda há tool calling. É o papel que o LSP cumpriu para editores e linguagens: o MCP é o LSP dos agentes.</p>' + reprova('"MCP substitui o tool calling".') },
 
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · As três primitivas', obrigatorio: false,
-          enunciado: 'Qual o critério que decide entre as três primitivas? Dê um exemplo do seu produto para cada e diga o que se perde ao transformar tudo em tool. <em>Bloco 2.</em>',
+          enunciado: 'Qual o critério que decide entre as três primitivas? Dê um exemplo do seu produto para cada e diga o que se perde ao transformar tudo em tool. <em>Aula 2.</em>',
           placeholder: 'O critério é quem controla… Tool: … Resource: … Prompt: …',
           rubrica: [
             'O critério é <strong>quem controla</strong>: modelo (tool), aplicação/usuário anexando por URI (resource), usuário disparando (prompt, que vira slash command).',
@@ -85,7 +85,7 @@
           modelo: '<p>O critério é quem controla. Tool é do modelo (por exemplo, buscar chamadores de uma função); resource é anexado pela aplicação ou pelo usuário por URI (um relatório de dependências); prompt é disparado pelo usuário e vira slash command (o método de análise de legado). Se tudo vira tool, o modelo passa a decidir o que o usuário deveria controlar, e o catálogo e o custo de contexto crescem.</p>' + reprova('critério por "tipo de dado" em vez de quem controla.') },
 
         { tipo: 'escreva', id: 'cp-p4', titulo: 'P4 · A revisão sem estado', obrigatorio: false,
-          enunciado: 'A revisão vigente (2026-07-28, conforme o módulo) eliminou o <code>initialize</code>, as sessões e as requisições iniciadas pelo servidor. Explique o porquê arquitetural de cada mudança e o que o MRTR resolve. <em>Blocos 2 e 3.</em>',
+          enunciado: 'A revisão vigente (2026-07-28, conforme o módulo) eliminou o <code>initialize</code>, as sessões e as requisições iniciadas pelo servidor. Explique o porquê arquitetural de cada mudança e o que o MRTR resolve. <em>Aulas 2 e 3.</em>',
           placeholder: 'Sem initialize… Sem sessão… Servidor não inicia… MRTR…',
           rubrica: [
             'Sem <code>initialize</code> e sem sessão: a negociação ocorre <strong>por requisição</strong> (via <code>_meta</code>), então o servidor não guarda estado de conexão.',
@@ -95,7 +95,7 @@
           modelo: '<p>A negociação passou a ser por requisição, via <code>_meta</code>, então não há <code>initialize</code> nem sessão para o servidor manter, o que torna cada chamada independente. O servidor também não inicia requisições ao cliente. Quando precisa de entrada do usuário, responde com <code>InputRequiredResult</code> e um <code>requestState</code>, e a requisição termina; o cliente refaz a chamada com <code>inputResponses</code> e o <code>requestState</code>, sem conexão aberta esperando.</p>' + reprova('descrever o MRTR como o servidor chamando o cliente.') },
 
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · requestState', obrigatorio: false,
-          enunciado: 'Para que serve o <code>requestState</code>, por que precisa ser assinado e quais três coisas devem estar dentro dele (ou vinculadas a ele) contra replay? <em>Bloco 3.</em>',
+          enunciado: 'Para que serve o <code>requestState</code>, por que precisa ser assinado e quais três coisas devem estar dentro dele (ou vinculadas a ele) contra replay? <em>Aula 3.</em>',
           placeholder: 'Serve para… Assinado porque… Contra replay: …',
           rubrica: [
             'Carrega o <strong>estado da requisição pausada</strong> de volta pelo cliente.',
@@ -116,7 +116,7 @@
             { id: 'c', texto: 'O servidor passa a guardar sessão.', correta: false, porque: 'a revisão atual é sem sessão.' }
           ] },
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · stdio × Streamable HTTP', obrigatorio: false,
-          enunciado: 'Dê o critério de escolha entre stdio e Streamable HTTP e explique por que o seu produto precisa dos dois. O que muda no núcleo ao trocar de transporte? <em>Bloco 3 e bloco 5.</em>',
+          enunciado: 'Dê o critério de escolha entre stdio e Streamable HTTP e explique por que o seu produto precisa dos dois. O que muda no núcleo ao trocar de transporte? <em>Aula 3 e aula 5.</em>',
           placeholder: 'stdio quando… HTTP quando… O produto precisa dos dois porque… No núcleo…',
           rubrica: [
             'Critério: <strong>local</strong> (cliente inicia o processo, herda o usuário) × <strong>remoto</strong> (serviço, URL e token).',
@@ -126,7 +126,7 @@
           modelo: '<p>stdio quando o cliente inicia o servidor localmente e ele herda o usuário; HTTP quando é um serviço remoto, que exige URL, token e autenticação. O produto precisa dos dois: modo local, em que o índice fica na máquina do cliente, e modo SaaS. O núcleo é o mesmo; muda a casca. No HTTP é preciso autenticar, validar <code>Origin</code> (403 se inválido) e ligar em 127.0.0.1 quando local, nunca em <code>0.0.0.0</code>.</p>' + reprova('"HTTP é o mais novo, então vale para tudo".') },
 
         { tipo: 'escreva', id: 'cp-p7', titulo: 'P7 · Os ataques', obrigatorio: false,
-          enunciado: 'Cite quatro dos seis ataques do bloco 7 e a mitigação de cada um. Qual deles o seu servidor barrou por design e por quê? <em>Bloco 7.</em>',
+          enunciado: 'Cite quatro dos seis ataques da aula 7 e a mitigação de cada um. Qual deles o seu servidor barrou por design e por quê? <em>Aula 7.</em>',
           placeholder: 'Tool poisoning… Rug pull… Confused deputy… Injeção indireta… O meu servidor barrou…',
           rubrica: [
             'Quatro ataques corretos entre: <strong>tool poisoning, rug pull, confused deputy, injeção indireta, sombreamento, exfiltração</strong>.',
@@ -143,7 +143,7 @@
             { id: 'c', texto: 'Está certa para servidores locais.', correta: false, porque: 'o servidor local também é código de terceiro com as permissões do usuário.' }
           ] },
         { tipo: 'escreva', id: 'cp-p8', titulo: 'P8 · Quem impõe a segurança', obrigatorio: false,
-          enunciado: 'Corrija a frase "as annotations dizem que a ferramenta é read-only, então é seguro" e explique de quem é a responsabilidade de cada princípio de segurança da especificação. <em>Bloco 7.</em>',
+          enunciado: 'Corrija a frase "as annotations dizem que a ferramenta é read-only, então é seguro" e explique de quem é a responsabilidade de cada princípio de segurança da especificação. <em>Aula 7.</em>',
           placeholder: 'A frase está errada porque… Consentimento: … Privacidade: … Segurança de ferramentas: …',
           rubrica: [
             'Annotations e descrições vêm do <strong>servidor</strong>, que pode mentir: <strong>não confiáveis</strong>, salvo de servidor confiável.',
@@ -155,7 +155,7 @@
           modelo: '<p>A frase confia em algo que o servidor escreve, e o servidor pode mentir: annotations e descrições são não confiáveis, salvo de servidor confiável. O consentimento e controle do usuário é do host (a UI de autorização), com o servidor fornecendo informação honesta. A privacidade de dados é do host e, no que armazena e loga, do servidor. A segurança de ferramentas é do host e de quem escolhe em quem confiar. O protocolo não consegue impor nada disso; a implementação impõe, em camadas.</p>' + reprova('"annotation read-only é garantia".') },
 
         { tipo: 'escreva', id: 'cp-p9', titulo: 'P9 · MCP × A2A', obrigatorio: false,
-          enunciado: 'Qual a diferença de natureza entre MCP e A2A? Em que situação o A2A passaria a fazer sentido para o Capstone, e por que ele não o implementa agora? <em>Bloco 6.</em>',
+          enunciado: 'Qual a diferença de natureza entre MCP e A2A? Em que situação o A2A passaria a fazer sentido para o Capstone, e por que ele não o implementa agora? <em>Aula 6.</em>',
           placeholder: 'MCP conecta… A2A conecta… O gatilho é… Não agora porque…',
           rubrica: [
             'MCP: agente ↔ <strong>ferramenta/dado</strong> (chamada curta, sem estado); A2A: agente ↔ <strong>agente</strong> (Task com ciclo de vida, opacidade deliberada, <code>INPUT_REQUIRED</code>).',

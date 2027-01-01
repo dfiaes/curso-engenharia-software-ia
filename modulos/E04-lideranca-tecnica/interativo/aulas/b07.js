@@ -1,4 +1,4 @@
-/* E04 · Bloco 7: Operação e cultura. Fonte: E04.html#b07. Saídas do leadkit check postmortem são execuções reais do laboratório. */
+/* E04 · Aula 7: Operação e cultura. Fonte: E04.html#b07. Saídas do leadkit check postmortem são execuções reais do laboratório. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

@@ -1,4 +1,4 @@
-/* M12 · Bloco 5: Idempotência durável e efeitos externos de agentes. Fonte: M12.html#b5. Exemplos ilustrativos (valores variáveis); razão durável real e concorrência entre processos moram na trilha seguinte. */
+/* M12 · Aula 5: Idempotência durável e efeitos externos de agentes. Fonte: M12.html#b5. Exemplos ilustrativos (valores variáveis); razão durável real e concorrência entre processos moram na trilha seguinte. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -41,7 +41,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>O agente pede a cobrança de 50, o provedor responde com timeout e o código tenta de novo. Se o primeiro pedido tinha passado, o cliente foi cobrado duas vezes. O mesmo vale para um processo que cai no meio da operação. Este bloco dá ao agente o poder de agir sobre o mundo sem duplicar o efeito. Pré-requisitos: identidade, tenant e aprovação vinculada (Bloco 3), que dizem qual intenção pode executar, e o isolamento por tenant (Bloco 4), que compõe a identidade da chave.</p>' +
+          '<p>O agente pede a cobrança de 50, o provedor responde com timeout e o código tenta de novo. Se o primeiro pedido tinha passado, o cliente foi cobrado duas vezes. O mesmo vale para um processo que cai no meio da operação. Esta aula dá ao agente o poder de agir sobre o mundo sem duplicar o efeito. Pré-requisitos: identidade, tenant e aprovação vinculada (Aula 3), que dizem qual intenção pode executar, e o isolamento por tenant (Aula 4), que compõe a identidade da chave.</p>' +
           '<h3>Operação idempotente, chave e intenção</h3>' +
           '<p><strong>Operação naturalmente idempotente</strong> é aquela cuja repetição produz o mesmo estado observável, como definir explicitamente um recurso para um valor. <strong>Efeito externo</strong> é tudo que escapa ao seu banco (cobrança, envio, chamada a provedor) e em geral não é naturalmente idempotente. <strong>Idempotency key</strong> é o identificador que constrói deduplicação onde a natureza não deu: dentro de um escopo (tenant e operação) e de um período de retenção, a mesma chave representa a mesma intenção. <strong>Intenção</strong> é o conteúdo que a chave resume (tenant, tool e argumentos canonicalizados), registrada como <strong>intent hash</strong>; sem ele, a chave vira um apelido vazio que pode devolver a resposta de uma solicitação antiga para um pedido diferente.</p>' +
           '<h3>O razão durável</h3>' +
@@ -72,7 +72,7 @@
           '<tr><td>Quanto repetir?</td><td>Orçamento de retry com backoff, jitter e dead-letter por erro transitório</td><td>Retry infinito ou sobre erro determinístico</td><td>Repetir negação de política como se fosse indisponibilidade</td></tr>' +
           '</tbody></table>' },
         { tipo: 'texto', html:
-          '<p>A reconciliação consulta a fonte de verdade do provedor antes de decidir: recibo encontrado vira sucesso sem novo efeito; ausência confirmada libera uma nova tentativa segura; divergência persistente segue para dead-letter ou compensação, nunca para repetição silenciosa. Mensagens sob seu controle viajam por <strong>outbox</strong> (gravadas na mesma transação local e entregues depois); efeitos fora do seu controle exigem idempotência também no provedor, quando disponível. Eventos reconciliados alimentam a projeção de entitlement do Bloco 7, que converge duplicatas e desordem por versão de domínio em vez de confiar na ordem de chegada.</p>' +
+          '<p>A reconciliação consulta a fonte de verdade do provedor antes de decidir: recibo encontrado vira sucesso sem novo efeito; ausência confirmada libera uma nova tentativa segura; divergência persistente segue para dead-letter ou compensação, nunca para repetição silenciosa. Mensagens sob seu controle viajam por <strong>outbox</strong> (gravadas na mesma transação local e entregues depois); efeitos fora do seu controle exigem idempotência também no provedor, quando disponível. Eventos reconciliados alimentam a projeção de entitlement do Aula 7, que converge duplicatas e desordem por versão de domínio em vez de confiar na ordem de chegada.</p>' +
           '<p>Siga o exemplo trabalhado, com valores ilustrativos: um agente propõe um pagamento, a resposta se perde por timeout, e você escolhe o que fazer em cada passo.</p>' },
         { tipo: 'quebre', id: 'b5-quebre', titulo: 'Do timeout ambíguo ao efeito único',
           enunciado: 'Rode o caminho correto e depois cada falha. Escolha uma falha, rode, e por fim rode "Sem falha" para fechar o exercício. Saídas ilustrativas (valores variáveis).',

@@ -1,4 +1,4 @@
-/* M04 · Bloco 1: taxonomia e docs como contexto de agente. Fonte: M04.html#b01. Fontes verificadas em 14/09/2026 (Diátaxis); revalidar em até 90 dias. Tamanhos em tokens são os da fonte (aproximados). */
+/* M04 · Aula 1: taxonomia e docs como contexto de agente. Fonte: M04.html#b01. Fontes verificadas em 14/09/2026 (Diátaxis); revalidar em até 90 dias. Tamanhos em tokens são os da fonte (aproximados). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -70,14 +70,14 @@
           '<tr><td>Custo de perguntar ao colega</td><td>baixo (e social)</td><td>impossível: não tem colega</td></tr>' +
           '<tr><td>Reação a doc desatualizada</td><td>desconfia ("isso aqui está velho")</td><td>obedece com confiança</td></tr>' +
           '<tr><td>Reação a doc ausente</td><td>pergunta</td><td>inventa uma premissa plausível</td></tr>' +
-          '<tr><td>Memória entre sessões</td><td>lembra do projeto</td><td>zero (M00, bloco 1)</td></tr>' +
+          '<tr><td>Memória entre sessões</td><td>lembra do projeto</td><td>zero (M00, aula 1)</td></tr>' +
           '</tbody></table>' },
         { tipo: 'texto', html:
           '<p>Leia a coluna da direita como especificação de requisito. Ela diz três coisas: <strong>doc ausente vira invenção</strong>; <strong>doc desatualizada vira erro confiante</strong> (pior que a ausente, porque não dispara desconfiança); e <strong>doc correta se paga</strong> toda vez que uma sessão nova começa. É a inversão econômica: a documentação virou o único mecanismo de memória de longo prazo de um colaborador que trabalha muito rápido e esquece tudo entre um dia e outro.</p>' +
           '<p>O paralelo mais próximo é um arquivo de configuração versionado que muda o comportamento de quem abre o repositório: quando está errado, a ferramenta engana ativamente em vez de apenas omitir. Doc de agente é configuração executável em prosa. Por isso o destino físico muda: sai da wiki externa e entra em <code>docs/</code>, versionado no mesmo commit do código que descreve. Doc fora do repositório é doc que o agente não lê e que o PR não obriga a atualizar.</p>' },
         { tipo: 'callout', tom: 'danger', titulo: 'Context poisoning: o modo de falha deste módulo', html:
           '<p>Doc desatualizada não é neutra, é ativamente danosa: o agente a trata como verdade e produz código coerente com um sistema que não existe mais. O erro é difícil de diagnosticar: o código "faz sentido", passa em review superficial e só quebra na integração.</p>' +
-          '<p>A hierarquia de confiabilidade que você deve ensinar ao agente explicitamente, e que vale para você: <strong>teste que roda &gt; código &gt; doc gerada &gt; doc escrita à mão</strong>. Quando doc e código divergem, o código é a verdade e a doc é o bug. O bloco 4 automatiza essa cobrança.</p>' },
+          '<p>A hierarquia de confiabilidade que você deve ensinar ao agente explicitamente, e que vale para você: <strong>teste que roda &gt; código &gt; doc gerada &gt; doc escrita à mão</strong>. Quando doc e código divergem, o código é a verdade e a doc é o bug. A aula 4 automatiza essa cobrança.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'O critério do módulo inteiro', html:
           '<p>Este módulo não é "escreva mais documentação". Cada página que existe é uma página que pode envelhecer, mentir e envenenar o contexto do agente. O critério é a <strong>densidade de decisão por página</strong>: doc que registra decisão e restrição vale ouro; doc que descreve o que o código já diz é dívida com aparência de organização.</p>' },
         { tipo: 'takeaway', html: 'Doc ausente vira <mark>invenção</mark>; doc velha vira <mark>erro confiante</mark>. A velha é a pior.' }
@@ -233,7 +233,7 @@
               { texto: 'Apagar o ARCHITECTURE.md inteiro, para não enganar.', vai: 'f-invencao', tom: 'ruim', consequencia: 'sem doc, o agente inventa uma premissa plausível: troca erro confiante por invenção.' }
             ] },
             sinal: { texto: 'Mais tarde, outra doc cita um número que o código mudou de novo. Como evitar depender de lembrar?', opcoes: [
-              { texto: 'Pôr a hierarquia da verdade no AGENTS.md e uma checagem de doc drift no CI (bloco 4).', vai: 'f-bom', tom: 'ok', consequencia: 'a cobrança vira mecanismo com exit code, não boa vontade.' },
+              { texto: 'Pôr a hierarquia da verdade no AGENTS.md e uma checagem de doc drift no CI (aula 4).', vai: 'f-bom', tom: 'ok', consequencia: 'a cobrança vira mecanismo com exit code, não boa vontade.' },
               { texto: 'Pedir ao time que revise as docs a cada trimestre.', vai: 'f-boavontade', tom: 'ruim', consequencia: 'sem gatilho no PR, a revisão trimestral vira a primeira coisa a ser adiada.' }
             ] }
           },

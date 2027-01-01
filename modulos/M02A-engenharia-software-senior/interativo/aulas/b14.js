@@ -1,4 +1,4 @@
-/* M02A · Bloco 14: compatibilidade Python: API em processo e CLI instalada decidem igual. Fonte: M02A.html#b14. */
+/* M02A · Aula 14: compatibilidade Python: API em processo e CLI instalada decidem igual. Fonte: M02A.html#b14. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -64,7 +64,7 @@
           opc('a', 'Sobrecarga: recusa na admissão, nada para limpar. Timeout: prazo estourado, operação cancelada com cleanup. Cancelamento cooperativo: propaga após os pontos de verificação. Morte de processo: código de saída anormal, sem garantia de cleanup.', true, 'o corpus registra qual evento cada entrada provoca.'),
           opc('b', 'São o mesmo evento.', false, 'cada um tem efeito e tratamento próprios.'),
           opc('c', 'O cancelamento cooperativo cobre a morte do processo.', false, 'depende de a tarefa ceder; morte exige recuperação (idempotência, retomada).')] },
-      { id: 'm02ab14-net', pergunta: 'Há ponte com .NET neste bloco?',
+      { id: 'm02ab14-net', pergunta: 'Há ponte com .NET nesta aula?',
         opcoes: [
           opc('a', 'Não: sem runtime .NET no recorte seria declaração sem oráculo; uma ponte com outra stack é trilha externa com corpus e ambiente próprios.', true, 'o B14 não cria adapter .NET nem transfere aprovação para outra linguagem.'),
           opc('b', 'Sim, a CLI roda em .NET.', false, 'o recorte é Python.'),

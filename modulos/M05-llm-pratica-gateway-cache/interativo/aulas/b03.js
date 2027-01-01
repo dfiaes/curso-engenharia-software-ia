@@ -1,4 +1,4 @@
-/* M05 · Bloco 3: tool calling, o loop e quem manda nele. Fonte: M05.html#b03. Exemplo condutor: investigar um repositório com ler_arquivo e buscar_simbolo. Saídas de terminal são de um modelo fake determinístico (exemplo ilustrativo). */
+/* M05 · Aula 3: tool calling, o loop e quem manda nele. Fonte: M05.html#b03. Exemplo condutor: investigar um repositório com ler_arquivo e buscar_simbolo. Saídas de terminal são de um modelo fake determinístico (exemplo ilustrativo). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -25,7 +25,7 @@
         L('in', 'stop_reason=end_turn'),
         L('out', 'O total é inicializado em app/pedido.py, linha 3, e recalculado em Pedido.somar().')] },
       { id: 'fim', nome: 'Fim do loop', descricao: 'end_turn encerra', tom: 'ink', ms: 1, linhas: [
-        L('hint', 'três chamadas ao modelo, duas execuções do seu código; o histórico foi reenviado a cada passo (o bloco 5 ataca isso)')] }
+        L('hint', 'três chamadas ao modelo, duas execuções do seu código; o histórico foi reenviado a cada passo (a aula 5 ataca isso)')] }
     ];
   };
 
@@ -61,8 +61,8 @@
     '    for passo in range(max_passos):',
     '        resposta = modelo(mensagens)',
     '        mensagens.append({"role": "assistant", "content": resposta["content"]})',
-    '        # 4. se stop_reason != "tool_use": devolva o texto dos blocos "text"',
-    '        # 5. senao, execute cada bloco tool_use e adicione UMA mensagem "user"',
+    '        # 4. se stop_reason != "tool_use": devolva o texto das aulas "text"',
+    '        # 5. senao, execute cada aula tool_use e adicione UMA mensagem "user"',
     '        #    com a lista de tool_results (o loop recomeca)',
     '    return "PARADO: orcamento de passos esgotado sem resposta final."',
     '',
@@ -217,7 +217,7 @@
         { tipo: 'texto', html:
           '<h3>O modelo não executa nada</h3>' +
           '<p>"Tool calling" é o mecanismo por trás de tudo que o mercado chama de agente, e é o conceito mais mal explicado do campo. A confusão custa caro em segurança, então vamos matá-la na primeira frase: <strong>o modelo não executa nada</strong>. Ele emite um pedaço de JSON dizendo "eu chamaria a função X com estes argumentos". Quem executa, ou recusa, é o <em>seu</em> código.</p>' +
-          '<p>É o fator 4 do 12-Factor Agents (M01, bloco 3: <em>tools are just structured outputs</em>). Entender isso literalmente separa quem constrói agente seguro de quem constrói incidente.</p>' },
+          '<p>É o fator 4 do 12-Factor Agents (M01, aula 3: <em>tools are just structured outputs</em>). Entender isso literalmente separa quem constrói agente seguro de quem constrói incidente.</p>' },
         { tipo: 'abas', rotulo: 'O loop em cinco passos', itens: [
           { rotulo: '1. Enviar', blocos: [{ tipo: 'texto', html: '<p>Seu código envia as mensagens e a <strong>definição das tools</strong> (nome, descrição e schema de entrada). A descrição é toda a documentação que o modelo tem.</p>' }] },
           { rotulo: '2. Propor', blocos: [{ tipo: 'texto', html: '<p>O modelo decide se e qual ferramenta usar e responde apenas com JSON: <code>tool_use {name, input}</code> e <code>stop_reason="tool_use"</code>. <strong>Nada foi executado.</strong></p>' }] },
@@ -348,7 +348,7 @@
             { id: 'c', texto: 'O SDK do provedor, sem passar pelo seu código.', correta: false, porque: 'o SDK transporta a chamada; a execução da função é sua.' }
           ] },
           tutorAntes: 'Aperte Enter e depois clique em "Passo 0: seu código" para ver a validação antes da execução.',
-          tutorDepois: 'Foram três chamadas ao modelo e duas execuções do seu código. Repare que, a cada passo, o histórico inteiro vai de novo na chamada: é o custo que o bloco 5 (cache) ataca.',
+          tutorDepois: 'Foram três chamadas ao modelo e duas execuções do seu código. Repare que, a cada passo, o histórico inteiro vai de novo na chamada: é o custo que a aula 5 (cache) ataca.',
           callout: 'Você viu o modelo propor e o seu código dispor, passo a passo.' },
         { tipo: 'takeaway', html: 'Valide o <mark>input</mark>, devolva <mark>erro acionável</mark> e ponha <mark>teto de passos</mark>: o while é seu.' }
       ] },
@@ -356,13 +356,13 @@
       { rotulo: 'Design e limites', blocos: [
         { tipo: 'texto', html:
           '<h3>Design de ferramenta é design de API pública</h3>' +
-          '<p>Retomando o M03, bloco 1, com um consumidor novo. As regras clássicas valem, com pesos diferentes.</p>' +
+          '<p>Retomando o M03, aula 1, com um consumidor novo. As regras clássicas valem, com pesos diferentes.</p>' +
           '<ul>' +
           '<li><strong>Nome e descrição são a documentação inteira.</strong> O modelo escolhe a ferramenta lendo nome e descrição. <code>buscar_simbolo</code> com "devolve caminho:linha" é escolhível; <code>query_index</code> com "consulta o índice" não é.</li>' +
           '<li><strong>Poucas ferramentas, bem escolhidas.</strong> A precisão de seleção cai conforme o catálogo cresce: 5 a 8 é confortável, 15 é território de erro. Se precisa de muitas, agrupe por domínio e use subagentes (M08).</li>' +
           '<li><strong>Erro é interface.</strong> Mensagem de erro que diz <em>o que fazer em seguida</em> transforma falha em recuperação. É o ProblemDetails (M03) escrito para um leitor que segue instruções literalmente.</li>' +
           '<li><strong>Resposta econômica em tokens.</strong> Ferramenta que devolve 50 mil tokens de JSON envenena a janela nos próximos turnos. Trunque, pagine e diga que truncou.</li>' +
-          '<li><strong>Idempotência e reversibilidade (M01, bloco 3).</strong> Ferramenta de leitura pode ser chamada à vontade; ferramenta que muda estado precisa de chave de idempotência e, se for irreversível, de aprovação humana (M12). A pergunta de design é sempre: "o que acontece se o modelo chamar isto duas vezes?".</li></ul>' },
+          '<li><strong>Idempotência e reversibilidade (M01, aula 3).</strong> Ferramenta de leitura pode ser chamada à vontade; ferramenta que muda estado precisa de chave de idempotência e, se for irreversível, de aprovação humana (M12). A pergunta de design é sempre: "o que acontece se o modelo chamar isto duas vezes?".</li></ul>' },
         { tipo: 'callout', tom: 'danger', titulo: 'Structured output ou tool calling?', html:
           '<p>Os dois existem nativamente, e a confusão é comum. <strong>Structured output controla o que o modelo DIZ</strong> (o formato da resposta final); <strong>tool calling controla o que o modelo PEDE</strong> (chamadas intermediárias). Extrair dados de um documento é structured output: uma chamada, sem loop. Investigar um repositório é tool calling: várias chamadas, com loop.</p>' +
           '<p>Eles se combinam: um agente pode usar ferramentas por vários turnos e, no último, entregar a resposta final em formato estruturado (na API da Anthropic, os dois parâmetros convivem na mesma requisição; nas ferramentas há ainda <code>strict: true</code> para validar os argumentos com rigor de schema). O antipadrão morto: declarar uma ferramenta falsa chamada <code>responder</code> só para conseguir JSON, gambiarra da era pré-structured output.</p>' },

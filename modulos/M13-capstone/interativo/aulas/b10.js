@@ -1,4 +1,4 @@
-/* M13 · Bloco 10: contratos (OpenAPI congelado, Problem Details, MCP e A2A). Fonte: M13.html#h-b10. Saídas do rode são a execução registrada no bloco (evidence/m13/B10). */
+/* M13 · Aula 10: contratos (OpenAPI congelado, Problem Details, MCP e A2A). Fonte: M13.html#h-b10. Saídas do rode são a execução registrada no bloco (evidence/m13/B10). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -81,7 +81,7 @@ def test_sem_content_length_e_erro():
           opc('a', 'A spec gerada sempre concorda consigo mesma; o golden faz qualquer diferença estrutural virar breaking change detectada por teste', true, 'contrato que muda junto com a implementação é diário, não contrato.'),
           opc('b', 'Gerar a partir do código é proibido', false, 'não é proibição; é falta de um árbitro externo ao código.'),
           opc('c', 'O golden é menor', false, 'tamanho não entra na decisão.')] },
-      { id: 'm13b10-9457', pergunta: 'Quais campos o Problem Details (RFC 9457) usa neste bloco?',
+      { id: 'm13b10-9457', pergunta: 'Quais campos o Problem Details (RFC 9457) usa nesta aula?',
         opcoes: [
           opc('a', '<code>type</code>, <code>title</code>, <code>status</code>, <code>detail</code> e <code>instance</code>', true, 'o validador interno checa os campos obrigatórios sem dependência externa; um JSON de erro ad hoc deixa cada cliente adivinhar.'),
           opc('b', 'Só <code>message</code> e <code>code</code>', false, 'é o formato ad hoc que o padrão substitui.'),

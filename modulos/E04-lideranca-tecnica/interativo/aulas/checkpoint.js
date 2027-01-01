@@ -39,7 +39,7 @@
     abas: [
       { rotulo: 'Pessoas e decisões', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta. Reprovar é permitido: volte ao bloco indicado e tente de novo. Esta aba cobre os blocos 1, 2 e 5.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta. Reprovar é permitido: volte à aula indicada e tente de novo. Esta aba cobre os aulas 1, 2 e 5.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-p1', titulo: 'P1 · Aquecimento: o diagnóstico',
           pergunta: 'Você é autor de 45% dos commits e o time não decide nada sem você. Qual o primeiro movimento?',
@@ -49,7 +49,7 @@
             { id: 'c', texto: 'Parar de codar e sumir.', correta: false, porque: 'cair a zero com o time desacelerando é abdicação.' }
           ] },
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · O herói', obrigatorio: false,
-          enunciado: 'Você é tech lead, autor de 45% dos commits, e o time não decide nada sem você. Descreva um plano de 60 dias. <em>Bloco 1.</em>',
+          enunciado: 'Você é tech lead, autor de 45% dos commits, e o time não decide nada sem você. Descreva um plano de 60 dias. <em>Aula 1.</em>',
           placeholder: 'Eu listaria as decisões que passam por mim… As regras de autonomia… O segundo líder… Mediria…',
           rubrica: [
             'Listar as <strong>decisões que passam por você</strong>.',
@@ -67,7 +67,7 @@
             { id: 'c', texto: 'Marcar mais uma reunião até o consenso.', correta: false, porque: 'review sem decisor termina em "vamos pensar mais".' }
           ] },
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · Desacordo', obrigatorio: false,
-          enunciado: 'Duas pessoas seniores discordam sobre fila durável versus chamada síncrona, e a reunião não converge. Conduza até a decisão. <em>Bloco 2.</em>',
+          enunciado: 'Duas pessoas seniores discordam sobre fila durável versus chamada síncrona, e a reunião não converge. Conduza até a decisão. <em>Aula 2.</em>',
           placeholder: 'O desacordo vem de… O decisor é… A decisão é reversível?… Registro…',
           rubrica: [
             '<strong>Classificar</strong> o desacordo (fato, valor ou risco).',
@@ -86,7 +86,7 @@
             { id: 'c', texto: '"Você sempre desqualifica o trabalho dos outros."', correta: false, porque: '"sempre" generaliza.' }
           ] },
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · Feedback', obrigatorio: false,
-          enunciado: 'Reescreva "o Rafael é arrogante nas reviews" como SBI com Pedido e diga como entregar. <em>Bloco 5.</em>',
+          enunciado: 'Reescreva "o Rafael é arrogante nas reviews" como SBI com Pedido e diga como entregar. <em>Aula 5.</em>',
           placeholder: 'Situação… Comportamento… Impacto… Pedido…? Entrega: …',
           rubrica: [
             '<strong>Situação</strong> específica.',
@@ -100,7 +100,7 @@
       ] },
 
       { rotulo: 'Código, prazo e IA', blocos: [
-        { tipo: 'texto', html: '<p>Esta aba cobre os blocos 3, 4 e 6.</p>' },
+        { tipo: 'texto', html: '<p>Esta aba cobre os aulas 3, 4 e 6.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-p3', titulo: 'P3 · Aquecimento: o review',
           pergunta: 'PR de 1.200 linhas gerado por agente, cobertura 96%, testes verdes. Qual o primeiro comentário?',
@@ -110,7 +110,7 @@
             { id: 'c', texto: '"Sugestão: renomeie as variáveis."', correta: false, porque: 'estilo é o último item da pilha.' }
           ] },
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · PR de agente', obrigatorio: false,
-          enunciado: 'PR de 1.200 linhas, cobertura 96%, testes verdes, autor diz "o agente fez". Conduza o review. <em>Bloco 3.</em>',
+          enunciado: 'PR de 1.200 linhas, cobertura 96%, testes verdes, autor diz "o agente fez". Conduza o review. <em>Aula 3.</em>',
           placeholder: 'Intenção… Tamanho… Testes… API e dependência… Responsabilidade…',
           rubrica: [
             '<strong>Intenção</strong> primeiro.',
@@ -129,7 +129,7 @@
             { id: 'c', texto: '"Não dá."', correta: false, porque: 'sem alternativas, cria um adversário.' }
           ] },
         { tipo: 'escreva', id: 'cp-p4', titulo: 'P4 · Prazo', obrigatorio: false,
-          enunciado: 'O gerente quer 41 dias, a soma dos prováveis. Responda com os dados do lab. <em>Bloco 4.</em>',
+          enunciado: 'O gerente quer 41 dias, a soma dos prováveis. Responda com os dados do lab. <em>Aula 4.</em>',
           placeholder: 'A distribuição é assimétrica… P50, P85, P95… Os riscos… Opções…',
           rubrica: [
             'Distribuição <strong>assimétrica</strong>.',
@@ -148,7 +148,7 @@
             { id: 'c', texto: '"Todos usam e medimos linhas por pessoa."', correta: false, porque: 'métrica por pessoa cai na lei de Goodhart.' }
           ] },
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · Mandato de IA', obrigatorio: false,
-          enunciado: 'A diretoria exige que todos usem agentes na segunda-feira. Proponha o caminho. <em>Bloco 6.</em>',
+          enunciado: 'A diretoria exige que todos usem agentes na segunda-feira. Proponha o caminho. <em>Aula 6.</em>',
           placeholder: 'Piloto com hipótese… Grupo… Métricas… Critério de parada… Política…',
           rubrica: [
             '<strong>Piloto</strong> com hipótese, grupo e duração.',
@@ -162,7 +162,7 @@
       ] },
 
       { rotulo: 'Incidente e fechamento', blocos: [
-        { tipo: 'texto', html: '<p>Esta aba cobre o bloco 7 e o fechamento do módulo.</p>' },
+        { tipo: 'texto', html: '<p>Esta aba cobre a aula 7 e o fechamento do módulo.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-p7', titulo: 'P7 · Aquecimento: a causa',
           pergunta: 'Qual é a melhor reescrita de "causa raiz: erro humano"?',
@@ -172,7 +172,7 @@
             { id: 'c', texto: '"Ação: tomar mais cuidado."', correta: false, porque: 'sem dono, data nem verificação.' }
           ] },
         { tipo: 'escreva', id: 'cp-p7', titulo: 'P7 · Incidente e postmortem', obrigatorio: false,
-          enunciado: 'Serviço fora por 52 minutos; o rascunho do postmortem diz "erro humano". Descreva o papel do comandante e reescreva a causa. <em>Bloco 7.</em>',
+          enunciado: 'Serviço fora por 52 minutos; o rascunho do postmortem diz "erro humano". Descreva o papel do comandante e reescreva a causa. <em>Aula 7.</em>',
           placeholder: 'O IC… Mitigação… Cadência… Causas contribuintes… Ações…',
           rubrica: [
             'O <strong>IC coordena</strong> e delega comunicação.',

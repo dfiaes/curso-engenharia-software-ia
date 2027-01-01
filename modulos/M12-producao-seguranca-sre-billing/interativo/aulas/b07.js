@@ -1,4 +1,4 @@
-/* M12 · Bloco 7: Metering e unit economics. Fonte: M12.html#b7. Valores dos exemplos são variáveis, nunca medição. */
+/* M12 · Aula 7: Metering e unit economics. Fonte: M12.html#b7. Valores dos exemplos são variáveis, nunca medição. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -148,7 +148,7 @@
     id: 'm12-b7',
     titulo: 'Metering e unit economics',
     minutos: 35,
-    resumo: 'O bloco 6 limita o gasto antes do efeito; o metering mede o gasto depois. Um ledger append-only por event_id dá o total por tenant, o custo por unidade e a margem sem número inventado.',
+    resumo: 'A aula 6 limita o gasto antes do efeito; o metering mede o gasto depois. Um ledger append-only por event_id dá o total por tenant, o custo por unidade e a margem sem número inventado.',
     objetivo: 'Registrar uso uma única vez por evento, derivar total, custo e margem do ledger medido e decompor um custo por tarefa que subiu sem aumento de tráfego.',
     revisao: [
       { id: 'm12b7-ledger', pergunta: 'Por que o total de uso por tenant e medidor deve ser uma soma sobre o ledger, e não um contador mutável?',
@@ -175,11 +175,11 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Proteger o custo (bloco 6) limita o gasto <em>antes</em> do efeito; este bloco mede o gasto <em>depois</em> dele. <strong>Metering</strong> responde quantas unidades cada tenant consumiu (inferência, tokens, buscas vetoriais, armazenamento, ferramentas externas) e alimenta o custo por tenant e a margem. O que vem depois da medição, transformar uso em preço, fatura e pagamento junto a um gateway, é cobrança do cliente: está na leitura opcional abaixo e não entra no checkpoint.</p>' +
-          '<p>Pré-requisitos: identidade e tenant (blocos 3 e 4), idempotência (bloco 5) e quotas (bloco 6).</p>' +
+          '<p>Proteger o custo (aula 6) limita o gasto <em>antes</em> do efeito; esta aula mede o gasto <em>depois</em> dele. <strong>Metering</strong> responde quantas unidades cada tenant consumiu (inferência, tokens, buscas vetoriais, armazenamento, ferramentas externas) e alimenta o custo por tenant e a margem. O que vem depois da medição, transformar uso em preço, fatura e pagamento junto a um gateway, é cobrança do cliente: está na leitura opcional abaixo e não entra no checkpoint.</p>' +
+          '<p>Pré-requisitos: identidade e tenant (aulas 3 e 4), idempotência (aula 5) e quotas (aula 6).</p>' +
           '<h3>O ledger de uso append-only</h3>' +
           '<p>O modelo mental é um livro-razão. Cada <code>UsageEvent</code> entra <strong>uma vez</strong>, identificado por um <code>event_id</code> estável, com <code>tenant_id</code>, <code>meter</code>, <code>quantity</code> positiva, <code>occurred_at</code> e <code>source_id</code>. O total por tenant e medidor é uma <strong>soma sobre o ledger</strong>, nunca um contador mutável; assim, a mesma realidade medida duas vezes continua sendo uma só.</p>' +
-          '<p><strong>Custos diretos</strong> (inferência, embeddings, busca, armazenamento) somam por medição. <strong>Custos compartilhados</strong> (observabilidade, filas, suporte) entram por um critério de rateio declarado. Valores citados neste bloco são exemplo variável, nunca medição.</p>' },
+          '<p><strong>Custos diretos</strong> (inferência, embeddings, busca, armazenamento) somam por medição. <strong>Custos compartilhados</strong> (observabilidade, filas, suporte) entram por um critério de rateio declarado. Valores citados nesta aula são exemplo variável, nunca medição.</p>' },
         { tipo: 'texto', largo: true, html:
           '<h3>O que o ledger responde</h3>' +
           '<table><thead><tr><th>Pergunta</th><th>Controle</th><th>Negação</th><th>O que não fazer</th></tr></thead><tbody>' +

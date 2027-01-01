@@ -1,4 +1,4 @@
-/* M02A · Bloco 4: contratos, compatibilidade e interoperabilidade. Fonte: M02A.html#b4. */
+/* M02A · Aula 4: contratos, compatibilidade e interoperabilidade. Fonte: M02A.html#b4. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

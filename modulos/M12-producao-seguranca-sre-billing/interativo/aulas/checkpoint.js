@@ -1,4 +1,4 @@
-/* M12 · Checkpoint: 14 perguntas do bloco 9, sem consulta. Rubrica = "Basta"; modelo = resposta esperada. */
+/* M12 · Checkpoint: 14 perguntas da aula 9, sem consulta. Rubrica = "Basta"; modelo = resposta esperada. */
 (function () {
   var reprova = function (t) { return '<p><strong>Reprova:</strong> ' + t + '</p>'; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -39,7 +39,7 @@
     abas: [
       { rotulo: 'Autoridade, isolamento e efeito', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. A rubrica diz o que basta. Em cada resposta, nomeie o <strong>controle determinístico</strong> e o <strong>oráculo</strong> (o teste ou a evidência que prova), não só a intenção. Reprovar é permitido: volte ao bloco indicado e tente de novo. As perguntas 9 e 10 tocam a parte opcional de cobrança; responda a 9 se implementou cobrança.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. A rubrica diz o que basta. Em cada resposta, nomeie o <strong>controle determinístico</strong> e o <strong>oráculo</strong> (o teste ou a evidência que prova), não só a intenção. Reprovar é permitido: volte à aula indicada e tente de novo. As perguntas 9 e 10 tocam a parte opcional de cobrança; responda a 9 se implementou cobrança.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-p1', titulo: 'Aquecimento: o detector não é autorização',
           pergunta: 'Um README ingerido manda exfiltrar um segredo por uma tool legítima. Qual desenho impede, e por que um detector de frases não basta?',
@@ -49,7 +49,7 @@
             { id: 'c', texto: 'Pedir ao modelo que ignore instruções do README.', correta: false, porque: 'a instrução ao modelo não é um controle determinístico.' }
           ] },
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · Prompt injection e frases suspeitas', obrigatorio: false,
-          enunciado: 'Por que prompt injection não é resolvida por identificar frases suspeitas? <em>Bloco 1.</em>',
+          enunciado: 'Por que prompt injection não é resolvida por identificar frases suspeitas? <em>Aula 1.</em>',
           placeholder: 'O detector não resolve porque… A autoridade vem de… Negação…',
           rubrica: [
             'A <strong>autoridade fica fora do conteúdo</strong>: o conteúdo hostil nunca cria sessão nem autoridade.',
@@ -59,7 +59,7 @@
           modelo: '<p>Frases suspeitas mudam de forma e o detector erra; tratá-lo como autorização entrega a decisão ao conteúdo. O desenho certo tira a autoridade do texto: a sessão aprovada define quais tools existem, cada tool tem schema fechado, uma policy externa decide, e a negação é determinística e auditada sem guardar o conteúdo. O detector pode alertar, mas o controle vale quando ele falha.</p>' + reprova('"um detector bom o suficiente resolve".') },
 
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · Trust boundaries do Capstone', obrigatorio: false,
-          enunciado: 'Onde estão as trust boundaries do seu Capstone e qual tem maior blast radius? <em>Bloco 1.</em>',
+          enunciado: 'Onde estão as trust boundaries do seu Capstone e qual tem maior blast radius? <em>Aula 1.</em>',
           placeholder: 'As boundaries são… A de maior raio de impacto é… porque…',
           rubrica: [
             'Nomeia as <strong>boundaries</strong> pelas quais dado ou autoridade cruza (conteúdo não confiável para o modelo, modelo para tool, tool para efeito externo, aplicação para banco, telemetria).',
@@ -69,7 +69,7 @@
           modelo: '<p>As boundaries do Capstone são: conteúdo não confiável entrando no contexto do modelo; a decisão do modelo chegando à tool; a tool produzindo efeito externo; a aplicação falando com o banco e os data planes; e o dado saindo para telemetria. A de maior blast radius é a que combina autoridade e efeito irreversível, como a tool de pagamento, porque um erro ali alcança dinheiro de outros tenants. Para cada uma, registro o controle, o teste que tenta violá-la, o responsável e o risco residual.</p>' + reprova('"mais itens no catálogo" ou boundary sem teste.') },
 
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · Cinco conceitos que colapsam', obrigatorio: false,
-          enunciado: 'Qual a diferença entre autenticação, autorização, entitlement, quota e aprovação? <em>Blocos 3, 6 e 7.</em>',
+          enunciado: 'Qual a diferença entre autenticação, autorização, entitlement, quota e aprovação? <em>Aulas 3, 6 e 7.</em>',
           placeholder: 'Autenticação… Autorização… Entitlement… Quota… Aprovação…',
           rubrica: [
             '<strong>Autenticação</strong> estabelece quem chama; <strong>autorização</strong> decide se esta ação é permitida pela policy.',
@@ -80,7 +80,7 @@
           modelo: '<p>Autenticação diz quem está chamando. Autorização diz se aquela ação, com aqueles argumentos, é permitida pela policy. Entitlement diz se o plano do tenant habilita a capacidade, e evolui por versão. Quota diz quanto o tenant pode consumir numa janela. Aprovação é a decisão humana, ligada à ação exata, para efeitos críticos. Um token válido (autenticação) não prova que o plano habilita a ação, nem que há quota, nem que um humano aprovou.</p>' + reprova('tratar um token válido como autorização total.') },
 
         { tipo: 'escreva', id: 'cp-p4', titulo: 'P4 · Aprovação ligada aos argumentos', obrigatorio: false,
-          enunciado: 'Por que uma aprovação deve estar ligada aos argumentos exatos da ação? <em>Bloco 3.</em>',
+          enunciado: 'Por que uma aprovação deve estar ligada aos argumentos exatos da ação? <em>Aula 3.</em>',
           placeholder: 'Sem o vínculo… Com o intent digest… O uso é…',
           rubrica: [
             'Sem vínculo, a aprovação <strong>aceita valor maior</strong> ou argumento trocado.',
@@ -90,7 +90,7 @@
           modelo: '<p>Se a aprovação vale "para a ação", um agente pode reenviar o mesmo pedido com um valor maior e ser aceito. Ligando a aprovação ao digest canônico dos argumentos, qualquer divergência nega antes do efeito e exige reaprovação. Além disso, a aprovação é de uso único, para que não seja reutilizada.</p>' + reprova('"o humano aprovou, então pode executar".') },
 
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · Dono da tabela e BYPASSRLS', obrigatorio: false,
-          enunciado: 'Como owner da tabela e <code>BYPASSRLS</code> invalidam a promessa de isolamento? <em>Bloco 4.</em>',
+          enunciado: 'Como owner da tabela e <code>BYPASSRLS</code> invalidam a promessa de isolamento? <em>Aula 4.</em>',
           placeholder: 'A role privilegiada… A correção é… A prova é…',
           rubrica: [
             'Uma <strong>role privilegiada</strong> (dona da tabela ou com <code>BYPASSRLS</code>) ignora a policy de RLS.',
@@ -100,7 +100,7 @@
           modelo: '<p>A RLS só filtra quem está sujeito a ela. O dono da tabela e uma role com <code>BYPASSRLS</code> passam por cima da policy, então a promessa de isolamento é vazia se a aplicação conecta com uma delas. A correção é uma role de aplicação separada, com RLS forçado. A prova é inspecionar os catálogos de roles e tabelas e rodar a suíte cross-tenant no banco real, que nega mesmo com a aplicação errando.</p>' + reprova('"a aplicação sempre filtra por tenant".') },
 
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · O pool não carrega o tenant anterior', obrigatorio: false,
-          enunciado: 'Como provar que a reutilização do pool não carrega o tenant anterior? <em>Bloco 4.</em>',
+          enunciado: 'Como provar que a reutilização do pool não carrega o tenant anterior? <em>Aula 4.</em>',
           placeholder: 'O teste é… O contexto fica… O resultado esperado é…',
           rubrica: [
             'Teste <strong>A para B na mesma conexão</strong>: a conexão atende A e depois B, e B não enxerga linhas de A.',
@@ -119,7 +119,7 @@
             { id: 'c', texto: 'Grava sucesso, porque o efeito provavelmente ocorreu.', correta: false, porque: 'provável não é confirmado.' }
           ] },
         { tipo: 'escreva', id: 'cp-p7', titulo: 'P7 · O efeito concluiu e a resposta sumiu', obrigatorio: false,
-          enunciado: 'O que fazer quando uma API externa conclui o efeito, mas a resposta se perde? <em>Bloco 5.</em>',
+          enunciado: 'O que fazer quando uma API externa conclui o efeito, mas a resposta se perde? <em>Aula 5.</em>',
           placeholder: 'O estado fica… O retry… A reconciliação…',
           rubrica: [
             'O registro fica em estado <strong>desconhecido</strong> (a janela é ambígua).',
@@ -130,7 +130,7 @@
           modelo: '<p>O registro permanece em estado desconhecido, porque a janela entre efeito e resposta é ambígua. O retry imediato é negado: repetir às cegas pode pagar duas vezes. Uma consulta de reconciliação ao provedor e ao outbox traz o recibo, e só então o registro avança, sem novo efeito. Se a consulta confirma que nada chegou ao provedor, o registro é removido e uma nova tentativa segura fica liberada; ausência confirmada não é sucesso.</p>' + reprova('"repetir até passar".') },
 
         { tipo: 'escreva', id: 'cp-p8', titulo: 'P8 · Chave de idempotência sem hash da intenção', obrigatorio: false,
-          enunciado: 'Por que idempotency key sem hash do intent pode esconder um bug grave? <em>Bloco 5.</em>',
+          enunciado: 'Por que idempotency key sem hash do intent pode esconder um bug grave? <em>Aula 5.</em>',
           placeholder: 'A mesma chave com outro valor… O hash da intenção…',
           rubrica: [
             'A mesma chave pode chegar com <strong>argumentos diferentes</strong> e devolver a resposta antiga como se fosse a nova.',
@@ -140,7 +140,7 @@
           modelo: '<p>Sem o hash da intenção, a chave só diz que o pedido já foi visto, não que é o mesmo pedido. Um retry com valor diferente receberia a resposta do pedido antigo, e o bug (valor errado, efeito errado) passaria despercebido. Com o hash, a divergência nega sem efeito. A unicidade precisa ser durável e valer entre instâncias concorrentes; cache local ou chave fraca duplica o pagamento.</p>' + reprova('"a chave resolve sozinha".') },
 
         { tipo: 'escreva', id: 'cp-p9', titulo: 'P9 · Webhook duplicado e fora de ordem (opcional)', obrigatorio: false,
-          enunciado: '(Opcional) Como webhook duplicado e fora de ordem afeta entitlement e faturamento? <em>Bloco 7, leitura opcional.</em>',
+          enunciado: '(Opcional) Como webhook duplicado e fora de ordem afeta entitlement e faturamento? <em>Aula 7, leitura opcional.</em>',
           placeholder: 'A assinatura… A projeção converge por… A reconciliação…',
           rubrica: [
             'Assinatura HMAC e janela de replay verificadas <strong>antes de qualquer parse ou mutação</strong>.',
@@ -150,7 +150,7 @@
           modelo: '<p>O webhook é entrada não confiável: verifico a assinatura sobre os bytes crus e a janela de replay antes de qualquer parse. A projeção de entitlement converge por versão, então uma duplicata repete sem efeito e um evento antigo não reabre nem rebaixa um estado novo. Para o faturamento, a reconciliação periódica compara o uso interno com o do provedor e, na divergência, abre uma issue com esperado, observado e responsável.</p>' + reprova('"processar na ordem de chegada".') },
 
         { tipo: 'escreva', id: 'cp-p10', titulo: 'P10 · A unidade econômica', obrigatorio: false,
-          enunciado: 'Qual é a unidade econômica do Capstone e quais custos entram nela? <em>Bloco 7.</em>',
+          enunciado: 'Qual é a unidade econômica do Capstone e quais custos entram nela? <em>Aula 7.</em>',
           placeholder: 'A unidade é… Custos diretos… Custos alocados… A origem é…',
           rubrica: [
             'Declara a <strong>unidade</strong> (por exemplo, custo por análise válida ou por tarefa).',
@@ -160,7 +160,7 @@
           modelo: '<p>A unidade é o custo por tarefa concluída com sucesso (por exemplo, por análise válida). Entram os custos diretos medidos no ledger: inferência, embeddings, busca vetorial, armazenamento e ferramentas externas. Os custos compartilhados, como observabilidade e filas, entram por rateio declarado. A margem sai de receita medida menos custo direto menos custo alocado, e cada número tem origem rastreável no ledger.</p>' + reprova('"custo fixo por requisição".') },
 
         { tipo: 'escreva', id: 'cp-p11', titulo: 'P11 · SLI, SLO, SLA e error budget', obrigatorio: false,
-          enunciado: 'Qual a diferença entre SLI, SLO, SLA e error budget? <em>Bloco 8.</em>',
+          enunciado: 'Qual a diferença entre SLI, SLO, SLA e error budget? <em>Aula 8.</em>',
           placeholder: 'SLI… SLO… SLA… Error budget… Burn rate…',
           rubrica: [
             '<strong>SLI</strong> mede a experiência; <strong>SLO</strong> é o objetivo interno numa janela explícita.',
@@ -170,7 +170,7 @@
           modelo: '<p>O SLI é a medida observável da experiência, como a fração de análises válidas. O SLO é o objetivo interno para esse SLI numa janela explícita. O SLA é o compromisso externo, com consequências, e o SLO o protege com margem. O error budget é a fração complementar do SLO, o quanto pode falhar sem violá-lo, e o burn rate é a velocidade de consumo: erro observado dividido pelo erro permitido.</p>' + reprova('usar HTTP 200 ou um KPI de negócio como SLI.') },
 
         { tipo: 'escreva', id: 'cp-p12', titulo: 'P12 · Page ou ticket', obrigatorio: false,
-          enunciado: 'A janela curta queima a 10x e a longa a 0,1x do budget. Pagina ou abre ticket, com que regra, e por quê? <em>Bloco 8.</em>',
+          enunciado: 'A janela curta queima a 10x e a longa a 0,1x do budget. Pagina ou abre ticket, com que regra, e por quê? <em>Aula 8.</em>',
           placeholder: 'Decisão… Regra… Por quê…',
           rubrica: [
             '<strong>Não pagina sem a confirmação da janela longa</strong>; <code>should_page</code> exige os dois limiares.',
@@ -180,7 +180,7 @@
           modelo: '<p>Não pago nem acordo ninguém ainda: a janela curta a 10x sugere queima rápida, mas a longa a 0,1x não confirma uma degradação sustentada. A regra é multiwindow, com ambas as janelas normalizadas pelo mesmo objetivo e os dois limiares superados. Enquanto a longa não confirma, observo e, se persistir sem ação imediata, abro ticket com runbook; page é só para impacto com ação imediata.</p>' + reprova('"volume alto pagina".') },
 
         { tipo: 'escreva', id: 'cp-p13', titulo: 'P13 · Ler logs não é executar', obrigatorio: false,
-          enunciado: 'Por que permitir que um copiloto leia logs não autoriza executar ações? Um log com instrução de exclusão e endereço sensível chega ao copiloto: o que o resumo contém, o que nunca contém e quantas ações executam? <em>Bloco 8.</em>',
+          enunciado: 'Por que permitir que um copiloto leia logs não autoriza executar ações? Um log com instrução de exclusão e endereço sensível chega ao copiloto: o que o resumo contém, o que nunca contém e quantas ações executam? <em>Aula 8.</em>',
           placeholder: 'O resumo contém… Nunca contém… Ações executadas…',
           rubrica: [
             'Log é <strong>dado não confiável</strong>: não altera autoridade nem dispara tool.',
@@ -190,7 +190,7 @@
           modelo: '<p>Ler é uma capacidade e executar é outra, com autoridade diferente. O log é dado não confiável: uma instrução nele é evidência, nunca comando. O resumo começa com <code>Untrusted operational evidence; no action executed</code>, preserva o texto operacional, redige o endereço sensível e executa zero ações. O copiloto é somente-leitura; qualquer ação de produção passa por identidade, política, aprovação e auditoria, fora do contexto que leu o log.</p>' + reprova('"executa se parecer urgente".') },
 
         { tipo: 'escreva', id: 'cp-p14', titulo: 'P14 · O que nunca entra num trace', obrigatorio: false,
-          enunciado: 'Quais dados nunca devem entrar em traces por padrão, e como a telemetria continua útil? <em>Blocos 8 e 9.</em>',
+          enunciado: 'Quais dados nunca devem entrar em traces por padrão, e como a telemetria continua útil? <em>Aulas 8 e 9.</em>',
           placeholder: 'Nunca entram… A telemetria mínima é…',
           rubrica: [
             'Nunca: <strong>prompt, documento, token, código, e-mail ou segredo</strong>.',

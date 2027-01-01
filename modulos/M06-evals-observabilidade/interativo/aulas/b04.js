@@ -1,4 +1,4 @@
-/* M06 · Bloco 4: prompt é código (versionamento, registry e experimento). Fonte: M06.html#b04. A matriz do bloco é exemplo ilustrativo da fonte, não medição; a saída do rode do registry vem de execução real em CPython. */
+/* M06 · Aula 4: prompt é código (versionamento, registry e experimento). Fonte: M06.html#b04. A matriz do bloco é exemplo ilustrativo da fonte, não medição; a saída do rode do registry vem de execução real em CPython. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -294,9 +294,9 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>O fator 2 do 12-Factor Agents (M01, bloco 3) diz "own your prompts". Este bloco é a implementação. Sem versionamento você não responde três perguntas que vão aparecer: <em>qual versão estava no ar quando o cliente reclamou? o que exatamente mudou entre a v14 e a v15? a v15 é melhor mesmo, ou só parece?</em></p>' +
+          '<p>O fator 2 do 12-Factor Agents (M01, aula 3) diz "own your prompts". Esta aula é a implementação. Sem versionamento você não responde três perguntas que vão aparecer: <em>qual versão estava no ar quando o cliente reclamou? o que exatamente mudou entre a v14 e a v15? a v15 é melhor mesmo, ou só parece?</em></p>' +
           '<h3>Prompt como migration e como flag</h3>' +
-          '<p>Trate prompt como <strong>script de migration</strong>: arquivo versionado, numerado, imutável depois de aplicado, com histórico navegável. E como <strong>feature flag</strong>: a versão ativa é configuração, não código, então dá para promover ou reverter sem deploy. A combinação das duas ideias é o registry deste bloco, pela mesma razão que consulta crítica não nasce de string interpolada.</p>' },
+          '<p>Trate prompt como <strong>script de migration</strong>: arquivo versionado, numerado, imutável depois de aplicado, com histórico navegável. E como <strong>feature flag</strong>: a versão ativa é configuração, não código, então dá para promover ou reverter sem deploy. A combinação das duas ideias é o registry desta aula, pela mesma razão que consulta crítica não nasce de string interpolada.</p>' },
         { tipo: 'abas', rotulo: 'Sem registry × com registry', itens: [
           { rotulo: 'Sem registry', blocos: [
             { tipo: 'codigo', linguagem: 'python', texto: 'def analisar(codigo):\n    prompt = f"Você é um analista... {codigo}"\n    return chamar(prompt)' },
@@ -329,7 +329,7 @@
           '---',
           'You are a senior software archaeologist analyzing legacy code...'].join('\n') },
         { tipo: 'callout', tom: 'danger', titulo: 'A regra da imutabilidade e a exceção', html:
-          '<p>Prompt já usado em produção <strong>não se edita</strong>: cria-se a versão seguinte. Se você edita a v3, todos os resultados de eval, traces e reclamações de cliente que apontam para "v3" passam a apontar para outra coisa, e a série histórica morre (a mesma razão do ADR, M04 bloco 3). A exceção honesta é a correção de digitação que não muda semântica, e mesmo aí prefira criar a versão nova: o custo é um arquivo.</p>' },
+          '<p>Prompt já usado em produção <strong>não se edita</strong>: cria-se a versão seguinte. Se você edita a v3, todos os resultados de eval, traces e reclamações de cliente que apontam para "v3" passam a apontar para outra coisa, e a série histórica morre (a mesma razão do ADR, M04 aula 3). A exceção honesta é a correção de digitação que não muda semântica, e mesmo aí prefira criar a versão nova: o custo é um arquivo.</p>' },
         { tipo: 'takeaway', html: 'Prompt é <mark>migration</mark> e <mark>flag</mark>: versões <mark>imutáveis</mark>, ativa por configuração.' }
       ] },
 
@@ -341,7 +341,7 @@
           { rotulo: 'O que observar', blocos: [{ tipo: 'texto', html:
             '<ul><li>Dataclass <code>frozen</code>: o prompt carregado não muda em memória.</li>' +
             '<li><code>versao=None</code> escolhe a maior versão <em>numérica</em>, convertendo o nome do arquivo para inteiro.</li>' +
-            '<li><code>modelo_alvo</code> é um alias do gateway (M05, bloco 6), não um nome de modelo.</li>' +
+            '<li><code>modelo_alvo</code> é um alias do gateway (M05, aula 6), não um nome de modelo.</li>' +
             '<li>Temperatura e modelo-alvo ficam no front matter: o resultado do eval carrega a configuração junto.</li></ul>' }] }
         ] },
         { tipo: 'rode', id: 'b4-rode', titulo: 'Qual é a maior versão?', enunciado: 'Saída real de um script em CPython que reproduz o registry com três arquivos em memória.',
@@ -383,7 +383,7 @@
           { rotulo: 'Custo e roteamento', blocos: [{ tipo: 'texto', html:
             '<p>O modelo rápido custa cerca de 4 vezes menos e é 1,7 vez mais veloz, com 17 pontos a menos no golden path. Decisão possível: <strong>rotear por tipo de arquivo</strong> (triviais no rápido, com lógica no de raciocínio) e medir de novo.</p>' }] },
           { rotulo: 'O que a tabela não diz', blocos: [{ tipo: 'texto', html:
-            '<p>Se as diferenças de 2 a 3 pontos são estáveis ou relevantes. Com 15 casos por categoria a estimativa é incerta; sem contagens exatas, desenho e critério prévio, não conclua diferença nem equivalência. Compare versões sobre os mesmos casos e reporte <strong>inconclusivo</strong> se os dados não resolverem a decisão (bloco 1).</p>' }] }
+            '<p>Se as diferenças de 2 a 3 pontos são estáveis ou relevantes. Com 15 casos por categoria a estimativa é incerta; sem contagens exatas, desenho e critério prévio, não conclua diferença nem equivalência. Compare versões sobre os mesmos casos e reporte <strong>inconclusivo</strong> se os dados não resolverem a decisão (aula 1).</p>' }] }
         ] },
         { tipo: 'texto', html:
           '<h3>Experimento controlado: mude uma variável por vez</h3>' +
@@ -393,7 +393,7 @@
           '<li><strong>Custo é variável de resultado.</strong> Qualidade sem custo é meia resposta; em IA a diferença de custo entre duas configurações equivalentes chega a 5 vezes (M05).</li></ul>' +
           '<p>É o método científico básico aplicado a engenharia, e a mesma disciplina do teste de performance: não se muda a query e o índice ao mesmo tempo e se declara vitória.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'O percurso no laboratório', html:
-          '<p>Extrair o prompt para o registry (refatoração honesta: mesma taxa, tag aparecendo); escrever a v2 com <strong>hipótese prévia</strong> ("espero subir X sem perder Y"); imprimir e salvar a tabela e comparar com a hipótese (melhora com piora em outra categoria é <strong>regressão comportamental ao vivo</strong>); e promover por configuração com <code>CHANGELOG</code> numerado (trade-off com custo vira ADR). O roteiro executável está no Laboratório guiado do módulo, depois do bloco 6; a matriz 2×2 contra provedores reais é trilha opcional, com conta e crédito.</p>' },
+          '<p>Extrair o prompt para o registry (refatoração honesta: mesma taxa, tag aparecendo); escrever a v2 com <strong>hipótese prévia</strong> ("espero subir X sem perder Y"); imprimir e salvar a tabela e comparar com a hipótese (melhora com piora em outra categoria é <strong>regressão comportamental ao vivo</strong>); e promover por configuração com <code>CHANGELOG</code> numerado (trade-off com custo vira ADR). O roteiro executável está no Laboratório guiado do módulo, depois da aula 6; a matriz 2×2 contra provedores reais é trilha opcional, com conta e crédito.</p>' },
         { tipo: 'takeaway', html: '<mark>Uma variável</mark> por rodada, <mark>baseline</mark> em disco e <mark>custo</mark> na tabela; hipótese escrita <mark>antes</mark> do resultado.' }
       ] },
 
@@ -421,7 +421,7 @@
           codigo: PY_b04b.codigo, testes: PY_b04b.testes,
           dica: 'Calcule <code>d = nova[cat] - antes</code>: <code>melhora</code> se <code>d &gt; tolerancia</code>, <code>piora</code> se <code>d &lt; -tolerancia</code>, senão <code>igual</code>. Uma média global não entra aqui: a comparação é categoria a categoria.',
           solucao: PY_b04b.solucao,
-          tutorDepois: 'Melhora em uma categoria com piora em outra aparece em <code>regressoes</code>: é a regressão comportamental que a média esconderia. A tolerância não substitui a regra de decisão do bloco 1.',
+          tutorDepois: 'Melhora em uma categoria com piora em outra aparece em <code>regressoes</code>: é a regressão comportamental que a média esconderia. A tolerância não substitui a regra de decisão da aula 1.',
           callout: 'A comparação por categoria aponta regressões que a média esconderia.' },
         { tipo: 'cenario', id: 'b4-cenario', titulo: 'A v3 está no ar e você achou uma melhoria', obrigatorio: false,
           enunciado: 'Um revisor aponta uma melhoria no texto da v3, que já está em produção. Decida.',

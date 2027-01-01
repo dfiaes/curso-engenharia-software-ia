@@ -1,4 +1,4 @@
-/* P01 · Bloco 1: onde rodar. Fonte: P01.html#b01. Verificado nas fontes oficiais em 11/10/2026 (padrões de escala 0/10, regra HTTP de 10 requisições, ingresso de 240 s, App Runner sem novos clientes). Preços e limites mudam: revalidar em até 90 dias. */
+/* P01 · Aula 1: onde rodar. Fonte: P01.html#b01. Verificado nas fontes oficiais em 11/10/2026 (padrões de escala 0/10, regra HTTP de 10 requisições, ingresso de 240 s, App Runner sem novos clientes). Preços e limites mudam: revalidar em até 90 dias. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -96,7 +96,7 @@
         ].join('') },
         { tipo: 'abas', rotulo: 'Peças do Container Apps', itens: [
           { rotulo: 'Ambiente', blocos: [{ tipo: 'texto', html: '<p>O <strong>ambiente</strong> (<code>managedEnvironments</code>) é a fronteira de rede e de logs. Vários apps compartilham um ambiente.</p>' }] },
-          { rotulo: 'Revisões', blocos: [{ tipo: 'texto', html: '<p>Cada mudança de <code>template</code> (imagem, variáveis, escala) cria uma <strong>revisão</strong> imutável e nomeada <code>&lt;app&gt;--&lt;sufixo&gt;</code>. No modo <em>múltiplo</em> várias ficam ativas e você divide o tráfego por porcentagem. No modo <em>único</em> (o padrão) a plataforma só troca para a nova depois que ela passa nas probes. Esse é o mecanismo de canário e rollback do bloco 6.</p>' }] },
+          { rotulo: 'Revisões', blocos: [{ tipo: 'texto', html: '<p>Cada mudança de <code>template</code> (imagem, variáveis, escala) cria uma <strong>revisão</strong> imutável e nomeada <code>&lt;app&gt;--&lt;sufixo&gt;</code>. No modo <em>múltiplo</em> várias ficam ativas e você divide o tráfego por porcentagem. No modo <em>único</em> (o padrão) a plataforma só troca para a nova depois que ela passa nas probes. Esse é o mecanismo de canário e rollback da aula 6.</p>' }] },
           { rotulo: 'Escala', blocos: [{ tipo: 'texto', html: '<p>De <strong>0 a 1.000 réplicas por revisão</strong>. Quando você não define regra, os padrões são mínimo 0, máximo 10 e a regra HTTP com 10 requisições simultâneas por réplica. Escalar a zero não cobra uso enquanto parado.</p>' }] },
           { rotulo: 'Cobrança', blocos: [{ tipo: 'texto', html: '<p>O plano <strong>Consumption</strong> cobra vCPU e memória por segundo, com preço menor para réplica ociosa, mais uma franquia mensal por assinatura (na página oficial, em 11/10/2026: 180.000 vCPU-segundos, 360.000 GiB-segundos e 2 milhões de requisições). Os valores unitários mudam por região e data: <strong>trate qualquer número de preço neste módulo como exemplo</strong>.</p>' }] },
           { rotulo: 'Integrações', blocos: [{ tipo: 'texto', html: '<p>Identidade gerenciada, referência a segredo no Key Vault, pull de imagem do ACR por identidade e logs para o Log Analytics, tudo nativo.</p>' }] },

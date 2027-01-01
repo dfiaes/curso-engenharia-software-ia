@@ -1,4 +1,4 @@
-/* E04 · Bloco 5: Desenvolver pessoas. Fonte: E04.html#b05. Saídas do leadkit check sbi são execuções reais do laboratório. */
+/* E04 · Aula 5: Desenvolver pessoas. Fonte: E04.html#b05. Saídas do leadkit check sbi são execuções reais do laboratório. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

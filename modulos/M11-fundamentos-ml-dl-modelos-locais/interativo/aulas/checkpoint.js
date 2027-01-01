@@ -1,4 +1,4 @@
-/* M11 · Checkpoint: treze cenários, avaliação sem consulta. Rubrica = "Basta"; modelo = resposta esperada. Fonte: M11.html, seção "Checkpoint M11". As perguntas 1 a 5 cobrem os Blocos 2 a 4 (laboratório do transformer) e usam só o que o módulo afirma sobre eles. */
+/* M11 · Checkpoint: treze cenários, avaliação sem consulta. Rubrica = "Basta"; modelo = resposta esperada. Fonte: M11.html, seção "Checkpoint M11". As perguntas 1 a 5 cobrem os Aulas 2 a 4 (laboratório do transformer) e usam só o que o módulo afirma sobre eles. */
 (function () {
   var reprova = function (t) { return '<p><strong>Reprova:</strong> ' + t + '</p>'; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -39,10 +39,10 @@
     abas: [
       { rotulo: 'Fundamento, amostragem e comportamento', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta. Reprovar é permitido: volte ao bloco indicado e tente de novo. As perguntas 1 a 5 cobrem também o laboratório do transformer (Blocos 2 a 4, no arquivo companheiro do módulo).</p>' },
+          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta. Reprovar é permitido: volte à aula indicada e tente de novo. As perguntas 1 a 5 cobrem também o laboratório do transformer (Aulas 2 a 4, no arquivo companheiro do módulo).</p>' },
 
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · O clássico: 4871 × 39', obrigatorio: false,
-          enunciado: 'Explique em 3 minutos, sem jargão, por que um LLM erra <code>4871 × 39</code> e por que treinar com mais dados de aritmética não conserta. Cite tokenização e amostragem. <em>Blocos 4 e 5.</em>',
+          enunciado: 'Explique em 3 minutos, sem jargão, por que um LLM erra <code>4871 × 39</code> e por que treinar com mais dados de aritmética não conserta. Cite tokenização e amostragem. <em>Aulas 4 e 5.</em>',
           placeholder: 'Para o modelo, o número é… A resposta sai de… O que resolve é…',
           rubrica: [
             '<strong>Tokenização:</strong> o texto vira pedaços de vocabulário (BPE) que ignoram a estrutura de dígitos; dígitos vizinhos podem cair em pedaços distintos.',
@@ -53,7 +53,7 @@
           modelo: '<p>O modelo não enxerga o número como quantidade: o tokenizador corta "4871" e "39" em pedaços de vocabulário que não respeitam as casas, e a resposta é gerada token a token, sorteando o próximo pedaço mais plausível, não executando uma multiplicação. Por isso ele acerta contas parecidas com o que viu e erra as demais. Mais dados de aritmética não mudam nem o corte do tokenizador nem o fato de que gerar é amostrar. A conta exata (<code>189969</code>) deve sair de código determinístico, e o LLM redige o texto em volta.</p>' + reprova('"o modelo é fraco em matemática" ou "é só treinar mais".') },
 
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · Contexto dobrado, latência quadruplicada', obrigatorio: false,
-          enunciado: 'Você dobrou a janela de contexto e o tempo até o primeiro token quadruplicou, mas o preço por token não mudou. Explique a mecânica e diga em que ponto do gateway isso deveria virar um alerta. <em>Bloco 3.</em>',
+          enunciado: 'Você dobrou a janela de contexto e o tempo até o primeiro token quadruplicou, mas o preço por token não mudou. Explique a mecânica e diga em que ponto do gateway isso deveria virar um alerta. <em>Aula 3.</em>',
           placeholder: 'A atenção calcula… O preço não muda porque… No gateway eu alertaria…',
           rubrica: [
             'A atenção forma uma matriz <strong>T×T</strong>: o trabalho cresce com o <strong>quadrado</strong> do contexto (O(n²)).',
@@ -63,7 +63,7 @@
           modelo: '<p>Cada token compara-se com todos os anteriores, formando uma matriz T×T; dobrar o contexto quadruplica o trabalho de atenção, e o primeiro token só sai depois dele. O preço por token é uma tarifa linear por token e não muda, então o custo extra aparece como latência, não na fatura. Eu alertaria no registro por chamada do gateway, acompanhando a latência até o primeiro token por faixa de tokens de entrada, de modo que um salto acima do linear dispare o alerta. Cortar 30% do contexto corta cerca de 51% do trabalho.</p>' + reprova('"o preço subiu" ou "a atenção é linear".') },
 
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · FlashAttention', obrigatorio: false,
-          enunciado: 'Por que FlashAttention não elimina o custo quadrático? O que exatamente ela reduz? <em>Bloco 3.</em>',
+          enunciado: 'Por que FlashAttention não elimina o custo quadrático? O que exatamente ela reduz? <em>Aula 3.</em>',
           placeholder: 'Ela reduz… Continua quadrático porque…',
           rubrica: [
             'Ela economiza <strong>memória</strong>, não computação (SRC-M11-08).',
@@ -79,7 +79,7 @@
             { id: 'c', texto: 'Nada muda, porque a ativação é só normalização.', correta: false, porque: 'a ativação introduz a não linearidade que torna o empilhamento útil.' }
           ] },
         { tipo: 'escreva', id: 'cp-p4', titulo: 'P4 · Sem ativação, algebricamente', obrigatorio: false,
-          enunciado: 'Sem uma função de ativação entre duas camadas lineares, o que acontece com a capacidade do modelo, e por quê, algebricamente? <em>Bloco 2.</em>',
+          enunciado: 'Sem uma função de ativação entre duas camadas lineares, o que acontece com a capacidade do modelo, e por quê, algebricamente? <em>Aula 2.</em>',
           placeholder: 'A composição de duas camadas lineares é…',
           rubrica: [
             'A composição <code>W2·(W1·x)</code> é igual a <code>(W2·W1)·x</code>: <strong>uma única transformação linear</strong>.',
@@ -88,7 +88,7 @@
           modelo: '<p>Duas camadas lineares em sequência calculam <code>W2·(W1·x)</code>, que é igual a <code>(W2·W1)·x</code>: a multiplicação das duas matrizes é uma só matriz. O modelo tem a mesma capacidade de uma camada linear única, por mais camadas que empilhe. A função de ativação entre elas quebra essa equivalência.</p>' + reprova('"fica mais lento" ou "fica instável" sem a álgebra.') },
 
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · Embedding para gerar o relatório', obrigatorio: false,
-          enunciado: 'Um colega quer usar o modelo de embedding do M07 para gerar o texto do relatório, "para economizar uma dependência". Dê a resposta arquitetural. <em>Bloco 4.</em>',
+          enunciado: 'Um colega quer usar o modelo de embedding do M07 para gerar o texto do relatório, "para economizar uma dependência". Dê a resposta arquitetural. <em>Aula 4.</em>',
           placeholder: 'O embedding produz… A geração exige…',
           rubrica: [
             'O modelo de embedding mapeia texto a <strong>vetores</strong> para similaridade; não foi treinado para <strong>gerar o próximo token</strong>.',
@@ -105,7 +105,7 @@
             { id: 'c', texto: 'Sim para a primeira e não para a segunda.', correta: false, porque: 'T=0 não cura alucinação.' }
           ] },
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · Temperatura 0, duas respostas', obrigatorio: false,
-          enunciado: 'Temperatura 0 elimina alucinação? E garante que duas chamadas idênticas retornem exatamente o mesmo texto? Justifique as duas respostas. <em>Bloco 5.</em>',
+          enunciado: 'Temperatura 0 elimina alucinação? E garante que duas chamadas idênticas retornem exatamente o mesmo texto? Justifique as duas respostas. <em>Aula 5.</em>',
           placeholder: 'Não elimina porque… Não garante porque…',
           rubrica: [
             'Não elimina: remove o sorteio e fixa o <strong>token mais provável</strong>; se ele está errado, o erro se <strong>repete</strong>.',
@@ -115,7 +115,7 @@
           modelo: '<p>Não. T=0 remove o sorteio e escolhe sempre o token mais provável; se o mais provável é um fato inventado, o erro passa a se repetir com constância, o que é útil para depurar mas não cura. Também não garante o mesmo texto: o batching altera a ordem das somas em ponto flutuante, empates se resolvem de modo diferente e a versão do modelo muda sem aviso. Por isso o teste do M06 usa um grader semântico em vez de exigir saída idêntica.</p>' + reprova('"T=0 é determinístico e correto".') },
 
         { tipo: 'escreva', id: 'cp-p7', titulo: 'P7 · Dois modelos, uma rubrica', obrigatorio: false,
-          enunciado: 'Dois modelos avaliados: um com 22% de acurácia e 26% de erro, outro com 24% de acurácia e 75% de erro (números do legado, a confirmar em SRC-M11-19). Qual você coloca em produção, e o que isso implica para a rubrica dos <em>seus</em> evals? <em>Bloco 5.</em>',
+          enunciado: 'Dois modelos avaliados: um com 22% de acurácia e 26% de erro, outro com 24% de acurácia e 75% de erro (números do legado, a confirmar em SRC-M11-19). Qual você coloca em produção, e o que isso implica para a rubrica dos <em>seus</em> evals? <em>Aula 5.</em>',
           placeholder: 'Eu colocaria… porque… A rubrica deve…',
           rubrica: [
             'Escolhe o de <strong>menor taxa de erro</strong> (o que mais se abstém), apesar da acurácia ligeiramente menor.',
@@ -135,7 +135,7 @@
             { id: 'c', texto: 'Cabe, porque o KV só depende de um usuário.', correta: false, porque: 'o KV multiplica pela concorrência.' }
           ] },
         { tipo: 'escreva', id: 'cp-p8', titulo: 'P8 · A conta, por escrito', obrigatorio: false,
-          enunciado: 'Você tem 24 GB de VRAM. Cabe um modelo de 27B em Q4_K_M com 32k de contexto e 4 requisições simultâneas? Mostre a conta. <em>Bloco 6.</em>',
+          enunciado: 'Você tem 24 GB de VRAM. Cabe um modelo de 27B em Q4_K_M com 32k de contexto e 4 requisições simultâneas? Mostre a conta. <em>Aula 6.</em>',
           placeholder: 'Pesos = … KV = … Overhead = … Total = …',
           rubrica: [
             'Pesos: <code>27e9 × 0,58 / 1024³</code> ≈ 14,6 GB.',
@@ -146,7 +146,7 @@
           modelo: '<p>Pesos: 27e9 × 0,58 / 1024³ ≈ 14,6 GB. Supondo 32 camadas, 8 cabeças KV, dimensão 128 e KV a 2 bytes, o KV por token e por sequência é 2 · 32 · 8 · 128 · 2 = 131072 bytes; com 32768 tokens e 4 sequências são 16 GB. Somando 1,5 GB de overhead, o total é cerca de 32,1 GB, acima dos 24 GB: não cabe. Eu reduziria a concorrência ou o contexto, ou usaria uma GPU maior, e se isso não fechar manteria a etapa em API. A arquitetura real do modelo altera os números, mas o método é este.</p>' + reprova('contar só os pesos.') },
 
         { tipo: 'escreva', id: 'cp-p9', titulo: 'P9 · Perplexidade estável, quant agressivo', obrigatorio: false,
-          enunciado: 'Por que perplexidade quase inalterada não autoriza quantização agressiva num produto que faz análise de código? Cite o número que sustenta a resposta e diga qual é o seu estatuto. <em>Bloco 6.</em>',
+          enunciado: 'Por que perplexidade quase inalterada não autoriza quantização agressiva num produto que faz análise de código? Cite o número que sustenta a resposta e diga qual é o seu estatuto. <em>Aula 6.</em>',
           placeholder: 'A perplexidade mede… A tarefa encadeada… O número é…',
           rubrica: [
             'A perplexidade mede <strong>surpresa média por token</strong> em texto corrido.',
@@ -164,7 +164,7 @@
             { id: 'c', texto: 'Fazer fine-tuning de tool calling.', correta: false, porque: 'é o degrau 6 de 6 da escada de decisão.' }
           ] },
         { tipo: 'escreva', id: 'cp-p10', titulo: 'P10 · As cinco primeiras hipóteses', obrigatorio: false,
-          enunciado: 'O modelo local "não funciona em modo agente". Liste, em ordem, as cinco primeiras hipóteses que você testa antes de considerar trocar de modelo, com a verificação de cada uma. <em>Bloco 8.</em>',
+          enunciado: 'O modelo local "não funciona em modo agente". Liste, em ordem, as cinco primeiras hipóteses que você testa antes de considerar trocar de modelo, com a verificação de cada uma. <em>Aula 8.</em>',
           placeholder: '1) … 2) … 3) … 4) … 5) …',
           rubrica: [
             '1) <strong>Chat template</strong> errado ou ausente (comparar com o cartão no Hub).',
@@ -177,7 +177,7 @@
           modelo: '<p>1) Template: comparo o template do servidor com o cartão do modelo e uso a tag instruct. 2) Contexto: conto os tokens do prompt contra o <code>num_ctx</code>. 3) Suporte a tools: testo uma chamada trivial e vejo o cartão. 4) Formato: troco a documentação para JSON Schema e reexecuto o eval. 5) Stop tokens: olho a saída crua para ver se ele simula o turno do usuário. Só depois vêm a quantização (rodar em Q8_0), o tamanho do prompt e dos schemas e, por último, "o modelo é ruim nisto", com número.</p>' + reprova('começar por trocar de modelo ou por fine-tuning.') },
 
         { tipo: 'escreva', id: 'cp-p11', titulo: 'P11 · Sensibilidade a formato', obrigatorio: false,
-          enunciado: 'O que o BFCL V4 mediu sob o nome de "sensibilidade a formato", e qual mudança concreta isso provoca nas descrições das suas tools do M08/M09? <em>Bloco 8.</em>',
+          enunciado: 'O que o BFCL V4 mediu sob o nome de "sensibilidade a formato", e qual mudança concreta isso provoca nas descrições das suas tools do M08/M09? <em>Aula 8.</em>',
           placeholder: 'O mesmo modelo… Eu mudaria…',
           rubrica: [
             'O <strong>mesmo modelo</strong>, na mesma tarefa, muda de acurácia conforme o <strong>formato de apresentação</strong> (26 configurações em 5 dimensões).',
@@ -195,7 +195,7 @@
             { id: 'c', texto: 'Um modelo maior, que já sabe tudo.', correta: false, porque: 'não conhece a base interna do cliente.' }
           ] },
         { tipo: 'escreva', id: 'cp-p12', titulo: 'P12 · Fine-tuning como ferramenta errada', obrigatorio: false,
-          enunciado: 'Um cliente pede fine-tuning para "o modelo aprender a nossa base de conhecimento". Responda como consultor: por que isso é a ferramenta errada, e o que você propõe no lugar? <em>Bloco 8.</em>',
+          enunciado: 'Um cliente pede fine-tuning para "o modelo aprender a nossa base de conhecimento". Responda como consultor: por que isso é a ferramenta errada, e o que você propõe no lugar? <em>Aula 8.</em>',
           placeholder: 'Fine-tuning ajusta… Eu proporia…',
           rubrica: [
             'Fine-tuning é <strong>ajuste de distribuição</strong>, não inserção de fatos; produz um modelo que alucina com o <strong>estilo</strong> dos dados.',
@@ -206,7 +206,7 @@
           modelo: '<p>Fine-tuning ajusta a distribuição do modelo e não insere fatos de forma confiável: o resultado tende a alucinar com o estilo da base do cliente. Eu proporia RAG, que leva o conhecimento por recuperação e se corrige trocando o índice, em dias. Fine-tuning é o degrau 6 de 6: pede milhares de exemplos de qualidade, pode degradar o que o modelo já fazia bem e vira manutenção, porque o adaptador acompanha uma versão do modelo-base. Ele só entra para comportamento ou formato muito específico em alto volume, depois de medir os degraus anteriores.</p>' + reprova('"treina o modelo com a base e pronto".') },
 
         { tipo: 'escreva', id: 'cp-p13', titulo: 'P13 · Quando local é mais caro', obrigatorio: false,
-          enunciado: 'Em que condições local sai <em>mais caro</em> que API, e quais são os três motivos legítimos para escolher local mesmo assim? <em>Bloco 8.</em>',
+          enunciado: 'Em que condições local sai <em>mais caro</em> que API, e quais são os três motivos legítimos para escolher local mesmo assim? <em>Aula 8.</em>',
           placeholder: 'Sai mais caro quando… Escolho local por…',
           rubrica: [
             'Custo local = <strong>hardware amortizado + energia</strong> por Mtok, com <strong>utilização</strong> declarada.',
@@ -219,7 +219,7 @@
         { tipo: 'texto', html:
           '<h3>Entregáveis verificáveis</h3>' +
           '<p>No <code>lab/</code> ou na trilha externa: atenção manual equivalente a SDPA, GPT mínimo com trajetória treino/val impressa e <code>uv run pytest -q</code> verde (oráculos executáveis; PostgreSQL e servidor live como BLOCKED registrado); <code>metrics.py</code> e <code>pct_incerto.sql</code> com logprobs resumidos (o SQL roda só no PostgreSQL do Capstone); <code>orcamento_vram.py</code>, <code>custo_local.py</code> e <code>dimensionar_local.py</code> rodando com números da <em>sua</em> máquina; servidor local (trilha externa, BLOCKED sem Ollama ou Docker) com <code>num_ctx</code>, <code>parallel</code> e <code>keep_alive</code> configurados e o <code>OllamaProvider</code> atrás da porta com <code>usage</code> preservado e custo 0.0; categoria <code>abstencao</code> com a rubrica assimétrica e o antes/depois da pontuação; tabela comparativa API × local por categoria, com p50, p95 e custo sobre mesma carga e fronteira declaradas; seção de diagnóstico com os 8 degraus testados na categoria de pior desempenho, cada um com o delta observado; <code>docs/adr/0005-modelos-locais.md</code> completo, com quadro por etapa, ponto de equilíbrio e gatilho de revisão; <code>compose --profile local</code> (trilha externa, BLOCKED sem Docker).</p>' },
-        { tipo: 'texto', html: '<p class="ta-nota">Números de legado marcados como "a confirmar" (SRC-M11-19, SRC-M11-20 e os detalhes do BFCL em SRC-M11-18) não são evidência. Fontes e riscos estão nas notas de cada bloco; comportamentos de produto (Ollama, llama.cpp, vLLM, cartões do Hub) têm risco alto e revalidação em até 90 dias.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Números de legado marcados como "a confirmar" (SRC-M11-19, SRC-M11-20 e os detalhes do BFCL em SRC-M11-18) não são evidência. Fontes e riscos estão nas notas de cada aula; comportamentos de produto (Ollama, llama.cpp, vLLM, cartões do Hub) têm risco alto e revalidação em até 90 dias.</p>' },
         { tipo: 'takeaway', html: 'Em cada resposta: o <mark>mecanismo</mark> primeiro, a <mark>conta</mark> quando houver, e o que está <mark>a confirmar</mark> dito como tal.' }
       ] }
     ]

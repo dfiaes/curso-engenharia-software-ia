@@ -1,4 +1,4 @@
-/* M02A · Bloco 11: complexidade, estruturas de dados, performance e custo. Fonte: M02A.html#b11. */
+/* M02A · Aula 11: complexidade, estruturas de dados, performance e custo. Fonte: M02A.html#b11. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -67,7 +67,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>O SLO diz "estamos dentro do alvo". Este bloco diz qual representação sustenta o alvo, a partir de que carga ela satura e quanto custa cada avaliação. "Complexidade menor sempre vence" e "a latência caiu, logo melhorou" são meia conclusão: um O(1) com constante alta e cache frio perde para um O(n) curto no volume real, e média menor com cauda pior quebra o usuário que o SLO protege.</p>' +
+          '<p>O SLO diz "estamos dentro do alvo". Esta aula diz qual representação sustenta o alvo, a partir de que carga ela satura e quanto custa cada avaliação. "Complexidade menor sempre vence" e "a latência caiu, logo melhorou" são meia conclusão: um O(1) com constante alta e cache frio perde para um O(n) curto no volume real, e média menor com cauda pior quebra o usuário que o SLO protege.</p>' +
           '<h3>Complexidade pelo padrão de acesso</h3>' +
           '<p>Complexidade descreve como o custo cresce com a entrada (tempo e memória em função de n, não segundos de uma máquina). Estimar antes de medir é responder: qual operação domina (procura por chave, varredura ordenada, pertinência, inserção), quantas vezes roda por avaliação e quão grande é n. A tabela de complexidades do CPython é referência de implementação, não lei: pertinência em <code>set</code> custa O(1) médio, em lista O(n); colisão de hash degradada, lista curta com localidade e ordenação mantida à força são os casos em que a notação engana.</p>' },
         { tipo: 'codigo', linguagem: 'python', texto: 'def pertinencia_lista(codigos, alvo):\n    # O(n) por consulta: varre até encontrar; barato para poucos itens\n    return alvo in codigos\n\ndef pertinencia_conjunto(codigos, alvo):\n    # O(1) médio por consulta: hash direto; paga memória e construção\n    return alvo in set(codigos)' },

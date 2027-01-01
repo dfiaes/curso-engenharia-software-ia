@@ -1,4 +1,4 @@
-/* M06 · Bloco 3: graders, do determinístico ao LLM-as-judge. Fonte: M06.html#b03. Saída do rode e números das matrizes vêm de execução real em CPython; os rótulos de fixture do lab são roteirizados, não anotação humana. */
+/* M06 · Aula 3: graders, do determinístico ao LLM-as-judge. Fonte: M06.html#b03. Saída do rode e números das matrizes vêm de execução real em CPython; os rótulos de fixture do lab são roteirizados, não anotação humana. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -400,8 +400,8 @@
           { rotulo: 'Três decisões', blocos: [{ tipo: 'texto', html:
             '<ul><li><strong>Graders universais</strong>: invariantes que valem em toda categoria. Aqui, "não invente número de linha" roda antes do grader do caso.</li>' +
             '<li><strong>Exceção é reprovação</strong>: sistema que quebra não "passa por omissão".</li>' +
-            '<li><strong>Concorrência limitada por semáforo</strong> (M05, bloco 4): senão a própria suíte se auto-DDoSa e você mede rate limit em vez de qualidade.</li></ul>' +
-            '<p>Casos marcados <code>deprecated</code> ficam fora da suíte, como no bloco 2.</p>' }] }
+            '<li><strong>Concorrência limitada por semáforo</strong> (M05, aula 4): senão a própria suíte se auto-DDoSa e você mede rate limit em vez de qualidade.</li></ul>' +
+            '<p>Casos marcados <code>deprecated</code> ficam fora da suíte, como na aula 2.</p>' }] }
         ] },
         { tipo: 'texto', html:
           '<h3>Invariantes em vez de valor exato</h3>' +

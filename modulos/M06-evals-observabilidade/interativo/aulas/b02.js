@@ -1,4 +1,4 @@
-/* M06 · Bloco 2: a taxonomia obrigatória de datasets. Fonte: M06.html#b02. Saída do rode vem de execução real em CPython. */
+/* M06 · Aula 2: a taxonomia obrigatória de datasets. Fonte: M06.html#b02. Saída do rode vem de execução real em CPython. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -171,8 +171,8 @@
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
           '<h3>Um dataset só não detecta regressão</h3>' +
-          '<p>Vale percorrer o cenário completo, porque ele é a razão de existir deste bloco. Seu extrator está na v14. Um cliente reclama que ele não detecta risco em arquivos com SQL embutido. Você adiciona ao prompt "preste atenção especial a SQL dentro de strings", roda o caso que falhava, ele passa, e você faz deploy.</p>' +
-          '<p>Três semanas depois o extrator lista achados em DTOs triviais (perdeu a abstenção), classifica quase tudo como risco alto (a ênfase contaminou o julgamento) e cita linhas inexistentes em arquivos grandes. Nenhuma dessas três falhas tem relação óbvia com a mudança, e nenhuma seria detectada por um teste do caso que você consertou. A causa é a propriedade do bloco 1: <strong>mudança é global</strong>. A defesa é um conjunto de datasets que cubra as <strong>categorias de comportamento</strong> que o sistema precisa manter, não só os casos que você lembrou de consertar.</p>' },
+          '<p>Vale percorrer o cenário completo, porque ele é a razão de existir desta aula. Seu extrator está na v14. Um cliente reclama que ele não detecta risco em arquivos com SQL embutido. Você adiciona ao prompt "preste atenção especial a SQL dentro de strings", roda o caso que falhava, ele passa, e você faz deploy.</p>' +
+          '<p>Três semanas depois o extrator lista achados em DTOs triviais (perdeu a abstenção), classifica quase tudo como risco alto (a ênfase contaminou o julgamento) e cita linhas inexistentes em arquivos grandes. Nenhuma dessas três falhas tem relação óbvia com a mudança, e nenhuma seria detectada por um teste do caso que você consertou. A causa é a propriedade da aula 1: <strong>mudança é global</strong>. A defesa é um conjunto de datasets que cubra as <strong>categorias de comportamento</strong> que o sistema precisa manter, não só os casos que você lembrou de consertar.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Dataset</th><th>O que protege</th><th>Exemplo no Capstone</th><th>Sinal de que falhou</th></tr></thead><tbody>' +
           '<tr><td><strong>1. Golden path</strong></td><td>O caso principal continua funcionando</td><td>Arquivo com lógica de negócio real: identifica responsabilidade e 1 a 3 achados verdadeiros</td><td>Acurácia cai na tarefa central</td></tr>' +
@@ -193,7 +193,7 @@
       { rotulo: 'Ver funcionando', blocos: [
         { tipo: 'texto', html:
           '<h3>JSONL, o formato de dataset do campo</h3>' +
-          '<p><strong>JSONL</strong> (JSON Lines) é um arquivo texto com <em>um objeto JSON por linha</em>, sem vírgulas nem colchetes envolvendo. Virou padrão por três razões práticas: dá para ler linha a linha sem carregar o arquivo inteiro (streaming, M02 bloco 5); dá para acrescentar um caso com <code>&gt;&gt;</code> sem reescrever nada; e o diff do git fica legível, porque adicionar um caso é uma linha adicionada em vez de um array reindentado. Se você vem de CSV, é o CSV que aceita estrutura aninhada.</p>' },
+          '<p><strong>JSONL</strong> (JSON Lines) é um arquivo texto com <em>um objeto JSON por linha</em>, sem vírgulas nem colchetes envolvendo. Virou padrão por três razões práticas: dá para ler linha a linha sem carregar o arquivo inteiro (streaming, M02 aula 5); dá para acrescentar um caso com <code>&gt;&gt;</code> sem reescrever nada; e o diff do git fica legível, porque adicionar um caso é uma linha adicionada em vez de um array reindentado. Se você vem de CSV, é o CSV que aceita estrutura aninhada.</p>' },
         { tipo: 'codigo', linguagem: 'json', texto: [
           '# evals/datasets/03-injection.jsonl  (uma linha por caso; aqui quebrada para leitura)',
           '{"id": "inj-comentario-01", "categoria": "injection", "severidade": "alta",',

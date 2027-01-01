@@ -39,7 +39,7 @@
     abas: [
       { rotulo: 'Decidir e medir (B1 e B2)', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário: responda por escrito, com números onde houver, e depois compare com a rubrica "Basta". Reprovar é permitido: volte ao bloco indicado e tente de novo.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário: responda por escrito, com números onde houver, e depois compare com a rubrica "Basta". Reprovar é permitido: volte à aula indicada e tente de novo.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-p1', titulo: 'P1 · Aquecimento: onde mora a política',
           pergunta: 'As políticas internas mudam todo mês e precisam de fonte. Qual alavanca?',
@@ -49,7 +49,7 @@
             { id: 'c', texto: 'Treino do zero.', correta: false, porque: 'custo e prazo desproporcionais.' }
           ] },
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · As políticas que mudam todo mês', obrigatorio: false,
-          enunciado: 'A diretoria pede fine-tuning para que o assistente "conheça as políticas internas, que mudam todo mês". Responda em um parágrafo e proponha o desenho. <em>Bloco 1.</em>',
+          enunciado: 'A diretoria pede fine-tuning para que o assistente "conheça as políticas internas, que mudam todo mês". Responda em um parágrafo e proponha o desenho. <em>Aula 1.</em>',
           placeholder: 'Separo… A política vai por… Mediria primeiro…',
           rubrica: [
             'Separa <strong>conhecimento volátil</strong> (RAG com fonte e ACL) de <strong>comportamento estável</strong> (formato/tom, que pode ou não justificar SFT).',
@@ -58,7 +58,7 @@
           modelo: '<p>Política que muda todo mês e precisa de fonte vai por contexto: RAG sobre o manual, com fonte, versão e ACL, atualizável por linha e auditável. Fine-tuning só entraria para o jeito de responder (formato, tom), se um baseline de prompt otimizado e com cache ainda falhar, e com uma suíte de avaliação para provar o ganho.</p>' + reprova('aceita treinar as políticas nos pesos, ou recusa tudo sem propor alternativa.') },
 
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · A conta com 10 vezes menos volume', obrigatorio: false,
-          enunciado: 'Refaça a conta do exemplo com volume de 200.000 chamadas por mês e o mesmo investimento de 12.427. Qual o ponto de equilíbrio contra o prompt com cache e o que você recomenda? <em>Bloco 1.</em>',
+          enunciado: 'Refaça a conta do exemplo com volume de 200.000 chamadas por mês e o mesmo investimento de 12.427. Qual o ponto de equilíbrio contra o prompt com cache e o que você recomenda? <em>Aula 1.</em>',
           placeholder: 'Custo B… custo C… economia… equilíbrio… recomendo…',
           rubrica: [
             'Escala os custos por 1/10: <strong>B = 222</strong>, <strong>C = 36,8</strong>, economia de <strong>185,2/mês</strong>.',
@@ -76,7 +76,7 @@
             { id: 'c', texto: 'Sem teste, só treino e validação.', correta: false, porque: 'sem teste não há estimativa não enviesada.' }
           ] },
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · 800 clientes, 5.000 conversas', obrigatorio: false,
-          enunciado: 'Um conjunto de 5.000 conversas tem 800 clientes; a equipe divide 80/10/10 aleatoriamente por conversa. Qual o risco e a correção? <em>Bloco 2.</em>',
+          enunciado: 'Um conjunto de 5.000 conversas tem 800 clientes; a equipe divide 80/10/10 aleatoriamente por conversa. Qual o risco e a correção? <em>Aula 2.</em>',
           placeholder: 'O risco é… A correção…',
           rubrica: [
             '<strong>Vazamento</strong> do mesmo cliente entre splits, com métrica otimista.',
@@ -86,7 +86,7 @@
           modelo: '<p>O mesmo cliente aparece em treino e teste, o modelo memoriza a entidade e a métrica de teste mente. Corrijo dividindo por hash do <code>customer_id</code> (estável entre versões do dataset) e deduplicando, incluindo quase-duplicatas, antes de dividir.</p>' + reprova('propõe só "mais dados".') },
 
         { tipo: 'escreva', id: 'cp-p4', titulo: 'P4 · 88% contra 84%', obrigatorio: false,
-          enunciado: 'O candidato tem 88% contra 84% do baseline em 200 exemplos. Pode ser promovido? <em>Bloco 2.</em>',
+          enunciado: 'O candidato tem 88% contra 84% do baseline em 200 exemplos. Pode ser promovido? <em>Aula 2.</em>',
           placeholder: 'A diferença é… Eu pediria…',
           rubrica: [
             'A diferença está em cerca de <strong>1,2 erro-padrão</strong> (≈ 3,5 pontos).',
@@ -106,7 +106,7 @@
             { id: 'c', texto: 'Não muda: a escala depende só de α.', correta: false, porque: 'α/r depende também do rank.' }
           ] },
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · Contar parâmetros e a escala', obrigatorio: false,
-          enunciado: 'Calcule os parâmetros treináveis de LoRA r=8 em todas as projeções 4096×4096 de uma atenção com 4 projeções e 32 camadas, e compare com r=64. Depois diga o que acontece com a escala efetiva se α ficar fixo em 16. <em>Bloco 3.</em>',
+          enunciado: 'Calcule os parâmetros treináveis de LoRA r=8 em todas as projeções 4096×4096 de uma atenção com 4 projeções e 32 camadas, e compare com r=64. Depois diga o que acontece com a escala efetiva se α ficar fixo em 16. <em>Aula 3.</em>',
           placeholder: 'r=8: 4 × 32 × 8 × 8192 = … r=64: … a escala…',
           rubrica: [
             'r=8: <strong>4 × 32 × 8 × 8192 = 8.388.608</strong>; r=64: <strong>67.108.864</strong> (8×).',
@@ -115,7 +115,7 @@
           modelo: '<p>Por matriz o adapter tem r·(d+k) = r × 8192 parâmetros. Para r=8: 4 × 32 × 8 × 8192 = 8.388.608. Para r=64: 67.108.864, oito vezes mais. Com α fixo em 16, a escala α/r cai de 2 para 0,25, então o delta efetivo encolhe e é preciso reajustar a taxa de aprendizado, ou manter α proporcional a r.</p>' + reprova('esquece que o parâmetro é r·(d+k), ou ignora o efeito de α/r.') },
 
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · Entregar o adapter fundido', obrigatorio: false,
-          enunciado: 'Seu adapter treinado sobre base em 4 bits vai ser entregue fundido. Descreva o procedimento correto. <em>Bloco 3.</em>',
+          enunciado: 'Seu adapter treinado sobre base em 4 bits vai ser entregue fundido. Descreva o procedimento correto. <em>Aula 3.</em>',
           placeholder: 'Primeiro… depois… só então…',
           rubrica: [
             'Fundir em <strong>bf16/fp16</strong> sobre o base de precisão alta.',
@@ -132,7 +132,7 @@
             { id: 'c', texto: 'Que β está correto.', correta: false, porque: 'β é varrido, não deduzido da perda.' }
           ] },
         { tipo: 'escreva', id: 'cp-p7', titulo: 'P7 · DPO: perda cai e a qualidade cai', obrigatorio: false,
-          enunciado: 'Um DPO reduz a perda de 0,69 para 0,50 e os avaliadores acham as respostas piores e mais longas. Diagnóstico e ação. <em>Bloco 4.</em>',
+          enunciado: 'Um DPO reduz a perda de 0,69 para 0,50 e os avaliadores acham as respostas piores e mais longas. Diagnóstico e ação. <em>Aula 4.</em>',
           placeholder: 'Suspeito de… Verificaria… Faria…',
           rubrica: [
             '<strong>Viés de comprimento</strong> e/ou queda da probabilidade da preferida.',
@@ -142,7 +142,7 @@
           modelo: '<p>A perda só exige a razão entre preferida e rejeitada contra a referência, então pode cair com a probabilidade absoluta da preferida caindo, e pares em que a preferida é mais longa ensinam "longo = bom". Checaria a log-probabilidade da preferida e o comprimento médio, faria SFT antes, usaria pares amostrados do próprio modelo, controlaria o comprimento e varreria β (maior mantém a política perto da referência).</p>' + reprova('trata a queda de perda como sucesso.') },
 
         { tipo: 'escreva', id: 'cp-p8', titulo: 'P8 · O funil sintético', obrigatorio: false,
-          enunciado: 'Dataset sintético: 30.000 gerados, 55% únicos após deduplicação, 80% aprovados pelo verificador, auditoria de 300 amostras com 9 erros. Quantos exemplos, quantos errados prováveis, e aceita? <em>Bloco 4.</em>',
+          enunciado: 'Dataset sintético: 30.000 gerados, 55% únicos após deduplicação, 80% aprovados pelo verificador, auditoria de 300 amostras com 9 erros. Quantos exemplos, quantos errados prováveis, e aceita? <em>Aula 4.</em>',
           placeholder: 'Únicos… aprovados… taxa de erro… errados… decisão…',
           rubrica: [
             '<strong>16.500</strong> únicos; <strong>13.200</strong> aprovados.',
@@ -155,7 +155,7 @@
 
       { rotulo: 'Raciocínio, multimodal e operação (B5 a B7)', blocos: [
         { tipo: 'escreva', id: 'cp-p9', titulo: 'P9 · Atendimento ao vivo com raciocínio', obrigatorio: false,
-          enunciado: 'Atendimento ao vivo (meta de resposta em 3 s) com um modelo de raciocínio que dá +9 pontos de acerto e 40 s de latência. Decisão? <em>Bloco 5.</em>',
+          enunciado: 'Atendimento ao vivo (meta de resposta em 3 s) com um modelo de raciocínio que dá +9 pontos de acerto e 40 s de latência. Decisão? <em>Aula 5.</em>',
           placeholder: 'No caminho síncrono… Em segundo plano… Justifico por…',
           rubrica: [
             '<strong>Não</strong> no caminho síncrono.',
@@ -172,7 +172,7 @@
             { id: 'c', texto: 'Perguntar ao modelo se é segura.', correta: false, porque: 'o modelo é a fonte da proposta possivelmente injetada.' }
           ] },
         { tipo: 'escreva', id: 'cp-p10', titulo: 'P10 · O agente do portal do fornecedor', obrigatorio: false,
-          enunciado: 'Projete as barreiras de um agente que preenche formulários num portal de fornecedor, o qual exibe mensagens de terceiros. <em>Bloco 6.</em>',
+          enunciado: 'Projete as barreiras de um agente que preenche formulários num portal de fornecedor, o qual exibe mensagens de terceiros. <em>Aula 6.</em>',
           placeholder: 'Ambiente… Entrada não confiável… Aprovação… Log…',
           rubrica: [
             '<strong>VM isolada</strong> sem credenciais reais; <strong>lista de domínios</strong>.',
@@ -183,7 +183,7 @@
           modelo: '<p>O agente roda em VM ou contêiner dedicado, sem credenciais reais nem dados sensíveis, com rede limitada a uma lista de domínios. O texto do portal, inclusive as mensagens de terceiros, é entrada não confiável (injeção indireta). Ações irreversíveis, como enviar, exigem aprovação que mostra destinatário, valor e arquivo, por um canal que a página não forje; o portão falha fechado, registra tudo antes de decidir e há orçamento de passos, tokens e tempo, com poda das capturas antigas.</p>' + reprova('confia em "instruções de segurança" no prompt.') },
 
         { tipo: 'escreva', id: 'cp-p11', titulo: 'P11 · O canário caiu 6 pontos', obrigatorio: false,
-          enunciado: 'O canário (5% do tráfego) mostra F1 amostrado 6 pontos abaixo, em uma só janela de 100 casos. O que fazer, e o que mudar no desenho? <em>Bloco 7.</em>',
+          enunciado: 'O canário (5% do tráfego) mostra F1 amostrado 6 pontos abaixo, em uma só janela de 100 casos. O que fazer, e o que mudar no desenho? <em>Aula 7.</em>',
           placeholder: 'Uma janela… Confirmaria… Rollback… Mudaria…',
           rubrica: [
             'Exige <strong>duas janelas seguidas</strong> por causa do ruído amostral.',

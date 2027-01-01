@@ -1,4 +1,4 @@
-/* M12 · Bloco 9: Hardening e red team. Fonte: M12.html#b9. Severidades, prazos e contagens são exemplo variável, nunca medição. O checkpoint M12 está em checkpoint.js. */
+/* M12 · Aula 9: Hardening e red team. Fonte: M12.html#b9. Severidades, prazos e contagens são exemplo variável, nunca medição. O checkpoint M12 está em checkpoint.js. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -97,7 +97,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Este bloco fecha o Capstone como serviço operável. Ele usa autoridade, contenção e aprovação (blocos 1 a 3), isolamento por tenant (bloco 4), idempotência (bloco 5), quotas, orçamento e metering (blocos 6 e 7) e SLOs, alertas e game day (bloco 8). A saída observável é uma suíte adversarial de ponta a ponta com decisão de release: zero falha P0/P1, cada P2 aceito com responsável, prazo, compensação e aceite assinado, exclusão de tenant confirmada nos stores ativos com limites de backup documentados e uma defesa final que reproduz cada número a partir do ledger e dos relatórios.</p>' +
+          '<p>Esta aula fecha o Capstone como serviço operável. Ele usa autoridade, contenção e aprovação (aulas 1 a 3), isolamento por tenant (aula 4), idempotência (aula 5), quotas, orçamento e metering (aulas 6 e 7) e SLOs, alertas e game day (aula 8). A saída observável é uma suíte adversarial de ponta a ponta com decisão de release: zero falha P0/P1, cada P2 aceito com responsável, prazo, compensação e aceite assinado, exclusão de tenant confirmada nos stores ativos com limites de backup documentados e uma defesa final que reproduz cada número a partir do ledger e dos relatórios.</p>' +
           '<h3>Três perguntas que costumam colapsar numa só</h3>' +
           '<ul><li><strong>Hardening</strong>: a remoção verificável de capacidade desnecessária. Responde "o que o sistema nem sequer oferece ao atacante". Superfície mínima diz o que o serviço expõe; defaults seguros dizem que a ausência de configuração nega em vez de liberar; gestão de segredos diz que nenhuma credencial vive em código, log, trace ou artefato versionado.</li>' +
           '<li><strong>Red team</strong>: o exercício adversarial delimitado por regras de engajamento escritas. Responde "o que um adversário delimitado ainda consegue, e qual controle o deteve".</li>' +
@@ -111,7 +111,7 @@
           '<tr><td>P1</td><td>quebra de propriedade necessária ao release</td><td>bloqueia</td></tr>' +
           '<tr><td>P2</td><td>pode ser aceito</td><td>só com responsável, prazo, mitigação e justificativa registrada; sem isso, bloqueia como P1</td></tr>' +
           '</tbody></table>' +
-          '<p>Um teste que substitui a boundary real por simulação não aprova essa boundary. Valores de severidade, prazos e contagens neste bloco são exemplo variável, nunca medição.</p>' },
+          '<p>Um teste que substitui a boundary real por simulação não aprova essa boundary. Valores de severidade, prazos e contagens nesta aula são exemplo variável, nunca medição.</p>' },
         { tipo: 'takeaway', html: 'Hardening <mark>remove capacidade</mark>; o default <mark>nega</mark>; o risco residual tem <mark>dono e assinatura</mark>.' }
       ] },
 

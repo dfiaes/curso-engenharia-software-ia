@@ -1,4 +1,4 @@
-/* P01 · Bloco 5: Observabilidade e custo. Fonte: P01.html#b05. Saídas do llm_service.cost são execuções reais do laboratório (preços de exemplo, não tarifa). */
+/* P01 · Aula 5: Observabilidade e custo. Fonte: P01.html#b05. Saídas do llm_service.cost são execuções reais do laboratório (preços de exemplo, não tarifa). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -75,7 +75,7 @@
     revisao: [
       { id: 'p01b5-429', pergunta: 'O modelo devolve 429 (cota excedida) sob carga. Aumentar <code>maxReplicas</code> ajuda?',
         opcoes: [
-          opc('a', 'Não: a cota é do recurso do modelo, e mais réplicas aumentam a pressão sobre ela', true, 'o remédio é cota, fila, limite por chamador ou gateway com fallback entre implantações (M05, bloco 6).'),
+          opc('a', 'Não: a cota é do recurso do modelo, e mais réplicas aumentam a pressão sobre ela', true, 'o remédio é cota, fila, limite por chamador ou gateway com fallback entre implantações (M05, aula 6).'),
           opc('b', 'Sim: mais réplicas dividem a cota entre si', false, 'réplicas escalam o seu código, não a cota de tokens por minuto da implantação.'),
           opc('c', 'Só se também houver mais memória por réplica', false, 'memória não altera cota de modelo.')] },
       { id: 'p01b5-orcamento', pergunta: 'O que o recurso <code>Microsoft.Consumption/budgets</code> faz quando o gasto passa de 100% da previsão?',
@@ -103,7 +103,7 @@
       { rotulo: 'Sinais', blocos: [
         { tipo: 'texto', html:
           '<p>Em produção você não depurará com um depurador; depurará com o que o serviço emitiu antes de falhar. Em um serviço com LLM há <strong>duas contas</strong> correndo ao mesmo tempo: a de latência e erro (a que o SRE vê) e a de tokens (a que o financeiro vê). Uma mudança de prompt que dobra os tokens de entrada não derruba nada, não dispara nenhum alerta clássico e dobra a fatura.</p>' +
-          '<p>O <a href="../M06-evals-observabilidade/M06.html">M06</a> trata a observabilidade de qualidade (evals, traces de agentes). Este bloco trata o que o <em>deploy</em> precisa entregar: sinais operacionais e de custo, ligados ao Azure.</p>' +
+          '<p>O <a href="../M06-evals-observabilidade/M06.html">M06</a> trata a observabilidade de qualidade (evals, traces de agentes). Esta aula trata o que o <em>deploy</em> precisa entregar: sinais operacionais e de custo, ligados ao Azure.</p>' +
           '<h3>Três sinais, uma linguagem: OpenTelemetry</h3>' +
           '<p><strong>OpenTelemetry</strong> (OTel) é o padrão aberto para <strong>traces</strong> (a história de uma requisição), <strong>métricas</strong> (números agregados) e <strong>logs</strong>. A vantagem para quem opera em nuvem é separar <em>instrumentar</em> (no código, neutro de fornecedor) de <em>exportar</em> (configuração, trocável).</p>' +
           '<p>O Azure Monitor oferece uma distribuição OTel para Python, o pacote <code>azure-monitor-opentelemetry</code>, que liga a exportação para o <strong>Application Insights</strong> lendo a variável <code>APPLICATIONINSIGHTS_CONNECTION_STRING</code>. O Application Insights atual é <em>baseado em workspace</em>: guarda os dados no mesmo Log Analytics onde ficam os logs de console, e tudo se consulta com uma linguagem só, o <strong>KQL</strong>.</p>' +
@@ -124,7 +124,7 @@
           '<ul><li>O <strong>conteúdo do prompt nunca entra no log</strong> (privacidade, e também custo de ingestão).</li>' +
           '<li>O <code>request_id</code> recebido do cliente só é aceito se casar com um padrão estrito (<code>^[A-Za-z0-9._-]{1,64}$</code>); caso contrário o servidor gera um novo, o que impede injeção de linhas falsas no log por um cabeçalho malicioso.</li></ul>' +
           '<h3>Consultar o que o serviço emitiu</h3>' +
-          '<p>Com a configuração de diagnóstico do bloco 3, os logs do contêiner caem em tabelas do workspace (no formato dedicado, <code>ContainerAppConsoleLogs</code> e <code>ContainerAppSystemLogs</code>). Como cada linha é JSON, o KQL abre o campo e agrega por modelo.</p>' },
+          '<p>Com a configuração de diagnóstico da aula 3, os logs do contêiner caem em tabelas do workspace (no formato dedicado, <code>ContainerAppConsoleLogs</code> e <code>ContainerAppSystemLogs</code>). Como cada linha é JSON, o KQL abre o campo e agrega por modelo.</p>' },
         { tipo: 'codigo', linguagem: 'text', texto: [
           'ContainerAppConsoleLogs',
           '| where TimeGenerated > ago(1h)',
@@ -176,7 +176,7 @@
           '<p>Alerta é um contrato com uma pessoa acordada. Cada alerta precisa responder "o que eu faço agora?". Para este serviço, um conjunto pequeno cobre quase tudo, ordenado por urgência.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Alerta</th><th>Sinal</th><th>Primeira ação</th></tr></thead><tbody>' +
-          '<tr><td>Disponibilidade</td><td>taxa de 5xx &gt; limiar por 5 min, ou teste sintético de <code>/v1/complete</code> falhando</td><td>revisão nova? rollback por tráfego (bloco 6).</td></tr>' +
+          '<tr><td>Disponibilidade</td><td>taxa de 5xx &gt; limiar por 5 min, ou teste sintético de <code>/v1/complete</code> falhando</td><td>revisão nova? rollback por tráfego (aula 6).</td></tr>' +
           '<tr><td>Provedor limitando</td><td>fração de 429/<code>unavailable</code> acima do normal</td><td>cota do modelo (TPM), retentativa em cascata, quem está consumindo.</td></tr>' +
           '<tr><td>Latência percebida</td><td>p95 do <code>ttft_ms</code> acima do SLO</td><td>região do modelo, tamanho do prompt, saturação de réplicas.</td></tr>' +
           '<tr><td>Queima de tokens</td><td>tokens/hora acima de N× a média do mesmo horário</td><td>prompt mudou? cliente em laço? chave de parceiro vazada?</td></tr>' +
@@ -188,8 +188,8 @@
           '<h3>Escala: o teto é uma decisão de custo e de proteção</h3>' +
           '<p>A regra HTTP do lab (<code>concurrentRequests: \'10\'</code>) adiciona uma réplica quando a média de requisições simultâneas por réplica passa de 10, medida em janelas de 15 segundos. O valor certo vem de medir: quantas conexões uma réplica de 0,5 vCPU sustenta antes de a latência subir?</p>' +
           '<ul><li><strong><code>maxReplicas</code> é um disjuntor financeiro.</strong> Um laço de cliente com mil requisições simultâneas escala até o teto e para. O padrão da plataforma é 10 réplicas e o máximo configurável é 1.000: subir o teto "por segurança" para centenas transforma o próximo incidente de tráfego em incidente de fatura.</li>' +
-          '<li><strong>Mais réplicas não criam mais cota de modelo.</strong> A cota (tokens por minuto da implantação, o <code>modelCapacity</code> do Bicep) é do recurso de modelo. Se ela é o gargalo, escalar o serviço aumenta o número de requisições recebendo 429, e as retentativas amplificam a carga. O sintoma é "mais réplicas, mais erros". O remédio é cota, fila, limite por chamador ou um gateway com fallback entre implantações (<a href="../M05-llm-pratica-gateway-cache/M05.html#b06">M05, bloco 6</a>), não mais contêineres.</li>' +
-          '<li><strong>Escala a zero versus <code>minReplicas: 1</code></strong> (bloco 1): o custo de uma réplica ociosa contra a latência da primeira requisição.</li>' +
+          '<li><strong>Mais réplicas não criam mais cota de modelo.</strong> A cota (tokens por minuto da implantação, o <code>modelCapacity</code> do Bicep) é do recurso de modelo. Se ela é o gargalo, escalar o serviço aumenta o número de requisições recebendo 429, e as retentativas amplificam a carga. O sintoma é "mais réplicas, mais erros". O remédio é cota, fila, limite por chamador ou um gateway com fallback entre implantações (<a href="../M05-llm-pratica-gateway-cache/M05.html#b06">M05, aula 6</a>), não mais contêineres.</li>' +
+          '<li><strong>Escala a zero versus <code>minReplicas: 1</code></strong> (aula 1): o custo de uma réplica ociosa contra a latência da primeira requisição.</li>' +
           '<li><strong>Encerramento de réplica com streams em voo.</strong> Ao reduzir réplicas, a plataforma envia <code>SIGTERM</code> e espera a janela de término; streams mais longos que ela são cortados. O cliente precisa saber repetir a requisição: um stream cortado no meio não é uma resposta parcial utilizável.</li></ul>' +
           '<h3>Orçamento: o que ele faz e o que não faz</h3>' +
           '<p>O recurso <code>Microsoft.Consumption/budgets</code> do lab (condicional a <code>budgetAmount &gt; 0</code> e a um e-mail) notifica em 80% do realizado e em 100% da <em>previsão</em>. Ele <strong>não bloqueia gasto</strong>: avisa, com atraso de horas, depois que o custo já ocorreu. O freio real é o conjunto de tetos que você configurou antes: <code>maxReplicas</code>, cota do modelo (TPM), limite por chamador no serviço e, em último caso, uma ação automatizada disparada pelo aviso (escalar para zero, revogar o papel). <strong>Orçamento sem teto é um relatório de dano.</strong></p>' },

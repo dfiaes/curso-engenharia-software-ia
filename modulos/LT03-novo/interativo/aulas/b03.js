@@ -1,4 +1,4 @@
-/* LT03 · Bloco 3: Probes, recursos, scheduling, disrupção e autoscaling. Fonte: LT03.html#b03. Números são exemplo variável, não evidência. */
+/* LT03 · Aula 3: Probes, recursos, scheduling, disrupção e autoscaling. Fonte: LT03.html#b03. Números são exemplo variável, não evidência. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

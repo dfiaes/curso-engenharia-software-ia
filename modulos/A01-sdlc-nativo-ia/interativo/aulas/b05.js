@@ -1,4 +1,4 @@
-/* A01 · Bloco 5 · Deploy: revisão de PR por IA, gates, política corporativa, CI/CD e autonomia por ambiente. */
+/* A01 · Aula 5 · Deploy: revisão de PR por IA, gates, política corporativa, CI/CD e autonomia por ambiente. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   var tabela = function (cab, linhas) {
@@ -61,12 +61,12 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Quando o volume de PRs sobe, a revisão humana vira a fila do bloco 1. Há duas respostas ruins: manter tudo manual (e afogar os revisores) ou delegar a aprovação ao agente (e perder a responsabilidade). A resposta do playbook é uma terceira: <strong>a IA revisa, o humano decide</strong>. Os gates de aprovação viram controles automáticos e a autonomia do agente é graduada por ambiente. Este bloco reúne cinco plays de Deploy.</p>' +
+          '<p>Quando o volume de PRs sobe, a revisão humana vira a fila da aula 1. Há duas respostas ruins: manter tudo manual (e afogar os revisores) ou delegar a aprovação ao agente (e perder a responsabilidade). A resposta do playbook é uma terceira: <strong>a IA revisa, o humano decide</strong>. Os gates de aprovação viram controles automáticos e a autonomia do agente é graduada por ambiente. Esta aula reúne cinco plays de Deploy.</p>' +
           '<h3>Revisão de PR por IA</h3>' +
           '<p>O agente revisa cada PR com <strong>passes idênticos</strong> a cada vez (bugs, segurança, conformidade com a spec e o plano) e ordena os achados por severidade. Pode rodar como serviço gerenciado ou como job no seu CI, atender a comentários que o mencionam e empurrar correções. Quatro regras do playbook importam:</p>' +
           '<ol><li><strong>Findings nunca aprovam sozinhos.</strong> A proteção de branch continua exigindo um code owner.</li>' +
           '<li><strong>A política da revisão mora num arquivo</strong> (<code>REVIEW.md</code>), escrito pelo tech lead: passes, severidades, o que ignorar. Revisão repetível exige regra explícita.</li>' +
-          '<li><strong>Erros recorrentes voltam ao arquivo de instruções</strong> (fecha o laço com o bloco 3).</li>' +
+          '<li><strong>Erros recorrentes voltam ao arquivo de instruções</strong> (fecha o laço com a aula 3).</li>' +
           '<li>Métricas: <strong>líder</strong>, tempo até a primeira revisão; <strong>defasada</strong>, defeitos apanhados antes do merge contra os que escaparam.</li></ol>' },
         { tipo: 'codigo', linguagem: 'markdown', texto: reviewMd },
         { tipo: 'texto', html:

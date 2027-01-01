@@ -1,4 +1,4 @@
-/* S01 · Bloco 6: Refatoração. Fonte: S01.html#b06. Saídas do laboratório (golden, diferencial, pytest) são execuções reais de 11/10/2026. */
+/* S01 · Aula 6: Refatoração. Fonte: S01.html#b06. Saídas do laboratório (golden, diferencial, pytest) são execuções reais de 11/10/2026. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

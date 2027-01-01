@@ -1,4 +1,4 @@
-/* M10 · Bloco 9: Mini-projeto, as três perguntas respondidas. Fonte: M10.html#b09, laboratório guiado, fontes e conclusão. Números do rode são de um eval de brinquedo, não do laboratório. */
+/* M10 · Aula 9: Mini-projeto, as três perguntas respondidas. Fonte: M10.html#b09, laboratório guiado, fontes e conclusão. Números do rode são de um eval de brinquedo, não do laboratório. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -115,14 +115,14 @@ def test_taxa_sem_casos_contaveis():
           opc('c', 'Ele só conta quantas rotas há', false, 'não verifica a validade.')] },
       { id: 'm10b9-ordem', pergunta: 'Em que ordem o laboratório guiado percorre o módulo?',
         opcoes: [
-          opc('a', 'Workflow e reducers (blocos 1 e 2); kill, HITL e grafo (3 a 6); métricas e memória (7 e 8); validação técnica com ruff, format, mypy e testes', true, 'cada etapa termina retomável; lint, tipos e testes são o oráculo do programa.'),
+          opc('a', 'Workflow e reducers (aulas 1 e 2); kill, HITL e grafo (3 a 6); métricas e memória (7 e 8); validação técnica com ruff, format, mypy e testes', true, 'cada etapa termina retomável; lint, tipos e testes são o oráculo do programa.'),
           opc('b', 'Validação técnica primeiro, depois tudo o mais', false, 'o checkpoint do módulo vem depois.'),
-          opc('c', 'Só o bloco 9', false, 'o lab reúne a prática de todos os blocos.')] }
+          opc('c', 'Só a aula 9', false, 'o lab reúne a prática de todas as aulas.')] }
     ],
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Este bloco entrega três peças do Capstone de uma vez: <code>orchestration/</code>, <code>graph/</code> e <code>metrics/</code>. Elas correspondem às versões <strong>v4, v5 e v6</strong> da tabela de evolução do produto (<code>projeto-final.md</code>): grafo de conhecimento com métricas, workflow durável com checkpoint e HITL, e memória com fatos duráveis.</p>' +
+          '<p>Esta aula entrega três peças do Capstone de uma vez: <code>orchestration/</code>, <code>graph/</code> e <code>metrics/</code>. Elas correspondem às versões <strong>v4, v5 e v6</strong> da tabela de evolução do produto (<code>projeto-final.md</code>): grafo de conhecimento com métricas, workflow durável com checkpoint e HITL, e memória com fatos duráveis.</p>' +
           '<p>A prova de que funcionou não é "está bonito": é <strong>um eval que estava vermelho ficando verde</strong>.</p>' +
           '<h3>Leitura aplicada: eval vermelho ficando verde</h3>' +
           '<ul><li>Execução completa com thread estável e contagem de efeitos.</li>' +
@@ -147,15 +147,15 @@ def test_taxa_sem_casos_contaveis():
         { tipo: 'texto', html: '<p><strong>Resultado esperado:</strong> ambiente sincronizado. A cópia pode ser descartada e refeita; nada fora dela é tocado.</p>' },
         { tipo: 'abas', rotulo: 'Etapa do laboratório', itens: [
           { rotulo: '1 · Workflow e reducers', blocos: [
-            { tipo: 'texto', html: '<p>Blocos 1 e 2.</p>' },
+            { tipo: 'texto', html: '<p>Aulas 1 e 2.</p>' },
             { tipo: 'codigo', linguagem: 'bash', texto: 'uv run pytest -q tests/test_workflow.py -k "executa or thread or fanout"' },
             { tipo: 'texto', html: '<p><strong>Resultado esperado:</strong> checkpoint por passo, thread desconhecida sem herança, <code>add</code> somando e o default perdendo.</p>' }] },
           { rotulo: '2 · Kill, HITL e grafo', blocos: [
-            { tipo: 'texto', html: '<p>Blocos 3 a 6. Rode o restante de <code>tests/test_workflow.py</code> e <code>tests/test_graph.py</code>.</p>' },
+            { tipo: 'texto', html: '<p>Aulas 3 a 6. Rode o restante de <code>tests/test_workflow.py</code> e <code>tests/test_graph.py</code>.</p>' },
             { tipo: 'codigo', linguagem: 'bash', texto: 'uv run pytest -q tests/test_workflow.py tests/test_graph.py' },
             { tipo: 'texto', html: '<p><strong>Resultado esperado:</strong> efeito uma vez após kill, pausa retomada em outra instância, impacto com rota, mortos candidatos, híbrido com orçamento.</p>' }] },
           { rotulo: '3 · Métricas e memória', blocos: [
-            { tipo: 'texto', html: '<p>Blocos 7 e 8. As métricas são opcionais (seção de saúde arquitetural do bloco 5).</p>' },
+            { tipo: 'texto', html: '<p>Aulas 7 e 8. As métricas são opcionais (seção de saúde arquitetural da aula 5).</p>' },
             { tipo: 'codigo', linguagem: 'bash', texto: 'uv run pytest -q tests/test_metrics.py' },
             { tipo: 'texto', html: '<p><strong>Resultado esperado:</strong> zona de dor apontada, ciclo detectado, A indefinido não inventado, validade com idempotência, 3 perguntas com evidência.</p>' }] },
           { rotulo: '4 · Validação técnica', blocos: [
@@ -249,11 +249,11 @@ def test_taxa_sem_casos_contaveis():
         { tipo: 'texto', largo: true, html:
           '<h3>Fontes e versões</h3>' +
           '<table><thead><tr><th>Fonte</th><th>Uso</th><th>Tipo</th><th>Verificada em</th></tr></thead><tbody>' +
-          '<tr><td>LangGraph docs (docs.langchain.com)</td><td>execução e checkpoint (blocos 2 a 4)</td><td>oficial</td><td>14/09/2026</td></tr>' +
-          '<tr><td>Martin, Clean Architecture (métricas)</td><td>I/A/D e sequência principal (bloco 5)</td><td>canônica</td><td>14/09/2026</td></tr>' +
-          '<tr><td>Apache AGE docs (age.apache.org)</td><td>grafo no Postgres (bloco 6)</td><td>oficial</td><td>14/09/2026</td></tr>' +
-          '<tr><td>Microsoft, GraphRAG</td><td>local/global e custo (bloco 7)</td><td>fornecedor</td><td>14/09/2026</td></tr>' +
-          '<tr><td>Python, módulo ast (docs.python.org)</td><td>extração determinística (bloco 5)</td><td>normativa</td><td>14/09/2026</td></tr>' +
+          '<tr><td>LangGraph docs (docs.langchain.com)</td><td>execução e checkpoint (aulas 2 a 4)</td><td>oficial</td><td>14/09/2026</td></tr>' +
+          '<tr><td>Martin, Clean Architecture (métricas)</td><td>I/A/D e sequência principal (aula 5)</td><td>canônica</td><td>14/09/2026</td></tr>' +
+          '<tr><td>Apache AGE docs (age.apache.org)</td><td>grafo no Postgres (aula 6)</td><td>oficial</td><td>14/09/2026</td></tr>' +
+          '<tr><td>Microsoft, GraphRAG</td><td>local/global e custo (aula 7)</td><td>fornecedor</td><td>14/09/2026</td></tr>' +
+          '<tr><td>Python, módulo ast (docs.python.org)</td><td>extração determinística (aula 5)</td><td>normativa</td><td>14/09/2026</td></tr>' +
           '</tbody></table>' +
           '<p>Versões de framework, extensão e modelo são informação de alto risco: revalidar em até 90 dias. O SQL de persistência exige PostgreSQL com AGE (Docker); sem ele, a execução real fica bloqueada, e por isso os exercícios desta trilha usam sqlite3 e motores mínimos locais.</p>' },
         { tipo: 'callout', tom: 'success', titulo: 'O essencial em 8 linhas', html:

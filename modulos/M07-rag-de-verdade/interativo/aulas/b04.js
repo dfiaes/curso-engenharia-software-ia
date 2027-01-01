@@ -1,4 +1,4 @@
-/* M07 · Bloco 4: busca híbrida. Fonte: M07.html#b04. Constantes k1 = 1.5 e b = 0.75 do BM25 do exercício são valores convencionais, não vêm da fonte. */
+/* M07 · Aula 4: busca híbrida. Fonte: M07.html#b04. Constantes k1 = 1.5 e b = 0.75 do BM25 do exercício são valores convencionais, não vêm da fonte. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -21,7 +21,7 @@
       { id: 'varia', nome: 'Seis documentos', descricao: 'O caso de identificador literal', tom: 'ink', ms: 31, linhas: [
         L('cmd', 'python rrf.py --k 60 --caso identificador-literal'),
         L('out', 'F 0.0313 · B 0.0306 · A 0.0164 · D 0.0164 · E 0.0161 · C 0.0159'),
-        L('hint', 'com peso do léxico 2.0 a ordem vira B 0.0468 · F 0.0466 · A 0.0328 · C 0.0317 · D 0.0164 · E 0.0161: o peso muda a ordem, e deve ser medido no eval do bloco 7')] }
+        L('hint', 'com peso do léxico 2.0 a ordem vira B 0.0468 · F 0.0466 · A 0.0328 · C 0.0317 · D 0.0164 · E 0.0161: o peso muda a ordem, e deve ser medido no eval da aula 7')] }
     ];
   };
 
@@ -46,7 +46,7 @@
         opcoes: [
           opc('a', 'Metade das perguntas de um dev contém um identificador literal, que o vetor dilui e o léxico acha trivialmente', true, 'léxico e vetorial falham em lugares opostos, então a união bate cada um isolado quase sempre.'),
           opc('b', 'Porque o Postgres exige duas buscas por consulta', false, 'é decisão de desenho, não exigência do banco.'),
-          opc('c', 'Para dispensar o reranker', false, 'o híbrido alimenta o reranker do bloco 5.')] },
+          opc('c', 'Para dispensar o reranker', false, 'o híbrido alimenta o reranker da aula 5.')] },
       { id: 'm07b4-tsquery', pergunta: 'Qual função usar para transformar a entrada livre do usuário em tsquery?',
         opcoes: [
           opc('a', 'websearch_to_tsquery (ou plainto_tsquery): não explode com entrada livre', true, 'to_tsquery exige sintaxe válida e levanta erro.'),
@@ -62,7 +62,7 @@
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
           '<h3>Duas buscas que falham em lugares opostos</h3>' +
-          '<p>No bloco 1 você provou que o embedding perde o identificador exato: <code>CalcularJurosCompostosV2</code> some no meio de "cálculo de juros". A busca léxica acha isso trivialmente e, em compensação, não acha nada quando a pergunta usa palavras diferentes do documento. Por isso combiná-las quase sempre bate cada uma isolada. Em corpus de código é praticamente sempre, porque metade das perguntas de um dev contém um identificador literal.</p>' },
+          '<p>Na aula 1 você provou que o embedding perde o identificador exato: <code>CalcularJurosCompostosV2</code> some no meio de "cálculo de juros". A busca léxica acha isso trivialmente e, em compensação, não acha nada quando a pergunta usa palavras diferentes do documento. Por isso combiná-las quase sempre bate cada uma isolada. Em corpus de código é praticamente sempre, porque metade das perguntas de um dev contém um identificador literal.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th></th><th>Léxico (BM25 / tsvector)</th><th>Vetorial (embedding)</th></tr></thead><tbody>' +
           '<tr><td>Acha</td><td>Termo exato, identificador, sigla, número de erro</td><td>Sinônimo, paráfrase, conceito</td></tr>' +
@@ -76,7 +76,7 @@
           '<p>O Postgres nativo <strong>não tem BM25</strong>: tem <code>tsvector</code> / <code>tsquery</code> com <code>ts_rank</code> e <code>ts_rank_cd</code>, mais simples (sem IDF real). Para o volume do Capstone basta, e o RRF atenua a diferença porque usa a ordem, não a escala do score. Se um dia precisar de BM25 dentro do Postgres, existem extensões dedicadas (<code>pg_search</code> / ParadeDB, <code>pg_textsearch</code>): troca-se a cláusula de ranking e o resto do desenho continua. Registre a escolha num ADR (M04).</p>' },
         { tipo: 'texto', html:
           '<h3>O lado léxico, na prática</h3>' +
-          '<p>Vocabulário: <code>tsvector</code> é o índice de palavras normalizadas, <code>tsquery</code> a consulta, <code>@@</code> o operador de casamento, <code>ts_rank</code> a pontuação. A coluna <code>tsv</code> já é gerada (bloco 3); a consulta:</p>' },
+          '<p>Vocabulário: <code>tsvector</code> é o índice de palavras normalizadas, <code>tsquery</code> a consulta, <code>@@</code> o operador de casamento, <code>ts_rank</code> a pontuação. A coluna <code>tsv</code> já é gerada (aula 3); a consulta:</p>' },
         { tipo: 'codigo', linguagem: 'sql', texto:
           "SELECT id, ts_rank_cd(tsv, query) AS score\nFROM chunks, websearch_to_tsquery('simple', 'validar CNPJ') AS query\nWHERE tsv @@ query\nORDER BY score DESC\nLIMIT 20;" },
         { tipo: 'texto', html:
@@ -103,7 +103,7 @@
             { id: 'c', texto: 'Empatam, pois a soma das posições é igual.', correta: false, porque: 'o RRF soma recíprocos, não posições.' }
           ] },
           tutorAntes: 'Digite o comando já preenchido e aperte Enter. Clique em "Seis documentos" para ver o caso com identificador literal.',
-          tutorDepois: 'Y venceu com 0,0312 contra 0,0164 de X. No caso de seis documentos o literal só do léxico (A) fica em terceiro; dar peso 2.0 ao léxico reordena, mas não o coloca no topo. Peso por intuição é superstição com números: meça no eval do bloco 7.',
+          tutorDepois: 'Y venceu com 0,0312 contra 0,0164 de X. No caso de seis documentos o literal só do léxico (A) fica em terceiro; dar peso 2.0 ao léxico reordena, mas não o coloca no topo. Peso por intuição é superstição com números: meça no eval da aula 7.',
           callout: 'Você viu o consenso superar o campeão de uma lista só.' },
         { tipo: 'takeaway', html: 'O RRF usa só a <mark>posição</mark>: <mark>consenso</mark> entre métodos independentes vale mais que ser o melhor em um só.' }
       ] },
@@ -358,7 +358,7 @@ def ranquear(pont):
           explicacao: {
             1: 'min-max dentro do resultado faz o melhor de uma lista ruim virar 1,0, e as distribuições mudam por consulta: as escalas não ficaram comparáveis.',
             3: 'o híbrido bate cada método isolado quase sempre, não sempre, e a ferramenta mostrou queda em conceituais. Sem medir é opinião: pergunte qual recall, em que k, em quantas consultas.',
-            4: 'peso escolhido por intuição é superstição com números. Meça com o eval do bloco 7 antes de fixar.'
+            4: 'peso escolhido por intuição é superstição com números. Meça com o eval da aula 7 antes de fixar.'
           },
           callout: 'Você achou as três afirmações que o bloco desmente: normalização, "sempre melhora" e peso por intuição.' },
         { tipo: 'takeaway', html: 'Teste o híbrido como <mark>união</mark> dos dois lados e <mark>meça</mark> recall@k e MRR antes de dizer que melhorou.' }
@@ -383,7 +383,7 @@ def ranquear(pont):
           '         ROW_NUMBER() OVER (ORDER BY ts_rank_cd(c.tsv, q.query) DESC) AS pos\n' +
           '  FROM chunks c, params p,\n' +
           "       websearch_to_tsquery('simple', (SELECT q_txt FROM params)) AS q(query)\n" +
-          '  WHERE c.tenant_id = p.p_tenant      -- ACL SEMPRE primeiro (bloco 6)\n' +
+          '  WHERE c.tenant_id = p.p_tenant      -- ACL SEMPRE primeiro (aula 6)\n' +
           '    AND c.repo_id = p.p_repo\n' +
           '    AND c.tsv @@ q.query\n' +
           '  LIMIT 50\n' +
@@ -409,13 +409,13 @@ def ranquear(pont):
           'JOIN chunks c USING (id)\n' +
           'GROUP BY c.id, c.caminho, c.simbolo, c.linha_ini, c.linha_fim\n' +
           'ORDER BY score_rrf DESC\n' +
-          'LIMIT 20;                             -- entra no reranker (bloco 5)' },
+          'LIMIT 20;                             -- entra no reranker (aula 5)' },
         { tipo: 'texto', html:
           '<p>Decisões embutidas, todas defensáveis em review:</p>' +
-          '<ul><li><strong>ACL dentro de cada CTE</strong>, antes de qualquer ordenação (regra do bloco 6). Ela reintroduz o over-filtering do bloco 3: rode com <code>hnsw.iterative_scan = relaxed_order</code>.</li>' +
+          '<ul><li><strong>ACL dentro de cada CTE</strong>, antes de qualquer ordenação (regra da aula 6). Ela reintroduz o over-filtering da aula 3: rode com <code>hnsw.iterative_scan = relaxed_order</code>.</li>' +
           '<li><strong>50 candidatos por método, 20 na saída.</strong> Recall alto e barato embaixo, precisão em cima. Os 20 vão para o reranker, que devolve 5 para o prompt.</li>' +
           '<li><code>aparece_em</code> é sinal de graça: documento nas duas listas tem consenso; serve para depurar e para o reranker priorizar.</li>' +
-          '<li><strong>Ponderação, se precisar:</strong> multiplique cada termo (<code>0.7 * 1.0/(k+pos)</code> no léxico, <code>0.3</code> no vetorial). Em corpus de código um peso maior no léxico costuma ajudar, mas meça com o eval do bloco 7 antes de fixar.</li></ul>' },
+          '<li><strong>Ponderação, se precisar:</strong> multiplique cada termo (<code>0.7 * 1.0/(k+pos)</code> no léxico, <code>0.3</code> no vetorial). Em corpus de código um peso maior no léxico costuma ajudar, mas meça com o eval da aula 7 antes de fixar.</li></ul>' },
         { tipo: 'texto', html:
           '<h3>Métricas de recuperação: o vocabulário que falta</h3>' +
           '<ul><li><strong>Precisão:</strong> dos que trouxe, quantos prestam. <strong>Recall:</strong> dos que prestam, quantos trouxe. Em RAG, <strong>recall@k</strong> (o documento certo está entre os k primeiros?) decide se o sistema consegue responder: se o chunk não veio, nenhum modelo inventa a resposta certa.</li>' +

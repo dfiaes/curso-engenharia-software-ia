@@ -1,4 +1,4 @@
-/* M13 · Bloco 15: experiência web mínima, onboarding e Diátaxis. Fonte: M13.html#h-b15. Saídas do rode são a execução registrada no bloco (evidence/m13/B15). */
+/* M13 · Aula 15: experiência web mínima, onboarding e Diátaxis. Fonte: M13.html#h-b15. Saídas do rode são a execução registrada no bloco (evidence/m13/B15). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

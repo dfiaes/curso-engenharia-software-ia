@@ -1,4 +1,4 @@
-/* M00 · Bloco 5: Loop operacional e critérios de evidência. Fonte: M00.html#b05. Saídas do harness_lab são execuções reais do laboratório. */
+/* M00 · Aula 5: Loop operacional e critérios de evidência. Fonte: M00.html#b05. Saídas do harness_lab são execuções reais do laboratório. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -230,7 +230,7 @@
             { id: 'd', texto: 'O diff precisa de uma pequena refatoração dentro do escopo do contrato.', correta: false, porque: 'está dentro do contrato.' }
           ], tutorDepois: 'Dúvida de produto é decisão humana; dúvida técnica reversível, o agente resolve.' },
         { tipo: 'callout', tom: 'neutral', titulo: 'Marca de verificação', html:
-          '<p>O loop e os critérios deste bloco são método do curso, sem dependência de produto. Os valores do scorecard são exemplos de formato, não medições.</p>' },
+          '<p>O loop e os critérios desta aula são método do curso, sem dependência de produto. Os valores do scorecard são exemplos de formato, não medições.</p>' },
         { tipo: 'takeaway', html: 'Inspecione, planeje, mude, <mark>verifique</mark>, revise e <mark>relate com evidência</mark>; pare quando a decisão não for sua.' }
       ] }
     ]

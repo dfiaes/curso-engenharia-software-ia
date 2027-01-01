@@ -44,10 +44,10 @@
     abas: [
       { rotulo: 'Funil, fusão e filtro', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. Cada uma é um cenário; a rubrica diz o que basta. Reprovar é permitido: volte ao bloco indicado e tente de novo. As escolhas de aquecimento ajudam a firmar o vocabulário antes da resposta escrita.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. Cada uma é um cenário; a rubrica diz o que basta. Reprovar é permitido: volte à aula indicada e tente de novo. As escolhas de aquecimento ajudam a firmar o vocabulário antes da resposta escrita.</p>' },
 
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · O k que degrada', obrigatorio: false,
-          enunciado: 'Explique por que aumentar o <code>k</code> da busca degrada a resposta a partir de certo ponto. Cite os três mecanismos e o que o funil faz a respeito. <em>Blocos 1 e 5.</em>',
+          enunciado: 'Explique por que aumentar o <code>k</code> da busca degrada a resposta a partir de certo ponto. Cite os três mecanismos e o que o funil faz a respeito. <em>Aulas 1 e 5.</em>',
           placeholder: 'Mais k piora a resposta porque… O funil…',
           rubrica: [
             'Os três mecanismos: <strong>custo</strong>, <strong>latência</strong> e <strong>context rot</strong>.',
@@ -64,7 +64,7 @@
             { id: 'c', texto: 'Proximidade semântica entre pergunta e documento.', correta: false, porque: 'é exatamente o que ele mede.' }
           ] },
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · O que o embedding não captura', obrigatorio: false,
-          enunciado: 'Cite as cinco coisas que um embedding não captura e, para cada uma, a etapa do pipeline que compensa. <em>Blocos 1, 3, 4, 5 e 6.</em>',
+          enunciado: 'Cite as cinco coisas que um embedding não captura e, para cada uma, a etapa do pipeline que compensa. <em>Aulas 1, 3, 4, 5 e 6.</em>',
           placeholder: 'Negação → … Números e datas → … Identificadores → … Estrutura → … Recência → …',
           rubrica: [
             'As cinco: <strong>negação</strong>, <strong>números e datas</strong>, <strong>identificadores exatos</strong>, <strong>estrutura/relação</strong> e <strong>recência/versão</strong>.',
@@ -74,7 +74,7 @@
           modelo: '<p>Negação: filtro estruturado, reescrita de query (b5) ou grafo (M10). Números e datas: extrair para metadado e filtrar em SQL. Identificadores exatos: o léxico do híbrido (b4), a principal razão de o híbrido existir. Estrutura e relação: travessia de grafo (M10). Recência e versão: metadado de versão e status com filtro (b6). Cada falha do vetor tem antídoto em outra etapa; por isso o pipeline tem dezoito etapas e não uma.</p>' + reprova('citar menos de cinco ou propor "um embedding melhor" para todas.') },
 
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · Por que não somar scores', obrigatorio: false,
-          enunciado: 'Por que não se pode somar o score léxico com o score vetorial? Escreva a fórmula do RRF e explique por que ela favorece consenso. <em>Bloco 4.</em>',
+          enunciado: 'Por que não se pode somar o score léxico com o score vetorial? Escreva a fórmula do RRF e explique por que ela favorece consenso. <em>Aula 4.</em>',
           placeholder: 'As escalas são… RRF: score(d) = …',
           rubrica: [
             'As escalas são <strong>incomparáveis</strong> (score léxico e distância vetorial não vivem na mesma unidade).',
@@ -91,7 +91,7 @@
             { id: 'c', texto: 'Um índice parcial por tenant, para milhares de tenants.', correta: false, porque: 'inviável em escala de SaaS self-serve.' }
           ] },
         { tipo: 'escreva', id: 'cp-p4', titulo: 'P4 · Over-filtering', obrigatorio: false,
-          enunciado: 'O que é over-filtering, por que é consequência necessária de índice aproximado e quais são as quatro soluções com o critério de escolha de cada uma? <em>Blocos 3 e 6.</em>',
+          enunciado: 'O que é over-filtering, por que é consequência necessária de índice aproximado e quais são as quatro soluções com o critério de escolha de cada uma? <em>Aulas 3 e 6.</em>',
           placeholder: 'Over-filtering é… Acontece porque… Soluções: …',
           rubrica: [
             'Pedir 10 e receber menos: o índice ANN percorre o grafo e só <strong>depois</strong> aplica o <code>WHERE</code>.',
@@ -101,7 +101,7 @@
           modelo: '<p>Over-filtering é pedir 10 e receber 2 (ou zero): o índice aproximado percorre candidatos e só depois aplica o filtro, então um filtro seletivo derruba quase todos. Soluções: <code>hnsw.iterative_scan = relaxed_order</code> para o caso geral; índice parcial para poucos tenants grandes; pré-filtro em CTE materializada com busca exata quando o filtro é muito seletivo; partição por tenant para tenants realmente grandes e isolados. Escolho medindo o recall com o filtro ligado e registro num ADR.</p>' + reprova('"filtrar na aplicação depois" ou medir recall sem filtro.') },
 
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · Filtrar depois é vazar', obrigatorio: false,
-          enunciado: '"Ordenar por similaridade e filtrar depois é como fazer <code>SELECT *</code> e filtrar na aplicação, só que aqui o vazamento sai numa resposta em linguagem natural." Desenvolva: por que é pior e quais são as quatro camadas de defesa. <em>Bloco 6.</em>',
+          enunciado: '"Ordenar por similaridade e filtrar depois é como fazer <code>SELECT *</code> e filtrar na aplicação, só que aqui o vazamento sai numa resposta em linguagem natural." Desenvolva: por que é pior e quais são as quatro camadas de defesa. <em>Aula 6.</em>',
           placeholder: 'É pior porque… As quatro camadas: …',
           rubrica: [
             'Pior porque o dado proibido <strong>já entrou no contexto</strong> e <strong>não dá para "desler"</strong>; sem rastro de acesso, parafraseado.',
@@ -121,7 +121,7 @@
             { id: 'c', texto: 'A latência do índice.', correta: false, porque: 'não mede abstenção.' }
           ] },
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · Abstenção que funciona', obrigatorio: false,
-          enunciado: 'Demonstre a abstenção funcionando e explique os dois erros de calibração do limiar. Qual métrica de produção denuncia que a abstenção regrediu? <em>Bloco 6.</em>',
+          enunciado: 'Demonstre a abstenção funcionando e explique os dois erros de calibração do limiar. Qual métrica de produção denuncia que a abstenção regrediu? <em>Aula 6.</em>',
           placeholder: 'A abstenção funciona assim… Limiar baixo… Limiar alto… Em produção…',
           rubrica: [
             'Mecanismo: abaixo do limiar a resposta é <strong>"não encontrei" com motivo</strong> (melhor candidato e limiar), mais prompt que <strong>autoriza abster</strong>; mostrar com consulta fora do corpus.',
@@ -131,7 +131,7 @@
           modelo: '<p>Pergunto algo fora do corpus: nenhum trecho passa do limiar e o sistema devolve "nenhum trecho acima do limiar (0.35); melhor candidato: 0.20", com o prompt autorizando "não encontrei". Limiar baixo demais responde com contexto ruim e citação, parecendo fundamentado e errado; alto demais abstém onde saberia. Calibro no dataset medindo "respondeu quando não devia" e "absteve quando devia" em separado. Em produção, a taxa de abstenção caindo de repente denuncia a regressão.</p>' + reprova('"um limiar bom serve para todo corpus" ou ignorar um dos dois erros.') },
 
         { tipo: 'escreva', id: 'cp-p7', titulo: 'P7 · O ganho do rerank, com números', obrigatorio: false,
-          enunciado: 'Prove com números que o reranking melhorou o recall no SEU corpus e explique por que um cross-encoder enxerga o que o bi-encoder não enxerga. <em>Bloco 5.</em>',
+          enunciado: 'Prove com números que o reranking melhorou o recall no SEU corpus e explique por que um cross-encoder enxerga o que o bi-encoder não enxerga. <em>Aula 5.</em>',
           placeholder: 'Medi recall@5 sem e com rerank… O cross-encoder enxerga…',
           rubrica: [
             'Evidência: <strong>recall@5 sem e com rerank</strong> sobre o dataset do corpus (salto típico de 8 a 20 pontos), com latência anotada; se der zero, o diagnóstico (truncamento).',
@@ -148,7 +148,7 @@
             { id: 'c', texto: 'Na abstenção.', correta: false, porque: 'abstenção é o caso de não haver resposta no corpus.' }
           ] },
         { tipo: 'escreva', id: 'cp-p8', titulo: 'P8 · Resposta errada: quem falhou', obrigatorio: false,
-          enunciado: 'Uma resposta saiu errada. Descreva o procedimento para decidir, em cinco minutos, se a culpa foi da recuperação ou da geração. <em>Bloco 7.</em>',
+          enunciado: 'Uma resposta saiu errada. Descreva o procedimento para decidir, em cinco minutos, se a culpa foi da recuperação ou da geração. <em>Aula 7.</em>',
           placeholder: 'Primeiro… Depois injeto… Se… senão…',
           rubrica: [
             'Mede o <strong>recall@k</strong> contra o ground truth: o chunk certo veio?',
@@ -158,7 +158,7 @@
           modelo: '<p>Primeiro confiro se o chunk certo estava entre os k recuperados (recall@k contra o ground truth). Depois injeto à mão o contexto perfeito e rodo só a geração: se ainda erra, é geração e mexo em prompt, modelo ou formato de saída; se acerta, é recuperação e mexo em chunking, híbrido ou rerank. Há ainda a terceira causa, a abstenção: se não havia resposta no corpus e o sistema inventou, ajusto limiar e prompt. Isso evita semanas ajustando a metade errada.</p>' + reprova('"trocar de modelo" ou "reescrever o prompt" sem isolar a causa.') },
 
         { tipo: 'escreva', id: 'cp-p9', titulo: 'P9 · As três perguntas que o RAG erra', obrigatorio: false,
-          enunciado: 'Apresente as três perguntas que o seu RAG erra sistematicamente, explique a razão comum entre elas e diga o que seria necessário para respondê-las. <em>Bloco 8.</em>',
+          enunciado: 'Apresente as três perguntas que o seu RAG erra sistematicamente, explique a razão comum entre elas e diga o que seria necessário para respondê-las. <em>Aula 8.</em>',
           placeholder: 'As três perguntas são… A razão comum… Para responder…',
           rubrica: [
             'Três perguntas <strong>concretas do seu corpus</strong>, marcadas <code>esperado_falhar</code> com o diagnóstico.',
@@ -174,7 +174,7 @@
           '<li>Híbrida RRF por tipo de consulta; rerank com ganho medido e limiar calibrado no corpus.</li>' +
           '<li>Leak test (tenant obrigatório, cross vazio, saída acusada) + abstenção com motivo; SQL de referência para PG real.</li>' +
           '<li>Eval com recall/MRR/citação + tabela de ablação; 3 estruturais com diagnóstico de relação.</li></ul>' },
-        { tipo: 'texto', html: '<p class="ta-nota">Fontes verificadas em 14/09/2026 (Anthropic, contextual retrieval; pgvector docs; PostgreSQL full text search; Cormack et al., RRF, 2009; Python, <code>ast</code>). Versões de modelo, dimensões, preços e capacidades são informação de alto risco: revalidar em até 90 dias. O SQL do bloco 3 exige PostgreSQL com pgvector (Docker); sem ele, a execução fica bloqueada.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Fontes verificadas em 14/09/2026 (Anthropic, contextual retrieval; pgvector docs; PostgreSQL full text search; Cormack et al., RRF, 2009; Python, <code>ast</code>). Versões de modelo, dimensões, preços e capacidades são informação de alto risco: revalidar em até 90 dias. O SQL da aula 3 exige PostgreSQL com pgvector (Docker); sem ele, a execução fica bloqueada.</p>' },
         { tipo: 'takeaway', html: 'Em cada resposta: o <mark>mecanismo</mark> primeiro e, depois, <mark>onde medir</mark> que ele funciona.' }
       ] }
     ]

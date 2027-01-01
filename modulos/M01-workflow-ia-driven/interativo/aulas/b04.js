@@ -1,4 +1,4 @@
-/* M01 · Bloco 4: decomposição, worktrees e integração por waves. Fonte: M01.html#b04. Saídas do rode: execução real do lab (test_workspace, contract_integration_gate, assess_parallelism). Fontes técnicas verificadas em 14/08/2026. */
+/* M01 · Aula 4: decomposição, worktrees e integração por waves. Fonte: M01.html#b04. Saídas do rode: execução real do lab (test_workspace, contract_integration_gate, assess_parallelism). Fontes técnicas verificadas em 14/08/2026. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -204,12 +204,12 @@ def test_a_coordenacao_cresce_com_os_pares():
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
           '<h3>Mais agentes, mais colisões</h3>' +
-          '<p>Um host pode executar uma ou várias unidades de trabalho, mas <strong>isolamento de processo não prova independência</strong>. O ganho aparece quando tarefas, contratos e recursos deixam de competir entre si. Enquanto o worker A implementa uma mudança de autenticação, o B escreve testes de billing e o C atualiza documentação, alguém ainda precisa manter a base estável, integrar e julgar o resultado. Paralelismo mal modelado aumenta colisões e retrabalho. Este bloco constrói o critério para decidir quando a execução simultânea ajuda.</p>' },
+          '<p>Um host pode executar uma ou várias unidades de trabalho, mas <strong>isolamento de processo não prova independência</strong>. O ganho aparece quando tarefas, contratos e recursos deixam de competir entre si. Enquanto o worker A implementa uma mudança de autenticação, o B escreve testes de billing e o C atualiza documentação, alguém ainda precisa manter a base estável, integrar e julgar o resultado. Paralelismo mal modelado aumenta colisões e retrabalho. Esta aula constrói o critério para decidir quando a execução simultânea ajuda.</p>' },
         { tipo: 'callout', tom: 'neutral', titulo: 'Fundamento de engenharia: concorrência decide se isso funciona', html:
           '<p>É teoria clássica de concorrência aplicada a um novo tipo de worker. Quatro peças:</p>' +
           '<ul><li><strong>Concorrência ≠ paralelismo.</strong> Concorrência estrutura tarefas que podem progredir independentemente; paralelismo executa algumas simultaneamente. Decomposição, integração e revisão frequentemente dominam o ganho, por isso precisam ser medidas.</li>' +
           '<li><strong>Estado compartilhado mutável exige coordenação.</strong> Dois agentes editando o mesmo arquivo lembram uma race condition, mas conflitos também surgem por contrato e por recurso externo. As opções: sequenciar, isolar, tornar as alterações aditivas ou estabilizar a interface numa wave anterior.</li>' +
-          '<li><strong>Lei de Amdahl.</strong> O ganho do paralelismo é limitado pela fração sequencial. Com agentes, ela é a sua revisão e a consolidação dos merges: cinco agentes gerando código que você revisa sozinho têm você como gargalo. Paralelize também a verificação (testes, gates do bloco 2) ou o paralelismo é ilusão.</li>' +
+          '<li><strong>Lei de Amdahl.</strong> O ganho do paralelismo é limitado pela fração sequencial. Com agentes, ela é a sua revisão e a consolidação dos merges: cinco agentes gerando código que você revisa sozinho têm você como gargalo. Paralelize também a verificação (testes, gates da aula 2) ou o paralelismo é ilusão.</li>' +
           '<li><strong>Custo de coordenação cresce com o quadrado dos participantes</strong> (Brooks). 2 workers = 1 fronteira; 5 workers = 10. Comece com 2.</li></ul>' },
         { tipo: 'texto', html:
           '<h3>Quando paralelizar: o checklist honesto</h3>' +

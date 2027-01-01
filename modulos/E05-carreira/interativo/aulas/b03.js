@@ -1,4 +1,4 @@
-/* E05 · Bloco 3: entrevistas de AI engineering. Fonte: E05.html#b03. Banco do laboratório: 46 perguntas em 11 temas. */
+/* E05 · Aula 3: entrevistas de AI engineering. Fonte: E05.html#b03. Banco do laboratório: 46 perguntas em 11 temas. */
 (function () {
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
 
@@ -21,7 +21,7 @@
           '<tr><td>System design de IA</td><td>Requisitos, desenho, avaliação, custo, falhas</td><td>Método do E01, em voz alta</td></tr>' +
           '<tr><td>Profundidade em IA aplicada</td><td>RAG, agentes, evals, segurança, produção</td><td>Banco de perguntas do laboratório</td></tr>' +
           '<tr><td>Comportamental e liderança</td><td>Falhas, desacordos, mentoria, impacto</td><td>Histórias STAR e E04</td></tr>' +
-          '<tr><td>Take-home ou sessão com o time</td><td>Trabalho real, escrita, julgamento sobre escopo</td><td>Negocie o prazo; entregue README no padrão do Bloco 2</td></tr>' +
+          '<tr><td>Take-home ou sessão com o time</td><td>Trabalho real, escrita, julgamento sobre escopo</td><td>Negocie o prazo; entregue README no padrão do Aula 2</td></tr>' +
           '</tbody></table>' +
           '<p>As etapas variam: empresas pequenas reduzem tudo a duas conversas; grandes e internacionais somam comitês. Pergunte o formato na triagem: é legítimo e mostra seriedade.</p>' },
         { tipo: 'texto', html:

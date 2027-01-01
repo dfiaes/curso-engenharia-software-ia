@@ -1,4 +1,4 @@
-/* M08 · Bloco 8: Mini-projeto, o agente investigador de código. Fonte: M08.html#b08. Exemplo condutor: fixture_repo/loja.py do laboratório. */
+/* M08 · Aula 8: Mini-projeto, o agente investigador de código. Fonte: M08.html#b08. Exemplo condutor: fixture_repo/loja.py do laboratório. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -95,7 +95,7 @@ def test_regressao_ignora_esperado_falhar():
     revisao: [
       { id: 'm08b8-agente', pergunta: '"O que quebra se eu mudar a assinatura deste método?" é um caso para agente. Por quê?',
         opcoes: [
-          opc('a', 'O número de saltos depende de quantas classes chamam o método, e isso só se descobre investigando: não dá para enumerar os passos antes', true, 'número de passos desconhecido, ferramentas e ordem não previsíveis, caminho diferente por entrada: as três perguntas do bloco 1.'),
+          opc('a', 'O número de saltos depende de quantas classes chamam o método, e isso só se descobre investigando: não dá para enumerar os passos antes', true, 'número de passos desconhecido, ferramentas e ordem não previsíveis, caminho diferente por entrada: as três perguntas da aula 1.'),
           opc('b', 'Porque exige um modelo maior', false, 'tamanho de modelo não define se o problema é agêntico.'),
           opc('c', 'Porque todo problema de impacto é agêntico', false, 'o que decide são as três perguntas, não o tema.')] },
       { id: 'm08b8-p95', pergunta: 'No eval do agente investigador, o p95 de passos está encostado no teto. O que isso sugere?',
@@ -110,7 +110,7 @@ def test_regressao_ignora_esperado_falhar():
           opc('c', 'Subir o teto de passos até aparecerem', false, 'busca textual não encontra o que não é texto do símbolo.')] },
       { id: 'm08b8-prompt', pergunta: 'O que o system prompt do investigador deliberadamente <em>não</em> faz?',
         opcoes: [
-          opc('a', 'Não lista os arquivos do projeto (isso é ferramenta), não tenta prever casos (isso é heurística) e não pede raciocínio verboso', true, 'altitude certa do bloco 4; e inclui "pare quando tiver a resposta", porque modelos com ferramentas tendem a super-investigar.'),
+          opc('a', 'Não lista os arquivos do projeto (isso é ferramenta), não tenta prever casos (isso é heurística) e não pede raciocínio verboso', true, 'altitude certa da aula 4; e inclui "pare quando tiver a resposta", porque modelos com ferramentas tendem a super-investigar.'),
           opc('b', 'Não exige citação de arquivo e linhas', false, 'exige: "sem citação, não afirme".'),
           opc('c', 'Não define o formato de saída', false, 'define um objeto com itens afetados, riscos não verificados e confiança.')] },
       { id: 'm08b8-workflow', pergunta: 'No padrão típico da comparação agente × workflow determinístico de 4 passos, o que costuma aparecer?',
@@ -124,7 +124,7 @@ def test_regressao_ignora_esperado_falhar():
         { tipo: 'texto', html:
           '<p>O <strong>agente investigador</strong> responde <em>"o que quebra se eu mudar a assinatura deste método?"</em> investigando sozinho, com ferramentas, orçamento, memória e citação de evidência, sobre o repositório fixture do laboratório (<code>fixture_repo/loja.py</code>).</p>' +
           '<h3>As cinco ferramentas, com namespace</h3>' +
-          '<p>Aplicação do bloco 3. Cada uma tem descrição "use quando / não use quando", schema Pydantic, erro acionável e truncamento com instrução, verificados pelo guardrail do laboratório.</p>' },
+          '<p>Aplicação da aula 3. Cada uma tem descrição "use quando / não use quando", schema Pydantic, erro acionável e truncamento com instrução, verificados pelo guardrail do laboratório.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Ferramenta</th><th>Faz</th><th>Devolve</th></tr></thead><tbody>' +
           '<tr><td><code>repo_buscar_simbolo</code></td><td>ocorrências exatas de um identificador</td><td>caminho:linha, trecho, e se é DEFINIÇÃO ou USO</td></tr>' +
@@ -135,12 +135,12 @@ def test_regressao_ignora_esperado_falhar():
           '</tbody></table>' },
         { tipo: 'texto', html:
           '<h3>O system prompt na altitude certa</h3>' +
-          '<p>Versionado como no registry do M06 (bloco 4 explica a altitude). Repare no que ele <strong>não</strong> faz: não lista os arquivos do projeto (isso é ferramenta), não tenta prever casos (isso é heurística) e não pede raciocínio verboso. E note a instrução "pare quando tiver a resposta": modelos tendem a super-investigar quando têm ferramentas.</p>' },
+          '<p>Versionado como no registry do M06 (aula 4 explica a altitude). Repare no que ele <strong>não</strong> faz: não lista os arquivos do projeto (isso é ferramenta), não tenta prever casos (isso é heurística) e não pede raciocínio verboso. E note a instrução "pare quando tiver a resposta": modelos tendem a super-investigar quando têm ferramentas.</p>' },
         { tipo: 'codigo', linguagem: 'markdown', texto: PROMPT },
         { tipo: 'texto', html:
           '<h3>Juntando tudo</h3>' +
-          '<ul><li>Loop do bloco 5: orçamento triplo, parada, HITL.</li><li>Compactação do bloco 4.</li><li>Memória de fatos do bloco 6.</li><li>Saída estruturada do M05 (bloco 2).</li><li>Telemetria do M06 (bloco 5).</li></ul>' },
-        { tipo: 'takeaway', html: 'Cinco ferramentas, um <mark>prompt na altitude certa</mark> e o <mark>loop do bloco 5</mark>: o agente é a soma dos blocos anteriores.' }
+          '<ul><li>Loop da aula 5: orçamento triplo, parada, HITL.</li><li>Compactação da aula 4.</li><li>Memória de fatos da aula 6.</li><li>Saída estruturada do M05 (aula 2).</li><li>Telemetria do M06 (aula 5).</li></ul>' },
+        { tipo: 'takeaway', html: 'Cinco ferramentas, um <mark>prompt na altitude certa</mark> e o <mark>loop da aula 5</mark>: o agente é a soma das aulas anteriores.' }
       ] },
 
       { rotulo: 'Ver funcionando', blocos: [

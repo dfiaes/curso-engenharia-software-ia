@@ -1,4 +1,4 @@
-/* M02A · Bloco 8: estratégia de testes e desenho para testabilidade. Fonte: M02A.html#b8. */
+/* M02A · Aula 8: estratégia de testes e desenho para testabilidade. Fonte: M02A.html#b8. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -58,7 +58,7 @@
           opc('a', 'Mutante sobrevivente: a suíte não é sensível àquela decisão de fronteira (ou o mutante é equivalente e deve ser justificado).', true, 'mutante morto prova sensibilidade, não correção; semeie pouco, no risco alto, e reverta sempre.'),
           opc('b', 'Que a suíte é excelente.', false, 'ela não percebeu a mudança.'),
           opc('c', 'Que a cobertura precisa de 100%.', false, 'cobertura diz que a linha rodou, não que alguém checou.')] },
-      { id: 'm02ab8-diff', pergunta: 'O que o teste diferencial deste bloco compara e o que não prova?',
+      { id: 'm02ab8-diff', pergunta: 'O que o teste diferencial desta aula compara e o que não prova?',
         opcoes: [
           opc('a', 'Fronteira estrita (JSON validado) contra domínio direto no mesmo corpus; divergência é alarme. Não prova API contra CLI instalada (isso é o B14) nem cobre além do corpus.', true, 'compare valores normalizados e motivos de rejeição, nunca mensagens internas.'),
           opc('b', 'API contra CLI instalada.', false, 'pertence ao B14.'),

@@ -39,17 +39,17 @@
     abas: [
       { rotulo: 'Ferramentas, padrões e contexto', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. A rubrica diz o que <strong>basta</strong>; o modelo mostra a resposta esperada e o que reprova. A <strong>P1</strong> é a prova principal e usa os números do seu laboratório. Reprovar é permitido: volte ao bloco indicado e refaça.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. A rubrica diz o que <strong>basta</strong>; o modelo mostra a resposta esperada e o que reprova. A <strong>P1</strong> é a prova principal e usa os números do seu laboratório. Reprovar é permitido: volte à aula indicada e refaça.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-p1', titulo: 'P1 · Aquecimento: a décima ferramenta',
           pergunta: 'O agente tem nove ferramentas e alguém propõe uma décima que se sobrepõe parcialmente a uma existente. O que você espera medir?',
           opcoes: [
-            { id: 'a', texto: 'Mais seleção errada, mais passos e mais custo, porque o modelo passa a hesitar entre ferramentas parecidas.', correta: true, porque: 'poucas ferramentas de alto impacto, com namespace e descrição "use quando / não use quando", é o princípio do bloco 3.' },
+            { id: 'a', texto: 'Mais seleção errada, mais passos e mais custo, porque o modelo passa a hesitar entre ferramentas parecidas.', correta: true, porque: 'poucas ferramentas de alto impacto, com namespace e descrição "use quando / não use quando", é o princípio da aula 3.' },
             { id: 'b', texto: 'Nada: mais ferramentas sempre ajudam.', correta: false, porque: 'ferramentas sobrepostas competem na seleção.' },
             { id: 'c', texto: 'Menos custo, porque cada ferramenta é mais específica.', correta: false, porque: 'o custo sobe com a seleção errada e as descrições no contexto.' }
           ] },
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · Cada ferramenta e a décima redundante', obrigatorio: false,
-          enunciado: 'Justifique cada ferramenta do seu agente (por que existe, por que não foi fundida com outra) e demonstre o efeito de adicionar uma décima ferramenta redundante, com números de seleção errada, passos e custo. <em>Bloco 3 e bloco 8.</em>',
+          enunciado: 'Justifique cada ferramenta do seu agente (por que existe, por que não foi fundida com outra) e demonstre o efeito de adicionar uma décima ferramenta redundante, com números de seleção errada, passos e custo. <em>Aula 3 e aula 8.</em>',
           placeholder: 'Ferramenta 1: existe porque… não foi fundida com… A décima: …',
           rubrica: [
             'Cada ferramenta tem <strong>uma razão de existir</strong> e uma razão de <strong>não fundir</strong> com outra.',
@@ -61,7 +61,7 @@
             reprova('descrever as ferramentas sem justificar a não fusão; ou afirmar o efeito da décima sem número medido.') },
 
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · Workflow × agente', obrigatorio: false,
-          enunciado: 'Dê a definição operacional de workflow e de agente, as três perguntas do critério, e classifique três tarefas do Capstone justificando. <em>Bloco 1.</em>',
+          enunciado: 'Dê a definição operacional de workflow e de agente, as três perguntas do critério, e classifique três tarefas do Capstone justificando. <em>Aula 1.</em>',
           placeholder: 'Workflow é… Agente é… As três perguntas são… Tarefa A: …',
           rubrica: [
             'Workflow: o <strong>código</strong> decide o próximo passo (caminho predefinido). Agente: o <strong>modelo</strong> decide, a cada volta, dentro de limites.',
@@ -77,10 +77,10 @@
           opcoes: [
             { id: 'a', texto: 'Dá quase sempre a mesma resposta: o consenso não carrega informação nova. Use prompts diferentes e só onde o erro é caro.', correta: true, porque: 'voting só ajuda com diversidade real, e custa N chamadas.' },
             { id: 'b', texto: 'Porque temperatura 0 torna o modelo mais lento.', correta: false, porque: 'não é questão de velocidade.' },
-            { id: 'c', texto: 'Porque votar exige multi-agente.', correta: false, porque: 'voting é um padrão do bloco 2, dentro da parallelization.' }
+            { id: 'c', texto: 'Porque votar exige multi-agente.', correta: false, porque: 'voting é um padrão da aula 2, dentro da parallelization.' }
           ] },
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · Os cinco padrões', obrigatorio: false,
-          enunciado: 'Cite os cinco padrões compostáveis, quando usar cada um, e o risco específico de voting e de evaluator-optimizer. <em>Bloco 2.</em>',
+          enunciado: 'Cite os cinco padrões compostáveis, quando usar cada um, e o risco específico de voting e de evaluator-optimizer. <em>Aula 2.</em>',
           placeholder: 'Chaining… Routing… Parallelization… Orchestrator-workers… Evaluator-optimizer…',
           rubrica: [
             'Os cinco: <strong>chaining</strong>, <strong>routing</strong>, <strong>parallelization</strong> (sectioning/voting), <strong>orchestrator-workers</strong>, <strong>evaluator-optimizer</strong>.',
@@ -107,7 +107,7 @@
 
       { rotulo: 'Loop, memória e decisão', blocos: [
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · Contexto é orçamento de atenção', obrigatorio: false,
-          enunciado: 'Explique o mecanismo (por que mais contexto pode piorar), onde o seu agente gasta contexto e as três técnicas de horizonte longo. <em>Bloco 4.</em>',
+          enunciado: 'Explique o mecanismo (por que mais contexto pode piorar), onde o seu agente gasta contexto e as três técnicas de horizonte longo. <em>Aula 4.</em>',
           placeholder: 'Mais contexto piora porque… Meu agente gasta contexto em… As três técnicas são…',
           rubrica: [
             'O mecanismo: atenção é <strong>orçamento finito</strong>; tokens de baixo sinal competem com os de alto sinal e diluem o que importa.',
@@ -121,12 +121,12 @@
         { tipo: 'escolha', id: 'cp-esc-p6', titulo: 'P6 · Aquecimento: parcial ou erro',
           pergunta: 'O orçamento de custo acabou depois de quatro fatos com evidência. Qual retorno é correto?',
           opcoes: [
-            { id: 'a', texto: 'Resposta parcial marcada como tal, com os fatos e o que faltou verificar.', correta: true, porque: 'parcial honesta > vazia > inventada; as notas do bloco 4 é que a tornam possível.' },
+            { id: 'a', texto: 'Resposta parcial marcada como tal, com os fatos e o que faltou verificar.', correta: true, porque: 'parcial honesta > vazia > inventada; as notas da aula 4 é que a tornam possível.' },
             { id: 'b', texto: '"Não consegui".', correta: false, porque: 'desperdiça os fatos apurados.' },
             { id: 'c', texto: 'A conclusão mais provável, como final.', correta: false, porque: 'é a resposta inventada.' }
           ] },
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · Os sete critérios de parada', obrigatorio: false,
-          enunciado: 'Liste os sete critérios de parada do seu loop e o que o sistema devolve em cada um. Por que resposta parcial é melhor que erro genérico, e o que a torna possível? <em>Bloco 5.</em>',
+          enunciado: 'Liste os sete critérios de parada do seu loop e o que o sistema devolve em cada um. Por que resposta parcial é melhor que erro genérico, e o que a torna possível? <em>Aula 5.</em>',
           placeholder: 'Sucesso: … Passos: … Custo: … Tempo: … Loop estéril: … Erro irrecuperável: … Requer humano: …',
           rubrica: [
             'Os sete: <strong>sucesso, passos, custo, tempo, loop estéril, erro irrecuperável, requer humano</strong>.',
@@ -138,7 +138,7 @@
             reprova('devolver vazio ou erro genérico em algum estouro, ou deixar a aprovação como instrução de prompt.') },
 
         { tipo: 'escreva', id: 'cp-p7', titulo: 'P7 · Observação × fato durável', obrigatorio: false,
-          enunciado: 'Dê um exemplo de observação e um de fato durável no seu produto e explique o que invalida o fato. <em>Bloco 6.</em>',
+          enunciado: 'Dê um exemplo de observação e um de fato durável no seu produto e explique o que invalida o fato. <em>Aula 6.</em>',
           placeholder: 'Observação: … Fato durável: … O que invalida: …',
           rubrica: [
             'Observação temporária: vale nesta execução (por exemplo, "a busca devolveu 12 resultados"); <strong>não vira memória</strong>.',
@@ -150,7 +150,7 @@
             reprova('gravar observação como fato, ou fato sem evidência e sem gatilho de invalidação.') },
 
         { tipo: 'escreva', id: 'cp-p8', titulo: 'P8 · Multi-agente', obrigatorio: false,
-          enunciado: 'Quais são as duas justificativas legítimas, quais os custos escondidos e o que os seus números disseram na comparação? <em>Bloco 6.</em>',
+          enunciado: 'Quais são as duas justificativas legítimas, quais os custos escondidos e o que os seus números disseram na comparação? <em>Aula 6.</em>',
           placeholder: 'Justificativas: … Custos escondidos: … Meus números: …',
           rubrica: [
             'As duas justificativas: <strong>isolamento de contexto</strong> e <strong>paralelismo real</strong>.',
@@ -162,7 +162,7 @@
             reprova('defender multi-agente sem medição, ou citar benefícios sem custos.') },
 
         { tipo: 'escreva', id: 'cp-p9', titulo: 'P9 · Agente × workflow, com números', obrigatorio: false,
-          enunciado: 'Apresente a comparação agente × workflow determinístico (custo, latência, acurácia e variância) e defenda qual vai para produção, em quais rotas. <em>Bloco 8.</em>',
+          enunciado: 'Apresente a comparação agente × workflow determinístico (custo, latência, acurácia e variância) e defenda qual vai para produção, em quais rotas. <em>Aula 8.</em>',
           placeholder: 'Nas mesmas perguntas… Custo… Latência… Acurácia… Variância… Produção: …',
           rubrica: [
             'As <strong>mesmas perguntas</strong> nos dois, com <strong>custo, latência, acurácia e variância</strong>.',

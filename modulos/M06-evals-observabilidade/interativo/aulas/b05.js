@@ -1,4 +1,4 @@
-/* M06 · Bloco 5: Observabilidade. Fonte: M06.html#b05. Trace e política de conteúdo: exemplos do Capstone; convenções GenAI do OpenTelemetry no estado de ago/2026. */
+/* M06 · Aula 5: Observabilidade. Fonte: M06.html#b05. Trace e política de conteúdo: exemplos do Capstone; convenções GenAI do OpenTelemetry no estado de ago/2026. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -140,7 +140,7 @@
           { rotulo: 'Instrumentação (Python)', blocos: [
             { tipo: 'texto', html: '<p>O contexto manager abre o span <code>chat</code> com os atributos de entrada; <code>registrar_uso</code> o fecha com os de saída. Prefixo próprio (<code>cartografo.</code>) para o que é do produto, nomes <code>gen_ai.<wbr>*</code> para o que a convenção cobre.</p>' },
             { tipo: 'codigo', linguagem: 'python', texto: TRACING },
-            { tipo: 'texto', html: '<p><code>UsoResposta</code> é o mínimo que a telemetria exige da resposta do gateway (M05 bloco 6): <code>input_tokens</code>, <code>output_tokens</code>, <code>finish_reason</code>, <code>modelo_usado</code>, <code>cache_read_tokens</code> e <code>custo_usd</code>.</p>' }
+            { tipo: 'texto', html: '<p><code>UsoResposta</code> é o mínimo que a telemetria exige da resposta do gateway (M05 aula 6): <code>input_tokens</code>, <code>output_tokens</code>, <code>finish_reason</code>, <code>modelo_usado</code>, <code>cache_read_tokens</code> e <code>custo_usd</code>.</p>' }
           ] },
           { rotulo: 'O que NÃO logar', blocos: [
             { tipo: 'callout', tom: 'danger', titulo: 'Decisão de arquitetura, não de compliance', html:
@@ -164,7 +164,7 @@
               '<tr><td><strong>Qualidade em produção</strong></td><td>taxa de falha de schema, de <code>finish_reason=max_tokens</code>, de abstenção, de fallback acionado</td><td>é o alarme de regressão que nenhum eval offline pega</td></tr>' +
               '<tr><td><strong>Latência</strong></td><td>p50/p95 por operação, TTFT em streaming, tempo em fila</td><td>dimensionar workers (lei de Little), decidir batch</td></tr>' +
               '<tr><td><strong>Volume e saúde</strong></td><td>chamadas/min, taxa de 429, taxa de erro por provedor</td><td>ajustar semáforo, cota, circuit breaker</td></tr></tbody></table>' +
-              '<p>Duas métricas de IA que quase ninguém monitora e valem alerta desde o dia um: <strong>taxa de fallback</strong> (subiu: provedor primário degradado, qualidade caiu sem aviso, M05 bloco 6) e <strong>taxa de abstenção</strong> (caiu de repente: o sistema parou de dizer "não sei" e começou a inventar; subiu de repente: ficou inútil).</p>' }
+              '<p>Duas métricas de IA que quase ninguém monitora e valem alerta desde o dia um: <strong>taxa de fallback</strong> (subiu: provedor primário degradado, qualidade caiu sem aviso, M05 aula 6) e <strong>taxa de abstenção</strong> (caiu de repente: o sistema parou de dizer "não sei" e começou a inventar; subiu de repente: ficou inútil).</p>' }
           ] }
         ] },
         { tipo: 'takeaway', html: 'Metadados <mark>sempre</mark>, conteúdo <mark>nunca</mark> em produção; o <mark>hash do input</mark> correlaciona sem guardar a entrada.' }
@@ -209,7 +209,7 @@
           },
           callout: 'Você achou a fatia pelo trace e fechou o ciclo eval e produção sem guardar conteúdo.' },
         { tipo: 'callout', tom: 'info', titulo: 'No laboratório', html:
-          '<p>O roteiro executável (gravador em memória, spans com tokens, custo e tag, agregação por tag e modelo, e um trace ruim virando caso que falha na suíte atual) está no <code>Laboratório guiado M06</code>, depois do bloco 6. Backend externo (coletor OTLP) é trilha opcional; o laboratório prova a política sem ele.</p>' },
+          '<p>O roteiro executável (gravador em memória, spans com tokens, custo e tag, agregação por tag e modelo, e um trace ruim virando caso que falha na suíte atual) está no <code>Laboratório guiado M06</code>, depois da aula 6. Backend externo (coletor OTLP) é trilha opcional; o laboratório prova a política sem ele.</p>' },
         { tipo: 'escolha', id: 'b5-esc-politica', titulo: 'Confira: a política padrão',
           pergunta: 'Em produção, qual política de log é a padrão para chamadas de modelo?',
           opcoes: [

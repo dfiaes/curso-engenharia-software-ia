@@ -2,6 +2,8 @@
 
 Curso em português que leva do nível júnior ao nível de especialista e líder técnico em sistemas com IA. Cinco fases, módulos HTML autossuficientes e laboratórios executáveis em Python 3.14, sem exigir conta paga ou API comercial.
 
+**Curso publicado:** <https://dfiaes.github.io/curso-engenharia-software-ia/>
+
 ## Por onde começar
 
 1. Abra o [portal do curso](index.html): ele lista as fases e guarda seu progresso no navegador.
@@ -48,3 +50,16 @@ python3 tools/check_course.py          # links e âncoras
 ```
 
 O estado anterior à reestruturação em 5 fases está preservado na tag git `pre-reestruturacao-2026-10-11`.
+
+## Contribuindo
+
+Contribuições são bem-vindas: correções de conteúdo, novos exercícios, melhorias nos laboratórios e relatos de problemas.
+
+1. Abra uma issue descrevendo o problema ou a melhoria.
+2. Faça um fork e crie uma branch a partir de `main`.
+3. Rode `python3 tools/check_course.py` e, se mexer em documentação, `uv run --with markdown python tools/build_docs.py`.
+4. Envie um pull request com escopo pequeno e uma descrição objetiva.
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [LICENSE](LICENSE).

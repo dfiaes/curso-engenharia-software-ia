@@ -1,4 +1,4 @@
-/* E03 · Bloco 1: Governança como problema de engenharia. Fonte: E03.html#b01. Saídas do aigov são execuções reais do laboratório (11/10/2026). */
+/* E03 · Aula 1: Governança como problema de engenharia. Fonte: E03.html#b01. Saídas do aigov são execuções reais do laboratório (11/10/2026). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -168,8 +168,8 @@
           ],
           prever: { pergunta: 'O validador roda nos dois registros. Qual par de códigos de saída você espera (good, bad)?', opcoes: [
             { id: 'a', texto: '0 e 0: o validador só informa e nunca bloqueia.', correta: false, porque: 'achado de erro precisa bloquear o merge; senão a regra é decoração.' },
-            { id: 'b', texto: '0 e 1: sem achados passa; com erros, falha.', correta: true, porque: 'é o contrato que o CI usa no bloco 5. O exit 2 fica reservado a erro de uso ou de carga (schema).' },
-            { id: 'c', texto: '1 e 1: avisos também bloqueiam sempre.', correta: false, porque: 'sem <code>--strict</code>, aviso informa e sai com 0; o bloco 5 explica a política.' }
+            { id: 'b', texto: '0 e 1: sem achados passa; com erros, falha.', correta: true, porque: 'é o contrato que o CI usa na aula 5. O exit 2 fica reservado a erro de uso ou de carga (schema).' },
+            { id: 'c', texto: '1 e 1: avisos também bloqueiam sempre.', correta: false, porque: 'sem <code>--strict</code>, aviso informa e sai com 0; a aula 5 explica a política.' }
           ] },
           tutorDepois: 'O mesmo código leu dois registros e a diferença saiu como lista de lacunas com regra, campo e artigo. Repare no que o validador não faz: não diz se "high" é o risco certo para a triagem de currículos. Isso foi declarado por gente.',
           callout: 'Você viu a classificação declarada virar uma lista verificável de artefatos que faltam.' },

@@ -11,7 +11,7 @@
     abas: [
       { rotulo: 'Restrição, loop e controles', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta. Em todas, justifique pelo <strong>invariante</strong> e diga como ficaria em pelo menos duas ferramentas diferentes. Reprovar é permitido: volte ao bloco indicado e tente de novo.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta. Em todas, justifique pelo <strong>invariante</strong> e diga como ficaria em pelo menos duas ferramentas diferentes. Reprovar é permitido: volte à aula indicada e tente de novo.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-p1', titulo: 'P1 · Aquecimento: o diagnóstico',
           pergunta: 'A equipe dobrou a velocidade de escrita de código com agentes e o tempo de entrega de features não mudou. Qual é o primeiro passo?',
@@ -21,7 +21,7 @@
             { id: 'c', texto: 'Pedir ao agente que escreva ainda mais rápido.', correta: false, porque: 'aumenta a fila a jusante.' }
           ] },
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · O Build dobrou e nada chegou antes', obrigatorio: false,
-          enunciado: 'A equipe dobrou a velocidade de escrita com agentes e o tempo de entrega de features não mudou. Diagnostique e escolha por onde agir. <em>Bloco 1.</em>',
+          enunciado: 'A equipe dobrou a velocidade de escrita com agentes e o tempo de entrega de features não mudou. Diagnostique e escolha por onde agir. <em>Aula 1.</em>',
           placeholder: 'A vazão do sistema é… Eu mediria… Agiria em…',
           rubrica: [
             'A vazão é a da <strong>etapa mais lenta</strong> (a restrição).',
@@ -32,7 +32,7 @@
           modelo: '<p>A vazão de um sistema é a da etapa mais lenta. Se o Build dobrou e a entrega não mudou, o gargalo está em outra etapa e a fila apenas mudou de lugar. Eu mediria a fila de cada etapa (revisão, testes, deploy), agiria na restrição (por exemplo, revisão por IA se a fila é de PRs) e acompanharia uma métrica ponta a ponta, como tempo da intenção ao merge, ao lado do retrabalho.</p>' + reprova('"contratar mais gente" ou "pedir ao agente que escreva mais rápido".') },
 
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · O loop', obrigatorio: false,
-          enunciado: 'Desenhe o loop de seis etapas: o artefato de cada uma, quem o lê e onde o humano decide. <em>Bloco 1.</em>',
+          enunciado: 'Desenhe o loop de seis etapas: o artefato de cada uma, quem o lê e onde o humano decide. <em>Aula 1.</em>',
           placeholder: 'Intenção: … Spec: … Plano: …',
           rubrica: [
             'Os artefatos: <code>intent.md</code>, <code>spec.md</code>, <code>plan.md</code>, diff e testes, PR com findings, registro de incidente.',
@@ -50,7 +50,7 @@
             { id: 'c', texto: '<code>AGENTS.md</code> como fonte única mais hook por ferramenta, pre-commit e check obrigatório no CI sobre o diff, com CODEOWNERS.', correta: true, porque: 'camadas que olham o diff: o CI pega o que o hook não viu.' }
           ] },
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · Uma regra, três ferramentas', obrigatorio: false,
-          enunciado: 'A empresa proíbe alterar <code>migrations/</code> sem aprovação, e o time usa Cursor, Codex e Claude Code. Projete o controle. <em>Bloco 3.</em>',
+          enunciado: 'A empresa proíbe alterar <code>migrations/</code> sem aprovação, e o time usa Cursor, Codex e Claude Code. Projete o controle. <em>Aula 3.</em>',
           placeholder: 'A regra mora em… A skill… O hook… O CI…',
           rubrica: [
             '<code>AGENTS.md</code> como <strong>fonte única</strong>, com ponteiros por ferramenta.',
@@ -61,7 +61,7 @@
           modelo: '<p>A regra e o motivo moram no <code>AGENTS.md</code> (fonte única, com ponteiro para o Claude Code). Uma skill ensina o procedimento de pedir a mudança. Em cada ferramenta, um hook de agente bloqueia edição em <code>migrations/</code> com exit 2 e a razão. Como um hook não vê um <code>sed -i</code>, pre-commit e um check obrigatório no CI olham o diff, e o CODEOWNERS exige a aprovação nomeada.</p>' + reprova('"colocar no prompt" ou depender só do hook.') },
 
         { tipo: 'escreva', id: 'cp-p4', titulo: 'P4 · O teste enfraquecido', obrigatorio: false,
-          enunciado: 'O agente corrigiu um bug alterando a asserção do teste. Mostre como o processo impede isso e o que ainda escapa. <em>Bloco 4.</em>',
+          enunciado: 'O agente corrigiu um bug alterando a asserção do teste. Mostre como o processo impede isso e o que ainda escapa. <em>Aula 4.</em>',
           placeholder: 'O processo impede… Ainda escapa…',
           rubrica: [
             '<strong>Teste vermelho commitado primeiro</strong>.',
@@ -75,7 +75,7 @@
 
       { rotulo: 'Produção, laço e adoção', blocos: [
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · Revisão e produção num banco', obrigatorio: false,
-          enunciado: 'Desenhe a revisão de PR por IA e a autonomia por ambiente para uma empresa regulada. <em>Bloco 5.</em>',
+          enunciado: 'Desenhe a revisão de PR por IA e a autonomia por ambiente para uma empresa regulada. <em>Aula 5.</em>',
           placeholder: 'Findings… REVIEW.md… Revisor… Jobs… Ambientes… Política gerenciada…',
           rubrica: [
             '<strong>Findings não aprovam</strong>; code owner exigido por proteção de branch.',
@@ -87,7 +87,7 @@
           modelo: '<p>O revisor de IA roda como conta de serviço, somente leitura, lendo o <code>REVIEW.md</code> da branch base (coberto por CODEOWNERS); os findings informam, mas a proteção de branch exige o code owner. Um job lê o PR sem escrita e outro só publica o comentário, com tokens curtos e sem executar o PR. Por ambiente: dev livre; staging com CI verde como condição; produção, onde o agente prepara o release e o gerente de release autoriza por um gate imposto por hook ou regra de ambiente, sem credencial de produção do agente. Os inegociáveis (segredos, rede, bypass desabilitado) ficam numa política gerenciada fora do repositório, adaptada ao fluxo.</p>' + reprova('o agente aprova ou implanta em produção com credencial ampla.') },
 
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · Fechar o laço', obrigatorio: false,
-          enunciado: 'A taxa de 5xx de um serviço precisa gerar trabalho no backlog sem alarme excessivo. Projete. <em>Bloco 6.</em>',
+          enunciado: 'A taxa de 5xx de um serviço precisa gerar trabalho no backlog sem alarme excessivo. Projete. <em>Aula 6.</em>',
           placeholder: 'Quem detecta… Que bandas… Que resposta por tier… Como volta ao backlog…',
           rubrica: [
             '<strong>Script determinístico</strong> com base rolante que <strong>precede</strong> a janela recente; regras de Western Electric.',
@@ -99,7 +99,7 @@
           modelo: '<p>Um script versionado e testado compara a taxa de 5xx com uma base rolante de 30 pontos que precede a janela recente, usando as regras de Western Electric; nenhum modelo detecta. O <code>bands.yaml</code> mapeia 1σ para registrar, 2σ para diagnóstico somente leitura e 3σ para propor um PR ou um runbook pré-aprovado. Só depois da violação o agente diagnostica e escreve um <code>intent.md</code>; o dono do serviço tria, descartes com razão retunam as bandas e cada correção vira eval. Preciso medir a taxa de alarme falso, tratar sazonalidade por faixa de horário e fazer rebaselining versionado quando uma mudança for legítima.</p>' + reprova('"um LLM lê os logs e decide".') },
 
         { tipo: 'escreva', id: 'cp-p7', titulo: 'P7 · Adoção', obrigatorio: false,
-          enunciado: 'Equipe de 12 pessoas, a fila de revisão é a restrição e nenhum agente atua em produção. Monte os primeiros 90 dias. <em>Bloco 7.</em>',
+          enunciado: 'Equipe de 12 pessoas, a fila de revisão é a restrição e nenhum agente atua em produção. Monte os primeiros 90 dias. <em>Aula 7.</em>',
           placeholder: 'Dias 1–30… Dias 31–60… Dias 61–90… Medimos… Paramos se…',
           rubrica: [
             '<strong>Onda 1</strong> (intent, <code>AGENTS.md</code>, comando de verificação no CI) e <strong>revisão por IA primeiro</strong>.',
@@ -116,7 +116,7 @@
             { id: 'b', texto: 'O agente lê os logs e decide; o script só arquiva.', correta: false, porque: 'inverte a ordem que não pode ser invertida.' },
             { id: 'c', texto: 'Com 3σ, o agente escreve código novo direto em produção.', correta: false, porque: 'em 3σ, propor via runbook pré-aprovado é mais seguro, e o humano autoriza.' }
           ] },
-        { tipo: 'texto', html: '<p class="ta-nota">Estado verificado em 12/10/2026 (OpenCode V2 revalidado em 09/11/2026); recursos de produto têm alto risco de obsolescência (revalidar em até 60 dias). Células "não verificado" nos blocos indicam recursos que a documentação consultada não confirmou.</p>' },
+        { tipo: 'texto', html: '<p class="ta-nota">Estado verificado em 12/10/2026 (OpenCode V2 revalidado em 09/11/2026); recursos de produto têm alto risco de obsolescência (revalidar em até 60 dias). Células "não verificado" nas aulas indicam recursos que a documentação consultada não confirmou.</p>' },
         { tipo: 'takeaway', html: 'Em cada resposta: o <mark>invariante</mark> primeiro e, depois, <mark>pelo menos duas ferramentas</mark>.' }
       ] }
     ]

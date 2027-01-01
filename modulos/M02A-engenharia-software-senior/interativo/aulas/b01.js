@@ -1,4 +1,4 @@
-/* M02A · Bloco 1: papel sênior, produto, risco e evidência. Fonte: M02A.html#b1. */
+/* M02A · Aula 1: papel sênior, produto, risco e evidência. Fonte: M02A.html#b1. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

@@ -1,4 +1,4 @@
-/* S01 · Bloco 3: Estilo funcional. Fonte: S01.html#b03. Resultados dos exemplos reproduzidos do módulo (execução real do lab em 11/10/2026). */
+/* S01 · Aula 3: Estilo funcional. Fonte: S01.html#b03. Resultados dos exemplos reproduzidos do módulo (execução real do lab em 11/10/2026). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -89,7 +89,7 @@
           '<li><code>itertools.accumulate</code> devolve os parciais: <code>saldo_acumulado([100, -30, 50])</code> dá <code>[100, 70, 120]</code>.</li>' +
           '<li><code>singledispatch</code> despacha pelo tipo do primeiro argumento (polimorfismo <em>ad hoc</em> sem herança): <code>descrever(3)</code> dá <code>\'inteiro 3\'</code>, <code>descrever([1,2])</code> dá <code>\'lista de 2\'</code>, <code>descrever("x")</code> cai no genérico.</li>' +
           '<li><code>cache</code>/<code>lru_cache</code> memoizam: <code>fib(80) = 23416728348467685</code> instantaneamente, porque cada subproblema é calculado uma vez.</li>' +
-          '<li><code>wraps</code> preserva nome e docstring em decoradores (bloco 5).</li></ul>' +
+          '<li><code>wraps</code> preserva nome e docstring em decoradores (aula 5).</li></ul>' +
           '<p>Composição de funções é um <code>reduce</code> de aplicações: o lab traz um <code>compor</code> genérico (<code>compor(f, g, h)(x)</code> é <code>h(g(f(x)))</code>), e a versão com tipos usa a sintaxe de parâmetros de tipo do Python 3.12+ (<code>def compor[T](...)</code>).</p>' +
           '<h3>Memoização: onde o @cache morde</h3>' +
           '<p>Memoizar só é correto para função pura. Duas falhas reais, ambas reproduzidas no lab:</p>' },
@@ -138,7 +138,7 @@
           '        ouvinte(registro)',
           '    return resultado'].join('\n') },
         { tipo: 'texto', html:
-          '<p>Todas as regras de negócio (34 casos de caracterização, dezenas de bordas) são testadas sem banco, sem relógio e sem mock. A casca tem poucos testes, que verificam a orquestração: calcula, grava, notifica, na ordem certa e sem notificar em caso de falha. Quando os testes ficam difíceis de escrever, a lógica provavelmente escorregou para a casca (bloco 7).</p>' },
+          '<p>Todas as regras de negócio (34 casos de caracterização, dezenas de bordas) são testadas sem banco, sem relógio e sem mock. A casca tem poucos testes, que verificam a orquestração: calcula, grava, notifica, na ordem certa e sem notificar em caso de falha. Quando os testes ficam difíceis de escrever, a lógica provavelmente escorregou para a casca (aula 7).</p>' },
         { tipo: 'takeaway', html: 'O <mark>núcleo decide</mark> e a <mark>casca executa</mark>: regras testadas sem mock, casca testada pela orquestração.' }
       ] },
 

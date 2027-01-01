@@ -1,4 +1,4 @@
-/* M04 · Bloco 2: diagrama como código, C4 e Mermaid. Fonte: M04.html#b02. Sintaxe do Mermaid é informação de alto risco (verificada em 14/09/2026; revalidar em até 90 dias). */
+/* M04 · Aula 2: diagrama como código, C4 e Mermaid. Fonte: M04.html#b02. Sintaxe do Mermaid é informação de alto risco (verificada em 14/09/2026; revalidar em até 90 dias). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -8,16 +8,16 @@
     return [
       { id: 'doc', nome: 'O documento', descricao: 'Três blocos mermaid', tom: 'dns', ms: 3, linhas: [
         L('cmd', 'python validar.py docs/arquitetura.md'),
-        L('info', 'bloco 1: flowchart LR            (fechado)'),
-        L('info', 'bloco 2: flowchar LR             (fechado, tipo com erro de digitação)'),
-        L('info', 'bloco 3: sequenceDiagram         (a cerca nunca fecha)')] },
+        L('info', 'aula 1: flowchart LR            (fechado)'),
+        L('info', 'aula 2: flowchar LR             (fechado, tipo com erro de digitação)'),
+        L('info', 'aula 3: sequenceDiagram         (a cerca nunca fecha)')] },
       { id: 'cerca', nome: 'Regra: cerca', descricao: 'Compara aberturas e blocos fechados', tom: 'tcp', ms: 1, linhas: [
         L('out', 'aberturas de "```mermaid": 3'),
         L('out', 'blocos fechados achados pela regex: 2'),
         L('in', 'mermaid-cerca')] },
-      { id: 'tipo', nome: 'Regra: tipo', descricao: 'Primeira linha de cada bloco fechado', tom: 'tls', ms: 1, linhas: [
-        L('out', 'bloco 1: "flowchart LR" -> tipo conhecido'),
-        L('out', 'bloco 2: "flowchar LR" -> não começa com nenhum tipo conhecido'),
+      { id: 'tipo', nome: 'Regra: tipo', descricao: 'Primeira linha de cada aula fechado', tom: 'tls', ms: 1, linhas: [
+        L('out', 'aula 1: "flowchart LR" -> tipo conhecido'),
+        L('out', 'aula 2: "flowchar LR" -> não começa com nenhum tipo conhecido'),
         L('in', 'mermaid-tipo:2')] },
       { id: 'saida', nome: 'Resultado', descricao: 'Exit code do CI', tom: 'ink', ms: 1, linhas: [
         L('in', "['mermaid-cerca', 'mermaid-tipo:2']"),
@@ -74,7 +74,7 @@
           '<ul><li><strong>Um diagrama, uma pergunta.</strong> "Como o dinheiro entra?" e "como o deploy acontece?" são dois diagramas, mesmo que as caixas se repitam. Diagrama que responde a tudo não responde a nada.</li>' +
           '<li><strong>Sete elementos é o teto prático.</strong> Passou disso, ou você misturou níveis ou precisa de um nível acima agrupando. O mesmo limite vale para uma tela, uma API e um menu.</li>' +
           '<li><strong>Legenda não é opcional.</strong> Se a cor ou a forma significa algo, diga o quê; a metade dos diagramas corporativos usa cor decorativa e o leitor procura um padrão inexistente.</li></ul>' +
-          '<p>É o raciocínio do M03, bloco 4: camadas de código são níveis de abstração impostos por <code>import</code>; níveis de C4 são a mesma disciplina aplicada à figura. Quando o diagrama fica confuso, quase sempre a arquitetura também está: o diagrama é sintoma, não causa.</p>' },
+          '<p>É o raciocínio do M03, aula 4: camadas de código são níveis de abstração impostos por <code>import</code>; níveis de C4 são a mesma disciplina aplicada à figura. Quando o diagrama fica confuso, quase sempre a arquitetura também está: o diagrama é sintoma, não causa.</p>' },
         { tipo: 'takeaway', html: 'Diagrama <mark>como texto no repositório</mark> versiona, entra no diff e o agente lê; <mark>derivado se gera</mark>, o resto se escreve.' }
       ] },
 
@@ -85,7 +85,7 @@
         { tipo: 'abas', rotulo: 'Os quatro níveis', itens: [
           { rotulo: 'L1 · Contexto', blocos: [{ tipo: 'texto', html: '<p>Seu sistema como <strong>uma caixa</strong>, mais usuários e sistemas externos (no exemplo: Cliente pessoa, Encurtador, Provedor de e-mail).</p><ul><li><strong>Responde:</strong> quem usa e com o que ele conversa?</li><li><strong>Público:</strong> qualquer pessoa, inclusive não técnica.</li><li><strong>Vale a pena sempre.</strong></li></ul>' }] },
           { rotulo: 'L2 · Containers', blocos: [{ tipo: 'texto', html: '<p>Unidades executáveis ou implantáveis: API, worker, SPA, banco, fila (no exemplo: SPA Angular, API FastAPI, Worker de cliques, PostgreSQL).</p><ul><li><strong>Responde:</strong> o que é implantado e como se falam?</li><li><strong>Público:</strong> qualquer dev.</li><li><strong>O mais útil no dia a dia:</strong> é o mapa do deploy.</li></ul>' }] },
-          { rotulo: 'L3 · Componentes', blocos: [{ tipo: 'texto', html: '<p>Blocos <strong>dentro de um container</strong>: routers, services, repositories (no exemplo: Router, Service, Repository, Domain).</p><ul><li><strong>Responde:</strong> como a API é montada por dentro? Reflete as camadas do M03, bloco 4.</li><li><strong>Público:</strong> quem mexe naquele container.</li><li>Só para containers complexos.</li></ul>' }] },
+          { rotulo: 'L3 · Componentes', blocos: [{ tipo: 'texto', html: '<p>Blocos <strong>dentro de um container</strong>: routers, services, repositories (no exemplo: Router, Service, Repository, Domain).</p><ul><li><strong>Responde:</strong> como a API é montada por dentro? Reflete as camadas do M03, aula 4.</li><li><strong>Público:</strong> quem mexe naquele container.</li><li>Só para containers complexos.</li></ul>' }] },
           { rotulo: 'L4 · Código', blocos: [{ tipo: 'texto', html: '<p>Classes, funções e schemas. <strong>Gere, nunca desenhe à mão</strong>: o próprio Simon Brown desaconselha mantê-lo à mão. Em geral sai de uma ferramenta que lê o fonte; é o território do seu Capstone.</p>' }, { tipo: 'codigo', linguagem: 'mermaid', texto: 'classDiagram\n  class Link { +slug: str\n               +url: str\n               +hits: int }\n  Service --> Repository' }] }
         ] },
         { tipo: 'texto', html:
@@ -117,21 +117,21 @@
       { rotulo: 'Ver funcionando', blocos: [
         { tipo: 'texto', html:
           '<h3>Um verificador de diagramas em ação</h3>' +
-          '<p>No bloco 4 você verá o linter de docs completo; aqui está a regra 3 dele, a que cuida dos blocos Mermaid. Um documento com três blocos: um correto, um com erro de digitação no tipo e um cuja cerca nunca fecha. Preveja o resultado.</p>' },
+          '<p>Na aula 4 você verá o linter de docs completo; aqui está a regra 3 dele, a que cuida das aulas Mermaid. Um documento com três blocos: um correto, um com erro de digitação no tipo e um cuja cerca nunca fecha. Preveja o resultado.</p>' },
         { tipo: 'rode', id: 'm04b2-rode', titulo: 'Rode a regra de Mermaid', enunciado: 'A saída vem da solução do exercício desta aula, executada sobre o documento descrito na primeira etapa. Clique em cada regra para ler só as linhas dela.',
           prefixo: '$', entrada: 'python validar.py docs/arquitetura.md', unidade: 'ms', terminalTitulo: 'validar mermaid', etapas: etapasValida(),
           prever: { pergunta: 'O documento tem três blocos: o 1 correto, o 2 com "flowchar" e o 3 sem fechamento. Quantas violações a regra acusa?', opcoes: [
-            { id: 'a', texto: 'Uma: só o bloco 2, porque o 3 é só um fim de arquivo.', correta: false, porque: 'a cerca aberta sem fechamento é violação própria: o GitHub não renderiza o diagrama.' },
-            { id: 'b', texto: 'Duas: a cerca sem fechamento e o tipo do bloco 2.', correta: true, porque: 'a regra compara aberturas (3) com blocos fechados (2) e confere a primeira linha de cada bloco fechado.' },
-            { id: 'c', texto: 'Três: um erro por bloco.', correta: false, porque: 'o bloco 1 está correto, e o bloco 3 nem chega à checagem de tipo por não estar fechado.' }
+            { id: 'a', texto: 'Uma: só a aula 2, porque o 3 é só um fim de arquivo.', correta: false, porque: 'a cerca aberta sem fechamento é violação própria: o GitHub não renderiza o diagrama.' },
+            { id: 'b', texto: 'Duas: a cerca sem fechamento e o tipo da aula 2.', correta: true, porque: 'a regra compara aberturas (3) com blocos fechados (2) e confere a primeira linha de cada aula fechado.' },
+            { id: 'c', texto: 'Três: um erro por bloco.', correta: false, porque: 'a aula 1 está correto, e a aula 3 nem chega à checagem de tipo por não estar fechado.' }
           ] },
-          tutorAntes: 'Aperte Enter e depois clique em "Regra: tipo" para ver por que o bloco 2 reprova.',
+          tutorAntes: 'Aperte Enter e depois clique em "Regra: tipo" para ver por que a aula 2 reprova.',
           tutorDepois: 'Duas violações, ambas mecânicas e baratas. Um tipo desconhecido ou uma cerca aberta é o que faz o GitHub mostrar o texto cru em vez do desenho.',
           callout: 'Você viu o verificador acusar a cerca aberta e o tipo com erro de digitação.' },
         { tipo: 'texto', html:
           '<p>Agora escreva a regra. A cópia executável e testada do linter vive no laboratório (<code>lab/src/design_guard/</code>); aqui você implementa só a parte de Mermaid.</p>' },
         { tipo: 'python', id: 'm04b2-python', titulo: 'Escreva o verificador de Mermaid', obrigatorio: false,
-          enunciado: 'Implemente <code>validar_mermaid(texto)</code>. Devolva <code>"mermaid-cerca"</code> se o número de aberturas <code>```mermaid</code> for diferente do número de blocos fechados, e <code>"mermaid-tipo:N"</code> (N em base 1) para cada bloco fechado cuja primeira linha não vazia não comece por um dos <code>MERMAID_TIPOS</code>.',
+          enunciado: 'Implemente <code>validar_mermaid(texto)</code>. Devolva <code>"mermaid-cerca"</code> se o número de aberturas <code>```mermaid</code> for diferente do número de blocos fechados, e <code>"mermaid-tipo:N"</code> (N em base 1) para cada aula fechado cuja primeira linha não vazia não comece por um dos <code>MERMAID_TIPOS</code>.',
           codigo: [
       'import re',
       '',
@@ -148,7 +148,7 @@
       '    fecha e "mermaid-tipo:N" para o bloco N (base 1) cujo tipo é desconhecido."""',
       '    problemas = []',
       '    # 1. compare texto.count("```mermaid") com len(RE_MERMAID.findall(texto))',
-      '    # 2. para cada bloco, pegue a primeira linha não vazia',
+      '    # 2. para cada aula, pegue a primeira linha não vazia',
       '    # 3. str.startswith aceita a tupla MERMAID_TIPOS',
       '    return problemas'
     ].join('\n'), testes: [

@@ -39,7 +39,7 @@
     abas: [
       { rotulo: 'Legibilidade e herança', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta e o modelo mostra uma resposta esperada, com o que reprova. Reprovar é permitido: volte ao bloco indicado e tente de novo.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que basta e o modelo mostra uma resposta esperada, com o que reprova. Reprovar é permitido: volte à aula indicada e tente de novo.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-p1', titulo: 'P1 · Aquecimento: a divisão em passo1..passo9',
           pergunta: 'Um PR divide uma função de ciclomática 28 em nove funções <code>passo1</code> a <code>passo9</code> e a ciclomática máxima cai para 4. O que você faz?',
@@ -49,7 +49,7 @@
             { id: 'c', texto: 'Aceito se o autor prometer comentar cada passo.', correta: false, porque: 'comentário de bloco é o nome da função que falta; o problema é o nome vago e o estado compartilhado.' }
           ] },
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · Função de 90 linhas', obrigatorio: false,
-          enunciado: 'Revisando um PR, você encontra uma função com ciclomática 28. O autor propõe dividir em 9 funções <code>passo1..passo9</code>. Aceite ou recuse e justifique com duas medidas. <em>Bloco 1.</em>',
+          enunciado: 'Revisando um PR, você encontra uma função com ciclomática 28. O autor propõe dividir em 9 funções <code>passo1..passo9</code>. Aceite ou recuse e justifique com duas medidas. <em>Aula 1.</em>',
           placeholder: 'Eu recusaria porque… Mediria… Antes de extrair, tentaria…',
           rubrica: [
             'Distingue <strong>ciclomática</strong> (caminhos e casos de teste) de <strong>aninhamento</strong> e nível de abstração (esforço de leitura).',
@@ -60,7 +60,7 @@
           modelo: '<p>Eu recusaria a divisão como está. A ciclomática conta caminhos (e casos de teste), não esforço de leitura; eu mediria também o aninhamento. Funções chamadas <code>passo1</code> a <code>passo9</code> com estado compartilhado por atributos baixam o número e aumentam o custo de leitura, porque o leitor pula entre definições para reconstruir a sequência. Primeiro eu aplicaria guard clauses e, onde há cadeia sobre tipo, uma tabela de despacho; só extrairia partes com nome de domínio e entradas e saídas claras. Se o chamador não lê melhor do que lia o bloco inline, desfaço.</p>' + reprova('aceitar "porque o número caiu".') },
 
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · Herança ou composição', obrigatorio: false,
-          enunciado: 'O time quer <code>class CacheRedis(ClienteHttp)</code> para reaproveitar <code>get()</code>. Decida e explique o que quebra quando <code>ClienteHttp</code> mudar. <em>Bloco 2.</em>',
+          enunciado: 'O time quer <code>class CacheRedis(ClienteHttp)</code> para reaproveitar <code>get()</code>. Decida e explique o que quebra quando <code>ClienteHttp</code> mudar. <em>Aula 2.</em>',
           placeholder: 'Eu usaria composição porque… Quando o ClienteHttp mudar…',
           rubrica: [
             '<strong>Classe base frágil</strong>: a subclasse depende de quais métodos do pai chamam quais.',
@@ -78,7 +78,7 @@
             { id: 'c', texto: 'C, Base, A, B, object.', correta: false, porque: 'Base nunca vem antes de A e B.' }
           ] },
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · Ordem de super()', obrigatorio: false,
-          enunciado: 'Dadas <code>class A(Base)</code>, <code>class B(Base)</code>, <code>class C(A, B)</code> com <code>super()</code> cooperativo, escreva a MRO e diga o que acontece se B esquecer o <code>super()</code>. <em>Bloco 2.</em>',
+          enunciado: 'Dadas <code>class A(Base)</code>, <code>class B(Base)</code>, <code>class C(A, B)</code> com <code>super()</code> cooperativo, escreva a MRO e diga o que acontece se B esquecer o <code>super()</code>. <em>Aula 2.</em>',
           placeholder: 'A MRO é… Se B esquecer super()…',
           rubrica: [
             'MRO: <code>C, A, B, Base, object</code>.',
@@ -99,7 +99,7 @@
             { id: 'c', texto: 'Um módulo utils comum a todos.', correta: false, porque: 'sem dono nem direção de dependência.' }
           ] },
         { tipo: 'escreva', id: 'cp-p4', titulo: 'P4 · Protocol ou ABC', obrigatorio: false,
-          enunciado: 'Um serviço depende de um "repositório". Quem define a interface, e qual mecanismo você usa para erro cedo e para testes? <em>Blocos 2 e 4.</em>',
+          enunciado: 'Um serviço depende de um "repositório". Quem define a interface, e qual mecanismo você usa para erro cedo e para testes? <em>Aulas 2 e 4.</em>',
           placeholder: 'A interface pertence a… Eu usaria… Para erro cedo…',
           rubrica: [
             'A interface <strong>pertence ao consumidor</strong> (DIP): o serviço declara o que precisa.',
@@ -110,7 +110,7 @@
           modelo: '<p>A interface é do consumidor: o serviço declara num Protocol o que precisa do repositório (<code>obter</code>, <code>salvar</code>), no vocabulário dele, e qualquer adapter que tenha esses membros serve sem importar o serviço. O erro aparece no mypy, que roda no CI. Uso ABC só se for dona da hierarquia e quiser gabarito compartilhado e erro ao instanciar. <code>@runtime_checkable</code> só confere a presença dos nomes, então nunca é validação de contrato. Para testes, um fake em memória validado por teste de contrato. DIP é a decisão sobre quem define a interface; injetar pelo construtor é a técnica que a põe em prática.</p>' + reprova('confundir DIP com injeção de dependência.') },
 
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · Núcleo e casca', obrigatorio: false,
-          enunciado: 'Dada uma função que lê pedido, aplica descontos pela data, grava e envia e-mail, reorganize em núcleo funcional e casca, listando o que cada um recebe e devolve e como testa. <em>Blocos 3 e 5.</em>',
+          enunciado: 'Dada uma função que lê pedido, aplica descontos pela data, grava e envia e-mail, reorganize em núcleo funcional e casca, listando o que cada um recebe e devolve e como testa. <em>Aulas 3 e 5.</em>',
           placeholder: 'O núcleo recebe… e devolve… A casca…',
           rubrica: [
             'A <strong>data entra como parâmetro</strong> do núcleo.',
@@ -121,7 +121,7 @@
           modelo: '<p>O núcleo é <code>calcular(pedido, hoje) -&gt; Resultado</code>: recebe o pedido e a data como dados e devolve o resultado, sem relógio, banco nem e-mail. A casca (<code>fechar</code>) recebe repositório, relógio e notificador por construtor, lê <code>hoje</code>, chama o núcleo, grava e notifica os ouvintes. Testo o núcleo com chamadas diretas, sem dublê; a casca, com fake de repositório, stub de relógio e spy de ouvinte, verificando a ordem e que a falha do repositório impede a notificação.</p>' + reprova('"mockar <code>date.today</code> e <code>smtplib</code>" sem pensar em design.') },
 
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · SOLID sob questionamento', obrigatorio: false,
-          enunciado: 'Um colega propõe interface + implementação + factory + container para uma classe com uma só implementação. Argumente contra e diga o que mudaria sua opinião. <em>Bloco 4.</em>',
+          enunciado: 'Um colega propõe interface + implementação + factory + container para uma classe com uma só implementação. Argumente contra e diga o que mudaria sua opinião. <em>Aula 4.</em>',
           placeholder: 'Eu perguntaria… Mudaria minha opinião se…',
           rubrica: [
             'Pergunta pela <strong>mudança concreta</strong> que a abstração torna barata.',
@@ -135,7 +135,7 @@
 
       { rotulo: 'Legado e dublês', blocos: [
         { tipo: 'escreva', id: 'cp-p7', titulo: 'P7 · Refatorar o legado', obrigatorio: false,
-          enunciado: 'Função crítica de cobrança, sem testes, dependente do relógio. Descreva a sequência de passos antes de mudar uma linha e como prova que não houve regressão. <em>Bloco 6.</em>',
+          enunciado: 'Função crítica de cobrança, sem testes, dependente do relógio. Descreva a sequência de passos antes de mudar uma linha e como prova que não houve regressão. <em>Aula 6.</em>',
           placeholder: 'Primeiro… Depois… Prova…',
           rubrica: [
             '<strong>Costura</strong> para o relógio criada antes do refator, com o mínimo de edição.',
@@ -153,7 +153,7 @@
             { id: 'c', texto: 'Adicionar um método <code>salvar_tudo</code> ao Mock.', correta: false, porque: 'esconde o bug em vez de revelá-lo.' }
           ] },
         { tipo: 'escreva', id: 'cp-p8', titulo: 'P8 · Mock que mente', obrigatorio: false,
-          enunciado: 'O teste do serviço usa <code>Mock()</code> do repositório e passa; em produção, <code>repo.salvar_tudo()</code> não existe. Explique e dê duas correções, uma mínima e uma de design. <em>Bloco 7.</em>',
+          enunciado: 'O teste do serviço usa <code>Mock()</code> do repositório e passa; em produção, <code>repo.salvar_tudo()</code> não existe. Explique e dê duas correções, uma mínima e uma de design. <em>Aula 7.</em>',
           placeholder: 'O Mock passa porque… A correção mínima é… A de design é…',
           rubrica: [
             'O <code>Mock()</code> solto <strong>aceita qualquer atributo</strong>: o teste não conhece o contrato.',

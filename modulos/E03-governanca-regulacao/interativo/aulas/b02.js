@@ -1,4 +1,4 @@
-/* E03 · Bloco 2: LGPD aplicada a LLM. Fonte: E03.html#b02. Saídas do aigov são execuções reais do laboratório; fatos regulatórios verificados em 11/10/2026 (itens com * vêm de fonte secundária). */
+/* E03 · Aula 2: LGPD aplicada a LLM. Fonte: E03.html#b02. Saídas do aigov são execuções reais do laboratório; fatos regulatórios verificados em 11/10/2026 (itens com * vêm de fonte secundária). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -145,7 +145,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>A Lei Geral de Proteção de Dados (Lei 13.709/2018) não menciona LLM e não precisa. Ela se aplica a qualquer operação de tratamento de dado pessoal, e um sistema com LLM é, entre outras coisas, uma máquina de copiar texto para lugares inesperados. A pergunta útil para a engenharia não é "a LGPD permite IA?", e sim: <strong>em quais pontos do sistema um dado pessoal é coletado, copiado, transformado, enviado ou retido, e com que justificativa em cada ponto?</strong> Este bloco percorre esses pontos na ordem em que o dado viaja.</p>' +
+          '<p>A Lei Geral de Proteção de Dados (Lei 13.709/2018) não menciona LLM e não precisa. Ela se aplica a qualquer operação de tratamento de dado pessoal, e um sistema com LLM é, entre outras coisas, uma máquina de copiar texto para lugares inesperados. A pergunta útil para a engenharia não é "a LGPD permite IA?", e sim: <strong>em quais pontos do sistema um dado pessoal é coletado, copiado, transformado, enviado ou retido, e com que justificativa em cada ponto?</strong> Esta aula percorre esses pontos na ordem em que o dado viaja.</p>' +
           '<h3>Mapa: onde o dado pessoal vive</h3>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Ponto</th><th>O que acontece</th><th>Risco típico</th><th>Controle de engenharia</th></tr></thead><tbody>' +

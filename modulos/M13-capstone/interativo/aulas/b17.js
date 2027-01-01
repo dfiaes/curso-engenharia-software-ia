@@ -1,4 +1,4 @@
-/* M13 · Bloco 17: deploy, dados e rollback. Fonte: M13.html#h-b17. Saídas do rode são a execução registrada no bloco (evidence/m13/B17). */
+/* M13 · Aula 17: deploy, dados e rollback. Fonte: M13.html#h-b17. Saídas do rode são a execução registrada no bloco (evidence/m13/B17). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

@@ -1,4 +1,4 @@
-/* E04 · Bloco 2: Decisão em grupo. Fonte: E04.html#b02. */
+/* E04 · Aula 2: Decisão em grupo. Fonte: E04.html#b02. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

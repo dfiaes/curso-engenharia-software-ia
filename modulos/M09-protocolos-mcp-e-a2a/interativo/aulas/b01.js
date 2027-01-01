@@ -1,4 +1,4 @@
-/* M09 · Bloco 1: Por que protocolo. Fonte: M09.html#b01. Especificação MCP revisão 2026-07-28, verificada em 14/09/2026 (revalidar em até 90 dias). */
+/* M09 · Aula 1: Por que protocolo. Fonte: M09.html#b01. Especificação MCP revisão 2026-07-28, verificada em 14/09/2026 (revalidar em até 90 dias). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -111,11 +111,11 @@ def classificar(msg):
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Você já sabe fazer <strong>tool calling</strong> (M05 bloco 3) e já desenhou boas ferramentas (M08 bloco 3). Se o seu agente já recebe ferramentas, para que serve um protocolo? A resposta é a que justifica qualquer padrão de integração, e é aritmética.</p>' +
+          '<p>Você já sabe fazer <strong>tool calling</strong> (M05 aula 3) e já desenhou boas ferramentas (M08 aula 3). Se o seu agente já recebe ferramentas, para que serve um protocolo? A resposta é a que justifica qualquer padrão de integração, e é aritmética.</p>' +
           '<p>Sem protocolo, <strong>N</strong> aplicações de IA integradas a <strong>M</strong> sistemas exigem <strong>N×M</strong> integrações, cada uma com formato próprio. Com um protocolo no meio, são <strong>N+M</strong>: cada aplicação fala o protocolo, cada sistema expõe o protocolo. Com 5 clientes de IA e 10 sistemas internos, a diferença é 50 integrações contra 15.</p>' +
           '<p>O paralelo mais próximo é o <strong>Language Server Protocol (LSP)</strong>: antes dele, cada editor implementava suporte a cada linguagem; depois, quem escreve a linguagem escreve um servidor e todos os editores ganham. O <strong>MCP (Model Context Protocol)</strong> é o LSP dos agentes: quem tem o sistema escreve um servidor, e todos os assistentes ganham acesso. É o argumento de um driver por banco em vez de cada aplicação falar o protocolo nativo.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'Revisão da especificação', html:
-          '<p>Este módulo ensina a revisão <strong>2026-07-28</strong> do MCP, verificada em 14/09/2026. Versão de protocolo e comportamento de produto são informação de alto risco: revalide em até 90 dias e confira a revisão vigente em modelcontextprotocol.io antes de implementar. Muito tutorial ainda mostra a era anterior (com <code>initialize</code> e sessão); o bloco 2 mostra a diferença.</p>' },
+          '<p>Este módulo ensina a revisão <strong>2026-07-28</strong> do MCP, verificada em 14/09/2026. Versão de protocolo e comportamento de produto são informação de alto risco: revalide em até 90 dias e confira a revisão vigente em modelcontextprotocol.io antes de implementar. Muito tutorial ainda mostra a era anterior (com <code>initialize</code> e sessão); a aula 2 mostra a diferença.</p>' },
         { tipo: 'texto', html: '<h3>Protocolo × tool calling</h3><p>A frase que resolve a confusão: <strong>MCP não substitui tool calling; ele padroniza de onde vêm as ferramentas</strong>. Por baixo, o cliente ainda faz tool calling com o modelo. O que muda é que a lista de ferramentas e a execução vêm de um servidor externo padronizado.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th></th><th>Tool calling (M05)</th><th>MCP</th></tr></thead><tbody>' +
@@ -137,14 +137,14 @@ def classificar(msg):
         { tipo: 'texto', html:
           '<h3>O que o MCP não é</h3>' +
           '<ul><li><strong>Não é framework de agentes.</strong> Não tem loop nem orquestração e não decide nada; quem faz isso é o host (M08).</li>' +
-          '<li><strong>Não é mecanismo de autorização.</strong> O protocolo carrega a chamada; quem pode chamar o quê é decisão do servidor e do host com o usuário (bloco 7).</li>' +
-          '<li><strong>Não é RPC genérico para o backend.</strong> Expor 60 endpoints como 60 ferramentas produz um servidor inutilizável (M08 bloco 3: poucas ferramentas de alto impacto).</li>' +
-          '<li><strong>Não elimina o custo de contexto.</strong> Cada ferramenta listada ocupa tokens em toda chamada; conectar cinco servidores grandes pode consumir milhares de tokens antes da primeira pergunta (M08 bloco 4).</li></ul>' },
+          '<li><strong>Não é mecanismo de autorização.</strong> O protocolo carrega a chamada; quem pode chamar o quê é decisão do servidor e do host com o usuário (aula 7).</li>' +
+          '<li><strong>Não é RPC genérico para o backend.</strong> Expor 60 endpoints como 60 ferramentas produz um servidor inutilizável (M08 aula 3: poucas ferramentas de alto impacto).</li>' +
+          '<li><strong>Não elimina o custo de contexto.</strong> Cada ferramenta listada ocupa tokens em toda chamada; conectar cinco servidores grandes pode consumir milhares de tokens antes da primeira pergunta (M08 aula 4).</li></ul>' },
         { tipo: 'callout', tom: 'neutral', titulo: 'Engenharia por trás: padrão, descoberta e fronteira', html:
           '<ul><li><strong>Padrão é economia, não superioridade técnica.</strong> O custo marginal de conectar mais um ator cai para perto de zero (USB, ODBC, HTTP).</li>' +
-          '<li><strong>Runtime × build time.</strong> OpenAPI gera cliente em build; MCP descobre em runtime (<code>tools/list</code>). Mais flexível (o servidor evolui sem recompilar o cliente) e mais perigoso: o conjunto de ferramentas pode mudar embaixo de você, inclusive de forma maliciosa (bloco 7).</li>' +
+          '<li><strong>Runtime × build time.</strong> OpenAPI gera cliente em build; MCP descobre em runtime (<code>tools/list</code>). Mais flexível (o servidor evolui sem recompilar o cliente) e mais perigoso: o conjunto de ferramentas pode mudar embaixo de você, inclusive de forma maliciosa (aula 7).</li>' +
           '<li><strong>Fronteira de processo é fronteira de segurança.</strong> Servidor em processo separado permite sandbox, limite de recursos e permissões próprias, como o navegador isola abas.</li>' +
-          '<li><strong>Padronizar cedo tem custo.</strong> O MCP mudou de forma três vezes em dois anos. A mitigação é a fronteira fina (M08 bloco 7): seu domínio isolado da versão do protocolo.</li></ul>' },
+          '<li><strong>Padronizar cedo tem custo.</strong> O MCP mudou de forma três vezes em dois anos. A mitigação é a fronteira fina (M08 aula 7): seu domínio isolado da versão do protocolo.</li></ul>' },
         { tipo: 'takeaway', html: 'Protocolo transforma <mark>N×M em N+M</mark>; o MCP padroniza <mark>de onde vêm as ferramentas</mark> e não substitui o tool calling.' }
       ] },
 

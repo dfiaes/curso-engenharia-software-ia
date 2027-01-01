@@ -1,4 +1,4 @@
-/* E02 · Bloco 7: operar modelos adaptados. Fonte: E02.html#b07. Tabela do gate: execução real do lab em 11/10/2026 (semente 7). Limites do gate (20%, 10%, margem absoluta) são ilustrativos. S-LoRA e vLLM: documentação não reaberta na revisão da fonte. */
+/* E02 · Aula 7: operar modelos adaptados. Fonte: E02.html#b07. Tabela do gate: execução real do lab em 11/10/2026 (semente 7). Limites do gate (20%, 10%, margem absoluta) são ilustrativos. S-LoRA e vLLM: documentação não reaberta na revisão da fonte. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   var J = function (a) { return a.join('\n'); };

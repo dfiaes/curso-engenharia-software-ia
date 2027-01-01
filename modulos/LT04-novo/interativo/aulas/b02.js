@@ -1,4 +1,4 @@
-/* LT04 · Bloco 2: Gates de release. Fonte: LT04.html#b02. Saídas do terminal vêm de execução local de lab/gates_release.py (exemplo, não evidência do lab). */
+/* LT04 · Aula 2: Gates de release. Fonte: LT04.html#b02. Saídas do terminal vêm de execução local de lab/gates_release.py (exemplo, não evidência do lab). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -144,11 +144,11 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>"O gate passou, e quebrou mesmo assim." Quase sempre o gate passou porque ninguém exigiu a evidência: a ausência foi lida como abstenção. Este bloco troca "o gate passou" por uma <strong>barreira calculada com motivo nomeado</strong>. Três resultados:</p>' +
+          '<p>"O gate passou, e quebrou mesmo assim." Quase sempre o gate passou porque ninguém exigiu a evidência: a ausência foi lida como abstenção. Esta aula troca "o gate passou" por uma <strong>barreira calculada com motivo nomeado</strong>. Três resultados:</p>' +
           '<ul><li>avaliar o gate como <strong>conjunção de evidências</strong>: claim sem evidência reprova fechado, sem meio-termo;</li>' +
           '<li>forçar <strong>NO-GO</strong> com P0/P1 aberto ou gate reprovado: bloqueador não negocia com pressa;</li>' +
           '<li>admitir <strong>CONDITIONAL GO</strong> só com gate verde mais item com dono, condição e expiração.</li></ul>' +
-          '<p>Pré-requisitos: Bloco 1 (a identidade do que se promove) e dicionários (M02). A assinatura humana responsável pertence à trilha externa: BLOCKED com registro.</p>' },
+          '<p>Pré-requisitos: Aula 1 (a identidade do que se promove) e dicionários (M02). A assinatura humana responsável pertence à trilha externa: BLOCKED com registro.</p>' },
         { tipo: 'texto', html:
           '<h3>Claim e gate: a conjunção que não negocia</h3>' +
           '<p><strong>Claim</strong> é a alegação verificável ("contrato provado", "cauda medida"). <strong>Gate</strong> é a conjunção: aprova somente se <em>toda</em> claim tem evidência presente. Evidência ausente não é "pendência leve": o gate reprova fechado e lista os <strong>bloqueadores</strong> pelo id. O oráculo devolve o veredito mais a lista, porque reprovação sem motivo nomeado é reprovação sem conserto.</p>' +

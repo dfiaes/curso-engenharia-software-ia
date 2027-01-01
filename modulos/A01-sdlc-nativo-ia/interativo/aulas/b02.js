@@ -1,4 +1,4 @@
-/* A01 · Bloco 2: Plan e Design. Fonte: A01.html#b02. Verificado em 12/10/2026 (caminhos de skills por ferramenta, orçamento de descrições do Codex). */
+/* A01 · Aula 2: Plan e Design. Fonte: A01.html#b02. Verificado em 12/10/2026 (caminhos de skills por ferramenta, orçamento de descrições do Codex). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -123,7 +123,7 @@
           callout: 'Você viu a cadeia quebrada ser barrada por script, não por memória de revisor.' },
         { tipo: 'texto', html:
           '<h3>Gerar a spec quando o intent é aceito</h3>' +
-          '<p>Em esboço, agnóstico de ferramenta: <code>$AGENT_HEADLESS</code> é o modo não interativo da sua ferramenta (a tabela do bloco 5 lista os comandos).</p>' },
+          '<p>Em esboço, agnóstico de ferramenta: <code>$AGENT_HEADLESS</code> é o modo não interativo da sua ferramenta (a tabela da aula 5 lista os comandos).</p>' },
         { tipo: 'codigo', linguagem: 'yaml', texto: workflow },
         { tipo: 'takeaway', html: 'Ids <mark>R1 e AC1</mark> tornam a cadeia <mark>verificável por script</mark>, e a spec gerada nasce validada.' }
       ] },
@@ -158,7 +158,7 @@
           '<tr><td>Formatação e estilo</td><td>Formatter/linter automático</td><td>Não gasta contexto nem atenção do modelo</td></tr>' +
           '</tbody></table>' },
         { tipo: 'callout', tom: 'danger', titulo: 'Armadilha que pega sênior: "aplicamos a política" sem prova', html:
-          '<p>Uma skill de segurança carregada pode influenciar a spec; não prova que influenciou. Quando o auditor perguntar como você demonstra que a política foi aplicada, "o modelo leu a skill" não é evidência. Registre a versão da skill e o prompt e ponha um check determinístico atrás das regras que precisam valer: o bloco 3 mostra a hierarquia. <strong>A skill reduz a chance de erro; o check limita o dano.</strong></p>' },
+          '<p>Uma skill de segurança carregada pode influenciar a spec; não prova que influenciou. Quando o auditor perguntar como você demonstra que a política foi aplicada, "o modelo leu a skill" não é evidência. Registre a versão da skill e o prompt e ponha um check determinístico atrás das regras que precisam valer: a aula 3 mostra a hierarquia. <strong>A skill reduz a chance de erro; o check limita o dano.</strong></p>' },
         { tipo: 'texto', html:
           '<h3>Fonte da verdade quando há sistemas legados</h3>' +
           '<p>A maioria das empresas já tem Jira, ServiceNow ou uma ferramenta de requisitos, e o agente não vai aposentá-los na segunda-feira. O playbook trata isso como decisão explícita: <strong>nomeie um sistema de registro para cada artefato</strong>. Três arranjos:</p>' },

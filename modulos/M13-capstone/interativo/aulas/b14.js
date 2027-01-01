@@ -1,4 +1,4 @@
-/* M13 · Bloco 14: observabilidade, SLO e burn rate. Fonte: M13.html#h-b14. Saídas do rode: pytest registrado no bloco e cálculo do simulador do bloco (SLO 99,9%, erro 1%). */
+/* M13 · Aula 14: observabilidade, SLO e burn rate. Fonte: M13.html#h-b14. Saídas do rode: pytest registrado no bloco e cálculo do simulador do bloco (SLO 99,9%, erro 1%). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

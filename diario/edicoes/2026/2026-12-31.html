@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><!--gate--><script src="../../../assets/gate.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atacante tira a master key do LiteLLM de um app Next.js e cria uma chave virtual de US$ 1 milhão que sobrevive à rotação; Anthropic remove teste antifraude que coletava dados do dispositivo no Claude Desktop; Unsloth põe o Qwen4-35B-A3B em 21–25 GB com 4 bits · Diário 2026-12-31</title>
+<meta name="description" content="A Lupovis descreveu dois grupos atrás de gateways LiteLLM: um entrou pelo React2Shell num front Next.js, leu LITELLM_MASTER_KEY do ambiente e criou uma chave virtual sem limite de modelo; outro explorou a CVE-2026-42208. A Anthropic disse que um teste de 15 a 27/12 coletou identificadores e dados de hardware e rede em menos de 10% das contas pessoais do Claude Desktop, e que vai apagá-los. A Unsloth publicou GGUFs dinâmicos 3.5 do Qwen4-35B-A3B que movem a tabela de engram para o SSD.">
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("curso.theme");if(t==="light"||t==="dark"||t==="paper")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="../../../assets/trilha/tokens.css">
+<link rel="stylesheet" href="../../../assets/trilha/bundle.css">
+<link rel="stylesheet" href="../../../diario/diario.css">
+</head>
+<body class="tr-root">
+<header class="dr-top"><div class="dr-wrap dr-top-in">
+<a class="dr-link" href="../../../index.html">← Portal do curso</a>
+<span class="dr-top-title">Diário de IA e engenharia</span>
+<a class="dr-link" href="../../index.html">Voltar ao calendário</a>
+</div></header>
+<main class="dr-wrap dr-article">
+<p class="dr-date">quinta-feira, 31 de dezembro de 2026</p>
+<h1 class="dr-title">Atacante tira a master key do LiteLLM de um app Next.js e cria uma chave virtual de US$ 1 milhão que sobrevive à rotação; Anthropic remove teste antifraude que coletava dados do dispositivo no Claude Desktop; Unsloth põe o Qwen4-35B-A3B em 21–25 GB com 4 bits</h1>
+<p class="dr-lead">A Lupovis descreveu dois grupos atrás de gateways LiteLLM: um entrou pelo React2Shell num front Next.js, leu LITELLM_MASTER_KEY do ambiente e criou uma chave virtual sem limite de modelo; outro explorou a CVE-2026-42208. A Anthropic disse que um teste de 15 a 27/12 coletou identificadores e dados de hardware e rede em menos de 10% das contas pessoais do Claude Desktop, e que vai apagá-los. A Unsloth publicou GGUFs dinâmicos 3.5 do Qwen4-35B-A3B que movem a tabela de engram para o SSD.</p>
+<div class="dr-tags"><span class="tr-badge dr-tag dr-tag-seguranca"><span class="dr-dot" aria-hidden="true"></span>Segurança</span><span class="tr-badge dr-tag dr-tag-ferramentas-dev"><span class="dr-dot" aria-hidden="true"></span>Ferramentas dev</span><span class="tr-badge dr-tag dr-tag-privacidade"><span class="dr-dot" aria-hidden="true"></span>privacidade</span><span class="tr-badge dr-tag dr-tag-llm-local"><span class="dr-dot" aria-hidden="true"></span>LLM local</span><span class="tr-badge tr-badge-neutral">9 fontes</span></div>
+<nav class="dr-nav" aria-label="Navegar entre edições"><a class="dr-link" href="../2026/2026-12-30.html" title="Google diz que um atacante copiou código de duas versões do Gemini 4 num ambiente de teste, entrando por uma credencial de funcionário; AWS põe o harness do Codex como serviço gerenciado no Bedrock, com execução de comandos na sua máquina por conexão de saída">← dia anterior</a><a class="dr-link" href="../../index.html">Voltar ao calendário</a><a class="dr-link" href="../2027/2027-01-01.html" title="Servidores MCP do UI-TARS, da ByteDance, aceitam comando sem autenticação em todas as interfaces e estão sendo explorados, com npm sem correção; Ansible Galaxy passou 19 dias comprometido e a recomendação é revogar o app OAuth no GitHub; ChatGPT Desktop enviou diffs locais com telemetria desligada, segundo a Mooth">próximo →</a></nav>
+<article class="dr-body">
+<blockquote>
+<p>O changelog do Claude Code segue sem versão depois da 2.1.358 (24/12), e o do Codex, depois da CLI 0.180.0 (23/12).</p>
+</blockquote>
+<h2>Destaques</h2>
+<h3>1. LiteLLM: master key no ambiente de um app virou chave de US$ 1 milhão</h3>
+<p><strong>O que aconteceu.</strong> A Lupovis publicou em 21/12 a atividade de dois grupos contra gateways LiteLLM, vista de 18 a 21/12 (a cobertura cresceu em 28 e 29/12 com The Hacker News e beri.net). A Lupovis é a única fonte e vende uma plataforma de dados de exploração; a vítima, uma empresa turca, não foi identificada.</p>
+<ul>
+<li><strong>Grupo 1, dentro do cluster:</strong> explorou o React2Shell (CVE-2025-55182) num front-end Next.js, leu <code>LITELLM_MASTER_KEY</code> do ambiente do app e, pela API de admin, criou uma chave virtual com <code>max_budget</code> de 1.000.000, <code>models</code> vazio (sem restrição), 30 dias de validade e alias terminado em <code>-audit</code>. Depois leu segredos do Infisical com uma identidade que o app já tinha e validou nove chaves de provedor (Anthropic, OpenAI, Gemini, ElevenLabs, Replicate).</li>
+<li><strong>Grupo 2, pela internet:</strong> usou a CVE-2026-42208, SQL injection sem login na verificação de chaves do proxy, para tirar credenciais cifradas caractere a caractere. Sem <code>LITELLM_SALT_KEY</code> definida, a master key é a chave de cifra. Também testou execução de comando pelo endpoint de teste de MCP stdio (CVE-2026-42271).</li>
+<li>O ponto mais importante: segundo o guia de rotação do LiteLLM, chaves virtuais continuam valendo depois de trocar a master key ou a salt key. A chave do atacante também sobrevive ao patch da porta de entrada.</li>
+<li>Versões com as correções de 18/12: 1.108.33, 1.112.9, 1.113.7, 1.114.1 ou posteriores em cada linha.</li>
+</ul>
+<p><strong>Por que importa para você.</strong> O gateway de LLM concentra todas as chaves de provedor e o orçamento da empresa. Um app comum com a master key no ambiente é suficiente para abrir tudo, e a resposta padrão a incidente (rotacionar a chave principal) não fecha o acesso.</p>
+<p><strong>Como aplicar.</strong></p>
+<ol>
+<li>Procure <code>LITELLM_MASTER_KEY</code> em manifests, valores do Helm e <code>.env</code>; nenhum app fora do gateway deve tê-la. Dê a cada app uma chave virtual própria com orçamento, lista de modelos e expiração.</li>
+<li>Defina <code>LITELLM_SALT_KEY</code> separada, carregue as duas de um cofre e atualize para uma versão com as correções de 18/12. Não exponha <code>/ui</code>, <code>/key/*</code>, <code>/config/*</code> nem <code>/mcp-rest/*</code> à internet.</li>
+<li>Liste todas as chaves virtuais e exija um dono para cada uma; investigue aliases desconhecidos com orçamento alto. Em incidente, revogue as chaves no próprio provedor, não só no LiteLLM.</li>
+</ol>
+<p>Fonte: <a href="https://www.lupovis.io/blog/litellm-gateways-ai-provider-keys-two-crews" rel="noopener noreferrer">Lupovis, LiteLLM gateways, AI provider keys and two crews, 21/12</a> · checklist em <a href="https://www.beri.net/article/litellm-master-key-theft-react2shell-1-million-virtual-key-survives-rotation-lupovis-cve-2026-42208-salt-key-attacker-key-hunt-checklist" rel="noopener noreferrer">beri.net, 28/12</a></p>
+<h3>2. Claude Desktop: teste antifraude coletou dados do dispositivo em contas pessoais</h3>
+<p><strong>O que aconteceu.</strong> A Anthropic publicou uma nota de suporte sobre um teste de prevenção a fraude que rodou no Claude Desktop de 15 a 27/12:</p>
+<ul>
+<li>Atingiu menos de 10% das contas Free, Pro, Max e Ultra no Claude Desktop. Team, Enterprise, API, Claude Code no terminal e Claude for Government ficaram de fora; uma conta pessoal num computador do trabalho pode ter entrado.</li>
+<li>Coletou identificadores de máquina (IDs, números de série, chaves públicas de TPM, com hash antes do envio), hardware, versão do sistema, estado de criptografia de disco e antivírus, tipo de conexão incluindo VPN e proxy, fuso, idioma, país, se o computador era acessado remotamente ou gerenciado por empregador ou escola e se havia ferramentas de disfarce.</li>
+<li>Segundo a Anthropic, não coletou chats, documentos nem digitação. Os dados serão apagados, salvo retenção exigida por lei. O objetivo, segundo a Let's Data Science, era achar contas criadas em massa e revendidas, e a empresa admite que o código "era mais amplo que o teste exigia".</li>
+<li>Pesquisadores externos que testaram o build de Windows descrevem um módulo chamado "Umber Finch" com 153 consultas ao sistema e relatório de 136 campos; a Anthropic não confirmou esses números.</li>
+<li>Para remover o código: atualizar o Claude Desktop (canal estável 20.3155.2 ou superior; latest 20.9373.0; staggered 19.39161.8). Os apps móveis serão atualizados depois.</li>
+</ul>
+<p><strong>Por que importa para você.</strong> Se o seu time usa conta pessoal do Claude em máquina corporativa, dados de gestão de dispositivo e rede podem ter saído sem aviso. E é um caso concreto de coleta que o próprio fornecedor considerou excessiva.</p>
+<p><strong>Como aplicar.</strong></p>
+<ol>
+<li>Atualize o Claude Desktop nas máquinas do time para as versões indicadas.</li>
+<li>Defina se contas pessoais de ferramentas de IA são permitidas em máquinas da empresa; prefira planos Team ou Enterprise, que ficaram fora do teste.</li>
+<li>No seu produto, use o caso como checklist: telemetria antifraude precisa de finalidade escrita, coleta mínima e aviso ao usuário.</li>
+</ol>
+<p>Fonte: <a href="https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude" rel="noopener noreferrer">Claude Help Center, Removing a fraud prevention test from Claude</a></p>
+<h3>3. Unsloth: Qwen4-35B-A3B em 21–25 GB com 4 bits, engram no SSD</h3>
+<p><strong>O que aconteceu.</strong> A Unsloth atualizou em 28/12 os GGUFs dinâmicos (versão 3.5) do Qwen4-35B-A3B, MoE com 35B parâmetros totais e 3B ativos e contexto nativo de até 1.048.576 tokens. A ferramenta da Unsloth move a tabela de engram (a tabela de embeddings de n-gramas do modelo) para o SSD, o que segundo a empresa economiza mais de 30% de memória. Com isso, a memória total recomendada fica em:</p>
+<ul>
+<li>2 bits: 12–16 GB</li>
+<li>3 bits (como UD-IQ3_XXS): 17–19 GB</li>
+<li>4 bits: 21–25 GB</li>
+</ul>
+<p>As quantizações Q5 e Q6 ainda não foram atualizadas para a 3.5. Roda pelo Unsloth Desktop (macOS, Windows, Linux) ou pelo llama.cpp; MLX não é mencionado.</p>
+<p><strong>Por que importa para você.</strong> No M3 Max de 48 GB, a versão de 4 bits cabe com folga para o KV cache de um contexto longo e para o resto do sistema. É o mesmo modelo base do backdoor da Quesma (edição de 27/12), então a origem do arquivo importa.</p>
+<p><strong>Como aplicar.</strong></p>
+<ol>
+<li>Baixe direto do repositório da Unsloth ou do Qwen, não de reuploads, e anote o hash.</li>
+<li>Compare 4 bits com 3 bits no seu eval de código antes de escolher: a diferença de memória é de cerca de 5 GB.</li>
+<li>Lembre que o engram no SSD troca RAM por leitura em disco; meça a velocidade de prompt longo no seu Mac antes de adotar.</li>
+</ol>
+<p>Fonte: <a href="https://unsloth.ai/docs/basics/dynamic-3.0-ggufs/unsloth-dynamic-3.5-ggufs" rel="noopener noreferrer">Unsloth, Dynamic 3.5 GGUFs</a> (via <a href="https://ai.info/news/unsloth-qwen4-dynamic-35-local-16gb" rel="noopener noreferrer">ai.info, 30/12</a>; página da Unsloth não aberta)</p>
+<h2>LLM local no Mac</h2>
+<ul>
+<li><strong>Qwen4-35B-A3B Dynamic 3.5 (Unsloth):</strong> ver destaque 3.</li>
+<li><strong>MiniCPM-o 5.5 (OpenBMB, 29/12):</strong> pesos e código sob Apache 2.0; MoE de 35B totais e 3B ativos, entrada de texto, imagem, áudio e vídeo e saída de texto e fala, com tool calling. A OpenBMB diz que a memória no dispositivo caiu de 42,4 GiB para 7,58 GiB e indica o <code>llama.cpp-omni</code> com GGUF para Macs Apple Silicon (via <a href="https://ai.info/news/openbmb-minicpm-o-5-5-open-weights" rel="noopener noreferrer">ai.info, 31/12</a>; números da OpenBMB).</li>
+<li><strong>LLaDA3.0-Live (inclusionAI, 29/12):</strong> fala para fala full-duplex, MoE de 7,9B com 1,3B ativos (via <a href="https://aiweekly.co/ai-news-today/edition/2026-12-29" rel="noopener noreferrer">AI Weekly, 29/12</a>).</li>
+<li><strong>AMD:</strong> resultados de KV cache em 3 bits com precisão perto do original em contexto longo (via ai.info, 31/12; detalhes não lidos além do título).</li>
+</ul>
+<h2>Digest</h2>
+<p><strong>Segurança e governança</strong>
+- Sete pesquisadores atuais e antigos de OpenAI e Anthropic dizem, em declarações a processos movidos por Rhode Island, Kentucky, New Hampshire e Novo México, que as duas empresas baixaram padrões de segurança para lançar produtos (via AI Weekly, que cita a Pymnts).
+- O incidente do Google com o código do Gemini 4 (edição de 30/12) foi confirmado por BleepingComputer e SecurityWeek; o Google segue sem dizer se pesos saíram.
+- Modal abriu seus logs de auditoria a agentes de IA via SDK e CLI (via ai.info, 31/12; detalhes não lidos além do título).</p>
+<p><strong>Mercado e infraestrutura</strong>
+- Desabaram em ventos fortes, em 06/12, dois vãos de uma estrutura de aço no campus Monarch da Nscale, na Virgínia Ocidental, em construção para a Anthropic; sem feridos (via AI Weekly, que cita o The Next Web).
+- A DeepSeek diz que o V4.1-Flash foi treinado em GPUs Nvidia e Huawei Ascend 950DT juntas (via AI Weekly, que cita o Nikkei).
+- O comitê de Energia e Comércio da Câmara dos EUA marcou audiência sobre IA com cinco executivos para 09/02/2027 (via ai.info, 31/12).</p>
+<h2>Radar de ferramentas</h2>
+<ul>
+<li><strong>LiteLLM 1.108.33 / 1.112.9 / 1.113.7 / 1.114.1:</strong> versões com as correções de 18/12; quem usa o gateway deve estar numa delas ou acima (<a href="https://www.lupovis.io/blog/litellm-gateways-ai-provider-keys-two-crews" rel="noopener noreferrer">Lupovis</a>).</li>
+<li><strong>Claude Desktop 20.3155.2 (estável):</strong> remove o código do teste antifraude (<a href="https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude" rel="noopener noreferrer">Claude Help Center</a>).</li>
+</ul>
+<h2>Fontes</h2>
+<ol>
+<li><a href="https://www.lupovis.io/blog/litellm-gateways-ai-provider-keys-two-crews" rel="noopener noreferrer">Lupovis, LiteLLM gateways, AI provider keys and two crews, 21/12</a></li>
+<li><a href="https://www.beri.net/article/litellm-master-key-theft-react2shell-1-million-virtual-key-survives-rotation-lupovis-cve-2026-42208-salt-key-attacker-key-hunt-checklist" rel="noopener noreferrer">beri.net, LiteLLM master key theft and key hunt checklist, 28/12</a></li>
+<li><a href="https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude" rel="noopener noreferrer">Claude Help Center, Removing a fraud prevention test from Claude</a></li>
+<li><a href="https://letsdatascience.com/news/anthropic-turns-off-claude-desktop-device-check-test-aimed-a-f680914c" rel="noopener noreferrer">Let's Data Science, Anthropic turns off Claude Desktop device-check test, 28/12</a> (resumo de terceiro)</li>
+<li><a href="https://ai.info/news/unsloth-qwen4-dynamic-35-local-16gb" rel="noopener noreferrer">ai.info, Unsloth Qwen4 Dynamic 3.5, 30/12</a> (agregador; página da Unsloth não aberta)</li>
+<li><a href="https://ai.info/news/openbmb-minicpm-o-5-5-open-weights" rel="noopener noreferrer">ai.info, MiniCPM-o 5.5, 31/12</a> (agregador)</li>
+<li><a href="https://ai.info/daily/2026-12-31" rel="noopener noreferrer">ai.info, The Daily de 31/12</a> (agregador)</li>
+<li><a href="https://aiweekly.co/ai-news-today/edition/2026-12-29" rel="noopener noreferrer">AI Weekly, edição de 29/12</a> (resumo de terceiro)</li>
+<li><a href="https://learn.chatgpt.com/docs/changelog" rel="noopener noreferrer">Codex, changelog oficial</a></li>
+</ol>
+<hr>
+<p><em>Compilação gerada por IA em 31/12/2026 07:25 (America/Bahia), a partir das fontes listadas. Confira antes de agir.</em></p>
+</article>
+<section class="tr-card tr-card-raised dr-box"><h2 class="dr-h">Módulos do curso sinalizados</h2><ul class="dr-ul"><li><a class="dr-link" href="../../../modulos/M05-llm-pratica-gateway-cache/M05.html">M05</a>: LiteLLM (Lupovis, 21/12): com a master key do ambiente de um app, o atacante criou chave virtual de US$ 1.000.000, sem restrição de modelo e com 30 dias de validade; trocar a master key não revoga chaves virtuais já criadas. Caso direto para a parte de gateway, chaves por aplicação, orçamento e rotação.</li><li><a class="dr-link" href="../../../modulos/E03-governanca-regulacao/E03.html">E03</a>: Claude Desktop (teste de 15 a 27/12): coleta de identificadores de máquina, hardware, VPN/proxy e gestão por empregador em menos de 10% das contas Free, Pro, Max e Ultra, para achar contas revendidas; a Anthropic admite que o código era mais amplo que o necessário e diz que apagará os dados. Caso para minimização de dados e transparência (LGPD).</li><li><a class="dr-link" href="../../../modulos/M11-fundamentos-ml-dl-modelos-locais/M11.html">M11</a>: Unsloth Dynamic 3.5 (28/12): Qwen4-35B-A3B em GGUF com 12–16 GB (2 bits), 17–19 GB (3 bits) e 21–25 GB (4 bits) de memória total, com a tabela de engram no SSD, segundo a Unsloth. Exemplo da conta de memória de MoE e de descarregar parte do modelo para disco.</li></ul><p class="dr-muted">O diário só sinaliza. A decisão de editar o módulo é da revisão mensal.</p></section><section class="tr-card tr-card-raised dr-box"><h2 class="dr-h">Revisão rápida</h2><details class="dr-q"><summary>1. Um atacante roubou a master key do seu LiteLLM e criou chaves virtuais. Você trocou a master key e reiniciou o gateway. As chaves virtuais do atacante param de funcionar?</summary><ol class="dr-ul" type="a"><li class="dr-right">Não: chaves virtuais já criadas continuam válidas depois da rotação; é preciso achar e apagar cada uma. (correta)</li><li class="">Sim: toda chave virtual é derivada da master key e morre com ela.</li><li class="">Sim, mas só depois de 30 dias.</li></ol><p>O guia de rotação do LiteLLM diz que chaves virtuais seguem funcionando após rotacionar a master key ou a salt key. Por isso a Lupovis manda caçar chaves desconhecidas (por exemplo aliases terminados em -audit com orçamento alto) e revogar as chaves de provedor no próprio provedor.</p></details><details class="dr-q"><summary>2. Por que a Lupovis recomenda definir LITELLM_SALT_KEY com um valor separado da master key?</summary><ol class="dr-ul" type="a"><li class="dr-right">Sem salt key, a master key cifra as credenciais de provedor guardadas no banco; quem rouba a master key e uma cópia do banco decifra tudo. (correta)</li><li class="">Porque a salt key acelera o roteamento entre modelos.</li><li class="">Porque sem salt key o LiteLLM não aceita chaves virtuais.</li></ol><p>O segundo grupo extraiu credenciais cifradas por SQL injection e precisava da chave para decifrá-las. Separar as duas chaves e tirá-las do config.yaml e das variáveis de ambiente dos apps limita o estrago de um vazamento.</p></details></section>
+<nav class="dr-nav" aria-label="Navegar entre edições"><a class="dr-link" href="../2026/2026-12-30.html" title="Google diz que um atacante copiou código de duas versões do Gemini 4 num ambiente de teste, entrando por uma credencial de funcionário; AWS põe o harness do Codex como serviço gerenciado no Bedrock, com execução de comandos na sua máquina por conexão de saída">← dia anterior</a><a class="dr-link" href="../../index.html">Voltar ao calendário</a><a class="dr-link" href="../2027/2027-01-01.html" title="Servidores MCP do UI-TARS, da ByteDance, aceitam comando sem autenticação em todas as interfaces e estão sendo explorados, com npm sem correção; Ansible Galaxy passou 19 dias comprometido e a recomendação é revogar o app OAuth no GitHub; ChatGPT Desktop enviou diffs locais com telemetria desligada, segundo a Mooth">próximo →</a></nav>
+</main>
+<script src="../../../assets/glass-bar.js" defer></script>
+</body>
+</html>

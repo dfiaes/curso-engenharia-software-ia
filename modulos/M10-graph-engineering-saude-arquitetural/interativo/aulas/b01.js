@@ -1,4 +1,4 @@
-/* M10 · Bloco 1: A dualidade, e por que aquelas três perguntas exigem grafo. Fonte: M10.html#b01. Saídas do rode vêm de execução real do mesmo código da solução. */
+/* M10 · Aula 1: A dualidade, e por que aquelas três perguntas exigem grafo. Fonte: M10.html#b01. Saídas do rode vêm de execução real do mesmo código da solução. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -150,7 +150,7 @@ def test_entrada_nao_e_morta():
           '<tr><td>"Onde está a regra de cálculo de juros?"</td><td>está <em>em</em> um documento</td><td>busca (M07), vetorial ou léxica</td></tr>' +
           '<tr><td>"Como funciona a autenticação?"</td><td>está espalhada em alguns documentos</td><td>busca + síntese (M07 + M05)</td></tr>' +
           '<tr><td>"O que quebra se eu mudar este método?"</td><td><strong>conjunto de nós alcançáveis por travessia</strong></td><td><strong>grafo</strong> (este módulo)</td></tr>' +
-          '<tr><td>"Qual a fronteira de menor acoplamento para extrair um microsserviço?"</td><td>propriedade da <em>topologia</em></td><td><strong>grafo + métrica</strong> (bloco 5)</td></tr>' +
+          '<tr><td>"Qual a fronteira de menor acoplamento para extrair um microsserviço?"</td><td>propriedade da <em>topologia</em></td><td><strong>grafo + métrica</strong> (aula 5)</td></tr>' +
           '<tr><td>"Quantos arquivos por linguagem?"</td><td>uma agregação</td><td>SQL, nem grafo nem LLM</td></tr>' +
           '</tbody></table>' },
         { tipo: 'takeaway', html: 'Quando a resposta é uma <mark>relação a vários saltos</mark>, o defeito é de <mark>representação</mark>: mais k não cria arestas.' }
@@ -160,11 +160,11 @@ def test_entrada_nao_e_morta():
         { tipo: 'texto', html:
           '<p>Teoria dos grafos é conteúdo de segundo ano que quase todo sênior atrofia. O subconjunto que importa aqui:</p>' +
           '<ul><li><strong>Grafo</strong>: conjunto de <em>nós</em> (vértices) e <em>arestas</em> que os ligam. É <strong>dirigido</strong> quando a aresta tem sentido (A chama B não é B chama A), o nosso caso sempre, e <strong>rotulado</strong> quando nós e arestas têm tipo (<code>Classe</code>, <code>Metodo</code>; <code>CHAMA</code>, <code>ACESSA</code>).</li>' +
-          '<li><strong>Grau</strong> de um nó: quantas arestas o tocam. <em>In-degree</em> (quantos dependem dele) e <em>out-degree</em> (de quantos ele depende) são exatamente o acoplamento aferente e eferente do bloco 5.</li>' +
+          '<li><strong>Grau</strong> de um nó: quantas arestas o tocam. <em>In-degree</em> (quantos dependem dele) e <em>out-degree</em> (de quantos ele depende) são exatamente o acoplamento aferente e eferente da aula 5.</li>' +
           '<li><strong>Travessia</strong>: <em>BFS</em> (largura: acha o caminho mais curto, bom para "quem chama diretamente") e <em>DFS</em> (profundidade: bom para "tudo que é alcançável"). O custo é O(V+E), então percorrer um grafo inteiro é barato.</li>' +
           '<li><strong>Alcançabilidade</strong> (fecho transitivo): nós atingíveis a partir de um. É a operação das suas três perguntas. Código morto são os nós <strong>não</strong> alcançáveis a partir dos entry points.</li>' +
           '<li><strong>DAG</strong>: grafo dirigido acíclico. Dependências deveriam formar um DAG; quando não formam, há <strong>ciclo</strong>, detectável mecanicamente (componentes fortemente conexos, uma linha em networkx).</li>' +
-          '<li><strong>Componentes conexos</strong> e <strong>comunidades</strong>: agrupamentos naturais. O GraphRAG os usa para resumir (bloco 7) e eles sugerem fronteiras de microsserviço (bloco 5).</li></ul>' +
+          '<li><strong>Componentes conexos</strong> e <strong>comunidades</strong>: agrupamentos naturais. O GraphRAG os usa para resumir (aula 7) e eles sugerem fronteiras de microsserviço (aula 5).</li></ul>' +
           '<p>Nada disso é novo. O novo é aplicar como <em>fonte de contexto para um LLM</em>, e não só como análise estática isolada.</p>' },
         { tipo: 'texto', largo: true, html:
           '<h3>As duas disciplinas, lado a lado</h3>' +
@@ -182,7 +182,7 @@ def test_entrada_nao_e_morta():
           '<ul><li><strong>Pergunta conceitual</strong> ("como funciona X?"): busca híbrida. Grafo não tem semântica.</li>' +
           '<li><strong>Agregação</strong> ("quantos", "qual a média"): SQL. Grafo é ruim em contar.</li>' +
           '<li><strong>Relação rasa e conhecida</strong> ("os itens deste pedido"): chave estrangeira e <code>JOIN</code>. Grafo compensa quando a profundidade é <em>variável</em> ou <em>desconhecida</em>, e é aí que o SQL vira CTE recursiva ilegível.</li>' +
-          '<li><strong>Corpus sem estrutura</strong> (texto solto, transcrições): extrair grafo por LLM é caro e ruidoso (bloco 5). Código é o caso feliz, porque a estrutura já está lá, explícita e determinística.</li></ul>' },
+          '<li><strong>Corpus sem estrutura</strong> (texto solto, transcrições): extrair grafo por LLM é caro e ruidoso (aula 5). Código é o caso feliz, porque a estrutura já está lá, explícita e determinística.</li></ul>' },
         { tipo: 'takeaway', html: 'LangGraph e grafo de conhecimento são <mark>ortogonais</mark>; grafo compensa na <mark>profundidade variável</mark>, não na contagem nem no conceito.' }
       ] },
 

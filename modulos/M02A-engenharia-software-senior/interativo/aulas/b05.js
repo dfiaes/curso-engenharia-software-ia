@@ -1,4 +1,4 @@
-/* M02A · Bloco 5: dados, transações e evolução de schema. Fonte: M02A.html#b5. */
+/* M02A · Aula 5: dados, transações e evolução de schema. Fonte: M02A.html#b5. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

@@ -1,4 +1,4 @@
-/* M09 · Bloco 6: panorama de A2A. Fonte: M09.html#b06 (verificado em 14/09/2026; adoção incerta, revalidar). */
+/* M09 · Aula 6: panorama de A2A. Fonte: M09.html#b06 (verificado em 14/09/2026; adoção incerta, revalidar). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -84,7 +84,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>MCP resolve <strong>agente e ferramenta/dado</strong>. O <strong>A2A (Agent2Agent)</strong> propõe resolver outro problema, <strong>agente e agente</strong>: o outro lado deixa de ser uma função (entra argumento, sai resultado) e passa a ser um par com raciocínio próprio, que pode planejar, pedir mais informação e levar minutos ou dias. Este bloco é um panorama para reconhecer o protocolo; o módulo não exige que você o implemente.</p>' },
+          '<p>MCP resolve <strong>agente e ferramenta/dado</strong>. O <strong>A2A (Agent2Agent)</strong> propõe resolver outro problema, <strong>agente e agente</strong>: o outro lado deixa de ser uma função (entra argumento, sai resultado) e passa a ser um par com raciocínio próprio, que pode planejar, pedir mais informação e levar minutos ou dias. Esta aula é um panorama para reconhecer o protocolo; o módulo não exige que você o implemente.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th></th><th>MCP</th><th>A2A</th></tr></thead><tbody>' +
           '<tr><td>Conecta</td><td>um agente a ferramentas, dados e prompts</td><td>um agente a outro agente</td></tr>' +
@@ -99,7 +99,7 @@
           '<h3>O que é, em cinco linhas</h3>' +
           '<ul><li>Cada agente publica um <strong>Agent Card</strong>, JSON em URI bem-conhecida, com o que faz e como autenticar.</li>' +
           '<li>O cliente abre uma <strong>Task</strong> e troca <strong>Messages</strong> compostas de <strong>Parts</strong> (texto, arquivo, dado estruturado); a saída vem como <strong>Artifact</strong>.</li>' +
-          '<li>O ciclo de vida inclui <code>INPUT_REQUIRED</code> (o outro agente precisa de mais informação, em vez de adivinhar) e <code>REJECTED</code> (recusa explícita de escopo). É o mesmo princípio do MRTR do MCP (bloco 3) e da abstenção do RAG (M07 bloco 6).</li>' +
+          '<li>O ciclo de vida inclui <code>INPUT_REQUIRED</code> (o outro agente precisa de mais informação, em vez de adivinhar) e <code>REJECTED</code> (recusa explícita de escopo). É o mesmo princípio do MRTR do MCP (aula 3) e da abstenção do RAG (M07 aula 6).</li>' +
           '<li>O acompanhamento é por polling, streaming ou push (webhook), conforme as capabilities do card.</li>' +
           '<li>Foi criado no Google em 2025 e doado à Linux Foundation; existe em bindings JSON-RPC, gRPC e REST.</li></ul>' },
         { tipo: 'rode', id: 'm09b6-rode', titulo: 'Uma Task do começo ao fim', obrigatorio: false,

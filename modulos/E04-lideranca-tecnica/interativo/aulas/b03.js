@@ -1,4 +1,4 @@
-/* E04 · Bloco 3: Code review como líder, inclusive de código gerado por IA. Fonte: E04.html#b03. */
+/* E04 · Aula 3: Code review como líder, inclusive de código gerado por IA. Fonte: E04.html#b03. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -117,7 +117,7 @@ def teste_tautologico(impl):
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Code review é a maior alavanca de ensino e a maior fila oculta do time. Cada PR esperando revisão é trabalho parado; cada comentário mal escrito é uma pessoa que passa a evitar você. Com agentes, o volume de código por pessoa subiu, mas a capacidade de revisão humana não. O relatório DORA 2026 sobre retorno de IA, resumido em imprensa técnica, destaca o review como ponto de alavanca: gerar código mais rápido perde valor se o review é lento ou raso (veja o bloco 6 e "Fontes"). Revisar bem e rápido deixou de ser cortesia e virou <strong>política de capacidade</strong>.</p>' +
+          '<p>Code review é a maior alavanca de ensino e a maior fila oculta do time. Cada PR esperando revisão é trabalho parado; cada comentário mal escrito é uma pessoa que passa a evitar você. Com agentes, o volume de código por pessoa subiu, mas a capacidade de revisão humana não. O relatório DORA 2026 sobre retorno de IA, resumido em imprensa técnica, destaca o review como ponto de alavanca: gerar código mais rápido perde valor se o review é lento ou raso (veja a aula 6 e "Fontes"). Revisar bem e rápido deixou de ser cortesia e virou <strong>política de capacidade</strong>.</p>' +
           '<h3>A ordem do que revisar</h3>' +
           '<p>Revisores novatos começam pelo estilo e param no estilo. Um líder inverte a pilha: gasta atenção onde o erro é caro e deixa o que máquina verifica para a máquina.</p>' +
           '<ul><li><strong>Intenção.</strong> O PR resolve o problema declarado? Existe um problema declarado? Se a descrição não explica o porquê, devolva antes de ler código.</li>' +

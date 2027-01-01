@@ -1,4 +1,4 @@
-/* M07 · Bloco 1: embeddings por dentro. Fonte: M07.html#b01. Sondas do rode usam um embedder de brinquedo (bolsa de conceitos), não um modelo real. */
+/* M07 · Aula 1: embeddings por dentro. Fonte: M07.html#b01. Sondas do rode usam um embedder de brinquedo (bolsa de conceitos), não um modelo real. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -19,7 +19,7 @@
         L('out', 'cos("CalcularJurosCompostosV2", "cálculo de juros compostos")   = 1.000'),
         L('out', 'cos("CalcularJurosCompostosV2", "CalcularJurosSimplesV1")        = 0.667'),
         L('out', 'cos("CalcularJurosCompostosV2", "cálculo de juros")             = 0.816'),
-        L('hint', 'a paráfrase genérica empata com o identificador literal; só a busca léxica diferencia os dois (bloco 4)')] },
+        L('hint', 'a paráfrase genérica empata com o identificador literal; só a busca léxica diferencia os dois (aula 4)')] },
       { id: 'veredito', nome: 'Leitura', descricao: 'O que a similaridade mede', tom: 'ink', ms: 3, linhas: [
         L('in', 'similaridade é proximidade de assunto, não lógica nem identidade'),
         L('hint', 'valores absolutos mudam por modelo; o que importa é a ordenação relativa')] }
@@ -63,11 +63,11 @@
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
           '<h3>O RAG que falha tem um padrão</h3>' +
-          '<p>As falhas mais comuns de RAG em produção saem das propriedades que a frase "transforma texto em vetor e a busca funciona" esconde: o sistema não entende negação, é ruim com números e datas, confunde "parecido" com "relevante" e quebra em silêncio no dia em que você troca o modelo. Saber o que o vetor sabe permite prever onde o RAG vai errar e projetar o híbrido do bloco 4 para cobrir a lacuna.</p>' },
+          '<p>As falhas mais comuns de RAG em produção saem das propriedades que a frase "transforma texto em vetor e a busca funciona" esconde: o sistema não entende negação, é ruim com números e datas, confunde "parecido" com "relevante" e quebra em silêncio no dia em que você troca o modelo. Saber o que o vetor sabe permite prever onde o RAG vai errar e projetar o híbrido da aula 4 para cobrir a lacuna.</p>' },
         { tipo: 'texto', html:
           '<h3>O que é um embedding</h3>' +
           '<p>Um <strong>embedding</strong> é a representação de um texto como um vetor de números reais de dimensão fixa (tipicamente de 384 a 3.072), produzido por um modelo treinado para que textos de significado próximo fiquem próximos no espaço. Cada dimensão é uma coordenada aprendida, sem nome nem significado isolado. O modelo é um transformer encoder (o M11 abre a caixa) que roda uma vez por texto.</p>' +
-          '<p>É uma função <strong>determinística</strong>: o mesmo texto com o mesmo modelo dá exatamente o mesmo vetor. É por isso que o cache de embeddings do M05 (bloco 5) funciona sem invalidação.</p>' +
+          '<p>É uma função <strong>determinística</strong>: o mesmo texto com o mesmo modelo dá exatamente o mesmo vetor. É por isso que o cache de embeddings do M05 (aula 5) funciona sem invalidação.</p>' +
           '<p>Duas intuições. Embedding é um <strong>hash semântico e contínuo</strong>: o hash tradicional faz entradas parecidas gerarem saídas muito diferentes (avalanche); o embedding faz o oposto. E a busca full-text casa <em>palavras</em>, enquanto o embedding casa <em>ideias</em>: "como o sistema autentica usuários" encontra um arquivo que só fala em login e validação de credenciais, sem a palavra "autenticação".</p>' },
         { tipo: 'texto', largo: true, html:
           '<h3>Métricas de distância</h3>' +
@@ -77,17 +77,17 @@
           '<tr><td>Produto interno (negativo)</td><td><code>&lt;#&gt;</code></td><td>Projeção; equivale ao cosseno se os vetores estiverem normalizados</td><td>Vetores já normalizados: é mais rápido</td></tr>' +
           '<tr><td>Euclidiana (L2)</td><td><code>&lt;-&gt;</code></td><td>Distância em linha reta</td><td>Alguns modelos são treinados para L2; siga a doc do modelo</td></tr>' +
           '<tr><td>L1 / Manhattan</td><td><code>&lt;+&gt;</code></td><td>Soma das diferenças absolutas</td><td>Raro em texto</td></tr>' +
-          '<tr><td>Hamming / Jaccard</td><td><code>&lt;~&gt;</code> / <code>&lt;%&gt;</code></td><td>Diferença entre vetores binários</td><td>Quantização binária (bloco 3)</td></tr>' +
+          '<tr><td>Hamming / Jaccard</td><td><code>&lt;~&gt;</code> / <code>&lt;%&gt;</code></td><td>Diferença entre vetores binários</td><td>Quantização binária (aula 3)</td></tr>' +
           '</tbody></table>' },
         { tipo: 'callout', tom: 'danger', titulo: 'O erro de métrica que importa', html:
-          '<p>Não é escolher a métrica "errada". É <strong>indexar com uma métrica e consultar com outra</strong>: o índice do bloco 3 é construído para uma delas, e o resultado vira ruim sem nenhum erro visível.</p>' },
+          '<p>Não é escolher a métrica "errada". É <strong>indexar com uma métrica e consultar com outra</strong>: o índice da aula 3 é construído para uma delas, e o resultado vira ruim sem nenhum erro visível.</p>' },
         { tipo: 'takeaway', html: 'Embedding é <mark>determinístico</mark> e casa <mark>ideias</mark>; indexe e consulte com a <mark>mesma métrica</mark>, a que o modelo indica.' }
       ] },
 
       { rotulo: 'Ver funcionando', blocos: [
         { tipo: 'texto', html:
           '<h3>As cinco coisas que o embedding não captura</h3>' +
-          '<p>Esta é a lista mais valiosa do bloco: cada item é uma classe de pergunta que o seu RAG vai errar, e cada um tem um antídoto que os blocos seguintes constroem.</p>' },
+          '<p>Esta é a lista mais valiosa do bloco: cada item é uma classe de pergunta que o seu RAG vai errar, e cada um tem um antídoto que as aulas seguintes constroem.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Limitação</th><th>Exemplo no seu corpus</th><th>Antídoto</th></tr></thead><tbody>' +
           '<tr><td>Negação: "com" e "sem" ficam próximos</td><td>"métodos que não validam entrada" traz os que validam</td><td>Filtro estruturado; reescrita de query (b5); grafo (M10)</td></tr>' +
@@ -106,7 +106,7 @@
             { id: 'c', texto: 'Um valor negativo, que sinaliza oposição.', correta: false, porque: 'cosseno negativo indica direções opostas no espaço, não negação lógica no texto.' }
           ] },
           tutorAntes: 'Digite o comando já preenchido e aperte Enter. Clique em "Identificador exato" para ler só essas linhas.',
-          tutorDepois: 'A negação não mudou a ordenação, e a paráfrase "cálculo de juros compostos" empatou com o identificador literal. Em modelo real os valores mudam, mas a classe de erro é a mesma, e é a justificativa do híbrido (bloco 4) e dos filtros estruturados.',
+          tutorDepois: 'A negação não mudou a ordenação, e a paráfrase "cálculo de juros compostos" empatou com o identificador literal. Em modelo real os valores mudam, mas a classe de erro é a mesma, e é a justificativa do híbrido (aula 4) e dos filtros estruturados.',
           callout: 'Você viu a negação desaparecer e a paráfrase empatar com o identificador literal.' },
         { tipo: 'takeaway', html: 'O vetor <mark>não faz lógica</mark> e dilui o <mark>identificador exato</mark>: cada limite tem antídoto nos próximos blocos.' }
       ] },

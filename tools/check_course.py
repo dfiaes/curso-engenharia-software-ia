@@ -281,7 +281,7 @@ def course_paths(root: Path, include_history: bool = False) -> list[Path]:
     for directory in sorted((root / "modulos").glob("*")):
         if directory.is_dir():
             paths.extend(directory.glob("*.md"))
-            paths.extend(directory.glob("*.html"))
+            paths.extend(p for p in directory.glob("*.html") if not p.name.endswith(".src.html"))
     # HTML pages generated from Markdown by tools/build_docs.py (links and anchors are checked too).
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent))

@@ -1,4 +1,4 @@
-/* LT04 · Bloco 6: Pós-mortem e aprendizado. Fonte: LT04.html#b06. Saídas executadas com lab/posmortem_release.py; datas e números são exemplo variável, não evidência. */
+/* LT04 · Aula 6: Pós-mortem e aprendizado. Fonte: LT04.html#b06. Saídas executadas com lab/posmortem_release.py; datas e números são exemplo variável, não evidência. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -75,19 +75,19 @@
           opc('c', 'Segue valendo, porque o motivo continua verdadeiro', false, 'a validade é a expiração datada, não a opinião sobre o motivo.')] },
       { id: 'lt04b6-aberta', pergunta: 'Uma ação válida do pós-mortem ainda está aberta quando o próximo release chega. Para onde ela vai?',
         opcoes: [
-          opc('a', 'Para o gate do Bloco 2 como item condicional, com dono, condição e expiração', true, 'ou entra com dono e expiração, ou não entra no release.'),
+          opc('a', 'Para o gate do Aula 2 como item condicional, com dono, condição e expiração', true, 'ou entra com dono e expiração, ou não entra no release.'),
           opc('b', 'Fica na ata, esperando alguém lembrar', false, 'é o "documento sem mudança": o próximo incidente cita o mesmo parágrafo.'),
           opc('c', 'É apagada quando o prazo vence', false, 'prazo vencido invalida a ação; a pendência precisa de destino.')] }
     ],
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Este bloco troca "não se repete" por aprendizado com <strong>dono, prazo e expiração</strong>. Três resultados: registrar o incidente com título, timeline e causas (sem os três, não há o que aprender), converter causa em ação com descrição, dono e prazo futuro (ação sem dono é intenção) e tratar <strong>waiver</strong> como exceção com expiração (vencida, bloqueia o release em vez de prorrogá-lo sozinha). Pré-requisito: Blocos 1 a 5, porque o incidente sempre cita versão, gate, stop, sinal e dono. A referência é <code>lab/posmortem_release.py</code>, só stdlib.</p>' +
+          '<p>Esta aula troca "não se repete" por aprendizado com <strong>dono, prazo e expiração</strong>. Três resultados: registrar o incidente com título, timeline e causas (sem os três, não há o que aprender), converter causa em ação com descrição, dono e prazo futuro (ação sem dono é intenção) e tratar <strong>waiver</strong> como exceção com expiração (vencida, bloqueia o release em vez de prorrogá-lo sozinha). Pré-requisito: Aulas 1 a 5, porque o incidente sempre cita versão, gate, stop, sinal e dono. A referência é <code>lab/posmortem_release.py</code>, só stdlib.</p>' +
           '<h3>N1 · Registro: o fato antes da culpa</h3>' +
           '<p><strong>Pós-mortem</strong> é o registro escrito do incidente: título que nomeia o que doeu, <strong>timeline</strong> com fatos ordenados e causas que explicam sem apontar pessoa. Sem timeline, a discussão vira memória contra memória; sem causas, vira lista de sustos. O oráculo acusa cada ausência pelo nome: título, timeline e causas ausentes aparecem separadas. Culpa individual não entra no registro, só como falha de processo que permitiu o erro humano.</p>' },
         { tipo: 'texto', html:
           '<h3>N2 · Ação: a causa com dono e prazo</h3>' +
-          '<p><strong>Ação</strong> é a causa convertida em mudança: descrição do que muda, dono nomeado e prazo futuro em data ISO. Sem descrição, ninguém sabe o que fazer; sem dono, todos acham que é com outro; com prazo vencido ou ausente, a ação já nasceu morta. O oráculo testa cada ausência isoladamente: quatro casos, quatro acusações. Ação ainda aberta vira item condicional do Bloco 2: com dono, condição e expiração, ou não entra no release.</p>' +
+          '<p><strong>Ação</strong> é a causa convertida em mudança: descrição do que muda, dono nomeado e prazo futuro em data ISO. Sem descrição, ninguém sabe o que fazer; sem dono, todos acham que é com outro; com prazo vencido ou ausente, a ação já nasceu morta. O oráculo testa cada ausência isoladamente: quatro casos, quatro acusações. Ação ainda aberta vira item condicional do Aula 2: com dono, condição e expiração, ou não entra no release.</p>' +
           '<h3>N3 · Waiver: a exceção que expira</h3>' +
           '<p><strong>Waiver</strong> é a exceção assinada: motivo escrito, dono nomeado e expiração datada. Exceção sem expiração é regra nova sem gate. Vencida, bloqueia o release automaticamente: não pede prorrogação sozinha, exige nova decisão. O oráculo cobra os três casos: válida com os três campos, vencida que veta e sem dono que veta. No dossiê, a waiver aparece com validade consultável, nunca como "exceção permanente".</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'Defeito raiz do catálogo', html:

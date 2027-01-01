@@ -1,4 +1,4 @@
-/* M07 · Bloco 3: pgvector. Fonte: M07.html#b03 (iterative scan: pgvector 0.8 em diante, conforme a fonte). O rode usa o modelo simplificado de valor esperado do simulador do módulo, não uma medição de pgvector. */
+/* M07 · Aula 3: pgvector. Fonte: M07.html#b03 (iterative scan: pgvector 0.8 em diante, conforme a fonte). O rode usa o modelo simplificado de valor esperado do simulador do módulo, não uma medição de pgvector. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -67,7 +67,7 @@
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
           '<h3>A tese do Postgres único</h3>' +
-          '<p>No ADR-0001 (M04, bloco 3) a decisão foi um só Postgres, com pgvector e AGE, em vez de banco vetorial dedicado mais banco de grafo. A tese: para o volume de um micro-SaaS, pgvector entrega recall e latência suficientes, e a economia de operar <strong>um</strong> banco (transação única, backup único, RLS único, um container no cliente) supera o ganho marginal de um vetorial dedicado. Passando de certa escala, a conta muda, e você vai saber medir quando. Este bloco é onde a decisão se paga ou se prova errada.</p>' },
+          '<p>No ADR-0001 (M04, aula 3) a decisão foi um só Postgres, com pgvector e AGE, em vez de banco vetorial dedicado mais banco de grafo. A tese: para o volume de um micro-SaaS, pgvector entrega recall e latência suficientes, e a economia de operar <strong>um</strong> banco (transação única, backup único, RLS único, um container no cliente) supera o ganho marginal de um vetorial dedicado. Passando de certa escala, a conta muda, e você vai saber medir quando. Esta aula é onde a decisão se paga ou se prova errada.</p>' },
         { tipo: 'texto', html:
           '<h3>Um índice que erra de propósito</h3>' +
           '<p>O índice vetorial é <strong>aproximado</strong> (ANN, approximate nearest neighbor). Um índice B-tree sempre encontra a linha; o ANN pode não devolver o vizinho real. Exatidão é trocada por velocidade numa taxa configurável, e isso é a fonte de metade das surpresas do bloco.</p>' },
@@ -87,7 +87,7 @@
       { rotulo: 'Ver funcionando', blocos: [
         { tipo: 'texto', html:
           '<h3>O schema do Capstone</h3>' +
-          '<p>Extensão, tabela e índices numa migration Alembic (M03, bloco 2). Os campos vêm da tabela de metadados do bloco 2.</p>' },
+          '<p>Extensão, tabela e índices numa migration Alembic (M03, aula 2). Os campos vêm da tabela de metadados da aula 2.</p>' },
         { tipo: 'codigo', linguagem: 'sql', texto:
           'CREATE EXTENSION IF NOT EXISTS vector;\n' +
           'CREATE TABLE chunks (\n' +
@@ -116,14 +116,14 @@
           'CREATE INDEX ix_chunks_tipo ON chunks (tenant_id, tipo);\n' +
           '-- índice léxico (b4)\n' +
           'CREATE INDEX ix_chunks_tsv ON chunks USING gin (tsv);\n' +
-          '-- índice vetorial (este bloco)\n' +
+          '-- índice vetorial (esta aula)\n' +
           'CREATE INDEX ix_chunks_embedding ON chunks\n' +
           '  USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64);' },
         { tipo: 'texto', html:
           '<p>Três detalhes que valem code review:</p>' +
           '<ul><li><code>tsvector</code> como <strong>coluna gerada</strong>: o Postgres a mantém sincronizada, e você nunca esquece de atualizar.</li>' +
           '<li><code>\'simple\'</code> em vez de <code>\'portuguese\'</code>: código não tem stemming útil (<code>Calcular</code> não deve virar <code>calcul</code>). Para docs em português, uma segunda coluna com <code>\'portuguese\'</code> faz sentido.</li>' +
-          '<li><code>UNIQUE</code> incluindo <code>versao_commit</code>: permite manter versões e torna a reindexação idempotente (M03, bloco 2: constraint como verdade).</li></ul>' },
+          '<li><code>UNIQUE</code> incluindo <code>versao_commit</code>: permite manter versões e torna a reindexação idempotente (M03, aula 2: constraint como verdade).</li></ul>' },
         { tipo: 'texto', html:
           '<h3>O problema de over-filtering</h3>' +
           '<p>O índice ANN aplica o <code>WHERE</code> <strong>depois</strong> de percorrer o índice, não antes. Então <code>WHERE tenant_id = 42 ORDER BY embedding &lt;=&gt; $1 LIMIT 10</code> pode devolver menos de 10 linhas, ou nenhuma, mesmo havendo milhares do tenant 42: os 40 candidatos que o índice visitou eram todos de outros tenants. Não é bug, é a natureza do índice aproximado.</p>' +
@@ -333,7 +333,7 @@ def over_filtering(share, ef, limit, iterativo, max_scan=20000):
           pergunta: 'O SaaS tem 3 tenants enormes, cada um com cerca de um terço do corpus, e o iterative scan tem custo de latência. Qual solução ataca o over-filtering pela raiz?',
           opcoes: [
             opc('a', 'Índice parcial por tenant.', true, 'com poucos tenants grandes, um índice por tenant elimina o problema pela raiz.'),
-            opc('b', 'Remover o WHERE tenant_id e filtrar na aplicação.', false, 'quebra a ACL: o filtro de tenant é regra de segurança do bloco 6.'),
+            opc('b', 'Remover o WHERE tenant_id e filtrar na aplicação.', false, 'quebra a ACL: o filtro de tenant é regra de segurança da aula 6.'),
             opc('c', 'Aumentar m para 64.', false, 'm melhora o grafo, não muda quando o WHERE é aplicado.'),
             opc('d', 'Trocar para IVFFlat com probes = 1.', false, 'IVFFlat também aplica o filtro depois e com probes baixos perde recall.')
           ], tutorDepois: 'Poucos tenants grandes: índice parcial. Milhares de pequenos: iterative scan, com o teto de tuplas em mente.' },

@@ -1,4 +1,4 @@
-/* A01 · Bloco 1: o gargalo mudou de lugar. Fonte: A01.html#b01. Capacidades do simulador (itens/semana): Plan 12, Design 10, Build 8, Test 9, Deploy 6, Maintain 10. */
+/* A01 · Aula 1: o gargalo mudou de lugar. Fonte: A01.html#b01. Capacidades do simulador (itens/semana): Plan 12, Design 10, Build 8, Test 9, Deploy 6, Maintain 10. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -204,11 +204,11 @@
           '<tr><td><code>claude-code-action</code>, Code Review</td><td>Agente de revisão executado em CI ou como serviço, que comenta o PR</td></tr>' +
           '<tr><td>Claude Tag, Claude Security</td><td>Agente de plantão num canal de incidentes; varredura de segurança agendada com validação de achados</td></tr>' +
           '</tbody></table>' +
-          '<p class="ta-nota">A tabela completa, ferramenta por ferramenta, aparece onde cada conceito é usado (blocos 3, 5 e 6). Na trilha rápida o mesmo vocabulário vira prática: <code>AGENTS.md</code> na raiz, intents em <code>docs/intent/</code>, specs em <code>docs/specs/</code>, planos em <code>docs/plans/</code>, decisões em <code>docs/adr/</code> e <code>REVIEW.md</code> na raiz.</p>' },
+          '<p class="ta-nota">A tabela completa, ferramenta por ferramenta, aparece onde cada conceito é usado (aulas 3, 5 e 6). Na trilha rápida o mesmo vocabulário vira prática: <code>AGENTS.md</code> na raiz, intents em <code>docs/intent/</code>, specs em <code>docs/specs/</code>, planos em <code>docs/plans/</code>, decisões em <code>docs/adr/</code> e <code>REVIEW.md</code> na raiz.</p>' },
         { tipo: 'callout', tom: 'info', titulo: 'Trade-offs e erros comuns', html:
           '<ul><li><strong>Artefatos têm custo.</strong> Cada arquivo é manutenção e um lugar onde a verdade pode divergir. Compense com artefatos curtos, de estrutura fixa e validados por script.</li>' +
           '<li><strong>Loop não é cascata em markdown.</strong> Se o intent vira um documento de 30 páginas aprovado em três semanas, você reconstruiu o comitê mensal com extensão <code>.md</code>. O critério é o tempo entre a primeira conversa e o intent commitado.</li>' +
-          '<li><strong>Nem toda mudança precisa das seis etapas.</strong> Um ajuste de texto não precisa de spec; o rigor escala com o risco, e isso precisa estar escrito (bloco 7).</li>' +
+          '<li><strong>Nem toda mudança precisa das seis etapas.</strong> Um ajuste de texto não precisa de spec; o rigor escala com o risco, e isso precisa estar escrito (aula 7).</li>' +
           '<li><strong>Erro:</strong> medir a adoção por PRs abertos ou linhas geradas. Meça o fluxo ponta a ponta e o retrabalho.</li>' +
           '<li><strong>Erro:</strong> guardar a decisão no chat do agente. Só o que foi commitado existe para a etapa seguinte.</li>' +
           '<li><strong>Erro:</strong> tratar o loop como substituto do julgamento. Os gates humanos são o desenho, não uma concessão.</li></ul>' },

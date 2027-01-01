@@ -1,4 +1,4 @@
-/* E01 · Bloco 5: Caso 2, plataforma de agentes que agem em sistemas de terceiros. Fonte: E01.html#b05.
+/* E01 · Aula 5: Caso 2, plataforma de agentes que agem em sistemas de terceiros. Fonte: E01.html#b05.
    Saídas do capacity vêm da execução real do laboratório (11/10/2026). O traço do executor é ilustrativo (identificadores inventados). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
@@ -90,7 +90,7 @@
         { tipo: 'texto', html:
           '<h3>Por que esse caso muda o desenho</h3>' +
           '<p>No Caso 1 o pior erro é uma resposta ruim. No Caso 2 o agente <em>faz coisas</em>: reembolsa, reagenda, cria ticket, altera cadastro em sistemas que a sua empresa não controla. O pior erro passa a ser um <strong>efeito colateral</strong> duplicado, não autorizado ou irreversível, e a fatura deixa de ser proporcional ao número de usuários, porque um agente em loop gasta sozinho. A pergunta de desenho muda de "como respondo" para "como garanto que cada ação aconteça no máximo uma vez, com permissão, dentro de um orçamento e com rastro".</p>' +
-          '<p>O comportamento do agente em si (loop, ferramentas, contexto) está no M08; a teoria de segurança e identidade, no M12; a garantia de entrega, no LT02. Este bloco as <strong>compõe e dimensiona</strong> (<code>python -m capacity 2</code>).</p>' },
+          '<p>O comportamento do agente em si (loop, ferramentas, contexto) está no M08; a teoria de segurança e identidade, no M12; a garantia de entrega, no LT02. Esta aula as <strong>compõe e dimensiona</strong> (<code>python -m capacity 2</code>).</p>' },
         { tipo: 'texto', html:
           '<h3>Passo 1 · Requisitos e premissas</h3>' +
           '<p>Enunciado: uma plataforma em que clientes (organizações) configuram agentes que executam tarefas como "conciliar este extrato" ou "responder este e-mail e abrir chamado no sistema X", chamando APIs de terceiros com credenciais do cliente.</p>' +
@@ -181,7 +181,7 @@
         { tipo: 'texto', html: '<h3>Passo 4 · Aprofundamento</h3><p>Escolha o ponto que quer ler. Cada um é uma decisão do executor.</p>' },
         { tipo: 'abas', rotulo: 'Decisões do executor', itens: [
           { rotulo: 'Filas e justiça', blocos: [{ tipo: 'texto', html:
-            '<p>A API é assíncrona (o bloco 2 explicou por quê): grava a tarefa, devolve <code>202</code> com um identificador, e o cliente consulta ou recebe um callback. A fila é <em>por tenant</em> (ou com chave de partição por tenant e escalonamento justo, round-robin ponderado), de modo que a organização que enviou 5 mil tarefas às 9h não atrase a que enviou duas.</p>' +
+            '<p>A API é assíncrona (a aula 2 explicou por quê): grava a tarefa, devolve <code>202</code> com um identificador, e o cliente consulta ou recebe um callback. A fila é <em>por tenant</em> (ou com chave de partição por tenant e escalonamento justo, round-robin ponderado), de modo que a organização que enviou 5 mil tarefas às 9h não atrase a que enviou duas.</p>' +
             '<p>A cota de tokens do provedor é um recurso compartilhado: cada tenant tem seu balde de TPM, e a soma dos baldes não ultrapassa a cota contratada. Tarefas longas têm <em>deadline</em> e são retomáveis: o estado (histórico, passo atual, resultados das ferramentas) é persistido a cada passo, e um worker que morre deixa a tarefa visível de novo para outro assumir.</p>' }] },
           { rotulo: 'Idempotência de efeitos', blocos: [{ tipo: 'texto', html:
             '<p>A fila entrega <em>pelo menos uma vez</em>; um worker pode executar a ação e morrer antes de confirmar. Se a retentativa repete "reembolsar R$ 500", o cliente perde dinheiro. O padrão:</p>' +
@@ -189,16 +189,16 @@
             '<li>Repassa a chave no cabeçalho <code>Idempotency-Key</code> quando o terceiro a suporta (convenção popularizada pela Stripe).</li>' +
             '<li>Na retentativa, o log diz se o efeito foi concluído, e o executor reutiliza o resultado em vez de repetir.</li>' +
             '<li>Quando o terceiro não suporta chave, a ação precisa ser verificada por leitura antes de reexecutar ("o reembolso X já existe?"), e o que não pode ser verificado deve cair em aprovação humana.</li></ul>' +
-            '<p>Teoria e testes de falha estão no LT02, bloco 3, e no M12, bloco 5.</p>' }] },
+            '<p>Teoria e testes de falha estão no LT02, aula 3, e no M12, aula 5.</p>' }] },
           { rotulo: 'Aprovação e política', blocos: [{ tipo: 'texto', html:
             '<p>Nem toda ação merece o mesmo controle. Classifique por <strong>reversibilidade</strong> e impacto:</p>' +
             '<ul><li>leitura: automática;</li><li>escrita reversível de baixo valor: automática com auditoria;</li><li>escrita irreversível ou acima de limite: aprovação humana;</li><li>ação destrutiva ou de dinheiro novo: bloqueada ou dois aprovadores.</li></ul>' +
             '<p>A política é código versionado, avaliado no executor e não no prompt: pedir ao modelo que "tenha cuidado" não é controle. A aprovação é um estado da tarefa (<code>aguardando_aprovação</code>) com prazo, que libera o worker e retoma depois; a decisão do humano é registrada com identidade e hora. A fila de aprovação tem seu próprio SLO, porque um agente que espera dois dias não serve a ninguém.</p>' }] },
           { rotulo: 'Orçamento', blocos: [{ tipo: 'texto', html:
-            '<p>Três tetos em camadas: <strong>por tarefa</strong> (máximo de passos, tokens e dólares), <strong>por tenant</strong> (cota mensal) e <strong>global</strong> (disjuntor financeiro). Estourar o teto da tarefa a encerra com resultado parcial e motivo explícito, e não a continua em silêncio. O orçamento é verificado <em>antes</em> de cada chamada ao modelo, com o custo estimado do próximo passo. A implementação do disjuntor financeiro está no M12, bloco 6.</p>' }] },
+            '<p>Três tetos em camadas: <strong>por tarefa</strong> (máximo de passos, tokens e dólares), <strong>por tenant</strong> (cota mensal) e <strong>global</strong> (disjuntor financeiro). Estourar o teto da tarefa a encerra com resultado parcial e motivo explícito, e não a continua em silêncio. O orçamento é verificado <em>antes</em> de cada chamada ao modelo, com o custo estimado do próximo passo. A implementação do disjuntor financeiro está no M12, aula 6.</p>' }] },
           { rotulo: 'Sandbox e credenciais', blocos: [{ tipo: 'texto', html:
             '<p>Ferramentas que executam código ou acessam rede rodam isoladas, com egresso restrito a destinos permitidos e credenciais de escopo mínimo emitidas por tarefa, com expiração curta; nunca o token de longa duração do cliente no contexto do modelo.</p>' +
-            '<p>Conteúdo vindo de terceiros (e-mails, páginas, respostas de API) é dado não confiável que pode conter instruções: a política decide o que o agente pode fazer, não o que o texto lido pede (M12, bloco 1).</p>' }] },
+            '<p>Conteúdo vindo de terceiros (e-mails, páginas, respostas de API) é dado não confiável que pode conter instruções: a política decide o que o agente pode fazer, não o que o texto lido pede (M12, aula 1).</p>' }] },
           { rotulo: 'Auditoria', blocos: [{ tipo: 'texto', html:
             '<p>Um log <em>append-only</em> por ação com tenant, tarefa, passo, ação, parâmetros (mascarados quando sensíveis), decisão da política, aprovador, chave de idempotência, resposta do terceiro e versão de prompt, modelo e ferramentas. A pergunta que ele precisa responder em minutos: "por que o agente fez isso, com a autorização de quem, e o que mais ele fez nesta tarefa?".</p>' }] }
         ] },
@@ -266,7 +266,7 @@
           '<h3>Decisões e trade-offs</h3>' +
           '<table><thead><tr><th>Decisão</th><th>Escolha</th><th>Alternativa</th><th>Por que aqui</th></tr></thead><tbody>' +
           '<tr><td>Execução</td><td>fila durável + workers com checkpoint</td><td>processo em memória por requisição</td><td>110 s por tarefa e efeitos externos exigem retomada; custo: persistência a cada passo</td></tr>' +
-          '<tr><td>Orquestração</td><td>máquina de estados explícita em código</td><td>deixar o modelo decidir todo o fluxo</td><td>passos de alto risco fixos e auditáveis; flexibilidade só onde o ganho justifica (M08, bloco 1)</td></tr>' +
+          '<tr><td>Orquestração</td><td>máquina de estados explícita em código</td><td>deixar o modelo decidir todo o fluxo</td><td>passos de alto risco fixos e auditáveis; flexibilidade só onde o ganho justifica (M08, aula 1)</td></tr>' +
           '<tr><td>Aprovação</td><td>por classe de ação</td><td>aprovar tudo / nada</td><td>tudo trava a vazão; nada transfere o risco para o cliente</td></tr>' +
           '<tr><td>Multi-tenant</td><td>fila e cota por tenant, isolamento lógico no banco</td><td>infraestrutura dedicada por cliente</td><td>dedicado só para quem pagar e exigir; custo operacional alto</td></tr>' +
           '</tbody></table>' },

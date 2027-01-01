@@ -1,4 +1,4 @@
-/* LT03 · Bloco 5: GitOps, reconciliação, promoção e configuração por ambiente. Fonte: LT03.html#b05. Saídas de terminal são exemplo variável, não evidência. */
+/* LT03 · Aula 5: GitOps, reconciliação, promoção e configuração por ambiente. Fonte: LT03.html#b05. Saídas de terminal são exemplo variável, não evidência. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -89,7 +89,7 @@
       { rotulo: 'Princípios e fonte da verdade', blocos: [
         { tipo: 'texto', html:
           '<p><strong>GitOps</strong> opera pelo Git como única fonte da verdade, com quatro princípios (OpenGitOps): estado <strong>declarativo</strong> (o quê, não o como), <strong>versionado e imutável</strong> (histórico que não se reescreve), <strong>puxado</strong> (o cluster busca; nada empurra de fora para dentro) e <strong>continuamente reconciliado</strong> (o controlador persegue o declarado sem parar). CI que faz push no cluster não satisfaz esses princípios sozinho: empurra sem reconciliar, e o que não é reconciliado diverge em silêncio.</p>' +
-          '<p>A separação que sustenta tudo: <strong>source</strong> é o código versionado; <strong>build artifact</strong> é a imagem imutável identificada por digest (Bloco 1); <strong>environment config</strong> é o que varia por ambiente (réplicas, endpoints, flags). A <strong>promoção</strong> move o mesmo digest entre ambientes e troca só a config. Branch, diretório ou repositório por ambiente é decisão de ownership: diz quem aprova o quê. Duas automações editando o mesmo campo é o defeito da briga de controladores.</p>' },
+          '<p>A separação que sustenta tudo: <strong>source</strong> é o código versionado; <strong>build artifact</strong> é a imagem imutável identificada por digest (Aula 1); <strong>environment config</strong> é o que varia por ambiente (réplicas, endpoints, flags). A <strong>promoção</strong> move o mesmo digest entre ambientes e troca só a config. Branch, diretório ou repositório por ambiente é decisão de ownership: diz quem aprova o quê. Duas automações editando o mesmo campo é o defeito da briga de controladores.</p>' },
         { tipo: 'escolha', id: 'b5-escolha-push', titulo: 'Aquecimento: o pipeline que empurra', obrigatorio: false,
           pergunta: 'Um pipeline empurra manifestos ao cluster a cada merge e se declara GitOps. Qual a avaliação?',
           opcoes: [

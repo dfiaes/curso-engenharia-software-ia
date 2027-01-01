@@ -1,4 +1,4 @@
-/* E05 · Bloco 1: o mercado em 2026. Fonte: E05.html#b01. Dados verificados em 11/10/2026 (LinkedIn jan/2026, EUA; Stack Overflow 2025). */
+/* E05 · Aula 1: o mercado em 2026. Fonte: E05.html#b01. Dados verificados em 11/10/2026 (LinkedIn jan/2026, EUA; Stack Overflow 2025). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -47,7 +47,7 @@
           '<tr><td>Testes automatizados, CI</td><td>Evals como teste, gate de regressão</td><td>Conjunto dourado com gate (M13, B11)</td></tr>' +
           '<tr><td>Liderança técnica, decisões de arquitetura</td><td>Construir ou comprar, política de uso de IA</td><td>ADRs e revisão de código gerado (E04)</td></tr>' +
           '</tbody></table>' +
-          '<p>O que <em>não</em> transfere sozinho: estatística de avaliação (variabilidade, tamanho de amostra), ecossistema Python e julgamento sobre o comportamento de modelos. O capstone fornece essa evidência; o Bloco 2 mostra como apresentá-la.</p>' },
+          '<p>O que <em>não</em> transfere sozinho: estatística de avaliação (variabilidade, tamanho de amostra), ecossistema Python e julgamento sobre o comportamento de modelos. O capstone fornece essa evidência; o Aula 2 mostra como apresentá-la.</p>' },
         { tipo: 'texto', html:
           '<h3>Decifrar um anúncio</h3>' +
           '<p>O anúncio abaixo é composto para o exemplo, no estilo de anúncios reais:</p>' +

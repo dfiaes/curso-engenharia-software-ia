@@ -1,10 +1,10 @@
-/* LT01 · Bloco 2: filesystem, permissões, ambiente, limites e secrets. Fonte: LT01.html#b02. Contagens de FD do rastreador são determinísticas pelo contrato; o restante é exemplo variável. */
+/* LT01 · Aula 2: filesystem, permissões, ambiente, limites e secrets. Fonte: LT01.html#b02. Contagens de FD do rastreador são determinísticas pelo contrato; o restante é exemplo variável. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
 
   var refFd = `"""Descritores e vazamento: abrir rastreado, fechar, voltar ao baseline.
-Referencia executavel do Bloco 2. So STDLIB (os). Sem rede.
+Referencia executavel do Aula 2. So STDLIB (os). Sem rede.
 """
 from __future__ import annotations
 import os
@@ -53,7 +53,7 @@ def servir_fechando(rastreador: RastreadorFD, caminho: str, vezes: int) -> int:
     return rastreador.em_aberto()`;
 
   var refCaminho = `"""Resolucao confinada: pedido nunca escapa da base.
-Referencia executavel do Bloco 2. So STDLIB (pathlib). Nega antes de qualquer I/O.
+Referencia executavel do Aula 2. So STDLIB (pathlib). Nega antes de qualquer I/O.
 """
 from __future__ import annotations
 from pathlib import Path
@@ -79,7 +79,7 @@ def ler_confinado(base: str, pedido: str) -> bytes:
         return arquivo.read()`;
 
   var refExec = `"""Execucao confinada: non-root, escrita permitida e segredo fora do codigo.
-Referencia executavel do Bloco 2. So STDLIB (os, pathlib). Sem rede.
+Referencia executavel do Aula 2. So STDLIB (os, pathlib). Sem rede.
 """
 from __future__ import annotations
 import os
@@ -294,10 +294,10 @@ def relatar_contexto(variavel_segredo: str) -> dict[str, str]:
     abas: [
       { rotulo: 'Nomes e confinamento', blocos: [
         { tipo: 'texto', html:
-          '<p>O Bloco 1 mostrou onde o programa mora (o processo). Este mostra <strong>onde ele pisa</strong>: nomes, permissões, descritores e ambiente herdados desse processo. Pré-requisitos: M02, M03 e Bloco 1. Todo exemplo é Python 3.14 só com stdlib (<code>os</code>, <code>pathlib</code>).</p>' +
+          '<p>O Aula 1 mostrou onde o programa mora (o processo). Este mostra <strong>onde ele pisa</strong>: nomes, permissões, descritores e ambiente herdados desse processo. Pré-requisitos: M02, M03 e Aula 1. Todo exemplo é Python 3.14 só com stdlib (<code>os</code>, <code>pathlib</code>).</p>' +
           '<h3>O nome não é o arquivo</h3>' +
           '<p><strong>Path</strong> é o nome que conduz a um arquivo. O <strong>absoluto</strong> parte da raiz e vale por si; o <strong>relativo</strong> só faz sentido contra o diretório de trabalho do processo, um estado mutável herdado do pai. Resolver dado importante por path relativo é confiar num estado que você não controla.</p>' +
-          '<p><strong>Inode</strong> é o registro onde o filesystem guarda o que o arquivo é: tipo, dono, permissões, tamanho, ponteiros para os blocos e contador de nomes. O nome vive no diretório (uma tabela que liga nomes a inodes), não no inode. <strong>Hard link</strong> é um segundo nome, no mesmo filesystem, para o mesmo inode; apagar um nome só libera o conteúdo quando o último some. <strong>Symlink</strong> é um arquivo pequeno cujo conteúdo é outro path: é resolvido a cada abertura, pode apontar para fora, para nada (dangling) ou fechar loop, caso em que o sistema desiste com erro após um limite de resoluções.</p>' },
+          '<p><strong>Inode</strong> é o registro onde o filesystem guarda o que o arquivo é: tipo, dono, permissões, tamanho, ponteiros para as aulas e contador de nomes. O nome vive no diretório (uma tabela que liga nomes a inodes), não no inode. <strong>Hard link</strong> é um segundo nome, no mesmo filesystem, para o mesmo inode; apagar um nome só libera o conteúdo quando o último some. <strong>Symlink</strong> é um arquivo pequeno cujo conteúdo é outro path: é resolvido a cada abertura, pode apontar para fora, para nada (dangling) ou fechar loop, caso em que o sistema desiste com erro após um limite de resoluções.</p>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Termo</th><th>Definição e mecanismo</th><th>Limite</th></tr></thead><tbody>' +
           '<tr><td>Path absoluto / relativo</td><td>Absoluto parte da raiz; relativo, do diretório de trabalho. Juntar base com pedido do usuário é resolução, não concatenação de texto.</td><td>Conferir prefixo na string antes de resolver não protege: <code>..</code> e symlinks só revelam o destino depois da resolução completa.</td></tr>' +

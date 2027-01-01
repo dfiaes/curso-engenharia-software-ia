@@ -111,7 +111,7 @@ def check(path: Path) -> list[str]:
 
 def main(argv: list[str]) -> int:
     bad = 0
-    for a in argv or sorted(map(str, Path("modulos").glob("*/*.html"))):
+    for a in argv or sorted(str(p) for p in Path("modulos").glob("*/*.html") if not p.name.endswith(".src.html")):
         errs = check(Path(a))
         print(f"{'OK ' if not errs else 'ERR'} {a}")
         for e in errs[:30]:

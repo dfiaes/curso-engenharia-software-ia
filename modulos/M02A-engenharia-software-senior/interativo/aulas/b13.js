@@ -1,4 +1,4 @@
-/* M02A · Bloco 13: Python sênior aplicado: produto instalável e diagnóstico. Fonte: M02A.html#b13. */
+/* M02A · Aula 13: Python sênior aplicado: produto instalável e diagnóstico. Fonte: M02A.html#b13. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -69,7 +69,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>O gate do B12 só vale se o objeto testado for o produto instalado, não o checkout do autor. "Funciona na minha máquina" e "o teste passou no checkout" parecem evidência e são só proximidade do código-fonte. Este bloco trata escolhas idiomáticas, fronteiras tipadas, empacotamento e depuração entre plataformas.</p>' +
+          '<p>O gate do B12 só vale se o objeto testado for o produto instalado, não o checkout do autor. "Funciona na minha máquina" e "o teste passou no checkout" parecem evidência e são só proximidade do código-fonte. Esta aula trata escolhas idiomáticas, fronteiras tipadas, empacotamento e depuração entre plataformas.</p>' +
           '<h3>Escolhas idiomáticas por responsabilidade, legibilidade e custo</h3>' +
           '<p>Idiomático não é "curto" nem "pythônico" por gosto: é a construção cuja responsabilidade (qual camada decide), legibilidade (quanto um revisor leva para provar o comportamento sem executar) e custo de execução são conhecidos. O erro sênior é otimizar sem oráculo; patamares do material são exemplo variável, válidos para seed, amostra e digest declarados.</p>' },
         { tipo: 'texto', largo: true, html:

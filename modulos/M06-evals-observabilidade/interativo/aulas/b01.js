@@ -1,4 +1,4 @@
-/* M06 · Bloco 1: como testes unitários e evals se complementam. Fonte: M06.html#b01. Saídas do rode vêm de execução real em CPython; contas do bloco conferidas em Python. */
+/* M06 · Aula 1: como testes unitários e evals se complementam. Fonte: M06.html#b01. Saídas do rode vêm de execução real em CPython; contas do bloco conferidas em Python. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -157,7 +157,7 @@
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Propriedade</th><th>O que quebra</th><th>O que substitui</th></tr></thead><tbody>' +
           '<tr><td><strong>Saída não é única</strong></td><td>"O método valida CPF" e "Este método faz validação de CPF" são igualmente corretos</td><td><code>assertEqual</code> em texto cede a graders semânticos, ou a testar <em>propriedades</em> da saída</td></tr>' +
-          '<tr><td><strong>Não é determinístico</strong></td><td>Nem com <code>temperature=0</code> (M05, bloco 1)</td><td>A premissa de reprodutibilidade exata cede a medir <strong>taxa</strong> sobre um conjunto, não passa/falha por caso</td></tr>' +
+          '<tr><td><strong>Não é determinístico</strong></td><td>Nem com <code>temperature=0</code> (M05, aula 1)</td><td>A premissa de reprodutibilidade exata cede a medir <strong>taxa</strong> sobre um conjunto, não passa/falha por caso</td></tr>' +
           '<tr><td><strong>Mudança é global</strong></td><td>Alterar uma frase do prompt afeta todos os comportamentos, não só o que você mirou</td><td>O isolamento (base da pirâmide de testes) cede a uma suíte por categoria de comportamento, rodada inteira a cada mudança</td></tr>' +
           '</tbody></table>' },
         { tipo: 'texto', html:
@@ -173,7 +173,7 @@
           '<p>Um eval tem exatamente quatro partes. Se falta uma, não é eval.</p>' +
           '<ul><li><strong>Dataset</strong>: lista de casos. Cada caso é <em>entrada</em> mais <em>expectativa</em>, que pode ser a resposta certa, uma propriedade a satisfazer ou o comportamento esperado ("deve recusar").</li>' +
           '<li><strong>Sistema sob teste</strong>: a sua função, com a versão de prompt e de modelo <em>declaradas</em>. Sem isso o resultado não é comparável.</li>' +
-          '<li><strong>Grader</strong>: a função que decide se uma saída atende à expectativa (bloco 3 inteiro).</li>' +
+          '<li><strong>Grader</strong>: a função que decide se uma saída atende à expectativa (aula 3 inteiro).</li>' +
           '<li><strong>Agregação e limiar</strong>: a métrica por categoria e a regra de aprovação. Sem limiar declarado, o eval vira relatório que ninguém age sobre.</li></ul>' +
           '<p>No exemplo condutor do módulo, o extrator do Capstone: um caso é "arquivo DTO trivial, expectativa <code>achados == []</code>"; o sistema é <code>analista@v3</code> via alias <code>raciocinio</code>; o grader do primeiro degrau pergunta "lista vazia?"; e a agregação é o acerto de <code>fora_escopo</code> contra um limiar definido <em>antes</em> de olhar o resultado.</p>' },
         { tipo: 'texto', html:
@@ -188,7 +188,7 @@
         { tipo: 'texto', html:
           '<p>Dois erros comuns: pular o nível 1 (a fonte atribui a ele cerca de 70% do retorno por 5% do esforço) e tentar o nível 3 sem os anteriores, quando você faz A/B de duas versões igualmente ruins e conclui que "não fez diferença". Para o Capstone, os níveis 1 e 2 bastam por muito tempo.</p>' +
           '<h3>Análise de erro vem antes de qualquer métrica</h3>' +
-          '<p>O reflexo errado é procurar a métrica ideal. O certo é <strong>olhar as saídas erradas, uma a uma, e agrupá-las por tipo de falha</strong>: a <strong>análise de erro</strong>, a atividade de maior retorno do módulo. Pegue 30 execuções reais do extrator, leia todas e escreva ao lado de cada erro <em>o que exatamente aconteceu</em> ("inventou número de linha", "classificou risco alto onde era baixo", "listou o mesmo achado duas vezes"). Os grupos que emergirem são as suas categorias de eval e os seus graders. O percurso: salvar entrada, saída e versão de cada execução; julgar as saídas deixando os tipos de erro emergirem; escrever a expectativa em formato verificável (propriedade, proibição ou comportamento). O achado típico, segundo a fonte: 3 a 6 tipos recorrentes e uma taxa de acerto menor que a impressão. O roteiro executável (com sistema falso) está no Laboratório guiado do módulo, depois do bloco 6.</p>' },
+          '<p>O reflexo errado é procurar a métrica ideal. O certo é <strong>olhar as saídas erradas, uma a uma, e agrupá-las por tipo de falha</strong>: a <strong>análise de erro</strong>, a atividade de maior retorno do módulo. Pegue 30 execuções reais do extrator, leia todas e escreva ao lado de cada erro <em>o que exatamente aconteceu</em> ("inventou número de linha", "classificou risco alto onde era baixo", "listou o mesmo achado duas vezes"). Os grupos que emergirem são as suas categorias de eval e os seus graders. O percurso: salvar entrada, saída e versão de cada execução; julgar as saídas deixando os tipos de erro emergirem; escrever a expectativa em formato verificável (propriedade, proibição ou comportamento). O achado típico, segundo a fonte: 3 a 6 tipos recorrentes e uma taxa de acerto menor que a impressão. O roteiro executável (com sistema falso) está no Laboratório guiado do módulo, depois da aula 6.</p>' },
         { tipo: 'ordene', id: 'b1-ordene', titulo: 'Ordene a escada de avaliação', obrigatorio: false,
           enunciado: 'Ponha o trabalho de avaliação de um extrator novo na ordem em que ele deve acontecer.',
           itens: [
@@ -223,7 +223,7 @@
           { rotulo: 'Intervalo de Wilson', blocos: [{ tipo: 'texto', html:
             '<p>Um ponto estimado não mostra a própria incerteza. O intervalo de <strong>Wilson</strong> evita limitações do intervalo normal simples, sobretudo perto de 0 ou 1. A 95% (<code>z = 1,96</code>): centro <code>(p̂ + z²/(2n)) / (1 + z²/n)</code>, semi-amplitude <code>z·√(p̂(1−p̂)/n + z²/(4n²)) / (1 + z²/n)</code>. Com 45/50: ≈ 78,6%–95,7%. Com 180/200: ≈ 85,1%–93,4%. O segundo é mais estreito; nenhum dos dois, isoladamente, decide se uma versão atende a um limiar.</p>' }] },
           { rotulo: 'Média esconde a cauda', blocos: [{ tipo: 'texto', html:
-            '<p>Acurácia global de 92% pode ser 99% no caminho feliz e 40% em prompt injection. Reporte sempre <strong>por categoria</strong>; é por isso que o bloco 2 existe. O mesmo vale para custo e latência: reporte <strong>p50 e p95</strong>, porque a média de custo é dominada pelos requests pequenos e a fatura é dominada pela cauda (M05, bloco 7).</p>' }] },
+            '<p>Acurácia global de 92% pode ser 99% no caminho feliz e 40% em prompt injection. Reporte sempre <strong>por categoria</strong>; é por isso que a aula 2 existe. O mesmo vale para custo e latência: reporte <strong>p50 e p95</strong>, porque a média de custo é dominada pelos requests pequenos e a fatura é dominada pela cauda (M05, aula 7).</p>' }] },
           { rotulo: 'Efeito, poder e inconclusivo', blocos: [{ tipo: 'texto', html:
             '<p>Antes de comparar versões, declare o <strong>efeito mínimo relevante</strong> (por exemplo, melhoria de 5 pontos), a taxa de base, o risco de falso positivo <code>α</code>, o poder desejado <code>1−β</code>, o desenho e o método. <strong>Poder</strong> é a chance de detectar um efeito especificado se ele existir, dadas essas escolhas. Não há regra universal de 50 ou 200 casos.</p>' +
             '<p>"Não rejeitar diferença" significa que os dados e o método não deram evidência suficiente; não prova igualdade. Equivalência exige margem prática <code>±δ</code> escolhida antes e evidência de que a diferença inteira cabe nela (por exemplo, teste TOST). Se o intervalo ainda permite tanto uma regressão relevante quanto uma melhoria relevante, reporte <strong>inconclusivo</strong> e planeje novos dados; não force promoção nem declare empate.</p>' }] },

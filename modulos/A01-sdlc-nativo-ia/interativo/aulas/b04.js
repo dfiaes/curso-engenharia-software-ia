@@ -1,4 +1,4 @@
-/* A01 · Bloco 4: Test. Fonte: A01.html#b04. Saídas do sdlc_kit são execuções reais do laboratório. */
+/* A01 · Aula 4: Test. Fonte: A01.html#b04. Saídas do sdlc_kit são execuções reais do laboratório. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -207,7 +207,7 @@
         { tipo: 'callout', tom: 'info', titulo: 'Trade-offs', html:
           '<ul><li><strong>Bloqueio rígido × refatoração legítima.</strong> Às vezes o teste está errado. O caminho é humano e nomeado: a mensagem de bloqueio deve dizer como pedir a exceção (outro branch, aprovação do dono do teste). Sem rota de saída, as pessoas desligam o hook.</li>' +
           '<li><strong>Evals caras × frequência.</strong> Cada execução gasta tokens e tempo. Suíte completa em agenda, suíte de fumaça a cada mudança de configuração.</li>' +
-          '<li><strong>Verificador independente × custo.</strong> Dobra a leitura de contexto. Vale proporcionalmente ao risco da mudança (spec marcada como risco alto no bloco 2).</li></ul>' },
+          '<li><strong>Verificador independente × custo.</strong> Dobra a leitura de contexto. Vale proporcionalmente ao risco da mudança (spec marcada como risco alto na aula 2).</li></ul>' },
         { tipo: 'callout', tom: 'danger', titulo: 'Erros comuns', html:
           '<ul><li>Deixar o agente escolher quais testes rodar e em seguida aceitar "todos passaram".</li>' +
           '<li>Congelar a suíte de evals por meses: o modelo melhora, a taxa chega a 100% e a suíte deixa de discriminar.</li>' +

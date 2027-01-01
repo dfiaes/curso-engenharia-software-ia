@@ -1,4 +1,4 @@
-/* M10 · Bloco 6: Onde guardar o grafo, AGE, Neo4j ou SQL. Fonte: M10.html#b06. A execução real contra PostgreSQL/AGE exige Docker (trilha externa); o exercício usa sqlite3, que também tem CTE recursiva. */
+/* M10 · Aula 6: Onde guardar o grafo, AGE, Neo4j ou SQL. Fonte: M10.html#b06. A execução real contra PostgreSQL/AGE exige Docker (trilha externa); o exercício usa sqlite3, que também tem CTE recursiva. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -169,7 +169,7 @@ def test_profundidade_sempre_limitada():
           opc('c', 'Falta um grafo por tenant', false, 'isso afeta isolamento, não a existência da função.')] },
       { id: 'm10b6-tenant', pergunta: 'Um tenant enxerga o grafo de outro. Causa provável?',
         opcoes: [
-          opc('a', 'RLS não cobre as tabelas internas do AGE e/ou o nome do grafo veio de parâmetro; use um grafo por tenant+repo nomeado a partir do escopo do runtime', true, 'M09 bloco 4: nunca derive o escopo de parâmetro vindo do modelo.'),
+          opc('a', 'RLS não cobre as tabelas internas do AGE e/ou o nome do grafo veio de parâmetro; use um grafo por tenant+repo nomeado a partir do escopo do runtime', true, 'M09 aula 4: nunca derive o escopo de parâmetro vindo do modelo.'),
           opc('b', 'O pool de conexões é pequeno', false, 'não vaza dados entre tenants.'),
           opc('c', 'A profundidade está ilimitada', false, 'isso causa explosão, não vazamento.')] },
       { id: 'm10b6-lote', pergunta: 'A ingestão do grafo leva minutos por causa da escrita. Conserto?',
@@ -181,7 +181,7 @@ def test_profundidade_sempre_limitada():
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>O grafo em memória do bloco 5 morre com o processo. Persistir permite consultar de outro serviço, isolar por tenant e responder em milissegundos sem reprocessar o repositório. A decisão de <em>onde</em> já está no ADR-0001 (M04 bloco 3): Postgres único, com pgvector e, se preciso, <strong>Apache AGE</strong>, extensão que adiciona grafo e Cypher dentro do Postgres e devolve linhas SQL que dão <code>JOIN</code> com suas tabelas.</p>' },
+          '<p>O grafo em memória da aula 5 morre com o processo. Persistir permite consultar de outro serviço, isolar por tenant e responder em milissegundos sem reprocessar o repositório. A decisão de <em>onde</em> já está no ADR-0001 (M04 aula 3): Postgres único, com pgvector e, se preciso, <strong>Apache AGE</strong>, extensão que adiciona grafo e Cypher dentro do Postgres e devolve linhas SQL que dão <code>JOIN</code> com suas tabelas.</p>' },
         { tipo: 'texto', largo: true, html:
           '<h3>A decisão: tabelas, AGE ou Neo4j</h3>' +
           '<table><thead><tr><th></th><th>Tabela + CTE recursiva</th><th>Apache AGE</th><th>Neo4j</th></tr></thead><tbody>' +
@@ -264,7 +264,7 @@ def test_profundidade_sempre_limitada():
           callout: 'Você viu a vizinhança crescer salto a salto.' },
         { tipo: 'callout', tom: 'danger', titulo: 'Cuidados com AGE', html:
           '<ol><li><strong><code>LOAD \'age\'</code> e o <code>search_path</code> valem por sessão.</strong> Com pool de conexões, toda conexão nova precisa deles (listener de <code>connect</code> no engine); senão aparece "função <code>cypher</code> não existe" de forma intermitente.</li>' +
-          '<li><strong>Um grafo por tenant</strong> (<code>create_graph(\'t42_repo7\')</code>), com o nome derivado do escopo autenticado no servidor e nunca de parâmetro vindo do modelo (M09 bloco 4). Os vértices vivem em tabelas internas que a policy de RLS não cobre.</li>' +
+          '<li><strong>Um grafo por tenant</strong> (<code>create_graph(\'t42_repo7\')</code>), com o nome derivado do escopo autenticado no servidor e nunca de parâmetro vindo do modelo (M09 aula 4). Os vértices vivem em tabelas internas que a policy de RLS não cobre.</li>' +
           '<li><strong>Interpolação em <code>$$ ... $$</code> é superfície de injeção.</strong> Valide cada valor (fqn contra regex de identificador, profundidade como <code>int</code>) ou use passagem de parâmetro se o driver oferecer.</li>' +
           '<li><strong>Limite a profundidade, sempre</strong> (<code>*1..4</code>, não <code>*</code>): travessia ilimitada em grafo com ciclo explode. Para "tudo alcançável", carregue o subgrafo e resolva em networkx. "Código morto" é candidato, nunca veredito.</li></ol>' },
         { tipo: 'callout', tom: 'neutral', titulo: 'Sintomas e conserto', html:
@@ -309,7 +309,7 @@ def test_profundidade_sempre_limitada():
           pergunta: 'Como isolar tenants no AGE?',
           opcoes: [
             { id: 'a', texto: 'Policy de RLS nas tabelas internas de vértices.', correta: false, porque: 'o RLS não cobre as tabelas internas do AGE.' },
-            { id: 'b', texto: 'Um grafo por tenant (ou tenant+repo), com o nome derivado do escopo autenticado no servidor, não de parâmetro do modelo.', correta: true, porque: 'M09 bloco 4: o escopo vem do runtime autenticado.' },
+            { id: 'b', texto: 'Um grafo por tenant (ou tenant+repo), com o nome derivado do escopo autenticado no servidor, não de parâmetro do modelo.', correta: true, porque: 'M09 aula 4: o escopo vem do runtime autenticado.' },
             { id: 'c', texto: 'Um filtro tenant_id dentro do prompt.', correta: false, porque: 'prompt é consultivo.' },
             { id: 'd', texto: 'Compartilhar um grafo e confiar no LLM para filtrar.', correta: false, porque: 'o isolamento tem de ser mecânico.' }
           ], tutorDepois: 'Valide ainda cada valor interpolado no $$.' },

@@ -1,4 +1,4 @@
-/* M08 · Bloco 1: workflow × agente. Fonte: M08.html#b01. Fontes verificadas em 14/09/2026 (Anthropic, building effective agents; 12-Factor Agents). Saídas de terminal são exemplos ilustrativos com modelo fake. */
+/* M08 · Aula 1: workflow × agente. Fonte: M08.html#b01. Fontes verificadas em 14/09/2026 (Anthropic, building effective agents; 12-Factor Agents). Saídas de terminal são exemplos ilustrativos com modelo fake. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -117,8 +117,8 @@
           '<h3>O bloco básico: o LLM aumentado</h3>' +
           '<p>Todos os padrões do módulo são feitos de uma peça: o <strong>LLM aumentado</strong>, o modelo com três capacidades acopladas, e você já construiu as três.</p>' +
           '<ul><li><strong>Recuperação</strong>: buscar informação sob demanda (M07). O modelo decide o que buscar.</li>' +
-          '<li><strong>Ferramentas</strong>: agir sobre o mundo por chamadas estruturadas que o seu código executa (M05, bloco 3). O modelo decide qual usar.</li>' +
-          '<li><strong>Memória</strong>: reter algo entre passos e entre sessões (bloco 6). O modelo (ou você) decide o que guardar.</li></ul>' +
+          '<li><strong>Ferramentas</strong>: agir sobre o mundo por chamadas estruturadas que o seu código executa (M05, aula 3). O modelo decide qual usar.</li>' +
+          '<li><strong>Memória</strong>: reter algo entre passos e entre sessões (aula 6). O modelo (ou você) decide o que guardar.</li></ul>' +
           '<p>Em cada uma, o modelo faz a escolha semântica e o seu código faz a execução determinística. Essa divisão é o fator 8 do M01 ("own your control flow") e mantém o sistema depurável.</p>' },
         { tipo: 'codigo', linguagem: 'text', texto: [
           'WORKFLOW: o caminho está no código',
@@ -154,7 +154,7 @@
           '<p>Você já pagou esse imposto em concorrência e em sistemas distribuídos. O que muda quando o não determinismo é o fluxo de controle:</p>' +
           '<ul><li><strong>Teste vira amostragem.</strong> Não existe "o" caminho; existe uma distribuição de caminhos. Por isso a suíte do M06 mede taxa sobre N casos em vez de asserção por caso.</li>' +
           '<li><strong>Custo vira distribuição.</strong> O agente que gasta US$ 0,05 na mediana pode gastar US$ 0,80 no p99, o caso em que ele se perde. Orçamento é requisito funcional; sem teto, você tem uma fatura aberta.</li>' +
-          '<li><strong>Depuração exige trace, não log.</strong> Reproduzir "o bug" pode ser impossível; resta a árvore de spans do M06 (bloco 5), com a sequência de ferramentas e o estado em cada passo.</li>' +
+          '<li><strong>Depuração exige trace, não log.</strong> Reproduzir "o bug" pode ser impossível; resta a árvore de spans do M06 (aula 5), com a sequência de ferramentas e o estado em cada passo.</li>' +
           '<li><strong>Idempotência deixa de ser recomendação.</strong> O agente vai repetir chamadas (retry, confusão, reexecução do job). Ferramenta que muda estado precisa de chave de idempotência.</li></ul>' +
           '<p>Conclusão de projeto: <strong>minimize a superfície não determinística</strong>. Cada decisão que sai do modelo e vira código é uma classe de falha eliminada.</p>' },
         { tipo: 'callout', tom: 'neutral', titulo: 'As três simplificações que estão erradas', html:

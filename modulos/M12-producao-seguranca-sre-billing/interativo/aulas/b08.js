@@ -1,4 +1,4 @@
-/* M12 · Bloco 8: SRE para sistemas de IA e operação assistida. Fonte: M12.html#b8. Valores de taxa, janela e limiar são variáveis, nunca medição. */
+/* M12 · Aula 8: SRE para sistemas de IA e operação assistida. Fonte: M12.html#b8. Valores de taxa, janela e limiar são variáveis, nunca medição. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -117,7 +117,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Operar um sistema de IA como serviço mensurável exige quatro coisas: definir o que conta como bom, quantificar quanto erro cabe na janela, alertar só quando há impacto com ação e conduzir incidente sem entregar autoridade ao conteúdo. Este bloco reusa identidade, política e aprovação do bloco 3 (que regulam qualquer ação de produção), contenção e redação dos blocos 2 e 3 (que sanitizam a evidência), e idempotência e orçamento dos blocos 5 e 6 como dimensões correlacionadas ao SLO. Nenhuma experiência prévia com SRE é pressuposta.</p>' +
+          '<p>Operar um sistema de IA como serviço mensurável exige quatro coisas: definir o que conta como bom, quantificar quanto erro cabe na janela, alertar só quando há impacto com ação e conduzir incidente sem entregar autoridade ao conteúdo. Esta aula reusa identidade, política e aprovação da aula 3 (que regulam qualquer ação de produção), contenção e redação dos aulas 2 e 3 (que sanitizam a evidência), e idempotência e orçamento dos aulas 5 e 6 como dimensões correlacionadas ao SLO. Nenhuma experiência prévia com SRE é pressuposta.</p>' +
           '<h3>SLI, SLO, SLA, error budget e burn rate</h3>' +
           '<ul><li><strong>SLI</strong> (service level indicator): medida observável da experiência do usuário, como a fração de análises válidas, de respostas interativas dentro do limite, ou de respostas ancoradas ou abstenções adequadas.</li>' +
           '<li><strong>SLO</strong> (objective): objetivo interno para essa medida numa janela explícita.</li>' +
@@ -125,7 +125,7 @@
           '<li><strong>Error budget</strong>: a fração complementar do SLO, quanto do total pode falhar sem violar o objetivo.</li>' +
           '<li><strong>Burn rate</strong>: a velocidade normalizada de consumo desse budget, erro observado dividido pelo erro permitido.</li></ul>' },
         { tipo: 'callout', tom: 'info', titulo: 'Três famílias de métrica', html:
-          '<p>O SLI decide se o objetivo foi atendido. A métrica de <strong>diagnóstico</strong> explica por quê (latência de banco, fila, tokens, contagem por modelo). O <strong>KPI de negócio</strong> mede outro objetivo (conversão, receita) e nunca substitui o SLI. Para IA, resposta HTTP bem-sucedida não basta: uma análise rápida, barata e errada continua sendo falha do SLI funcional. Números de objetivo, janela, latência e custo neste bloco são exemplo variável, nunca medição.</p>' },
+          '<p>O SLI decide se o objetivo foi atendido. A métrica de <strong>diagnóstico</strong> explica por quê (latência de banco, fila, tokens, contagem por modelo). O <strong>KPI de negócio</strong> mede outro objetivo (conversão, receita) e nunca substitui o SLI. Para IA, resposta HTTP bem-sucedida não basta: uma análise rápida, barata e errada continua sendo falha do SLI funcional. Números de objetivo, janela, latência e custo nesta aula são exemplo variável, nunca medição.</p>' },
         { tipo: 'callout', tom: 'neutral', titulo: 'Conceito: normalizar pelo budget', html:
           '<p>Alertar por volume absoluto dispara para serviços tolerantes e dorme para serviços exigentes. A mesma taxa observada queima devagar num SLO folgado e depressa num SLO estrito, então pagine pela <strong>taxa de queima com impacto</strong>, nunca pelo volume cru.</p>' },
         { tipo: 'takeaway', html: 'O <mark>burn rate</mark> normaliza o erro pelo <mark>budget</mark>; volume cru não decide urgência.' }

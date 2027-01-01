@@ -1,4 +1,4 @@
-/* E01 · Bloco 4: Caso 1, assistente de suporte com RAG para 10 mil usuários. Fonte: E01.html#b04. Números do script do lab (python -m capacity 1). Preços hipotéticos (US$ 3/15 por milhão de tokens). */
+/* E01 · Aula 4: Caso 1, assistente de suporte com RAG para 10 mil usuários. Fonte: E01.html#b04. Números do script do lab (python -m capacity 1). Preços hipotéticos (US$ 3/15 por milhão de tokens). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -188,7 +188,7 @@
     titulo: 'Caso 1: assistente de suporte com RAG para 10 mil usuários',
     minutos: 55,
     resumo: 'Tráfego pequeno, dado pequeno, custo grande. O desenho simples gasta o esforço em permissão aplicada na consulta, cache escopado, roteamento, degradação e avaliação contínua.',
-    objetivo: 'Aplicar o método e as peças dos blocos 1 a 3 a um RAG multi-tenant: estimar, desenhar, aprofundar três gargalos e defender os trade-offs com os números do laboratório.',
+    objetivo: 'Aplicar o método e as peças dos aulas 1 a 3 a um RAG multi-tenant: estimar, desenhar, aprofundar três gargalos e defender os trade-offs com os números do laboratório.',
     revisao: [
       { id: 'e01b4-leitura', pergunta: 'O que a estimativa do Caso 1 decide sobre o desenho?',
         opcoes: [
@@ -219,7 +219,7 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>É o sistema que a maioria das empresas constrói primeiro e o que mais tem aparência de pronto antes de estar. Um protótipo responde bem às dez perguntas que o autor testou. Em produção surgem as perguntas do design: um cliente da empresa A pode receber trecho de um contrato da empresa B? O que acontece quando o índice está desatualizado há três dias? Quanto custa por mês, e quem é avisado quando dobrar? Este bloco aplica o método do bloco 1 e as peças dos blocos 2 e 3 a um problema concreto. Os mecanismos internos (embeddings, chunking, busca híbrida, ACL) ficam no M07; aqui interessa a <em>composição</em> e o dimensionamento.</p>' +
+          '<p>É o sistema que a maioria das empresas constrói primeiro e o que mais tem aparência de pronto antes de estar. Um protótipo responde bem às dez perguntas que o autor testou. Em produção surgem as perguntas do design: um cliente da empresa A pode receber trecho de um contrato da empresa B? O que acontece quando o índice está desatualizado há três dias? Quanto custa por mês, e quem é avisado quando dobrar? Esta aula aplica o método da aula 1 e as peças dos aulas 2 e 3 a um problema concreto. Os mecanismos internos (embeddings, chunking, busca híbrida, ACL) ficam no M07; aqui interessa a <em>composição</em> e o dimensionamento.</p>' +
           '<h3>Passo 1 · Requisitos e premissas</h3>' +
           '<p>Enunciado: uma empresa de software B2B quer um assistente que responda dúvidas de <strong>10 mil usuários ativos por dia</strong> (clientes finais de 200 organizações) sobre produto e contrato, com base em documentação, artigos de ajuda e histórico de tickets, e que passe o caso a um humano quando não souber. Antes de qualquer caixa, escreva o que você perguntaria e o que assumiu:</p>' },
         { tipo: 'texto', largo: true, html:
@@ -322,7 +322,7 @@
         { tipo: 'texto', html:
           '<h3>Passo 5 · Avaliação, observabilidade e SLOs</h3>' +
           '<p>Sem avaliação, as três alavancas de custo viram jogo de roleta. O conjunto de ouro (100 a 300 perguntas reais anonimizadas, com fonte esperada e casos de abstenção) roda na CI a cada mudança de prompt, modelo, chunking ou índice. Em produção, 5% do tráfego é julgado por um modelo e 0,5% por humano para calibrar o juiz. Cada requisição registra versões (prompt, modelo, corpus), IDs dos chunks recuperados, tokens, custo, TTFT, tempo total, decisão de cache, roteamento e veredito de validação; o texto da pergunta e da resposta fica sujeito a política de retenção e mascaramento.</p>' +
-          '<p>Os SLOs são os da tabela do bloco 3: disponibilidade 99,5%, TTFT p95 ≤ 1,5 s, fundamentação ≥ 90%, vazamento zero, custo médio ≤ US$ 0,011 após otimização (a meta usa o custo roteado: US$ 10.238 ÷ 1,5 milhão de requisições mensais ≈ US$ 0,0068, com folga para a cauda).</p>' +
+          '<p>Os SLOs são os da tabela da aula 3: disponibilidade 99,5%, TTFT p95 ≤ 1,5 s, fundamentação ≥ 90%, vazamento zero, custo médio ≤ US$ 0,011 após otimização (a meta usa o custo roteado: US$ 10.238 ÷ 1,5 milhão de requisições mensais ≈ US$ 0,0068, com folga para a cauda).</p>' +
           '<h3>Falhas previstas</h3>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>Falha</th><th>Efeito</th><th>Detecção</th><th>Resposta automática</th></tr></thead><tbody>' +

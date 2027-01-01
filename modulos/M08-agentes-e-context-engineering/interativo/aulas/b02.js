@@ -1,4 +1,4 @@
-/* M08 · Bloco 2: os cinco padrões compostáveis. Fonte: M08.html#b02. Fontes verificadas em 14/09/2026 (Anthropic, building effective agents). Saídas de terminal são exemplos ilustrativos com modelo fake. */
+/* M08 · Aula 2: os cinco padrões compostáveis. Fonte: M08.html#b02. Fontes verificadas em 14/09/2026 (Anthropic, building effective agents). Saídas de terminal são exemplos ilustrativos com modelo fake. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -127,25 +127,25 @@
               '<p><strong>Prompt chaining</strong> (encadeamento) decompõe a tarefa em passos fixos, cada chamada processando a saída da anterior. Entre os passos você pode colocar <strong>gates</strong> determinísticos que abortam se algo saiu errado.</p>' },
             { tipo: 'codigo', linguagem: 'text', texto: 'entrada -> [LLM: extrair estrutura] -> (gate: schema válido?) -> [LLM: classificar risco] -> saída' },
             { tipo: 'texto', html:
-              '<p><strong>Quando usar:</strong> a tarefa se decompõe em subtarefas fixas e você aceita mais latência em troca de mais acurácia (cada chamada tem uma tarefa só, e modelo com tarefa única erra menos). <strong>No Capstone:</strong> o relatório final (resumir por arquivo, agregar por módulo, priorizar riscos). <strong>Cuidado:</strong> erro no passo 1 contamina tudo; por isso o gate entre passos (M01, bloco 2).</p>' }
+              '<p><strong>Quando usar:</strong> a tarefa se decompõe em subtarefas fixas e você aceita mais latência em troca de mais acurácia (cada chamada tem uma tarefa só, e modelo com tarefa única erra menos). <strong>No Capstone:</strong> o relatório final (resumir por arquivo, agregar por módulo, priorizar riscos). <strong>Cuidado:</strong> erro no passo 1 contamina tudo; por isso o gate entre passos (M01, aula 2).</p>' }
           ] },
           { rotulo: '2 · Routing', blocos: [
             { tipo: 'texto', html:
-              '<p><strong>Routing</strong> (roteamento) classifica a entrada e despacha para um tratamento especializado. É o padrão de maior retorno por simplicidade, e você já o usou no M07 (bloco 5).</p>' },
+              '<p><strong>Routing</strong> (roteamento) classifica a entrada e despacha para um tratamento especializado. É o padrão de maior retorno por simplicidade, e você já o usou no M07 (aula 5).</p>' },
             { tipo: 'codigo', linguagem: 'text', texto: [
               'pergunta -> [classificador] -+-> identificador? -> busca léxica pura',
               '                             +-> conceito?      -> RAG híbrido',
               '                             +-> estrutura?     -> grafo (M10)',
               '                             +-> agregação?     -> SQL determinístico'].join('\n') },
             { tipo: 'texto', html:
-              '<p><strong>Quando usar:</strong> categorias distintas exigem tratamentos distintos, e misturá-las num prompt só piora todas. Ganho colateral: dá para usar modelo barato onde couber (M05, bloco 6), e o classificador costuma caber num modelo pequeno ou, melhor, numa regra. <strong>Cuidado:</strong> a rota de fallback ("não sei classificar") tem de existir e ser segura.</p>' }
+              '<p><strong>Quando usar:</strong> categorias distintas exigem tratamentos distintos, e misturá-las num prompt só piora todas. Ganho colateral: dá para usar modelo barato onde couber (M05, aula 6), e o classificador costuma caber num modelo pequeno ou, melhor, numa regra. <strong>Cuidado:</strong> a rota de fallback ("não sei classificar") tem de existir e ser segura.</p>' }
           ] },
           { rotulo: '3 · Parallelization', blocos: [
             { tipo: 'texto', html:
               '<p><strong>Parallelization</strong> (paralelização) tem duas variantes que resolvem problemas diferentes.</p>' +
-              '<ul><li><strong>Sectioning</strong>: quebra a tarefa em subtarefas independentes e roda em paralelo. Ganho: latência. No Capstone, analisar 400 arquivos com <code>asyncio.gather</code> e semáforo (M02, bloco 4; M05, bloco 4).</li>' +
+              '<ul><li><strong>Sectioning</strong>: quebra a tarefa em subtarefas independentes e roda em paralelo. Ganho: latência. No Capstone, analisar 400 arquivos com <code>asyncio.gather</code> e semáforo (M02, aula 4; M05, aula 4).</li>' +
               '<li><strong>Voting</strong>: roda a MESMA tarefa N vezes (ou com N prompts diferentes) e agrega por consenso. Ganho: confiança. No Capstone, classificar risco alto: se três execuções discordam, é sinal de caso ambíguo que merece revisão humana, e isso é informação, não ruído.</li></ul>' +
-              '<p><strong>Cuidado com voting:</strong> multiplica o custo por N. Use só onde o erro é caro e prefira prompts diferentes a repetições idênticas: repetir o mesmo prompt em temperatura 0 dá quase sempre a mesma resposta (M05, bloco 1), então o "consenso" é ilusório.</p>' }
+              '<p><strong>Cuidado com voting:</strong> multiplica o custo por N. Use só onde o erro é caro e prefira prompts diferentes a repetições idênticas: repetir o mesmo prompt em temperatura 0 dá quase sempre a mesma resposta (M05, aula 1), então o "consenso" é ilusório.</p>' }
           ] },
           { rotulo: '4 · Orchestrator-workers', blocos: [
             { tipo: 'texto', html:
@@ -155,7 +155,7 @@
               '                                    +-> [worker 2] -+-> [orquestrador: sintetiza] -> saída',
               '                                    +-> [worker N] -+'].join('\n') },
             { tipo: 'texto', html:
-              '<p><strong>Quando usar:</strong> mudanças em vários arquivos, pesquisa que abre em várias frentes, análise cujo escopo depende do que se encontra. É o padrão que você executou à mão com worktrees (M01, bloco 4) e o que sustenta os subagentes do bloco 6. <strong>Cuidado:</strong> o orquestrador precisa manter o contexto limpo; se ele ler tudo que os workers produziram, perde a vantagem (bloco 4).</p>' }
+              '<p><strong>Quando usar:</strong> mudanças em vários arquivos, pesquisa que abre em várias frentes, análise cujo escopo depende do que se encontra. É o padrão que você executou à mão com worktrees (M01, aula 4) e o que sustenta os subagentes da aula 6. <strong>Cuidado:</strong> o orquestrador precisa manter o contexto limpo; se ele ler tudo que os workers produziram, perde a vantagem (aula 4).</p>' }
           ] },
           { rotulo: '5 · Evaluator-optimizer', blocos: [
             { tipo: 'texto', html:
@@ -164,7 +164,7 @@
               '[gerador] -> rascunho -> [avaliador: rubrica] -- reprovado --> volta com feedback',
               '                                            \\-- aprovado  --> saída'].join('\n') },
             { tipo: 'texto', html:
-              '<p><strong>Quando usar:</strong> existe critério de avaliação claro e o feedback comprovadamente melhora o resultado. O teste honesto: um revisor humano melhoraria isso com feedback escrito? <strong>No Capstone:</strong> o relatório final passa por um avaliador que checa "toda afirmação tem citação verificável" (o grader determinístico do M07, bloco 7; o avaliador nem precisa ser LLM). <strong>Cuidado:</strong> loop sem teto e avaliador frouxo produzem gasto sem ganho, e avaliador do mesmo modelo ou família herda os vieses do gerador (M06, bloco 3).</p>' }
+              '<p><strong>Quando usar:</strong> existe critério de avaliação claro e o feedback comprovadamente melhora o resultado. O teste honesto: um revisor humano melhoraria isso com feedback escrito? <strong>No Capstone:</strong> o relatório final passa por um avaliador que checa "toda afirmação tem citação verificável" (o grader determinístico do M07, aula 7; o avaliador nem precisa ser LLM). <strong>Cuidado:</strong> loop sem teto e avaliador frouxo produzem gasto sem ganho, e avaliador do mesmo modelo ou família herda os vieses do gerador (M06, aula 3).</p>' }
           ] }
         ] },
         { tipo: 'takeaway', html: 'Cinco padrões cobrem quase tudo: <mark>chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer</mark>, e cada um tem um <mark>cuidado</mark> que precisa virar código.' }
@@ -216,7 +216,7 @@
       { rotulo: 'Praticar', blocos: [
         { tipo: 'texto', html:
           '<h3>Sobre frameworks: a recomendação da fonte primária</h3>' +
-          '<p>Comece usando a API do modelo diretamente. Os cinco padrões são dezenas de linhas cada, e o loop completo você já escreveu no M05 (bloco 3). Frameworks (bloco 7) escondem o prompt real, adicionam camadas que dificultam a depuração e induzem complexidade que o problema não pedia. Adote framework quando souber exatamente o que ele faz por você, e o único jeito de saber é ter escrito sem ele antes.</p>' },
+          '<p>Comece usando a API do modelo diretamente. Os cinco padrões são dezenas de linhas cada, e o loop completo você já escreveu no M05 (aula 3). Frameworks (aula 7) escondem o prompt real, adicionam camadas que dificultam a depuração e induzem complexidade que o problema não pedia. Adote framework quando souber exatamente o que ele faz por você, e o único jeito de saber é ter escrito sem ele antes.</p>' },
         { tipo: 'python', id: 'rotear-python', titulo: 'Roteador com fallback e voting', obrigatorio: false,
           enunciado: 'Complete <code>rotear(pergunta)</code> com regras, na ordem: vazio vai para <code>"fallback"</code>; identificador exato (snake_case, CamelCase ou com ponto) vai para <code>"lexica"</code>; "quantos" ou "média" vão para <code>"sql"</code>; "quem chama" ou "depende de" vão para <code>"grafo"</code>; "como funciona" ou "o que é" vão para <code>"rag"</code>; o resto vai para <code>"fallback"</code>. Depois complete <code>votar(respostas)</code>: devolve <code>(resposta_mais_comum, revisar_humano)</code>, com <code>revisar_humano</code> verdadeiro quando houver discordância.',
           codigo: codigoRotear, testes: testesRotear,

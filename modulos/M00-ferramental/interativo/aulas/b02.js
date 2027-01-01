@@ -1,4 +1,4 @@
-/* M00 · Bloco 2: Instruções e contexto portáveis. Fonte: M00.html#b02. Saídas do harness_lab são execuções reais do laboratório. */
+/* M00 · Aula 2: Instruções e contexto portáveis. Fonte: M00.html#b02. Saídas do harness_lab são execuções reais do laboratório. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

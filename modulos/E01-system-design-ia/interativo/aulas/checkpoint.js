@@ -79,7 +79,7 @@
     abas: [
       { rotulo: 'Estimativa, gargalo e agentes', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que <strong>basta</strong> e o modelo mostra o que reprova. Reprovar é permitido: volte ao bloco indicado e tente de novo.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. Cada pergunta é um cenário; a rubrica diz o que <strong>basta</strong> e o modelo mostra o que reprova. Reprovar é permitido: volte à aula indicada e tente de novo.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-p1', titulo: 'P1 · Aquecimento: o que a estimativa precisa',
           pergunta: 'Um copiloto de código para 3 mil engenheiros, 40 interações por dia em 8 horas. Que conjunto de números a estimativa precisa entregar?',
@@ -89,14 +89,14 @@
             { id: 'c', texto: 'Só o custo por requisição', correta: false, porque: 'sem pico e concorrência não há dimensionamento.' }
           ] },
         { tipo: 'python', id: 'cp-p1-python', titulo: 'P1 · A estimativa em código', obrigatorio: false,
-          enunciado: 'Pico de 3×, resposta de 6 s, 5.000 tokens de entrada e 1.000 de saída por interação, preços hipotéticos de US$ 3,00 e 15,00 por milhão, 22 dias úteis. Implemente <code>estimativa</code> e confira os números antes de escrever a resposta. <em>Bloco 1.</em>',
+          enunciado: 'Pico de 3×, resposta de 6 s, 5.000 tokens de entrada e 1.000 de saída por interação, preços hipotéticos de US$ 3,00 e 15,00 por milhão, 22 dias úteis. Implemente <code>estimativa</code> e confira os números antes de escrever a resposta. <em>Aula 1.</em>',
           codigo: codigoEstimativa, testes: testesEstimativa,
           dica: '<code>qps_pico = usuarios*interacoes_dia / (horas*3600) * pico</code>; concorrência é Little (<code>qps_pico * resposta_s</code>); TPM usa <code>qps_pico * 60</code> vezes os tokens totais; o custo separa entrada e saída.',
           solucao: solucaoEstimativa,
           tutorDepois: 'Com os números prontos, escreva a resposta de P1 declarando as premissas.',
           callout: 'A estimativa do copiloto fechou: pico, concorrência, TPM e custo.' },
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · Estimativa em 10 minutos', obrigatorio: false,
-          enunciado: 'Um copiloto de código para 3 mil engenheiros, 40 interações por dia, 8 horas. Calcule QPS de pico, concorrência com resposta de 6 s, TPM com 6 mil tokens por interação e custo mensal com preço hipotético que você declare. <em>Bloco 1.</em>',
+          enunciado: 'Um copiloto de código para 3 mil engenheiros, 40 interações por dia, 8 horas. Calcule QPS de pico, concorrência com resposta de 6 s, TPM com 6 mil tokens por interação e custo mensal com preço hipotético que você declare. <em>Aula 1.</em>',
           placeholder: 'Premissas… Pico… Concorrência… TPM… Custo…',
           rubrica: [
             'Definição de <strong>pico</strong> e <strong>premissas escritas</strong>.',
@@ -108,7 +108,7 @@
           modelo: '<p>Premissas: 3 mil engenheiros, 40 interações por dia em 8 horas, pico de 3× a média. São 120 mil interações por dia, 4,17 por segundo na média e 12,5 no pico. Com resposta de 6 s, Little dá 75 requisições simultâneas. Com 6 mil tokens por interação, o TPM de pico é 12,5 × 60 × 6.000 = 4,5 milhões (cerca de 5,9 milhões com folga de 30%); o RPM, 750, é só uma das duas cotas. Com preços hipotéticos de US$ 3 por milhão na entrada e US$ 15 na saída e 5 mil tokens de entrada para 1 mil de saída, cada interação custa US$ 0,03: cerca de US$ 79 mil por mês em 22 dias úteis, e algo como US$ 54 mil se 70% da entrada vier de prefixo em cache. O resultado é um intervalo, e a premissa que mais o move é o tamanho do contexto.</p>' + reprova('número sem premissa; só QPS.') },
 
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · Onde está o gargalo', obrigatorio: false,
-          enunciado: 'O assistente RAG (4 QPS) responde bem no teste e cai no primeiro pico. Liste, em ordem de probabilidade, três causas específicas de LLM e como cada uma é detectada. <em>Blocos 3 e 4.</em>',
+          enunciado: 'O assistente RAG (4 QPS) responde bem no teste e cai no primeiro pico. Liste, em ordem de probabilidade, três causas específicas de LLM e como cada uma é detectada. <em>Aulas 3 e 4.</em>',
           placeholder: 'Causa 1 e como detecto… Causa 2… Causa 3…',
           rubrica: [
             '<strong>TPM e 429</strong> do provedor (cota de tokens, não de requisições).',
@@ -126,7 +126,7 @@
             { id: 'c', texto: 'O cliente usou mais tokens de saída por vontade própria.', correta: false, porque: 'a saída é uma fração pequena do custo; o que domina é a entrada reenviada.' }
           ] },
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · Custo de um agente', obrigatorio: false,
-          enunciado: 'Um agente de 10 passos custa US$ 0,09; um cliente reclama que uma tarefa custou US$ 1,20. Explique como é possível e que controles evitam. <em>Bloco 5.</em>',
+          enunciado: 'Um agente de 10 passos custa US$ 0,09; um cliente reclama que uma tarefa custou US$ 1,20. Explique como é possível e que controles evitam. <em>Aula 5.</em>',
           placeholder: 'É possível porque… Os controles são…',
           rubrica: [
             '<strong>Custo quadrático</strong> no histórico reenviado.',
@@ -149,7 +149,7 @@
           dica: 'A chave é gravada antes de qualquer chamada; a aprovação humana é o último recurso.',
           tutorDepois: 'Cada passo restringe o seguinte: sem a chave gravada antes, nenhum dos outros funciona.' },
         { tipo: 'escreva', id: 'cp-p4', titulo: 'P4 · Efeito duplicado', obrigatorio: false,
-          enunciado: 'O worker chama a API de pagamento, o terceiro devolve timeout, a tarefa é repetida. Desenhe o protocolo que evita pagar duas vezes e diga o que fazer se o terceiro não suportar chave de idempotência. <em>Bloco 5.</em>',
+          enunciado: 'O worker chama a API de pagamento, o terceiro devolve timeout, a tarefa é repetida. Desenhe o protocolo que evita pagar duas vezes e diga o que fazer se o terceiro não suportar chave de idempotência. <em>Aula 5.</em>',
           placeholder: 'Antes da chamada… No timeout… Sem suporte…',
           rubrica: [
             '<strong>Chave determinística</strong> gravada antes, com <code>hash(tenant, tarefa, passo, ação, parâmetros)</code>.',
@@ -163,7 +163,7 @@
 
       { rotulo: 'Lote, qualidade e defesa', blocos: [
         { tipo: 'cenario', id: 'cp-cen-p5', titulo: 'P5 · Batch ou síncrono', obrigatorio: false,
-          enunciado: 'Dois trabalhos: um passivo de 1,2 milhão de páginas em 7 dias, e depois 20 mil páginas por dia contínuas, com resposta em 1 hora. Escolha o modo de chamada para cada um. <em>Bloco 6.</em>',
+          enunciado: 'Dois trabalhos: um passivo de 1,2 milhão de páginas em 7 dias, e depois 20 mil páginas por dia contínuas, com resposta em 1 hora. Escolha o modo de chamada para cada um. <em>Aula 6.</em>',
           inicio: 'inicio',
           nos: {
             inicio: { texto: 'Para o passivo de 1,2 milhão de páginas em 7 dias (tudo no modelo grande, síncrono, custaria US$ 18.720), o que você escolhe?', opcoes: [
@@ -187,7 +187,7 @@
           },
           callout: 'Você escolheu cada modo com número, tratou a falha por item e viu o gargalo ir para a revisão.' },
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · Batch ou síncrono, por escrito', obrigatorio: false,
-          enunciado: 'Para 1,2 milhão de páginas em 7 dias e para 20 mil por dia contínuas com resposta em 1 hora, escolha o modo de chamada e justifique com números. <em>Bloco 6.</em>',
+          enunciado: 'Para 1,2 milhão de páginas em 7 dias e para 20 mil por dia contínuas com resposta em 1 hora, escolha o modo de chamada e justifique com números. <em>Aula 6.</em>',
           placeholder: 'Passivo… Fluxo contínuo… Híbrido… Falha por item… Gargalo…',
           rubrica: [
             '<strong>Batch</strong> para o passivo (−50%, janela de 24 h, reconciliação).',
@@ -206,7 +206,7 @@
             { id: 'c', texto: 'Faltaram logs.', correta: false, porque: 'log sem métrica de qualidade não aciona alerta.' }
           ] },
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · Qualidade silenciosa', obrigatorio: false,
-          enunciado: 'Disponibilidade 99,95% e satisfação caindo há um mês. Explique por que nenhum alarme tocou e como projetar o monitoramento. <em>Bloco 3.</em>',
+          enunciado: 'Disponibilidade 99,95% e satisfação caindo há um mês. Explique por que nenhum alarme tocou e como projetar o monitoramento. <em>Aula 3.</em>',
           placeholder: 'Nenhum alarme tocou porque… Eu mediria… Alertaria e reverteria…',
           rubrica: [
             '<strong>HTTP 200</strong> mede transporte, não qualidade.',
@@ -217,7 +217,7 @@
           modelo: '<p>A disponibilidade mede se a requisição voltou com 200, e a resposta pode voltar íntegra e pior: uma mudança de prompt, de modelo do provedor ou de índice degrada a qualidade sem derrubar um único health check. Eu definiria um SLI de qualidade medido por amostra julgada em produção (conjunto de ouro mais amostragem de tráfego), registraria versão de prompt, modelo e índice em cada resposta, alertaria quando o SLI cruzasse o orçamento de erro e deixaria o rollback de prompt e de modelo a um comando.</p>' + reprova('"adicionar mais logs".') },
 
         { tipo: 'escreva', id: 'cp-p7', titulo: 'P7 · Defesa', obrigatorio: false,
-          enunciado: 'Um staff pergunta: "por que não resolver isso com regras e um modelo pequeno?". Responda em 90 segundos. <em>Bloco 7.</em>',
+          enunciado: 'Um staff pergunta: "por que não resolver isso com regras e um modelo pequeno?". Responda em 90 segundos. <em>Aula 7.</em>',
           placeholder: 'Medi um baseline sem LLM… As regras deixam de cobrir… Comparando… Eu reconsideraria se…',
           rubrica: [
             '<strong>Baseline sem LLM</strong>, medido em amostra.',
@@ -228,7 +228,7 @@
           modelo: '<p>Medi esse baseline numa amostra rotulada: as regras com um modelo pequeno cobrem os casos de formulação fixa, mas deixam de cobrir a variação de linguagem, que é a maior parte do volume. Comparando custo e qualidade nessa amostra, o LLM entrega a qualidade que o requisito pede pelo custo por requisição do doc, e o baseline fica como fallback e como termo de comparação nas evals. Se uma nova amostra mostrar o baseline perto da qualidade do LLM, ou se o custo por usuário passar do teto, reconsidero o desenho.</p>' + reprova('defesa da escolha por preferência, ou tom defensivo sem dado.') },
 
         { tipo: 'escreva', id: 'cp-p8', titulo: 'P8 · Design doc', obrigatorio: false,
-          enunciado: 'Entregue o design doc do enunciado do passo 6 do laboratório (classificação automática de e-mails de um SAC: 20 mil por dia, resposta em até 1 hora, 40 categorias, encaminhar a um humano ou responder com modelo pronto) e autoavalie com a rubrica. Aqui, escreva o roteiro: o que cada seção traria e a sua nota esperada. <em>Bloco 7 e laboratório.</em>',
+          enunciado: 'Entregue o design doc do enunciado do passo 6 do laboratório (classificação automática de e-mails de um SAC: 20 mil por dia, resposta em até 1 hora, 40 categorias, encaminhar a um humano ou responder com modelo pronto) e autoavalie com a rubrica. Aqui, escreva o roteiro: o que cada seção traria e a sua nota esperada. <em>Aula 7 e laboratório.</em>',
           placeholder: 'Seções 1–2… Estimativas (calculadora)… Alternativas… Falhas e teto de gasto… Autoavaliação por critério…',
           rubrica: [
             'As <strong>12 seções</strong> do template.',
@@ -241,7 +241,7 @@
         { tipo: 'callout', tom: 'info', titulo: 'Entregáveis verificados (mostrar rodando)', html:
           '<ol><li>Gates do lab verdes: <code>pytest</code> (36 testes), <code>ruff check</code>, <code>ruff format --check</code>, <code>mypy --strict</code>.</li>' +
           '<li>Mutação de <code>workers_needed</code> (<code>ceil</code> para <code>int</code>) rejeitada pela suíte e revertida.</li>' +
-          '<li>Os três casos reproduzindo os números dos blocos 4 a 6, mais a análise de sensibilidade do passo 4.</li>' +
+          '<li>Os três casos reproduzindo os números dos aulas 4 a 6, mais a análise de sensibilidade do passo 4.</li>' +
           '<li>Design doc do quarto sistema, preenchido com o template e autoavaliado.</li></ol>' +
           '<p>Estes quatro são feitos no laboratório, não aqui; peça "Checkpoint E01" ao tutor para a avaliação oral.</p>' },
         { tipo: 'texto', html: '<p class="ta-nota">Os preços do módulo são hipotéticos e redondos; as saídas do laboratório vêm de execução real em 11/10/2026. Preço, cotas, desconto de batch e regras de cache de prefixo mudam com frequência: revalide na documentação do seu provedor antes de decidir.</p>' },

@@ -1,4 +1,4 @@
-/* LT03 · Bloco 1: Cloud, failure domains e artefatos OCI. Fonte: LT03.html#b01. Saídas de terminal são exemplo variável, não evidência. */
+/* LT03 · Aula 1: Cloud, failure domains e artefatos OCI. Fonte: LT03.html#b01. Saídas de terminal são exemplo variável, não evidência. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

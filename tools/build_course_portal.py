@@ -10,7 +10,9 @@ from pathlib import Path
 import re
 from typing import Any
 
+import build_aulas
 import build_docs
+import gate
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,7 +65,7 @@ def headings(path: Path) -> list[dict[str, str]]:
 
 
 def block_number(title: str) -> int | None:
-    match = re.match(r"^(?:Bloco|B)\s*0?(\d+)\b", title, flags=re.IGNORECASE)
+    match = re.match(r"^(?:Aula|Bloco|B)\s*0?(\d+)\b", title, flags=re.IGNORECASE)
     return int(match.group(1)) if match else None
 
 
@@ -127,7 +129,7 @@ def build_manifest(allow_missing: bool = False) -> dict[str, Any]:
 
         ordered = [blocks_by_number[number] for number in sorted(blocks_by_number)]
         if not ordered and not allow_missing:
-            raise ValueError(f"{code}: no 'Bloco N' headings found in {content_files[0]}")
+            raise ValueError(f"{code}: no 'Aula N' (or legacy 'Bloco N') headings found in {content_files[0]}")
         main_headings = parsed_by_file[0][1] if parsed_by_file else []
         unit["blocks"] = ordered
         unit["optional"] = {
@@ -139,6 +141,13 @@ def build_manifest(allow_missing: bool = False) -> dict[str, Any]:
         if (ROOT / interactive).is_file():
             unit["fileInterativo"] = interactive.as_posix()
         units.append(unit)
+
+    counters: dict[str, int] = {}
+    for unit in units:
+        match = re.match(r"Fase (\d+)", unit["phase"])
+        key = match.group(1) if match else "T"
+        counters[key] = counters.get(key, 0) + 1
+        unit["numero"] = f"{key}.{counters[key]}"
 
     position = {unit["code"]: index for index, unit in enumerate(units)}
     for index, unit in enumerate(units):
@@ -180,13 +189,14 @@ def main() -> int:
         help="list units whose file does not exist yet as 'em escrita' with no blocks",
     )
     args = parser.parse_args()
+    aulas_errors = build_aulas.build(check=args.check)
     manifest = build_manifest(allow_missing=args.allow_missing)
     manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
-    output_text = render(manifest)
+    output_text = gate.inject(render(manifest), OUTPUT)
     manifest_js = "window.COURSE_MANIFEST = " + json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + ";\n"
 
     if args.check:
-        errors: list[str] = build_docs.build(check=True)
+        errors: list[str] = aulas_errors + build_docs.build(check=True)
         if not MANIFEST.is_file() or MANIFEST.read_text(encoding="utf-8") != manifest_text:
             errors.append("portal/course-manifest.json is stale; run tools/build_course_portal.py")
         if not MANIFEST_JS.is_file() or MANIFEST_JS.read_text(encoding="utf-8") != manifest_js:

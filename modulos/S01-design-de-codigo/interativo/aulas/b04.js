@@ -1,4 +1,4 @@
-/* S01 · Bloco 4: SOLID com critério. Fonte: S01.html#b04 (exemplos/b04_solid.py do lab). */
+/* S01 · Aula 4: SOLID com critério. Fonte: S01.html#b04 (exemplos/b04_solid.py do lab). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -165,7 +165,7 @@
           '    def enviar(self, destino: str, texto: str) -> None:',
           '        self._cliente.send(destino, texto)'].join('\n') },
         { tipo: 'texto', html:
-          '<p>Note a direção: o Protocol fala <code>enviar(destino, texto)</code>, o vocabulário do negócio; o cliente SMTP fala <code>send(to, body)</code>; quem se adapta é o adapter. O código de domínio não importa nada da biblioteca de e-mail. DIP é o princípio com maior retorno em testabilidade e o mais mal-entendido: <strong>não é "injeção de dependência"</strong> (que é uma técnica, bloco 5), é a decisão sobre quem define a interface.</p>' +
+          '<p>Note a direção: o Protocol fala <code>enviar(destino, texto)</code>, o vocabulário do negócio; o cliente SMTP fala <code>send(to, body)</code>; quem se adapta é o adapter. O código de domínio não importa nada da biblioteca de e-mail. DIP é o princípio com maior retorno em testabilidade e o mais mal-entendido: <strong>não é "injeção de dependência"</strong> (que é uma técnica, aula 5), é a decisão sobre quem define a interface.</p>' +
           '<p><strong>Quando piora:</strong> para uma dependência que nunca será trocada e é barata de usar em teste (<code>pathlib</code>, <code>json</code>, <code>datetime</code>), a abstração é cerimônia. Abstraia fronteiras que você precisa trocar em teste ou produção (rede, relógio, banco, filesystem em volume), não a biblioteca padrão pura.</p>' },
         { tipo: 'python', id: 'b4-python', titulo: 'Abra a taxa para extensão sem editar', obrigatorio: false,
           enunciado: 'Implemente o registro de taxas: o decorador <code>taxa(tipo)</code> guarda a função em <code>_TAXAS</code>, e <code>calcular_taxa</code> converte o tipo ausente em <code>ValueError("tipo desconhecido: ...")</code> <em>sem encadear o KeyError</em>. Um novo tipo ("débito") entra nos testes sem editar nada que existe, e um <code>KeyError</code> interno de uma taxa não pode virar "tipo desconhecido".',
@@ -305,7 +305,7 @@
           finais: {
             'f-precaucao': { bom: false, texto: 'SOLID por precaução é a violação mais comum: <code>IRepositorio</code>, <code>RepositorioImpl</code>, <code>RepositorioFactory</code> e um container para uma implementação que nunca terá outra. Abstrair cedo fixa a forma errada; extrair depois, com testes, é barato (a regra dos três: duplique uma vez, abstraia na terceira).' },
             'f-radical': { bom: false, texto: 'Recusar toda abstração também reprova. A régua é a fronteira que você precisa trocar em teste ou produção: rede, relógio, banco, filesystem em volume.' },
-            'f-bom': { bom: true, texto: 'Pergunta pela mudança concreta, abstrai a fronteira que se troca (o disco, no teste) e para aí. O composition root do bloco 5 monta as peças sem container.' }
+            'f-bom': { bom: true, texto: 'Pergunta pela mudança concreta, abstrai a fronteira que se troca (o disco, no teste) e para aí. O composition root da aula 5 monta as peças sem container.' }
           } },
         { tipo: 'takeaway', html: 'DIP: a <mark>política define a interface</mark> no vocabulário dela; abstraia <mark>fronteiras que você troca</mark>, não a biblioteca padrão.' }
       ] },

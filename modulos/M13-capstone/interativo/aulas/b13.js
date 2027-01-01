@@ -1,4 +1,4 @@
-/* M13 · Bloco 13: metering, entitlement e reconciliação de billing. Fonte: M13.html#h-b13. O rode calcula o exemplo do simulador do bloco (cinco eventos, dois duplicados). */
+/* M13 · Aula 13: metering, entitlement e reconciliação de billing. Fonte: M13.html#h-b13. O rode calcula o exemplo do simulador do bloco (cinco eventos, dois duplicados). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

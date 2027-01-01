@@ -1,4 +1,4 @@
-/* E02 · Bloco 2: SFT, dados, splits, hiperparâmetros, overfitting, esquecimento e avaliação. Fonte: E02.html#b02. Saída do gate: execução real do lab em 11/10/2026 (semente 7). Estado de fornecedores verificado em 11/10/2026. */
+/* E02 · Aula 2: SFT, dados, splits, hiperparâmetros, overfitting, esquecimento e avaliação. Fonte: E02.html#b02. Saída do gate: execução real do lab em 11/10/2026 (semente 7). Estado de fornecedores verificado em 11/10/2026. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   var J = function (a) { return a.join('\n'); };
@@ -251,7 +251,7 @@
           '<h3>Esquecimento catastrófico</h3>' +
           '<p>Ao treinar numa tarefa, os mesmos pesos que sustentavam capacidades antigas são deslocados. O modelo melhora no alvo e piora no que <em>não foi mostrado</em>: instruções gerais, outros idiomas, recusas de segurança, formatos. Vale para qualquer método, e é pior com taxa alta, muitas épocas e dados estreitos. Mitigações, em ordem de custo:</p>' +
           '<ol><li>Taxa menor e menos épocas.</li><li>Misturar dados gerais de reprise ao treino.</li>' +
-          '<li>Métodos de baixo posto, que restringem a mudança (bloco 3; o artigo "LoRA Learns Less and Forgets Less" mede esse efeito em escala de LLM).</li>' +
+          '<li>Métodos de baixo posto, que restringem a mudança (aula 3; o artigo "LoRA Learns Less and Forgets Less" mede esse efeito em escala de LLM).</li>' +
           '<li>Regularização para a referência, como o termo de KL dos métodos de preferência.</li></ol>' +
           '<p>Nenhuma garante. A única defesa operacional é medir: uma <strong>suíte-guarda</strong> com as capacidades que não podem cair, executada contra base e candidato.</p>' },
         { tipo: 'takeaway', html: 'Validação escolhe a época; esquecimento é a regra, e só uma <mark>suíte-guarda</mark> o revela.' }
@@ -268,7 +268,7 @@
             { id: 'c', texto: 'A tarefa A melhora também, por transferência.', correta: false, porque: 'neste desenho as tarefas competem pelos mesmos pesos.' }
           ] },
           tutorAntes: 'Aperte Enter e abra a etapa "Guarda" depois da "Alvo".',
-          tutorDepois: 'O alvo melhorou 29% e a guarda piorou setenta vezes. O erro-base de A é 0,0008, por isso qualquer mudança vira percentual gigante: em produção, combine limite relativo com margem absoluta (bloco 7).',
+          tutorDepois: 'O alvo melhorou 29% e a guarda piorou setenta vezes. O erro-base de A é 0,0008, por isso qualquer mudança vira percentual gigante: em produção, combine limite relativo com margem absoluta (aula 7).',
           callout: 'Você viu um ganho no alvo ser reprovado pela guarda.' },
         { tipo: 'takeaway', html: 'O número que melhora é o que você <mark>mediu</mark>; o que piora é o que você <mark>não mediu</mark>.' }
       ] },

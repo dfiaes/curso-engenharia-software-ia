@@ -1,4 +1,4 @@
-/* M09 · Bloco 3: Transportes. Fonte: M09.html#b03. Especificação MCP revisão 2026-07-28, verificada em 14/09/2026 (revalidar em até 90 dias). Códigos -32000/-32001/-32002 são convenção do proto_lab; -32020 (HeaderMismatch) vem da fonte. */
+/* M09 · Aula 3: Transportes. Fonte: M09.html#b03. Especificação MCP revisão 2026-07-28, verificada em 14/09/2026 (revalidar em até 90 dias). Códigos -32000/-32001/-32002 são convenção do proto_lab; -32020 (HeaderMismatch) vem da fonte. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -284,7 +284,7 @@ def verificar(token, chave, principal, agora):
           '<p>Duas exigências de segurança do transporte HTTP que você <strong>não</strong> pode pular:</p>' +
           '<ul><li><strong>Validar o header <code>Origin</code></strong> em toda requisição, respondendo <code>403</code> se inválido. Sem isso, um site malicioso aberto no navegador pode falar com o seu servidor MCP local via <strong>DNS rebinding</strong>, e ele roda com as permissões do usuário.</li>' +
           '<li><strong>Ligar em <code>127.0.0.1</code></strong>, não em <code>0.0.0.0</code>, quando local. E autenticação para tudo que não for local.</li></ul>' +
-          '<p>Detalhe operacional (M05 bloco 4): ao abrir stream SSE, mande <code>X-Accel-Buffering: no</code>, senão o proxy reverso segura os eventos. Em streams longos (<code>subscriptions/listen</code>), emita comentários SSE periódicos (<code>:\\r\\n</code>) como keep-alive.</p>' },
+          '<p>Detalhe operacional (M05 aula 4): ao abrir stream SSE, mande <code>X-Accel-Buffering: no</code>, senão o proxy reverso segura os eventos. Em streams longos (<code>subscriptions/listen</code>), emita comentários SSE periódicos (<code>:\\r\\n</code>) como keep-alive.</p>' },
         { tipo: 'takeaway', html: 'Sem <mark>sessão</mark> e sem <mark>GET</mark>; <mark>Origin validado</mark> e bind em <mark>127.0.0.1</mark> quando local.' }
       ] },
 

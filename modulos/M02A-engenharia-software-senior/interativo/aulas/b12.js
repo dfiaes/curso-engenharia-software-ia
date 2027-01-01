@@ -1,4 +1,4 @@
-/* M02A · Bloco 12: mudança incremental, entrega e reversibilidade. Fonte: M02A.html#b12. */
+/* M02A · Aula 12: mudança incremental, entrega e reversibilidade. Fonte: M02A.html#b12. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

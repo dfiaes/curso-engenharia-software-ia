@@ -1,4 +1,4 @@
-/* M02A · Bloco 9: Secure SDLC e threat modeling. Fonte: M02A.html#b9. */
+/* M02A · Aula 9: Secure SDLC e threat modeling. Fonte: M02A.html#b9. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

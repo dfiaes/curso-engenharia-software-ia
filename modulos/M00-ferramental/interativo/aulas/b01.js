@@ -1,4 +1,4 @@
-/* M00 · Bloco 1: Sistema de trabalho. Fonte: M00.html#b01. Saídas do harness_lab são execuções reais do laboratório. */
+/* M00 · Aula 1: Sistema de trabalho. Fonte: M00.html#b01. Saídas do harness_lab são execuções reais do laboratório. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -7,7 +7,7 @@
 
   var codigoDesenho = [
     'def desenho(etapas_conhecidas, efeito_caro, investigacao, tem_criterio):',
-    '    """Desenho inicial de uma tarefa, na ordem de risco da tabela do bloco 1.3.',
+    '    """Desenho inicial de uma tarefa, na ordem de risco da tabela da aula 1.3.',
     '',
     '    Devolve: "nao-automatizar", "workflow+aprovacao", "workflow" ou "agente-limitado".',
     '    """',

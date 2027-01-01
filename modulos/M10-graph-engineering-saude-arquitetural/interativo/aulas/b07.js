@@ -1,4 +1,4 @@
-/* M10 · Bloco 7: GraphRAG, busca local, global e o custo real. Fonte: M10.html#b07. Números dos exercícios são de exemplo, não medidas. */
+/* M10 · Aula 7: GraphRAG, busca local, global e o custo real. Fonte: M10.html#b07. Números dos exercícios são de exemplo, não medidas. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -201,7 +201,7 @@ def test_caminhos_sao_evidencia_verificavel():
           opc('c', 'Os dois rodam e o LLM escolhe qual vale', false, 'não há escolha: um ancora, o outro expande.')] },
       { id: 'm10b7-orc', pergunta: 'Por que o híbrido tem orçamento de expansão (3 âncoras × 2 saltos)?',
         opcoes: [
-          opc('a', 'Sem limite, a vizinhança de um método muito chamado é o repositório inteiro e enche a janela de ruído', true, 'M08 bloco 4; e os caminhos A para B para C vão como evidência estrutural.'),
+          opc('a', 'Sem limite, a vizinhança de um método muito chamado é o repositório inteiro e enche a janela de ruído', true, 'M08 aula 4; e os caminhos A para B para C vão como evidência estrutural.'),
           opc('b', 'Porque o Postgres não suporta mais que 3 âncoras', false, 'é decisão de projeto.'),
           opc('c', 'Para o modelo não ver as rotas', false, 'as rotas são citadas na resposta.')] },
       { id: 'm10b7-lazy', pergunta: 'Qual a vantagem da abordagem preguiçosa (lazy)?',
@@ -213,12 +213,12 @@ def test_caminhos_sao_evidencia_verificavel():
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>Você já tem os dois lados: busca híbrida (M07) e grafo (blocos 5 e 6). <strong>GraphRAG</strong> é o nome do campo para usá-los juntos, e há mais de uma forma, com custos que diferem em ordens de grandeza.</p>' },
+          '<p>Você já tem os dois lados: busca híbrida (M07) e grafo (aulas 5 e 6). <strong>GraphRAG</strong> é o nome do campo para usá-los juntos, e há mais de uma forma, com custos que diferem em ordens de grandeza.</p>' },
         { tipo: 'texto', largo: true, html:
           '<h3>As duas perguntas que o RAG clássico não responde</h3>' +
           '<table><thead><tr><th>Tipo</th><th>Exemplo no Capstone</th><th>Por que o RAG falha</th><th>O que resolve</th></tr></thead><tbody>' +
-          '<tr><td><strong>Relacional / multi-salto</strong></td><td>"o que quebra se eu mudar este método?"</td><td>a resposta é a relação, não o texto (bloco 1)</td><td><strong>travessia</strong> (blocos 5 e 6)</td></tr>' +
-          '<tr><td><strong>Global / de síntese</strong></td><td>"quais são os principais temas de risco deste sistema?"</td><td>nenhum trecho contém a resposta; exige <em>abrangência</em> sobre o corpus, e o top-k vê só uma amostra</td><td><strong>comunidades + resumo hierárquico</strong> (este bloco)</td></tr>' +
+          '<tr><td><strong>Relacional / multi-salto</strong></td><td>"o que quebra se eu mudar este método?"</td><td>a resposta é a relação, não o texto (aula 1)</td><td><strong>travessia</strong> (aulas 5 e 6)</td></tr>' +
+          '<tr><td><strong>Global / de síntese</strong></td><td>"quais são os principais temas de risco deste sistema?"</td><td>nenhum trecho contém a resposta; exige <em>abrangência</em> sobre o corpus, e o top-k vê só uma amostra</td><td><strong>comunidades + resumo hierárquico</strong> (esta aula)</td></tr>' +
           '</tbody></table>' },
         { tipo: 'texto', html:
           '<p>A distinção <strong>local × global</strong> é a chave. Pergunta <strong>local</strong> tem resposta concentrada em poucos lugares ("onde está a validação de CPF?"): busca por similaridade é ótima. Pergunta <strong>global</strong> exige olhar o conjunto ("que padrões arquiteturais problemáticos este sistema repete?"): a similaridade traz os 5 trechos mais parecidos com a pergunta, não uma visão do todo.</p>' },
@@ -226,10 +226,10 @@ def test_caminhos_sao_evidencia_verificavel():
           '<p>É a diferença entre buscar um registro por chave e produzir uma visão que <em>não existe</em> em nenhuma linha (contagem por categoria). Pedir a segunda a um índice de similaridade devolve linhas plausíveis e conclusão errada sobre o todo. GraphRAG global é essencialmente <strong>pré-agregação</strong>: os agrupamentos possíveis, calculados na ingestão para responder na consulta.</p>' },
         { tipo: 'texto', html:
           '<h3>Como o GraphRAG global funciona</h3>' +
-          '<p>O pipeline canônico (pesquisa da Microsoft) tem quatro passos: extrair entidades e relações (por LLM em texto livre; <strong>por parser no seu caso</strong>, bloco 5); detectar comunidades com um algoritmo de clusterização como Leiden (em código tendem a coincidir com módulos reais, e quando não coincidem a organização de pastas está mentindo); resumir cada comunidade por LLM, formando uma hierarquia; e, na consulta, responder percorrendo os resumos. Os três primeiros são ingestão, e dois deles são chamadas de LLM proporcionais ao corpus.</p>' },
+          '<p>O pipeline canônico (pesquisa da Microsoft) tem quatro passos: extrair entidades e relações (por LLM em texto livre; <strong>por parser no seu caso</strong>, aula 5); detectar comunidades com um algoritmo de clusterização como Leiden (em código tendem a coincidir com módulos reais, e quando não coincidem a organização de pastas está mentindo); resumir cada comunidade por LLM, formando uma hierarquia; e, na consulta, responder percorrendo os resumos. Os três primeiros são ingestão, e dois deles são chamadas de LLM proporcionais ao corpus.</p>' },
         { tipo: 'callout', tom: 'danger', titulo: 'O custo real', html:
           '<p>Resumir comunidades na ingestão encarece com o tamanho do corpus a ponto de inviabilizar produto vendido por análise. A própria Microsoft descreve a indexação do GraphRAG completo como cara e mediu o LazyGraphRAG, que adia o trabalho de LLM para a consulta, em cerca de 0,1% desse custo de indexação, com qualidade comparável (fonte do fornecedor, verificada em 14/09/2026).</p>' +
-          '<p>Regra transferível: <strong>ingestão determinística e barata; LLM na consulta, com orçamento por pergunta</strong>. Custo de ingestão é fixo por repositório e come a margem de todo cliente; custo de consulta é variável e pode ser precificado (M05 bloco 7).</p>' },
+          '<p>Regra transferível: <strong>ingestão determinística e barata; LLM na consulta, com orçamento por pergunta</strong>. Custo de ingestão é fixo por repositório e come a margem de todo cliente; custo de consulta é variável e pode ser precificado (M05 aula 7).</p>' },
         { tipo: 'takeaway', html: 'Pergunta <mark>local</mark> pede vetor e grafo; pergunta <mark>global</mark> pede visão agregada, e o <mark>custo</mark> decide quando calculá-la.' }
       ] },
 
@@ -238,12 +238,12 @@ def test_caminhos_sao_evidencia_verificavel():
           '<h3>Quatro padrões de recuperação</h3>' +
           '<table><thead><tr><th>Padrão</th><th>Como funciona</th><th>Custo</th><th>Bom para</th></tr></thead><tbody>' +
           '<tr><td><strong>1. Vetorial puro</strong> (M07)</td><td>embedding da pergunta, top-k chunks</td><td>baixo</td><td>pergunta local e conceitual</td></tr>' +
-          '<tr><td><strong>2. Grafo puro</strong> (blocos 5 e 6)</td><td>travessia a partir de um nó identificado</td><td>~zero (é SQL)</td><td>pergunta estrutural com entidade conhecida</td></tr>' +
+          '<tr><td><strong>2. Grafo puro</strong> (aulas 5 e 6)</td><td>travessia a partir de um nó identificado</td><td>~zero (é SQL)</td><td>pergunta estrutural com entidade conhecida</td></tr>' +
           '<tr><td><strong>3. Híbrido vetor para grafo</strong></td><td>o vetor acha o ponto de entrada; a travessia expande a vizinhança; o contexto leva os dois</td><td>baixo</td><td><strong>o padrão que mais funciona</strong>: a pergunta não nomeia o símbolo exato, mas é estrutural</td></tr>' +
           '<tr><td><strong>4. Global por comunidade</strong></td><td>map-reduce sobre resumos de comunidade</td><td>alto (médio na versão preguiçosa)</td><td>síntese sobre o corpus todo</td></tr>' +
           '</tbody></table>' },
         { tipo: 'texto', html:
-          '<p>O padrão 3 é o que você vai construir. O usuário pergunta <em>"o que depende do cálculo de juros?"</em> sem saber que a classe se chama <code>FinanceiroLegadoHelper</code>. O vetor acha o ponto de entrada (o que o grafo sozinho não faz, porque não tem semântica); o grafo expande a partir dele (o que o vetor sozinho não faz). <strong>Cada um cobre a fraqueza do outro</strong>, a mesma lógica do híbrido léxico+vetorial do M07 bloco 4, agora em outro eixo.</p>' },
+          '<p>O padrão 3 é o que você vai construir. O usuário pergunta <em>"o que depende do cálculo de juros?"</em> sem saber que a classe se chama <code>FinanceiroLegadoHelper</code>. O vetor acha o ponto de entrada (o que o grafo sozinho não faz, porque não tem semântica); o grafo expande a partir dele (o que o vetor sozinho não faz). <strong>Cada um cobre a fraqueza do outro</strong>, a mesma lógica do híbrido léxico+vetorial do M07 aula 4, agora em outro eixo.</p>' },
         { tipo: 'codigo', linguagem: 'python', texto: [
           'async def recuperar(pergunta: str, escopo: Escopo, saltos: int = 2) -> ContextoGrafo:',
           '    # 1) semântica: onde começar? (M07: híbrido léxico + vetorial + rerank)',
@@ -264,8 +264,8 @@ def test_caminhos_sao_evidencia_verificavel():
           '    trechos = candidatos + await carregar_trechos(escopo, _top_por_grau(vizinhos, 5))',
           '    return ContextoGrafo(ancoras, vizinhos, trechos, caminhos)'].join('\n') },
         { tipo: 'texto', html:
-          '<p>Duas decisões de projeto: <strong>orçamento de expansão</strong> (3 âncoras × 2 saltos; sem limite, a vizinhança de um método muito chamado é o repositório inteiro e você enche a janela de ruído, M08 bloco 4) e <strong>caminhos como evidência</strong>: a rota <code>A → B → C</code> vai para a resposta e o usuário verifica o raciocínio. É a citação estrutural, o análogo da citação de linha do M07, verificável mecanicamente pelo grader do bloco 9.</p>' +
-          '<p><strong>Pré-computar × computar sob demanda.</strong> Resumos pré-computados trocam custo de escrita por latência de leitura e só valem quando a leitura é frequente. Em linguagem natural o espaço de perguntas é grande e imprevisível, e a maioria das comunidades nunca será perguntada; a abordagem preguiçosa ganha pelo mesmo motivo de não indexar toda combinação de colunas (M03 bloco 3).</p>' },
+          '<p>Duas decisões de projeto: <strong>orçamento de expansão</strong> (3 âncoras × 2 saltos; sem limite, a vizinhança de um método muito chamado é o repositório inteiro e você enche a janela de ruído, M08 aula 4) e <strong>caminhos como evidência</strong>: a rota <code>A → B → C</code> vai para a resposta e o usuário verifica o raciocínio. É a citação estrutural, o análogo da citação de linha do M07, verificável mecanicamente pelo grader da aula 9.</p>' +
+          '<p><strong>Pré-computar × computar sob demanda.</strong> Resumos pré-computados trocam custo de escrita por latência de leitura e só valem quando a leitura é frequente. Em linguagem natural o espaço de perguntas é grande e imprevisível, e a maioria das comunidades nunca será perguntada; a abordagem preguiçosa ganha pelo mesmo motivo de não indexar toda combinação de colunas (M03 aula 3).</p>' },
         { tipo: 'ordene', id: 'b7-ordene', titulo: 'Montar o contexto híbrido', obrigatorio: false,
           enunciado: 'Ordene os passos da recuperação híbrida vetor para grafo.',
           itens: [

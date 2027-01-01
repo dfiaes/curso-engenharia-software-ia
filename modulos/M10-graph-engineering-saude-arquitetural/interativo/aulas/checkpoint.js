@@ -39,7 +39,7 @@
     abas: [
       { rotulo: 'Execução e persistência', blocos: [
         { tipo: 'texto', html:
-          '<p>Uma pergunta por vez, sem consulta. A P1 é a prova principal do módulo e é prática: <strong>mate o processo e prove a retomada com números</strong>. Em cada resposta, justifique pelo invariante e use os seus números do laboratório. Reprovar é permitido: volte ao bloco indicado e tente de novo.</p>' },
+          '<p>Uma pergunta por vez, sem consulta. A P1 é a prova principal do módulo e é prática: <strong>mate o processo e prove a retomada com números</strong>. Em cada resposta, justifique pelo invariante e use os seus números do laboratório. Reprovar é permitido: volte à aula indicada e tente de novo.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-p1', titulo: 'P1 · Aquecimento: o que garante a retomada',
           pergunta: 'Uma execução morre antes do 3º de 5 passos pagos. Na retomada, o total de chamadas é 7 em vez de 5. Qual a causa mais provável?',
@@ -49,7 +49,7 @@
             { id: 'c', texto: 'O número de comunidades é grande.', correta: false, porque: 'não tem relação com a retomada.' }
           ] },
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · Mate o processo e prove a retomada', obrigatorio: false,
-          enunciado: 'Mate o processo no meio de uma execução e mostre que ela retoma do último checkpoint <strong>sem repetir chamadas pagas</strong>. Apresente os números (chamadas antes, depois e o total de uma execução única) e explique o que garantiu a idempotência. <em>Bloco 3.</em>',
+          enunciado: 'Mate o processo no meio de uma execução e mostre que ela retoma do último checkpoint <strong>sem repetir chamadas pagas</strong>. Apresente os números (chamadas antes, depois e o total de uma execução única) e explique o que garantiu a idempotência. <em>Aula 3.</em>',
           placeholder: 'Antes da morte: … Depois: … Execução única: … O thread_id foi … A idempotência veio de …',
           rubrica: [
             'Apresenta <strong>os três números</strong>: chamadas antes, depois e total de uma execução única; a soma é <strong>próxima da única, nunca o dobro</strong>.',
@@ -60,7 +60,7 @@
           modelo: '<p>Execução única: 5 chamadas pagas. Matei o processo antes do 3º passo: 2 chamadas antes e 3 depois, total 5, igual à única (com <code>durability="exit"</code> teriam sido 2 + 5 = 7). O <code>thread_id</code> é <code>ingestao-{tenant}-{repo}</code>, derivado da entrada, então outro processo o reconstrói e a entrada <code>None</code> continua de onde parou. Usei <code>sync</code> porque cada passo é pago. A idempotência veio de nós pequenos (um por arquivo via <code>Send</code>) e de uma guarda "já fiz?" no início, já que o nó em andamento reexecuta desde o começo.</p>' + reprova('mostrar só que "funcionou" sem os números, ou um total que é o dobro da execução única.') },
 
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · Dois grafos', obrigatorio: false,
-          enunciado: 'Grafo de execução × grafo de conhecimento: dê a definição de cada um, o que se ganha com cada um e por que ter LangGraph não te dá o segundo. <em>Bloco 1.</em>',
+          enunciado: 'Grafo de execução × grafo de conhecimento: dê a definição de cada um, o que se ganha com cada um e por que ter LangGraph não te dá o segundo. <em>Aula 1.</em>',
           placeholder: 'Execução: … Conhecimento: … Ortogonais porque…',
           rubrica: [
             'Execução: nós são <strong>passos</strong>, arestas são <strong>transições de controle</strong>, escrito por você; ganha <strong>retomada, previsibilidade e ponto de intervenção</strong>.',
@@ -70,7 +70,7 @@
           modelo: '<p>O grafo de execução tem passos como nós e transições de controle como arestas; eu o escrevo uma vez e ele me dá retomada, previsibilidade e pontos de pausa. O grafo de conhecimento tem entidades do domínio (classe, método, tabela) e relações do mundo (chama, acessa, herda), é extraído dos dados e cresce; ele responde perguntas que exigem relação. LangGraph orquestra funções, não modela o domínio: dá para ter um sem o outro, e o Capstone precisa dos dois por razões diferentes.</p>' + reprova('"LangGraph é um grafo de conhecimento" ou "é o mesmo grafo com mais nós".') },
 
         { tipo: 'escreva', id: 'cp-p4', titulo: 'P4 · Reducer de estado', obrigatorio: false,
-          enunciado: 'Explique reducer de estado e o que acontece com o default em execução paralela. Que classe de bug isso produz e por que ele é difícil de detectar? <em>Bloco 2.</em>',
+          enunciado: 'Explique reducer de estado e o que acontece com o default em execução paralela. Que classe de bug isso produz e por que ele é difícil de detectar? <em>Aula 2.</em>',
           placeholder: 'O reducer define… O default… Isso produz… É difícil de detectar porque…',
           rubrica: [
             'O reducer define <strong>como o pedaço devolvido por um nó é fundido</strong> no estado.',
@@ -81,7 +81,7 @@
           modelo: '<p>O reducer decide como o pedaço que um nó devolve é fundido no estado global. O padrão sobrescreve, então dois nós paralelos que devolvem <code>{"analisados": [...]}</code> deixam só o do último que escreveu, sem erro e sem log. É perda de atualização, como ler-somar-gravar sem atomicidade, e é difícil de detectar porque o resultado parece plausível e varia com a ordem. O conserto é <code>Annotated[list[...], operator.add]</code> em todo campo que mais de um nó escreve.</p>' + reprova('"o framework concatena sozinho" ou "dá erro".') },
 
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · Durabilidade', obrigatorio: false,
-          enunciado: 'Os três modos de durabilidade: o que cada um persiste e quando você escolheria cada um no Capstone. O que se perde em cada caso se o processo morrer? <em>Bloco 3.</em>',
+          enunciado: 'Os três modos de durabilidade: o que cada um persiste e quando você escolheria cada um no Capstone. O que se perde em cada caso se o processo morrer? <em>Aula 3.</em>',
           placeholder: 'exit: … async: … sync: …',
           rubrica: [
             '<code>exit</code>: persiste só no fim; <strong>perde tudo</strong>; execução curta, barata ou teste.',
@@ -92,7 +92,7 @@
           modelo: '<p><code>exit</code> grava só no fim e, se o processo morrer, perde tudo: serve a consultas curtas e a testes. <code>async</code> grava a cada passo sem bloquear e pode perder o último: meio-termo para trabalho longo e tolerante. <code>sync</code> grava a cada passo bloqueando e não perde nada, ao custo de latência: é o da ingestão, onde cada nó é uma chamada paga. É durabilidade contra latência, como <code>synchronous_commit</code>; e com o Postgres fora do ar, <code>sync</code> para a execução (consistência sobre disponibilidade).</p>' + reprova('"sempre sync" ou "sempre exit" sem justificar pelo custo de repetir.') },
 
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · interrupt() e a reexecução', obrigatorio: false,
-          enunciado: 'Por que o nó reexecuta desde o começo na retomada de um <code>interrupt()</code>, e quais são as cinco regras que decorrem disso? Dê o exemplo concreto de bug que você provocou na prática. <em>Bloco 4.</em>',
+          enunciado: 'Por que o nó reexecuta desde o começo na retomada de um <code>interrupt()</code>, e quais são as cinco regras que decorrem disso? Dê o exemplo concreto de bug que você provocou na prática. <em>Aula 4.</em>',
           placeholder: 'O nó reexecuta porque… As regras são… O bug que provoquei…',
           rubrica: [
             'Retomada é <strong>replay</strong>: o nó roda inteiro de novo e <code>interrupt()</code> devolve o valor do <code>resume</code>.',
@@ -113,7 +113,7 @@
             { id: 'c', texto: 'O chunk é grande.', correta: false, porque: 'chunk menor continua sem arestas.' }
           ] },
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · As três perguntas', obrigatorio: false,
-          enunciado: 'Por que aquelas três perguntas do M07 eram impossíveis para o RAG? Explique em termos de <em>representação</em>, não de recuperação, e mostre os casos de eval que viraram. <em>Bloco 1.</em>',
+          enunciado: 'Por que aquelas três perguntas do M07 eram impossíveis para o RAG? Explique em termos de <em>representação</em>, não de recuperação, e mostre os casos de eval que viraram. <em>Aula 1.</em>',
           placeholder: 'A resposta está… O RAG guarda… Os casos de eval que viraram…',
           rubrica: [
             'A resposta é a <strong>relação entre documentos</strong>, a vários saltos; <strong>nenhum chunk a contém</strong>.',
@@ -124,7 +124,7 @@
           modelo: '<p>As perguntas pedem conjuntos de nós alcançáveis por travessia. O RAG guarda texto e recupera pedaços; nenhum contém "o método X é chamado indiretamente por 7 telas", que só existe percorrendo arestas. Mais k traz mais chunks, não mais relações; rerank ordena o que já veio. Reescritas como travessia (impacto, dependência de tabela, não alcançáveis dos entry points), os casos do eval estrutural passaram de vermelho a verde com grader de caminho; os casos por reflexão ficaram como candidatos de confiança baixa declarada.</p>' + reprova('"aumentar k ou trocar o reranker resolveria".') },
 
         { tipo: 'escreva', id: 'cp-p7', titulo: 'P7 · A regra de ouro', obrigatorio: false,
-          enunciado: 'Defenda a regra de ouro ("o determinístico fica determinístico") com os <strong>seus</strong> números: custo e precisão do parser contra extração por LLM. Onde você usou LLM no grafo e por quê? <em>Bloco 5.</em>',
+          enunciado: 'Defenda a regra de ouro ("o determinístico fica determinístico") com os <strong>seus</strong> números: custo e precisão do parser contra extração por LLM. Onde você usou LLM no grafo e por quê? <em>Aula 5.</em>',
           placeholder: 'No meu corpus, o parser… o LLM… Usei LLM em…',
           rubrica: [
             'Parser: custo ~zero (CPU), <strong>reprodutível</strong>, preciso porque é gramática; LLM: <strong>uma ou mais chamadas por arquivo</strong>, inventa relação, varia entre execuções.',
@@ -135,7 +135,7 @@
           modelo: '<p>No meu corpus o parser extraiu tudo em milissegundos, sem API, com o mesmo resultado a cada execução; a extração por LLM custou uma chamada por arquivo, inventou relações e variou entre execuções. Por isso cerca de 95% do grafo sai do parser. Usei LLM só nos não resolvidos (chamada por string, nome de tabela em concatenação), com confiança menor que 1, e para rótulo de módulo. A taxa de não resolução é o teto de cobertura, e reflexão continua como candidato declarado.</p>' + reprova('números inventados, ou LLM como extrator principal.') },
 
         { tipo: 'escreva', id: 'cp-p8', titulo: 'P8 · Instabilidade', obrigatorio: false,
-          enunciado: 'Escreva a fórmula de I = Ce/(Ca+Ce), explique por que "instável" não é defeito e por que métrica arquitetural serve para tendência e não para meta. (Opcional: A e D.) <em>Bloco 5.</em>',
+          enunciado: 'Escreva a fórmula de I = Ce/(Ca+Ce), explique por que "instável" não é defeito e por que métrica arquitetural serve para tendência e não para meta. (Opcional: A e D.) <em>Aula 5.</em>',
           placeholder: 'I = … Instável significa… Como meta ela…',
           rubrica: [
             '<strong>I = Ce / (Ca + Ce)</strong>, com Ca aferente (quem de fora depende de dentro) e Ce eferente.',
@@ -146,7 +146,7 @@
           modelo: '<p>I = Ce / (Ca + Ce). Instável quer dizer fácil de mudar, porque ninguém depende dele: a UI deve ficar perto de 1 e a biblioteca de tipos base perto de 0. A métrica denuncia dependência de estável para instável e ciclos entre componentes. Como meta, vira alvo de gamificação (Goodhart); serve para acompanhar tendência (I subindo em seis meses) e priorizar ciclos, sempre declarando a fronteira usada. A abstratividade A só entra se o parser distingue abstrato de concreto; senão reporto indefinido.</p>' + reprova('"I alto é componente ruim" ou usar I como meta de qualidade.') },
 
         { tipo: 'escreva', id: 'cp-p10', titulo: 'P10 · Código morto', obrigatorio: false,
-          enunciado: 'Um cliente pergunta "que código está morto?". Você responde com a lista do grafo. Que ressalvas você <strong>tem</strong> que fazer, e por que fazê-las aumenta a sua credibilidade em vez de diminuir? <em>Blocos 5 e 6.</em>',
+          enunciado: 'Um cliente pergunta "que código está morto?". Você responde com a lista do grafo. Que ressalvas você <strong>tem</strong> que fazer, e por que fazê-las aumenta a sua credibilidade em vez de diminuir? <em>Aulas 5 e 6.</em>',
           placeholder: 'A lista é… Ressalvas… Isso aumenta a credibilidade porque…',
           rubrica: [
             'É <strong>candidato</strong>, nunca veredito: não alcançável dos entry points.',
@@ -167,7 +167,7 @@
             { id: 'c', texto: 'O custo é sempre diluído entre os clientes.', correta: false, porque: 'ele come a margem de todo cliente, pergunte-se ou não.' }
           ] },
         { tipo: 'escreva', id: 'cp-p9', titulo: 'P9 · GraphRAG e o modelo de negócio', obrigatorio: false,
-          enunciado: 'Por que GraphRAG completo pode inviabilizar o seu modelo de negócio, e qual é a alternativa? Relacione custo fixo de ingestão com margem por análise. <em>Bloco 7.</em>',
+          enunciado: 'Por que GraphRAG completo pode inviabilizar o seu modelo de negócio, e qual é a alternativa? Relacione custo fixo de ingestão com margem por análise. <em>Aula 7.</em>',
           placeholder: 'O custo de ingestão é… A margem… A alternativa é…',
           rubrica: [
             'Resumir comunidades por LLM na ingestão cresce com o corpus e é <strong>custo fixo por repositório</strong>: <strong>come a margem</strong> de toda análise vendida.',

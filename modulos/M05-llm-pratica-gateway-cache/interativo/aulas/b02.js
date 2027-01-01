@@ -1,4 +1,4 @@
-/* M05 · Bloco 2: structured output, o fim do parsing com regex. Fonte: M05.html#b02. Exemplo condutor: análise de arquivos de código legado (Achado, AnaliseArquivo). Modelo e provedor, aqui, são fakes determinísticos. */
+/* M05 · Aula 2: structured output, o fim do parsing com regex. Fonte: M05.html#b02. Exemplo condutor: análise de arquivos de código legado (Achado, AnaliseArquivo). Modelo e provedor, aqui, são fakes determinísticos. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -241,7 +241,7 @@
           'def analisar(codigo: str, caminho: str) -> AnaliseArquivo:\n' +
           '    """Analisa um arquivo e devolve o contrato validado (ou levanta)."""\n' +
           '    resposta = client.messages.create(\n' +
-          '        model="MODELO-VERSIONADO",  # pinne o identificador completo (bloco 1)\n' +
+          '        model="MODELO-VERSIONADO",  # pinne o identificador completo (aula 1)\n' +
           '        max_tokens=2000,\n' +
           '        temperature=0,\n' +
           '        system=PROMPT_SISTEMA,\n' +
@@ -258,7 +258,7 @@
           '    bruto = resposta.content[0].text          # já é JSON válido conforme o schema\n' +
           '    return AnaliseArquivo.model_validate_json(bruto)   # a fronteira, mesmo assim' },
         { tipo: 'callout', tom: 'danger', titulo: 'Por que validar com Pydantic se o schema já foi imposto?', html:
-          '<p>Porque <strong>saída de LLM é dado não confiável</strong> (M02, bloco 3: fronteira de confiança), e "imposto pelo provedor" é uma garantia operacional, não uma lei da física. O provedor pode ter bug; você pode trocar de provedor via gateway (bloco 6) para um que não suporte a restrição; o modo pode cair silenciosamente em degradação. A validação custa microssegundos e converte uma classe inteira de falha em exceção clara na fronteira. <strong>Sempre valide.</strong> É o mesmo raciocínio de checar o retorno de uma stored procedure mesmo que ela "sempre" devolva o que promete.</p>' },
+          '<p>Porque <strong>saída de LLM é dado não confiável</strong> (M02, aula 3: fronteira de confiança), e "imposto pelo provedor" é uma garantia operacional, não uma lei da física. O provedor pode ter bug; você pode trocar de provedor via gateway (aula 6) para um que não suporte a restrição; o modo pode cair silenciosamente em degradação. A validação custa microssegundos e converte uma classe inteira de falha em exceção clara na fronteira. <strong>Sempre valide.</strong> É o mesmo raciocínio de checar o retorno de uma stored procedure mesmo que ela "sempre" devolva o que promete.</p>' },
         { tipo: 'rode', id: 'm05b2-rode', titulo: 'Valide uma saída "100% válida"', enunciado: 'Rode a validação fake sobre uma saída do modelo. Cada etapa mostra o que foi checado.',
           prefixo: '$', entrada: 'python validar.py saidas/pedido_service.json', unidade: 'checks', terminalTitulo: 'validador', etapas: etapasValidacao(),
           prever: { pergunta: 'A saída passa em todas as checagens do schema. O que isso prova sobre o campo linha_inicial: 42?', opcoes: [
@@ -289,7 +289,7 @@
           '<ul>' +
           '<li><strong>Descrições são prompt.</strong> O campo <code>description</code> do Pydantic vai para o schema e o modelo lê. "Por que isto é um risco de modernização. Cite o que está no código." vale mais que um parágrafo no prompt de sistema, porque está no ponto exato do preenchimento. Escreva descrições como instrução, não como documentação.</li>' +
           '<li><strong>Dê uma saída válida para "não sei".</strong> Modelo sem alternativa legítima inventa. Lista vazia, campo opcional (<code>str | None</code>) ou um enum com <code>indeterminado</code> reduzem alucinação mais do que qualquer instrução de "não invente". É a versão structured do princípio de abstenção que o M07 formaliza.</li>' +
-          '<li><strong>Limite tamanho no schema, não no prompt.</strong> <code>max_length=5</code> numa lista é mecânico; "liste no máximo 5" no prompt é pedido (M01, bloco 2). O mesmo vale para <code>max_length</code> em strings: evita a resposta prolixa que estoura o <code>max_tokens</code>.</li></ul>' },
+          '<li><strong>Limite tamanho no schema, não no prompt.</strong> <code>max_length=5</code> numa lista é mecânico; "liste no máximo 5" no prompt é pedido (M01, aula 2). O mesmo vale para <code>max_length</code> em strings: evita a resposta prolixa que estoura o <code>max_tokens</code>.</li></ul>' },
         { tipo: 'abas', rotulo: 'O mesmo contrato em qualquer provedor', itens: [
           { rotulo: 'Anthropic', blocos: [
             { tipo: 'codigo', linguagem: 'python', texto: 'output_config={"format": {"type": "json_schema", "schema": Risco.model_json_schema()}}' },

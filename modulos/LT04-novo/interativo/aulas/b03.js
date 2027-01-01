@@ -1,4 +1,4 @@
-/* LT04 · Bloco 3: Rollback e restauração. Fonte: LT04.html#b03. Saídas do terminal vêm de execução local de lab/rollback_release.py (exemplo, não evidência do lab). */
+/* LT04 · Aula 3: Rollback e restauração. Fonte: LT04.html#b03. Saídas do terminal vêm de execução local de lab/rollback_release.py (exemplo, não evidência do lab). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -164,11 +164,11 @@
     abas: [
       { rotulo: 'Entender', blocos: [
         { tipo: 'texto', html:
-          '<p>"Voltamos e ficou pior." O binário antigo subiu, mas sobre o dado do esquema novo; ou subiu e ninguém checou se estava saudável; ou "o anterior" era uma tag que mudou de dono durante a crise. Este bloco troca "voltamos e torcemos" por <strong>reversão decidida e restauração provada</strong>. Três resultados:</p>' +
+          '<p>"Voltamos e ficou pior." O binário antigo subiu, mas sobre o dado do esquema novo; ou subiu e ninguém checou se estava saudável; ou "o anterior" era uma tag que mudou de dono durante a crise. Esta aula troca "voltamos e torcemos" por <strong>reversão decidida e restauração provada</strong>. Três resultados:</p>' +
           '<ul><li>disparar a <strong>stop condition</strong> por métrica contra limite: violação nomeada, não sensação;</li>' +
           '<li>reverter ao <strong>release anterior conhecido por digest</strong>; sem anterior, erro explícito, nunca improviso;</li>' +
           '<li>provar a <strong>restauração</strong> por digest, dado compatível e saúde: restore sem prova é segunda queda adiada.</li></ul>' +
-          '<p>Pré-requisitos: Bloco 1 (digest como identidade) e Bloco 2 (quem veta). Tráfego e dado reais pertencem à trilha externa: BLOCKED com registro.</p>' },
+          '<p>Pré-requisitos: Aula 1 (digest como identidade) e Aula 2 (quem veta). Tráfego e dado reais pertencem à trilha externa: BLOCKED com registro.</p>' },
         { tipo: 'texto', html:
           '<h3>Stop condition: o abort com nome e número</h3>' +
           '<p><strong>Stop condition</strong> é o limite pré-declarado que aborta a promoção: erro acima de 5%, p99 acima de 800 ms. É número, não pressentimento. Declarada antes do rollout, lida durante, obedecida sem reunião. O oráculo devolve a lista de violações em ordem; <strong>lista vazia significa seguir</strong>, um silêncio calculado e não ausência de leitura.</p>' +

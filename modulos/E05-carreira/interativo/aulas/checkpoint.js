@@ -12,7 +12,7 @@
     abas: [
       { rotulo: 'Mercado, portfólio e entrevista', blocos: [
         { tipo: 'texto', html:
-          '<p>Responda por escrito, sem consultar, em até 10 minutos cada. Rubrica: <strong>Basta</strong> é o mínimo para considerar o conceito dominado; <strong>Reprova</strong> é o sinal de que ele precisa ser relido. Reprovar é permitido: volte ao bloco indicado e tente de novo.</p>' },
+          '<p>Responda por escrito, sem consultar, em até 10 minutos cada. Rubrica: <strong>Basta</strong> é o mínimo para considerar o conceito dominado; <strong>Reprova</strong> é o sinal de que ele precisa ser relido. Reprovar é permitido: volte à aula indicada e tente de novo.</p>' },
 
         { tipo: 'escolha', id: 'cp-esc-p1', titulo: 'P1 · Aquecimento: o anúncio',
           pergunta: 'Um anúncio diz "AI engineer sênior, 5+ anos de LLMs, domínio de três frameworks, diferencial: Kubernetes" e não menciona avaliação nem custo. Qual a primeira decisão?',
@@ -22,7 +22,7 @@
             opc('c', 'Candidatar-se listando as três tecnologias que você domina.', false, 'não responde ao que falta no anúncio: avaliação, custo e dono.')
           ] },
         { tipo: 'escreva', id: 'cp-p1', titulo: 'P1 · Decida e pergunte', obrigatorio: false,
-          enunciado: 'O anúncio acima não menciona avaliação nem custo. Decida se você se candidata e que perguntas faz na triagem. <em>Bloco 1.</em>',
+          enunciado: 'O anúncio acima não menciona avaliação nem custo. Decida se você se candidata e que perguntas faz na triagem. <em>Aula 1.</em>',
           placeholder: 'O requisito de 5+ anos… Eu perguntaria…',
           rubrica: [
             'Reconhece o requisito literal como <strong>irrealista</strong> sem descartar a vaga.',
@@ -33,7 +33,7 @@
           modelo: '<p>"5+ anos de LLMs" é impossível como especificação literal; leio como "tem algo real em produção, não só demo". O anúncio lista ferramentas e não cita avaliação, custo nem dono, então a vaga é indefinida, não necessariamente ruim. Eu me candidato e, na triagem, pergunto como medem hoje a qualidade, quem decide o escopo da função e quem opera a plataforma, e decido pelas respostas.</p>' + reprova('recusar só pelo "5+ anos", aceitar sem perguntar, ou responder listando as três tecnologias que você domina.') },
 
         { tipo: 'escreva', id: 'cp-p2', titulo: 'P2 · README verificável', obrigatorio: false,
-          enunciado: 'Seu README diz "pipeline de RAG com ótimo desempenho e baixo custo". Reescreva a seção de avaliação e a de custo para um estranho poder verificar. <em>Bloco 2.</em>',
+          enunciado: 'Seu README diz "pipeline de RAG com ótimo desempenho e baixo custo". Reescreva a seção de avaliação e a de custo para um estranho poder verificar. <em>Aula 2.</em>',
           placeholder: 'Avaliação: conjunto de… Custo: …',
           rubrica: [
             'Descreve o conjunto (<strong>tamanho, origem</strong>), a <strong>métrica e o valor com linha de base</strong>.',
@@ -51,7 +51,7 @@
             opc('c', 'Definir o que é um agente e como ele decide.', false, 'definir em vez de responder.')
           ] },
         { tipo: 'escreva', id: 'cp-p3', titulo: 'P3 · O agente em laço', obrigatorio: false,
-          enunciado: 'Responda em até 2 minutos e aponte onde você usaria o seu projeto como exemplo. <em>Blocos 3 e M08.</em>',
+          enunciado: 'Responda em até 2 minutos e aponte onde você usaria o seu projeto como exemplo. <em>Aulas 3 e M08.</em>',
           placeholder: 'Eu começaria por… No meu projeto…',
           rubrica: [
             'Orçamento duro de <strong>passos, tokens, tempo e custo</strong>.',
@@ -64,7 +64,7 @@
 
       { rotulo: 'Comportamental, proposta e plano', blocos: [
         { tipo: 'escreva', id: 'cp-p4', titulo: 'P4 · Uma falha sua em produção', obrigatorio: false,
-          enunciado: '"Conte uma falha sua em produção." Estruture uma resposta STAR <strong>verdadeira</strong>, com a sua parte na causa. <em>Bloco 3.</em>',
+          enunciado: '"Conte uma falha sua em produção." Estruture uma resposta STAR <strong>verdadeira</strong>, com a sua parte na causa. <em>Aula 3.</em>',
           placeholder: 'Situação e impacto… Minha parte… Detecção e correção… Mudança de processo…',
           rubrica: [
             '<strong>Situação e impacto</strong> concretos.',
@@ -82,7 +82,7 @@
             opc('c', 'Pedir o maior bruto aos dois.', false, 'negociar só o número esquece escopo, nível e contrato.')
           ] },
         { tipo: 'escreva', id: 'cp-p5', titulo: 'P5 · CLT contra contractor em dólar', obrigatorio: false,
-          enunciado: 'Monte o método de comparação das duas propostas e liste o que verificar antes de aceitar. <em>Bloco 4.</em>',
+          enunciado: 'Monte o método de comparação das duas propostas e liste o que verificar antes de aceitar. <em>Aula 4.</em>',
           placeholder: 'Eu compararia… Verificaria…',
           rubrica: [
             'Compara <strong>líquido anual</strong>.',
@@ -93,7 +93,7 @@
           modelo: '<p>Refaço as duas propostas em líquido anual: na CLT somo salário líquido com 13º, férias com 1/3, FGTS e benefícios; no contractor desconto impostos, contador, saúde própria, a reserva para meses sem contrato e o risco cambial. Verifico a forma de contratação (contractor direto ou EOR), tributação no Brasil, propriedade intelectual e cláusulas de rescisão, e exijo o contrato por escrito, revisado por profissional. Negocio também escopo, nível e condições, não só o número.</p>' + reprova('comparar valores nominais ou converter pelo câmbio do dia e decidir.') },
 
         { tipo: 'escreva', id: 'cp-p6', titulo: 'P6 · Três meses, cinco horas por semana', obrigatorio: false,
-          enunciado: 'Você tem 5 horas por semana por três meses e a meta de ser referência em avaliação de IA no time. Monte o plano e os artefatos verificáveis. <em>Bloco 4.</em>',
+          enunciado: 'Você tem 5 horas por semana por três meses e a meta de ser referência em avaliação de IA no time. Monte o plano e os artefatos verificáveis. <em>Aula 4.</em>',
           placeholder: 'Fonte primária… Prática… Revisão… Produção pública… Não vou acompanhar…',
           rubrica: [
             'Divide em <strong>fonte primária, prática no projeto, revisão espaçada e produção pública</strong>.',
@@ -110,7 +110,7 @@
             opc('b', 'Mecanismo, número do próprio projeto, trade-off e modo de falha, com a história escrita no portfólio.', true, 'o código prova que você sabe fazer; o texto prova que você sabe decidir.'),
             opc('c', 'Respostas decoradas do banco de perguntas.', false, 'cai na primeira pergunta de aprofundamento.')
           ] },
-        { tipo: 'takeaway', html: 'Para cada cenário: <mark>mecanismo, número, limite</mark>. Se reprovar, volte ao bloco indicado e tente de novo.' }
+        { tipo: 'takeaway', html: 'Para cada cenário: <mark>mecanismo, número, limite</mark>. Se reprovar, volte à aula indicada e tente de novo.' }
       ] }
     ],
     revisao: [

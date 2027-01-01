@@ -1,4 +1,4 @@
-/* E01 · Bloco 2: blocos de construção revisitados. Fonte: E01.html#b02. Exemplo verificado de token bucket: 120.000 TPM, rajada de 10 s. */
+/* E01 · Aula 2: blocos de construção revisitados. Fonte: E01.html#b02. Exemplo verificado de token bucket: 120.000 TPM, rajada de 10 s. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -227,7 +227,7 @@
           { rotulo: 'Filas', blocos: [
             { tipo: 'texto', html:
               '<p>Uma <strong>fila</strong> desacopla quem produz trabalho de quem o executa, absorve picos e permite repetir o que falhou. Quando a resposta leva mais tempo que o usuário espera, ou quando o trabalho tem efeito externo, o desenho é: a API grava a tarefa e devolve um identificador; workers processam; o cliente consulta o estado ou recebe uma notificação. Entrega pelo menos uma vez, <em>visibility timeout</em>, ordenação, DLQ (dead-letter queue, fila de mensagens que falharam repetidamente), idempotência e outbox estão no LT02; o que este módulo exige é a decisão: <strong>qual trabalho vai para a fila e qual fica no caminho síncrono</strong>.</p>' +
-              '<p>Regra prática: síncrono (com stream) quando uma pessoa olha para a tela e a resposta cabe em poucos segundos; assíncrono quando dura mais que um minuto, causa efeito externo, ou pode esperar (batch, bloco 6).</p>' }] },
+              '<p>Regra prática: síncrono (com stream) quando uma pessoa olha para a tela e a resposta cabe em poucos segundos; assíncrono quando dura mais que um minuto, causa efeito externo, ou pode esperar (batch, aula 6).</p>' }] },
           { rotulo: 'Partição e consistência', blocos: [
             { tipo: 'texto', html:
               '<p><strong>Particionamento</strong> (<em>sharding</em>) divide os dados entre nós por uma chave; <strong>replicação</strong> copia os dados para tolerar falha e escalar leitura. A chave de partição é a decisão de maior consequência. Em produtos multi-tenant a escolha natural é o tenant: isola vizinhos barulhentos, facilita residência de dados e exclusão, e simplifica a segurança por linha. O risco é a <strong>partição quente</strong>: um tenant grande concentra carga. Mitigações: sub-particionar tenants grandes, usar chave composta e limitar a concorrência por tenant.</p>' +

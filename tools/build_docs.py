@@ -17,6 +17,8 @@ import unicodedata
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+import gate
+
 ROOT = Path(__file__).resolve().parents[1]
 DOCS_MANIFEST = ROOT / "assets" / "docs-manifest.js"
 ROOT_FILES = ("README.md", "CURRICULO.md", "STATUS.md", "PROGRESSO.md")
@@ -128,7 +130,8 @@ def outputs(root: Path = ROOT) -> dict[Path, str]:
     result: dict[Path, str] = {}
     for source in sources:
         text = (root / source).read_text(encoding="utf-8")
-        result[(root / source).with_suffix(".html")] = render_page(source, text, docs)
+        html_path = (root / source).with_suffix(".html")
+        result[html_path] = gate.inject(render_page(source, text, docs), html_path)
     result[root / "assets" / "docs-manifest.js"] = manifest_js(sources)
     return result
 

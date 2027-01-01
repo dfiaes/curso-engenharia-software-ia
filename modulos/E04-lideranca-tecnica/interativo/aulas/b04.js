@@ -1,4 +1,4 @@
-/* E04 · Bloco 4: Planejamento e risco. Fonte: E04.html#b04. Saídas do leadkit são execuções reais do laboratório (11/10/2026, dados fictícios). */
+/* E04 · Aula 4: Planejamento e risco. Fonte: E04.html#b04. Saídas do leadkit são execuções reais do laboratório (11/10/2026, dados fictícios). */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

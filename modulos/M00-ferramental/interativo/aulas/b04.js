@@ -1,4 +1,4 @@
-/* M00 · Bloco 4: Skills, hooks e MCP sem aprisionamento. Fonte: M00.html#b04. A saída de course_progress é execução real da função do laboratório. */
+/* M00 · Aula 4: Skills, hooks e MCP sem aprisionamento. Fonte: M00.html#b04. A saída de course_progress é execução real da função do laboratório. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }

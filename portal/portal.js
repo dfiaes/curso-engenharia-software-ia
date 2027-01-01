@@ -66,7 +66,7 @@
     const main = u.fileInterativo || u.file;
     const alt = u.fileInterativo ? `<a class="p-small p-alt" href="${esc(u.file)}">ler em texto</a>` : "";
     return `<li data-search="${esc([u.code, u.title, u.description, u.phase, ...(u.keywords || [])].join(" ").toLowerCase())}">
-      <a class="p-card" href="${esc(main)}"><span class="p-code">${esc(u.code)}</span><h3>${esc(u.title)}</h3><p>${esc(u.description)}</p>
+      <a class="p-card" href="${esc(main)}"><span class="p-code">${esc(u.numero)} · ${esc(u.code)}</span><h3>${esc(u.title)}</h3><p>${esc(u.description)}</p>
       <span class="p-small">≈ ${u.hours} h · pré-requisitos: ${esc(pre)}</span>
       <span class="p-bar" role="progressbar" aria-label="Progresso de ${esc(u.code)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${c.percent}"><span style="width:${c.percent}%"></span></span>
       <span class="p-small">${label}</span></a>${alt}</li>`;
@@ -77,6 +77,8 @@
       const units = ph.units.map((code) => M.units.find((u) => u.code === code));
       return `<section class="p-phase" aria-labelledby="ph${i}"><h3 id="ph${i}">${esc(ph.name)}</h3><ul class="p-grid">${units.map(unitCard).join("")}</ul></section>`;
     }).join("");
+    $("phase-nav").innerHTML = M.phases.map((ph, i) => `<a class="p-btn" href="#ph${i}">${esc(ph.name.split(" · ")[0])}</a>`).join("");
+    $("all-body").innerHTML = M.units.map((u) => `<tr><td>${esc(u.numero)}</td><td><code>${esc(u.code)}</code></td><td><a href="${esc(u.fileInterativo || u.file)}">${esc(u.title)}</a></td><td>${esc(u.phase)}</td><td>${u.hours} h</td><td>${esc(u.prerequisites.join(", ") || "—")}</td></tr>`).join("");
     applyFilter();
   }
 
@@ -111,7 +113,7 @@
 
   function setupReset() {
     const dlg = $("reset-dialog"), form = $("reset-form"), sel = $("reset-unit");
-    sel.innerHTML = M.units.map((u) => `<option value="${esc(u.code)}">${esc(u.code)} · ${esc(u.title)}</option>`).join("");
+    sel.innerHTML = M.units.map((u) => `<option value="${esc(u.code)}">${esc(u.numero)} ${esc(u.code)} · ${esc(u.title)}</option>`).join("");
     const scope = () => form.elements.scope.value;
     form.addEventListener("change", () => { sel.disabled = scope() !== "unit"; });
     let opener = null;

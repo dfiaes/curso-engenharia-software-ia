@@ -1,4 +1,4 @@
-/* M05 · Bloco 7: FinOps de IA. Fonte: M05.html#b07. Preços: retrato ago/2026 (revalidar em 90 dias). Exemplos de custo são calculados com a fórmula e a tabela, não medidos. */
+/* M05 · Aula 7: FinOps de IA. Fonte: M05.html#b07. Preços: retrato ago/2026 (revalidar em 90 dias). Exemplos de custo são calculados com a fórmula e a tabela, não medidos. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -149,7 +149,7 @@
         { tipo: 'texto', html:
           '<p>Em software tradicional, o custo marginal de um request é aproximadamente zero, e por isso você nunca precisou pensar nele por request. Em IA, cada chamada tem <strong>custo unitário visível</strong>, e isso reintroduz uma disciplina que nossa geração de engenheiros nunca precisou ter: contabilidade por operação. É o que separa o protótipo do produto: qualquer um faz uma demo bonita queimando o modelo mais caro em tudo, e produto exige margem. É também a pergunta que seu gestor (e seu futuro cliente) faz primeiro: "quanto custa rodar isso?".</p>' +
           '<h3>A conta</h3>' +
-          '<p>A fórmula é simples; o difícil é ter os números, e é por isso que os blocos anteriores instrumentaram tudo.</p>' },
+          '<p>A fórmula é simples; o difícil é ter os números, e é por isso que as aulas anteriores instrumentaram tudo.</p>' },
         { tipo: 'codigo', linguagem: 'text', texto: [
           'custo_request = (input_novo × preço_in)',
           '              + (cache_write × preço_in × 1.25)',
@@ -163,7 +163,7 @@
           '<tr><td>Claude Sonnet 5</td><td>$2</td><td>$10</td><td>$2,50</td><td>$0,20</td></tr>' +
           '<tr><td>Claude Haiku 4.5</td><td>$1</td><td>$5</td><td>$1,25</td><td>$0,10</td></tr>' +
           '</tbody></table>' +
-          '<p>Grave duas coisas mais que os números. (1) A saída custa 5x a entrada em toda a linha; logo, resposta prolixa é o item mais caro do sistema. (2) A razão entre o tier caro e o barato é de 5x, o que torna o roteamento por alias (bloco 6) uma alavanca de primeira ordem. A Batch API dá 50% de desconto para trabalho que tolera espera (janela de horas); no Capstone, a ingestão de repositório inteiro é candidata óbvia. Confirme na tabela oficial antes de decidir qualquer coisa: preços mudam.</p>' },
+          '<p>Grave duas coisas mais que os números. (1) A saída custa 5x a entrada em toda a linha; logo, resposta prolixa é o item mais caro do sistema. (2) A razão entre o tier caro e o barato é de 5x, o que torna o roteamento por alias (aula 6) uma alavanca de primeira ordem. A Batch API dá 50% de desconto para trabalho que tolera espera (janela de horas); no Capstone, a ingestão de repositório inteiro é candidata óbvia. Confirme na tabela oficial antes de decidir qualquer coisa: preços mudam.</p>' },
         { tipo: 'callout', tom: 'danger', titulo: 'Custo por conteúdo, não por quantidade', html:
           '<p>O custo aqui varia com o <em>conteúdo</em> de cada request (prompt de 2k contra um de 50k tokens), não só com a quantidade, então a média esconde a cauda. Meça <strong>p50, p95 e máximo</strong> do custo por request, e não só o total: é o request gigante que mata a margem, e ele não aparece na média.</p>' },
         { tipo: 'takeaway', html: 'Contabilidade <mark>por operação</mark>: meça <mark>p50, p95 e máximo</mark>, porque a <mark>cauda</mark> mata a margem.' }
@@ -183,10 +183,10 @@
         { tipo: 'texto', html: '<h3>As sete alavancas, em ordem de retorno</h3>' },
         { tipo: 'texto', largo: true, html:
           '<table><thead><tr><th>#</th><th>Alavanca</th><th>Impacto típico</th><th>Custo de implementar</th></tr></thead><tbody>' +
-          '<tr><td>1</td><td>Prompt caching em prefixo grande e repetido</td><td>-50 a -90% do input reaproveitado</td><td>baixo (bloco 5)</td></tr>' +
+          '<tr><td>1</td><td>Prompt caching em prefixo grande e repetido</td><td>-50 a -90% do input reaproveitado</td><td>baixo (aula 5)</td></tr>' +
           '<tr><td>2</td><td>Modelo certo por tarefa (roteamento por alias)</td><td>-60 a -80% nas tarefas simples</td><td>baixo, mas exige eval para provar que não piorou (M06)</td></tr>' +
           '<tr><td>3</td><td>Encurtar a saída (schema com limites, "seja conciso" no schema)</td><td>-30 a -70% do output, que é o token caro</td><td>baixo</td></tr>' +
-          '<tr><td>4</td><td>Batch API para trabalho tolerante a espera</td><td>-50% de tudo</td><td>médio (fluxo assíncrono, você já tem, bloco 4)</td></tr>' +
+          '<tr><td>4</td><td>Batch API para trabalho tolerante a espera</td><td>-50% de tudo</td><td>médio (fluxo assíncrono, você já tem, aula 4)</td></tr>' +
           '<tr><td>5</td><td><strong>Não chamar o modelo</strong>: regra determinística, regex, cache de resposta</td><td>-100% no que for eliminado</td><td>variável, e é a alavanca mais subestimada</td></tr>' +
           '<tr><td>6</td><td>Enxugar o contexto: recuperar 5 chunks bons em vez de 30 medianos (M07)</td><td>-40 a -80% do input médio</td><td>é o M07 inteiro</td></tr>' +
           '<tr><td>7</td><td>Modelo local para volume alto e tarefa simples (M11)</td><td>-100% de API, mais infra</td><td>alto: só compensa em escala ou por exigência de privacidade</td></tr>' +

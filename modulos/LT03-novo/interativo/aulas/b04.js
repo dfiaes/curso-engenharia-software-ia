@@ -1,4 +1,4 @@
-/* LT03 · Bloco 4: IaC, estado, módulos, drift e lifecycle seguro. Fonte: LT03.html#b04. Saídas de terminal são exemplo variável, não evidência. */
+/* LT03 · Aula 4: IaC, estado, módulos, drift e lifecycle seguro. Fonte: LT03.html#b04. Saídas de terminal são exemplo variável, não evidência. */
 (function () {
   var L = function (kind, text) { return { kind: kind, text: text }; };
   function opc(id, texto, correta, porque) { return { id: id, texto: texto, correta: correta, porque: porque }; }
@@ -102,7 +102,7 @@
           '<ul><li><strong>Resource graph:</strong> mapa de dependências entre recursos (quem precede quem, o que cai junto).</li>' +
           '<li><strong>Provider:</strong> adapter que traduz a intenção em chamadas de API.</li>' +
           '<li><strong>Módulo:</strong> pacote reutilizável com input e output explícitos.</li>' +
-          '<li><strong>Dependency lock:</strong> congela o provider em versão exata. Provider flutuante é rebuild sorteado na infraestrutura, o mesmo defeito da base sem digest do Bloco 1, um nível acima.</li></ul>' },
+          '<li><strong>Dependency lock:</strong> congela o provider em versão exata. Provider flutuante é rebuild sorteado na infraestrutura, o mesmo defeito da base sem digest do Aula 1, um nível acima.</li></ul>' },
         { tipo: 'rode', id: 'b4-rode-plano', titulo: 'Plan, apply e o segundo plan',
           enunciado: 'Sequência com o contrato de <code>estado_iac.py</code> (<code>plano</code>, <code>aplicar</code>, <code>vazio</code>). Desejado: <code>a=1, b=2</code>; observado inicial: <code>b=9, d=4</code>. Saídas calculadas à mão, rótulo: exemplo.',
           prefixo: '$', entrada: 'plano(desejado, observado)', unidade: 'passo', terminalTitulo: 'iac (exemplo)',
