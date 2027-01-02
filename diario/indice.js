@@ -2,6 +2,33 @@
 window.DIARIO = {
  "edicoes": [
   {
+   "data": "2027-01-02",
+   "titulo": "Agências dos EUA mandam acelerar a saída de DSA, grupos Diffie-Hellman antigos e curvas P-256/Ed25519 rumo à criptografia pós-quântica; seis leis estaduais de IA entram em vigor em 01/01; River-1-Base abre pesos de 2,66 trilhões de parâmetros",
+   "resumo": "Cinco agências americanas (ODNI, ONCD, NSA, CISA e NIST) publicaram em 30/12 uma lista de algoritmos a migrar antes, com DSA, grupos Diffie-Hellman 22 a 24 e criptografia de pareamento no topo. Em 01/01 começaram a valer regras de IA em Colorado, Califórnia, Connecticut, Nova York, Washington e Illinois, a maioria sobre transparência de chatbots e de modelos de fronteira. A River AI publicou o River-1-Base, MoE com 52,8B ativos e licença comercial. A Plaud confirmou acesso indevido a gravações, transcrições e resumos de IA de parte dos clientes.",
+   "tags": [
+    "seguranca",
+    "criptografia",
+    "regulacao",
+    "modelos-abertos",
+    "evals"
+   ],
+   "modulos_afetados": [
+    {
+     "modulo": "M12",
+     "motivo": "Declaração conjunta de 30/12 (ODNI, ONCD, NSA, CISA, NIST): DSA, grupos Diffie-Hellman 22-24 e criptografia de pareamento como mais vulneráveis; curvas de corpo primo fora de P-384/P-521 (incluindo P-256 e Ed25519) na lista de migração acelerada. Caso para inventário criptográfico e priorização por ativo e tempo de sigilo."
+    },
+    {
+     "modulo": "E03",
+     "motivo": "Leis estaduais em vigor desde 01/01/2027: Colorado SB 26-189 (decisões relevantes), chatbots em Colorado, Califórnia, Connecticut e Washington, RAISE Act de Nova York e AI Safety Measures Act (SB 315) de Illinois. Caso de obrigações de transparência e divulgação por tipo de sistema."
+    },
+    {
+     "modulo": "M06",
+     "motivo": "Paper 'Fighting Goodhart's Law' (arXiv 2612.51058): métrica de 'surpresa de generalização' e SurpriseBench, em que nenhum modelo estudado passou de 22%. Caso para a diferença entre nota em benchmark e desempenho em problema novo."
+    }
+   ],
+   "url": "diario/edicoes/2027/2027-01-02.html"
+  },
+  {
    "data": "2027-01-01",
    "titulo": "Servidores MCP do UI-TARS, da ByteDance, aceitam comando sem autenticação em todas as interfaces e estão sendo explorados, com npm sem correção; Ansible Galaxy passou 19 dias comprometido e a recomendação é revogar o app OAuth no GitHub; ChatGPT Desktop enviou diffs locais com telemetria desligada, segundo a Mooth",
    "resumo": "A CVE-2026-81735 (CVSS 10) deixa qualquer um na rede rodar comandos pelos servidores MCP do UI-TARS-desktop; o projeto foi arquivado e a correção nunca chegou ao npm. A Red Hat tirou o Ansible Galaxy do ar em 26/12 depois que a Lava Security achou coleções maliciosas enviadas em 07/12, com payloads que consultavam tokens OAuth do GitHub. E a Mooth diz que o ChatGPT Desktop para Mac mandou até 1 MiB de diff do repositório por turno a um endpoint de analytics, mesmo com treino e analytics desligados.",
@@ -1589,7 +1616,10 @@ window.DIARIO = {
   "agentes",
   "banco-de-dados",
   "cadeia-de-suprimentos",
+  "criptografia",
+  "evals",
   "mcp",
+  "modelos-abertos",
   "nuvem",
   "privacidade"
  ]

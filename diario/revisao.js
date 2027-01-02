@@ -2708,5 +2708,47 @@ window.DIARIO_REVISAO = [
   ],
   "porque": "O último payload consultava os tokens OAuth do GitHub dos usuários. Revogar o app invalida o token, mesmo que não se saiba se ele foi levado.",
   "url": "diario/edicoes/2027/2027-01-01.html"
+ },
+ {
+  "id": "2027-01-02#1",
+  "data": "2027-01-02",
+  "pergunta": "Segundo a declaração conjunta das agências dos EUA de 30/12, qual grupo de algoritmos está entre os mais vulneráveis e deve ter mitigação imediata?",
+  "opcoes": [
+   {
+    "texto": "DSA, grupos Diffie-Hellman obsoletos (como os grupos IKE 22, 23 e 24) e criptografia baseada em pareamento.",
+    "correta": true
+   },
+   {
+    "texto": "AES-256 e SHA-384.",
+    "correta": false
+   },
+   {
+    "texto": "Curvas P-384 e P-521.",
+    "correta": false
+   }
+  ],
+  "porque": "As agências classificam DSA, os grupos Diffie-Hellman obsoletos e o pareamento como mais vulneráveis. P-384 e P-521 são justamente as curvas de corpo primo que ficam fora da lista de migração acelerada.",
+  "url": "diario/edicoes/2027/2027-01-02.html"
+ },
+ {
+  "id": "2027-01-02#2",
+  "data": "2027-01-02",
+  "pergunta": "Um modelo sobe 10 pontos num benchmark público, mas vai mal em problemas novos do mesmo tipo. O que a métrica de 'surpresa de generalização' tenta capturar?",
+  "opcoes": [
+   {
+    "texto": "O quanto o resultado num problema novo surpreenderia quem só conhecia as notas anteriores, penalizando ganhos que não se transferem.",
+    "correta": true
+   },
+   {
+    "texto": "A latência média do modelo em tarefas inéditas.",
+    "correta": false
+   },
+   {
+    "texto": "A quantidade de parâmetros ativos por token.",
+    "correta": false
+   }
+  ],
+  "porque": "A métrica combina surpresa e acurácia para punir ganhos que aparecem no benchmark conhecido e somem fora dele, que é a Lei de Goodhart aplicada a evals.",
+  "url": "diario/edicoes/2027/2027-01-02.html"
  }
 ];

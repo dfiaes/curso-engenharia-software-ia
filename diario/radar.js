@@ -1,6 +1,16 @@
 /* Gerado por tools/build_diario.py — não edite. */
 window.DIARIO_RADAR = [
  {
+  "data": "2027-01-02",
+  "texto_html": "<strong>Inventário criptográfico:</strong> com a lista das agências, vale rodar um scanner de TLS/SSH no seu perímetro e procurar DSA e grupos Diffie-Hellman 22-24 (<a href=\"https://ai.info/news/us-agencies-ai-cryptography-post-quantum-guidance\" rel=\"noopener noreferrer\">ai.info</a>).",
+  "url_edicao": "diario/edicoes/2027/2027-01-02.html"
+ },
+ {
+  "data": "2027-01-02",
+  "texto_html": "<strong>Claude Code:</strong> sem versão nova desde a 2.1.358 (<a href=\"https://code.claude.com/docs/en/changelog\" rel=\"noopener noreferrer\">changelog</a>).",
+  "url_edicao": "diario/edicoes/2027/2027-01-02.html"
+ },
+ {
   "data": "2027-01-01",
   "texto_html": "<strong><code>@agent-infra/mcp-server-commands</code> e <code>@agent-infra/mcp-server-filesystem</code>:</strong> remover; projeto arquivado e versões do npm vulneráveis (<a href=\"https://thehackernews.com/2026/12/hackers-exploit-cvss-100-bytedance-ui.html\" rel=\"noopener noreferrer\">The Hacker News</a>).",
   "url_edicao": "diario/edicoes/2027/2027-01-01.html"
